@@ -9,6 +9,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMedia, WIDE } from "@/lib/wide";
+import { Divider } from "./Divider";
 
 interface Cue {
   tool: string;
@@ -95,11 +96,16 @@ export function SplitLesson({ children }: { children: ReactNode }) {
 
   return (
     <ScreenContext value={screen}>
-      <div data-split className="split:grid split:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] split:pr-4">
-        <div ref={article} className="min-w-0 px-4 pb-32 sm:px-6 split:px-10">
+      <div data-split className="split:mr-4">
+        <div ref={article} className="min-w-0 px-4 pb-32 sm:px-6 split:px-[clamp(1rem,7%,2.5rem)]">
           {children}
         </div>
         <div className="hidden split:block">
+          <div className="sticky top-3 h-[calc(100dvh-5.75rem)]">
+            <Divider of="text" />
+          </div>
+        </div>
+        <div className="hidden min-w-0 split:block">
           <aside ref={setPane} data-pane aria-label="Screen" className={`glass overflow-hidden rounded-[20px] ${filled ? "fixed inset-3 z-50 !bg-screen" : "sticky top-3 h-[calc(100dvh-5.75rem)]"}`}>
             <div className="absolute right-3 top-2 z-10 flex gap-1.5">
               <ScreenButton label={held ? "Let the screen follow the text again" : "Hold this on screen while you read on"} pressed={held !== undefined} onClick={() => setHeld(held ? undefined : shown)}>

@@ -10838,13 +10838,13 @@ export const NEW_FORMULAS: Formula[] = [
  },
  {
   "name": "Chance to touch a barrier in between",
-  "tex": "\\exp\\Bigl(-\\frac{2\\,(x-b)(y-b)}{\\sigma^2 T}\\Bigr)",
-  "says": "For a bridge from x to y over a time T, with both ends on the same side of the barrier b.",
+  "tex": "\\exp\\Bigl(-\\frac{2\\,(x-H)(y-H)}{\\sigma^2 T}\\Bigr)",
+  "says": "For a bridge from x to y over a time T, with both ends on the same side of the barrier H.",
   "lesson": "6.7"
  },
  {
   "name": "Brownian motion with drift",
-  "tex": "X_t = X_0 + \\mu t + \\sigma B_t \\;\\sim\\; \\mathcal N\\bigl(X_0 + \\mu t,\\; \\sigma^2 t\\bigr)",
+  "tex": "X_t = X_0 + \\mu t + \\sigma B_t \\;\\sim\\; N\\bigl(X_0 + \\mu t,\\; \\sigma^2 t\\bigr)",
   "says": "The average grows like the time, the swing like its root.",
   "lesson": "6.8"
  },

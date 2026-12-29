@@ -163,6 +163,8 @@
   /* The header scrolls away here. Space kept free at the top would make the page jump when a key moves focus to a button high up on the screen at the right. */
   :root:has([data-split]) { scroll-padding-top: 0; }
   [data-split] [id] { scroll-margin-top: 2rem; }
+  /* Text, the line to drag, screen. lib/shares.ts keeps the share, and Divider.tsx has the same two narrowest widths. */
+  [data-split] { display: grid; grid-template-columns: clamp(21rem, var(--share-text, 42%), 100% - 24rem) 1rem minmax(0, 1fr); }
   .cue {
     display: flex; align-items: center; gap: 0.7rem; width: 100%; margin-block: 2.4rem 1.6rem; padding: 0.7rem 0;
     border-block: 1px solid var(--line); font: 550 0.95rem/1.35 var(--font-sans); color: var(--ink-2); text-align: left;
@@ -185,6 +187,12 @@
   [data-pane] > [data-holder]:not([data-on]) { display: none; }
   [data-pane] .tool { display: flex; flex-direction: column; height: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-y: auto; }
   [data-pane] .tool-head { min-height: 3.35rem; padding-right: 6.8rem; }
+  /* Once there is output, code and output scroll on their own, with a line to drag between them. */
+  [data-pane] .bench { flex: 1 1 0; min-height: 18rem; display: flex; flex-direction: column; }
+  [data-pane] .bench > :first-child { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  [data-pane] .bench[data-bench] > :first-child { flex: 0 1 auto; max-height: var(--share-code, 40%); }
+  [data-pane] .bench > [data-output] { overflow-y: auto; }
+  [data-pane] .bench[data-bench] > [data-output] { flex: 1 1 0; min-height: 0; border: 0; }
   [data-pane] .tool-fill { flex: 1 0 auto; display: grid; align-content: center; }
   /* In an animation the picture comes first, and the story runs under it like subtitles. */
   [data-pane] [data-panels] { order: 1; flex: 1 1 0; min-height: 16rem; overflow: hidden; align-content: center; }
@@ -198,6 +206,17 @@
   [data-pane] [data-transport] { order: 5; }
   [data-pane] [data-words] { order: 6; }
 }
+/* A line to drag between two parts of the page. */
+.divider { display: none; position: relative; place-items: center; touch-action: none; }
+.divider[aria-orientation="vertical"] { height: 100%; margin-inline: 1px; cursor: col-resize; }
+.divider i { border-radius: 9px; background: var(--ink-3); transition: background 0.15s; }
+.divider[aria-orientation="vertical"] i { width: 4px; height: 3.4rem; }
+.divider[aria-orientation="horizontal"] { flex: none; height: 0.95rem; border-top: 1px solid var(--line); cursor: row-resize; }
+.divider[aria-orientation="horizontal"] i { width: 3.4rem; height: 4px; }
+.divider:is(:hover, :focus-visible, :active) i { background: var(--link); }
+@media (min-width: 1100px) { .divider[aria-orientation="vertical"], [data-pane] .divider { display: grid; } }
+:root[data-resizing] { overflow-anchor: none; }
+:root[data-resizing] body { user-select: none; -webkit-user-select: none; }
 /* Ruled paper for notes. */
 .ruled { line-height: 2.1rem; background-image: repeating-linear-gradient(to bottom, transparent 0 calc(2.1rem - 1px), var(--line) calc(2.1rem - 1px) 2.1rem); background-attachment: local; background-position-y: 0.75rem; }
 

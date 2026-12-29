@@ -61,6 +61,8 @@ $$
 
 </Statement>
 
+$f$ is whatever you want to forecast. With $f(y) = y$ it is the value itself, with $f(y) = y^2$ its square. If $f$ is 1 below some level and 0 above it, the forecast is a probability.
+
 On the left stands the whole past. On the right, only $B_s$ is left of it. This is the <Term id="markov-property">Markov property</Term>. The function $p$ is the <Term id="transition-density">transition density</Term>: a normal bell around the present value, with the time ahead as its variance.
 
 <Derivation>
@@ -123,7 +125,7 @@ $$
 
 </Statement>
 
-In lesson 4.6 it was enough to look one step ahead. Here there is no next step, so we ask for every later time.
+This is the definition of lesson 5.7.
 
 <Statement kind="Theorem" name="The three key martingales">
 
@@ -415,7 +417,7 @@ $$
 \frac{B_t^4}{6} - \int_0^t B_u^2\,du .
 $$
 
-By the recipe, both parts are expected to gain $B_s^2(t-s) + (t-s)^2/2$ between $s$ and $t$. When the gap reaches $\pm a$, the first part is $a^4/6$. So the squared gaps of one round add up to $a^4/6$ on average. Over $a^2$ days that is $a^2/6 = N/6$ a day.
+By the recipe, both parts are expected to gain $B_s^2(t-s) + (t-s)^2/2$ between $s$ and $t$. (For the first part you need $\mathbb E[\Delta^2] = t-s$ and $\mathbb E[\Delta^4] = 3(t-s)^2$.) When the gap reaches $\pm a$, the first part is $a^4/6$. So the squared gaps of one round add up to $a^4/6$ on average. Over $a^2$ days that is $a^2/6 = N/6$ a day.
 
 This uses that a martingale stays fair when it is stopped at the band, which lesson 6.6 also needs. And it holds for this model only: moves without direction, a variance of 1 a day, somebody who looks all the time, and corrections that go back to 0. The simulation looks 8 times a day.
 

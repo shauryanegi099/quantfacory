@@ -9,16 +9,15 @@ Updated 2026-12-29.
 - **Research section: done.** Guide in eight stages, smile, decay and reform test labs, workshop for the five functions.
 - **Interface: rebuilt to the author's choices.** Split screen lessons, cinematic look, today's plan as the home, streaks, predict first, exam mode, focus mode. Lesson 2.13 gained four animations (coin luck, insurer, option paths, four failures) and a chart of the chance of a large miss.
 - **Phase 2, all lessons: done.** All 194 are written, recomputed by a second reader and on the site.
-- **Read-through as a beginner: under way.** Modules 0 to 4 and lessons 5.1 to 5.3 are done. Modules 5 to 21 follow.
+- **Read-through as a beginner: under way.** Modules 0 to 4, lessons 5.1 to 5.3 and module 6 are done. The rest of module 5 and modules 7 to 21 follow.
 
 - **Lab, routes, books, module exams: done.** Six tools in the lab, five routes, a dated plan, 29 books, and an exam for each module.
 - **Capstone projects: all six done.** Pricing library, delta hedging, volatility surface, yield curve and swaptions, pairs trading, portfolio risk. Each has seven or eight milestones with hidden checks, a reference solution and a marking guide.
 
 Known gaps:
 
-- Lessons from module 5 on have not been read by a beginner yet, except 5.1 to 5.3.
+- Lessons 5.4 to 5.7 and modules 7 to 21 have not been read by a beginner yet.
 - The labs' noise levels are placeholders until the pilot files have been measured.
-- Long Python lines scroll sideways on phones.
 - Tested in Chrome only, not yet in Safari or Firefox.
 
 ## Lessons

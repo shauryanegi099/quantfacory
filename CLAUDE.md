@@ -30,7 +30,7 @@ Read `PROGRESS.md` and `DECISIONS.md` at the start of a session. `docs/BRIEF.md`
 
 Asked on 2026-12-28. Do not change these without asking again.
 
-- **Split screen lessons.** Text on the left, one tool in view on the right, one column below 1100 px. The number is in `lib/wide.ts` and in `app/globals.css`.
+- **Split screen lessons.** Text on the left, one tool in view on the right, one column below 1100 px. The number is in `lib/wide.ts` and in `app/globals.css`. The reader drags the line between them, and the line between Python code and its output (`components/lesson/Divider.tsx`, `lib/shares.ts`). Asked for on 2026-12-29.
 - **Cinematic look, made of glass.** Dark by default, large pictures, little text at once. The bulb button gives the light theme. Panels use `.glass`. Bars, menus and notes that sharp things pass behind use `.glass-over`. The backdrop is drawn from simulated paths, and a page test measures that text on it keeps a contrast of 4.5 to 1.
 - **Home is today's plan**: next lesson, cards due, next research step, the goal and the streak.
 - **Predict first, exam mode, focus mode, streaks.**

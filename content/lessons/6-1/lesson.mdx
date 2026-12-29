@@ -29,15 +29,15 @@ Three hospitals each keep a store of blood. Say that every movement is a deliver
 - **B** moves boxes of ten bags, 9 movements a day.
 - **C** moves boxes of ten bags, 90 movements a day.
 
-How far does the level typically move in a day? One movement of size $a$ has the variance $a^2$. Independent movements add their variances, so $m$ of them have the variance $a^2 m$.
+How far does the level typically move in a day? One movement of size $a$ has the variance $a^2$. Independent movements add their variances, so $n$ of them have the variance $a^2 n$.
 
-| | Bags moved | $a^2 \times m$ | Typical change in a day | In 16 days |
+| | Bags moved | $a^2 \times n$ | Typical change in a day | In 16 days |
 |---|---:|---:|---:|---:|
 | A | 900 | $1 \times 900 = 900$ | 30 | 120 |
 | B | 90 | $100 \times 9 = 900$ | 30 | 120 |
 | C | 900 | $100 \times 90 = 9{,}000$ | 95 | 379 |
 
-A and C handle the same number of bags. Yet C's level swings three times as much, and it needs three times the reserve. Suppose that some blood should be left at the end of 16 days in about 97.5 cases of 100. Then A must start with $1.96 \times 120 = 235$ bags and C with 744. (Never running out on the way asks for more. Lesson 6.6 has the tool for that.)
+A and C handle the same number of bags. Yet C's level swings three times as much, and it needs three times the reserve. Suppose that some blood should be left at the end of 16 days in about 97.5 cases of 100. After so many movements the change is close to normal (lesson 2.14), and a normal quantity ends more than 1.96 standard deviations below its mean in 2.5 cases of 100. So A must start with $1.96 \times 120 = 235$ bags and C with 744. (Never running out on the way asks for more. Lesson 6.6 has the tool for that.)
 
 A and B are the surprise. Their traffic has nothing in common. But draw both levels over a year, from far enough away, and nobody can tell you which is which.
 
@@ -51,13 +51,13 @@ A and B are the surprise. Their traffic has nothing in common. But draw both lev
 
 Let $X_1, X_2, \dots$ be independent steps with one distribution, mean 0 and variance 1. Coin flips with $\pm 1$ are the standard example. Write $S_k = X_1 + \cdots + X_k$ for the walk after $k$ steps.
 
-Now make $n$ steps in one unit of time and look for a divisor that leaves something to see. After the whole unit, $S_n$ has variance $n$. Divide the height by $n^a$, and the variance is
+The time stays fixed at one unit, and the number $n$ of steps in it grows. By what must we divide the height, so that there is something to see? After the whole unit, $S_n$ has the variance $n$. Dividing the height by $n^q$ divides the variance by $n^{2q}$:
 
 $$
-\frac{n}{n^{2a}} = n^{1-2a}.
+\frac{n}{n^{2q}} = n^{1-2q}.
 $$
 
-For $a > \frac12$ this goes to 0. For $a < \frac12$ it grows without limit. Only $a = \frac12$ is left.
+For $q > \frac12$ this goes to 0. For $q < \frac12$ it grows without limit. Only $q = \frac12$ keeps it at 1. So the root is there because *variances* add up: $n$ steps have the variance $n$, and so the standard deviation $\sqrt n$.
 
 <SceneBySlug slug="one-divisor-works" />
 
@@ -71,7 +71,7 @@ $\lfloor nt \rfloor$ is $nt$ rounded down: the number of steps made by time $t$.
 
 </Statement>
 
-So a <Term id="rescaled-walk">rescaled walk</Term> makes a step of size $1/\sqrt n$ every $1/n$ of time. **A step over a short time $h$ has size $\sqrt h$.** Remember this sentence. It is behind nearly everything in modules 6 to 8.
+So a <Term id="rescaled-walk">rescaled walk</Term> makes a step of size $1/\sqrt n$ every $1/n$ of time. Write $h$ for this short time $1/n$. Then **a step over a time $h$ has size $\sqrt h$.** Remember this sentence. It is behind nearly everything in modules 6 to 8.
 
 What does $W_n$ look like for large $n$?
 
@@ -88,7 +88,7 @@ $$
 
 <Why>
 
-The first factor tends to $\sqrt t$. The second is a sum of independent steps divided by the square root of their number. By the central limit theorem of lesson 2.14, its distribution tends to a standard normal. This is where the shape of a step is forgotten.
+$N(0,t)$ is short for the normal distribution with mean 0 and *variance* $t$. The first factor tends to $\sqrt t$. The second is a sum of independent steps divided by the square root of their number. By the central limit theorem of lesson 2.14, its distribution tends to a standard normal. This is where the shape of a step is forgotten.
 
 </Why>
 
@@ -112,7 +112,7 @@ $W_n(s)$ is made of the steps up to that number. The two groups share no step, a
 
 <Why>
 
-For coin flips every step is exactly $1/\sqrt n$. In general, the chance that one of the $n$ steps is larger than $\varepsilon\sqrt n$ is at most $n\,\mathbb P(\lvert X\rvert > \varepsilon\sqrt n)$, and this goes to 0 when the variance is finite.
+For coin flips every step is exactly $1/\sqrt n$. In general, take any small $\varepsilon > 0$. The chance that one of the $n$ steps is larger than $\varepsilon\sqrt n$ is at most $n\,\mathbb P(\lvert X\rvert > \varepsilon\sqrt n)$. As in Markov's inequality (lesson 2.12), this is at most $1/\varepsilon^2$ times the part of $\mathbb E[X^2]$ that comes from steps beyond $\varepsilon\sqrt n$. The variance is finite, so the part that comes from ever larger steps goes to 0.
 
 </Why>
 
@@ -222,14 +222,14 @@ With ten flips you can read off every single one, and the end points sit on elev
 
 A dairy sells milk powder all day long and gets the day's prices as they come. It is not interested in the closing price. It wants a contract that pays if the *average* price of the day ends above today's 100: the amount above 100, or nothing.
 
-A structurer at a bank has to name a price. In this made-up market the price moves by 0.02 per trade, up or down, and there are 10,000 trades a day. So a day has a spread of $0.02 \times \sqrt{10{,}000} = 2$. Interest for one day is left out, the average move is taken as 0, and the averages below use the real-world probabilities of this model.
+Somebody at a bank has to name a price. In this made-up market the price moves by 0.02 per trade, up or down, and there are 10,000 trades a day. So a day has a spread of $0.02 \times \sqrt{10{,}000} = 2$. Interest for one day is left out, the average move is taken as 0, and the averages below use the real-world probabilities of this model.
 
 Nobody can list the paths of 10,000 trades. Donsker's theorem says that nobody has to. The price is close to $100 + 2B_t$, and so:
 
 - the closing price is normal with a standard deviation of 2,
 - the average price is normal with a standard deviation of $2 \times \sqrt{1/3} = 1.155$.
 
-For a normal quantity with mean 100 and standard deviation $s$, the average of "the amount above 100" is $s/\sqrt{2\pi} \approx 0.4\,s$. That gives
+For a normal quantity with mean 100 and standard deviation $s$, the average of "the amount above 100" is $s/\sqrt{2\pi} \approx 0.4\,s$. (It is $s$ times the integral of $z\,e^{-z^2/2}/\sqrt{2\pi}$ from 0 to infinity, and $z\,e^{-z^2/2}$ has the antiderivative $-e^{-z^2/2}$.) That gives
 
 | The claim looks at | Standard deviation | Fair price |
 |---|---:|---:|
@@ -501,7 +501,7 @@ Write `rescale(steps)`, which turns a list of steps into the rescaled walk at th
 
 <Hint>
 
-`np.cumsum` gives the walk after 1, 2, 3, … steps. The path also has a value at time 0.
+`np.cumsum` gives the walk after 1, 2, 3, … steps. The path also has a value at time 0. `np.concatenate([a, b])` joins two lists into one.
 
 </Hint>
 
@@ -535,7 +535,7 @@ $$
 \frac{1/2}{\sqrt{1/3}} = \frac{\sqrt3}{2} = 0.866.
 $$
 
-The best fixed amount is covariance over variance, half a share per contract. The variance that is left is $\frac13 - \frac14 = \frac1{12}$. The standard deviation falls from 0.577 to 0.289, exactly half.
+The best fixed amount is covariance over variance, as in lesson 2.9: half a share per contract. The variance that is left is $\frac13 - \bigl(\frac12\bigr)^2 = \frac1{12}$. The standard deviation falls from 0.577 to 0.289, exactly half.
 
 A strong answer goes on: nobody forces you to hold a fixed amount. At time $u$ a move changes the average by $1-u$. So hold $1-u$ shares and sell them evenly over the day. In this model no risk is left at all. This is a first example of hedging that follows time, as in lesson 11.2.
 

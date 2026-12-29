@@ -172,7 +172,7 @@ A process with continuous paths and $B_0 = 0$ is a Brownian motion **if and only
 
 <Why>
 
-The moves are independent and normal, and a weighted sum of independent normals is normal (lesson 2.9). The covariance was computed above.
+For two times, $a B_s + b B_t = (a+b)\,B_s + b\,(B_t - B_s)$, and more times work in the same way. The moves are independent and normal, and a weighted sum of independent normals is normal (lesson 2.9). The covariance was computed above.
 
 </Why>
 
@@ -191,7 +191,7 @@ $$
 
 <Why>
 
-Multiply out and use $\min$ four times: $\min(v,t) = v$, $\min(v,s) = v$, $\min(u,t) = u$, $\min(u,s) = u$. The moves are *jointly* normal, and for jointly normal quantities covariance 0 means independence. That holds for any number of separate moves at once. Without joint normality this step fails.
+Multiply out and use $\min$ four times: $\min(v,t) = v$, $\min(v,s) = v$, $\min(u,t) = u$, $\min(u,s) = u$. The moves are *jointly* normal, and for jointly normal quantities covariance 0 means independence (lesson 2.9). That holds for any number of separate moves at once. Without joint normality this step fails.
 
 </Why>
 
@@ -259,6 +259,8 @@ The average has the variance $650/144 = 4.51$ months, or 0.376 years. Its root t
 | as one rate at the end of the year | 10.00% | 2.35 million |
 | as 12 independent rates | 2.12% | 0.50 million |
 | as 12 points on one path | 6.13% | 1.44 million |
+
+(For the second row only the diagonal of the table counts. Its total is 78 and not 650.)
 
 Averaging helps, but far less than people expect. **The rates err together, because they share their early moves.**
 
@@ -398,6 +400,8 @@ $$
 Now we build 100,000 paths from lines 1 to 3 of the definition, by adding independent normal moves. Three things are tested: the covariance of every pair of months, the independence of separate spans, and the promise of the reserve.
 
 <PythonCell cell={cells.check} before={[cells.reserve]} />
+
+`np.triu_indices(12)` picks each pair of months once, 78 in all. The line `error` uses a fact about jointly normal values with mean 0: the product $B_sB_t$ has the variance $\min(s,t)^2 + s\,t$.
 
 All 78 covariances are within 1.4 standard errors of $\min(s,t)$. The reserve holds in 97.4% of the simulated years. The smaller one, built on independence, holds in only 75.3%.
 
@@ -556,7 +560,7 @@ From today on, the path is a new Brownian motion. The payments are due 1, 2, …
 
 <Solution>
 
-The table of minimums for 9 months has the total $9 \times 10 \times 19/6 = 285$. The weights are still $\frac1{12}$ of the whole bill, so the spread is
+A table of minimums for $n$ months has the total $1 + 4 + 9 + \cdots + n^2 = n(n+1)(2n+1)/6$. That is 650 for 12 months and 285 for 9. The weights are still $\frac1{12}$ of the whole bill, and a month is $\frac1{12}$ of a year. So the spread is
 
 $$
 0.10 \times \sqrt{\frac{285}{144 \times 12}} = 4.06\%.
@@ -617,9 +621,9 @@ $$
 
 **Continuity for $t > 0$** comes from $B$.
 
-**Continuity at 0:** on $t > 0$, the values of $X$ at any set of times have the same joint distribution as those of $B$. Whether a continuous path tends to 0 as $t \downarrow 0$ can be decided from its values at the rational times, and there are only countably many. So this event has the same probability for $X$ as for $B$, and for $B$ it is 1.
+**Continuity at 0:** on $t > 0$, the values of $X$ at any set of times have the same joint distribution as those of $B$. Whether a continuous path tends to 0 as $t$ falls to 0 can be decided from its values at the rational times, and there are only countably many. So this event has the same probability for $X$ as for $B$, and for $B$ it is 1.
 
-Now put $u = 1/t$. That $X_t$ tends to 0 as $t \downarrow 0$ means $B_u/u \to 0$ as $u \to \infty$, with probability 1. This is a law of large numbers for Brownian motion. The path wanders without bound, but slower than any straight line that is not flat.
+Now put $u = 1/t$. That $X_t$ tends to 0 as $t$ falls to 0 means $B_u/u \to 0$ as $u \to \infty$, with probability 1. This is a law of large numbers for Brownian motion. The path wanders without bound, but slower than any straight line that is not flat.
 
 </Solution>
 

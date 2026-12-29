@@ -76,7 +76,7 @@ $$
 
 <Why>
 
-As long as the path is in the band, no unit of time can bring a move larger than its width $a+b$. The moves of different units are independent, and each is that large with the same chance $p$. So the chance of $n$ units without one is $(1-p)^n$. This is a crude bound and it is enough. In particular a store that runs like this model runs empty or full one day, whatever its size.
+As long as the path is in the band, no unit of time can bring a move larger than its width $a+b$. The moves of different units are independent, and each is that large with the same chance $p$. So the chance of $n$ units without one is $(1-p)^n$. For the second line, round $T$ up to whole units. Then it counts one unit for every $n = 0, 1, 2, \dots$ with $T > n$, so its average is the sum of these chances. The geometric series adds up to $1/p$. This is a crude bound and it is enough. In particular a store that runs like this model runs empty or full one day, whatever its size.
 
 </Why>
 
@@ -137,7 +137,7 @@ $$
 
 <Why>
 
-On the left, $B_{T\wedge t}^2$ is never above the larger of $a^2$ and $b^2$, so dominated convergence applies. On the right, $T \wedge t$ grows towards $T$, so monotone convergence applies. Both are in lesson 5.4.
+On the left, $B_{T\wedge t}^2$ is never above the larger of $a^2$ and $b^2$, so dominated convergence applies. On the right, $T \wedge t$ only climbs, towards $T$, so monotone convergence applies. Both theorems of lesson 5.4 say here that the average of the limit is the limit of the averages.
 
 </Why>
 
@@ -242,7 +242,7 @@ $\{T_a \le t\}$ and $\{M_t \ge a\}$ are the same event, again because the path i
 
 </Derivation>
 
-So $M_t$ has the same distribution as $\lvert B_t\rvert$ at each fixed time. This does not hold for the paths as a whole: $M$ never falls, and $\lvert B\rvert$ comes back to 0 again and again. The average of $M_t$ is $\sqrt{2t/\pi} \approx 0.798\sqrt t$, the number that lesson 6.1 saw in a simulation.
+The bell is symmetric, so $\mathbb P(\lvert B_t\rvert \ge a)$ is $2\,\mathbb P(B_t \ge a)$ as well. So $M_t$ has the same distribution as $\lvert B_t\rvert$ at each fixed time. This does not hold for the paths as a whole: $M$ never falls, and $\lvert B\rvert$ comes back to 0 again and again. The average of $M_t$ is $\sqrt{2t/\pi} \approx 0.798\sqrt t$, the number that lesson 6.1 saw in a simulation.
 
 The mirror gives more than that. A path that touches $m > 0$ and ends below some $x \le m$ has a mirror image that ends above $2m - x$. Every path that ends there has passed $m$. So
 
@@ -263,13 +263,13 @@ $$
 \end{aligned}
 $$
 
-with a standard normal $Z$. The second line holds for $t \ge a^2$, because the density of $\lvert Z\rvert$ is at least 0.48 between 0 and 1. The average waiting time is the integral of this chance over all $t$, and $1/\sqrt t$ has an infinite integral. So $\mathbb E[T_a] = \infty$.
+with a standard normal $Z$. The second line holds for $t \ge a^2$, because the density of $\lvert Z\rvert$ is at least 0.48 between 0 and 1. The average waiting time is the integral of this chance over all $t$ (lesson 5.3). The integral of $1/\sqrt t$ from $a^2$ to $u$ is $2\sqrt u - 2a$, and this grows without limit. So $\mathbb E[T_a] = \infty$.
 
 There is no contradiction with optional stopping. $\mathbb E[B_{T_a}] = a$ and not 0, and neither condition holds: the path can fall without limit before it reaches $a$, and there is no last day.
 
 ### Between two known points
 
-Lesson 5.1 used a formula on trust: a path that is known at two moments, at $a$ and then at $b$, both above a level $H$, touches $H$ in between with the chance $e^{-2(a-H)(b-H)/\sigma^2}$. Here it is. Turn the picture round and shift it, so that the path starts at 0, ends at $x$, and the level is $m \ge \max(x, 0)$. The time between is $t$. In the last formula, take the density at $x$ in place of the probability below $x$. The density of touching $m$ and ending at $x$ is the bell at $2m - x$. Divide by the bell at $x$:
+Lesson 5.1 used a formula on trust: a path that is known at two moments, at $a$ and then at $b$, both above a level $H$, touches $H$ in between with the chance $e^{-2(a-H)(b-H)/\sigma^2}$. Here it is. Turn the picture round and shift it, so that the path starts at 0, ends at $x$, and the level is $m \ge \max(x, 0)$. The time between is $t$. Now take the derivative in $x$ on both sides of the last formula. That turns the probability of ending below $x$ into a density at $x$. So the density of touching $m$ and ending at $x$ is the density of $B_t$ at $2m - x$. Divide by the density of $B_t$ at $x$:
 
 $$
 \begin{aligned}
@@ -311,7 +311,7 @@ $$
 \end{aligned}
 $$
 
-The lowest point gives another half. So a day's high $H$, low $L$ and close $C$, as log distances from the open, give an estimate of the day's variance: $H(H-C) + L(L-C)$. It is known as the Rogers-Satchell estimator. We test it below.
+The lowest point gives another half. So the high, the low and the close of a day, as log distances from the open, give an estimate of the day's variance: high × (high − close) + low × (low − close). It is known as the Rogers-Satchell estimator. We test it below.
 
 <InYourPapers>
 
@@ -452,7 +452,7 @@ For the last three rows the average would be useless, since it is infinite. The 
 
 <ModelStep step="sensitivity">
 
-How much do the looks miss? The second function below does not simulate. It carries the density of all paths that no look has caught yet from one look to the next.
+How much do the looks miss? The second function below does not simulate. It carries the density of all paths that no look has caught yet from one look to the next. Each of these steps is an integral. `leggauss` gives 500 points and weights for it, like a finer midpoint rule.
 
 <PythonCell cell={cells.sensitivity} />
 
@@ -650,7 +650,7 @@ With $\lambda = -2\mu/\sigma$ we have $\lambda B_t - \lambda^2t/2 = -\frac{2\mu}
 Now let $t$ grow. Up to $T$ we have $X \ge -c$, so $L_{T\wedge t}$ stays below $e^{2\mu c/\sigma^2}$, and dominated convergence applies.
 
 - On the runs with $T < \infty$, $L_{T\wedge t}$ ends at $e^{2\mu c/\sigma^2}$.
-- On the runs with $T = \infty$, $X_t/t \to \mu > 0$, because $B_t/t \to 0$. So $X_t \to \infty$ and $L_t \to 0$.
+- On the runs with $T = \infty$, $X_t/t \to \mu > 0$, because $B_t/t \to 0$ (problem 6 of lesson 6.2). So $X_t \to \infty$ and $L_t \to 0$.
 
 Together, $1 = e^{2\mu c/\sigma^2}\,\mathbb P(T < \infty)$, and
 

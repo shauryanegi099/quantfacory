@@ -18,6 +18,6 @@ export const meta: LessonMeta = {
     { name: "Mean and variance of a bridge", tex: "x + \\frac tT\\,(y - x), \\qquad \\sigma^2\\,\\frac{t\\,(T-t)}{T}", says: "From x at time 0 to y at time T. The variance does not depend on x and y." },
     { name: "Covariance of a bridge", tex: "\\operatorname{Cov}(b_s, b_t) = \\frac{s\\,(T-t)}{T}, \\quad s \\le t", says: "For the standard bridge, with σ = 1." },
     { name: "Midpoint rule", tex: "\\frac{p+q}{2} + \\sigma\\,\\frac{\\sqrt{h}}{2}\\,Z", says: "The middle between p and q, which are a time h apart. Z is a new standard normal." },
-    { name: "Chance to touch a barrier in between", tex: "\\exp\\Bigl(-\\frac{2\\,(x-b)(y-b)}{\\sigma^2 T}\\Bigr)", says: "For a bridge from x to y over a time T, with both ends on the same side of the barrier b." },
+    { name: "Chance to touch a barrier in between", tex: "\\exp\\Bigl(-\\frac{2\\,(x-H)(y-H)}{\\sigma^2 T}\\Bigr)", says: "For a bridge from x to y over a time T, with both ends on the same side of the barrier H." },
   ],
 };

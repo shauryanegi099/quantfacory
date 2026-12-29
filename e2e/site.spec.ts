@@ -183,6 +183,38 @@ test("the screen follows the text, can be held, and can fill the window", async 
   await expect(pane.locator("#notes")).toHaveValue("the run is drowned");
 });
 
+test("the reader can drag the line between text and screen, and the size is kept", async ({ page, isMobile }) => {
+  test.skip(isMobile, "one column on a phone");
+  await page.goto("/lesson/2-13/");
+  const pane = page.locator("aside[data-pane]");
+  const line = page.getByRole("separator", { name: /Width of the text/ });
+  const width = async () => (await pane.boundingBox())?.width ?? 0;
+  await show(page, "insurer");
+  const normal = await width();
+  async function drag(to: number) {
+    const box = await line.boundingBox();
+    if (!box) throw new Error("The line is not on the page");
+    await page.mouse.move(box.x + box.width / 2, 400);
+    await page.mouse.down();
+    await page.mouse.move(to, 400, { steps: 6 });
+    await page.mouse.up();
+  }
+  await drag(400);
+  expect(await width()).toBeGreaterThan(normal + 100);
+  // Far past the end: neither side disappears, and nothing sticks out of the window.
+  await drag(1350);
+  const small = await width();
+  expect(small).toBeGreaterThan(340);
+  expect(small).toBeLessThan(420);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await page.reload();
+  expect(await width()).toBeCloseTo(small, 0);
+  await line.press("ArrowLeft");
+  expect(await width()).toBeGreaterThan(small);
+  await line.dblclick();
+  expect(await width()).toBeCloseTo(normal, 0);
+});
+
 test("the screen can be worked from the keyboard without losing the place", async ({ page, isMobile }) => {
   test.skip(isMobile, "one column on a phone");
   await page.goto("/lesson/2-13/");

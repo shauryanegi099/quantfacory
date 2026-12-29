@@ -1,2 +1,2 @@
-/** Runs before first paint, so the page never flashes the wrong theme. The lights are down unless the reader turned them on. */
-export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}var d=document.documentElement.dataset;d.theme=t==="light"?"light":"dark";d.js="on"})()`;
+/** Runs before first paint, so the page never flashes the wrong theme or jumps to the sizes set by dragging. The lights are down unless the reader turned them on. */
+export const THEME_SCRIPT = `(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}var d=document.documentElement.dataset;d.theme=t==="light"?"light":"dark";d.js="on";["text","code"].forEach(function(n){try{var v=parseFloat(localStorage.getItem("share-"+n));if(v>0&&v<100)document.documentElement.style.setProperty("--share-"+n,v+"%")}catch(e){}})})()`;

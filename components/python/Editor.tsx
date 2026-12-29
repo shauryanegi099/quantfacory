@@ -2,8 +2,8 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { bracketMatching, HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
-import { EditorState } from "@codemirror/state";
-import { EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { EditorState, RangeSetBuilder } from "@codemirror/state";
+import { Decoration, EditorView, keymap, lineNumbers, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 
@@ -24,6 +24,32 @@ const colours = HighlightStyle.define([
   { tag: [t.string, t.special(t.string)], color: "var(--good)" },
   { tag: [t.function(t.definition(t.variableName))], fontWeight: "700" },
 ]);
+
+/** Long lines go on in the next row, set in deeper than the line itself, so that Python's own indents stay easy to see. */
+function hang(view: EditorView): DecorationSet {
+  const marks = new RangeSetBuilder<Decoration>();
+  for (const { from, to } of view.visibleRanges) {
+    for (let at = from; at <= to; ) {
+      const line = view.state.doc.lineAt(at);
+      const depth = line.text.length - line.text.trimStart().length + 4;
+      marks.add(line.from, line.from, Decoration.line({ attributes: { style: `padding-left:calc(${depth}ch + 6px);text-indent:-${depth}ch` } }));
+      at = line.to + 1;
+    }
+  }
+  return marks.finish();
+}
+const hanging = ViewPlugin.fromClass(
+  class {
+    marks: DecorationSet;
+    constructor(view: EditorView) {
+      this.marks = hang(view);
+    }
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.viewportChanged) this.marks = hang(u.view);
+    }
+  },
+  { decorations: (v) => v.marks },
+);
 
 export default function Editor({ value, label, onChange, onRun }: { value: string; label: string; onChange: (v: string) => void; onRun: () => void }) {
   const host = useRef<HTMLDivElement>(null);
@@ -50,6 +76,8 @@ export default function Editor({ value, label, onChange, onRun }: { value: strin
           python(),
           syntaxHighlighting(colours),
           look,
+          EditorView.lineWrapping,
+          hanging,
           EditorView.contentAttributes.of({ "aria-label": label, autocapitalize: "off", spellcheck: "false" }),
           // Tab is left alone so the keyboard can always leave the editor.
           keymap.of([{ key: "Mod-Enter", run: () => (latest.current.onRun(), true) }, ...defaultKeymap, ...historyKeymap]),

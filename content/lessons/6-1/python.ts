@@ -118,7 +118,7 @@ slots, tick = 75, 0.02
 u = (np.arange(slots) + 0.5) / slots                 # time of day, 0 to 1
 busy = 40 + 160 * (2 * u - 1)**2                     # average trades per slot
 trades = maker.poisson(busy, size=(250, slots))
-moves = tick * (2 * maker.binomial(trades, 0.5) - trades)
+moves = tick * (2 * maker.binomial(trades, 0.5) - trades)    # ups - downs
 print(f"SYNTHETIC: 250 days, {trades.sum(axis=1).mean():,.0f} trades a day")
 
 # One number, estimated in two ways

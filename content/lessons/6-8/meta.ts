@@ -13,7 +13,7 @@ export const meta: LessonMeta = {
     { id: "gap-of-two-prices", term: "Gap, or spread, of two prices", meaning: "What you hold when you own one asset and have sold another. It moves with whatever the two do not share." },
   ],
   formulas: [
-    { name: "Brownian motion with drift", tex: "X_t = X_0 + \\mu t + \\sigma B_t \\;\\sim\\; \\mathcal N\\bigl(X_0 + \\mu t,\\; \\sigma^2 t\\bigr)", says: "The average grows like the time, the swing like its root." },
+    { name: "Brownian motion with drift", tex: "X_t = X_0 + \\mu t + \\sigma B_t \\;\\sim\\; N\\bigl(X_0 + \\mu t,\\; \\sigma^2 t\\bigr)", says: "The average grows like the time, the swing like its root." },
     { name: "A new unit of time", tex: "\\mu \\to \\mu c, \\qquad \\sigma \\to \\sigma\\sqrt c", says: "One new unit is c old ones. From years to trading days, c = 1/252." },
     { name: "When the drift wins", tex: "\\mu t = \\sigma\\sqrt t \\iff t = (\\sigma/\\mu)^2", says: "Before this time a typical swing is larger than the average gain." },
     { name: "Error of a measured drift", tex: "\\operatorname{sd}(\\hat\\mu) = \\frac{\\sigma}{\\sqrt T}", says: "Only the length T of the record counts, and not how often you look." },

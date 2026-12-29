@@ -65,7 +65,7 @@ $\mu$ is the drift per unit of time. $\sigma$ is the volatility: the standard de
 Everything follows from the four lines of lesson 6.2. The paths are continuous. Moves over separate stretches are independent. And
 
 $$
-X_t - X_s \sim \mathcal N\bigl(\mu(t-s),\; \sigma^2(t-s)\bigr).
+X_t - X_s \sim N\bigl(\mu(t-s),\; \sigma^2(t-s)\bigr).
 $$
 
 The fair game inside is $X_t - \mu t$, a martingale (lesson 6.5). $X$ itself is a martingale only if $\mu = 0$.
@@ -109,7 +109,7 @@ $$
 \operatorname{sd}(\hat\mu) = \frac{\sigma\sqrt T}{T} = \frac{\sigma}{\sqrt T} .
 $$
 
-There is no $n$ in it. Looking every second instead of every month does not help at all. With a volatility of 16% and five years of data, the drift is known to ±14 points a year (95%). For $\sigma$ it is the other way round: more looks make it more exact (lesson 6.4).
+There is no $n$ in it. Looking every second instead of every month does not help at all. With a volatility of 16% and five years of data, the drift is known to ±14 points a year (95%, from $1.96 \times 16/\sqrt5$). For $\sigma$ it is the other way round: more looks make it more exact (lesson 6.4).
 
 ### Two linked paths
 
@@ -121,6 +121,8 @@ $B_1$ and $B_2$ are <Term id="correlated-brownian-motions">Brownian motions with
 - is jointly normal, with covariance $\rho\,(t-s)$.
 
 </Statement>
+
+Careful with the notation: $B_1$ and $B_2$ are now the names of two whole paths, and $B_1(t)$ is where the first one is at time $t$. In the lessons before, $B_1$ was the value of one path at time 1.
 
 "Jointly normal" is needed. Two normal numbers can be linked in stranger ways (lesson 2.9), and problem 5 shows a strange pair of paths.
 
@@ -282,7 +284,7 @@ Let $R$ be the table of all correlations and $R = LL^\top$. Take independent Bro
 Give path $i$ its own drift and volatility, $X_i(t) = \mu_i t + \sigma_i B_i(t)$. Then any mix with fixed amounts $w$ is one single Brownian motion with drift:
 
 $$
-\sum_i w_i X_i(t) \sim \mathcal N\bigl(w^\top\!\mu\;t,\;\; w^\top\Sigma\,w\;t\bigr),
+\sum_i w_i X_i(t) \sim N\bigl(w^\top\!\mu\;t,\;\; w^\top\Sigma\,w\;t\bigr),
 $$
 
 where $\Sigma$ holds the yearly covariances $\rho_{ij}\sigma_i\sigma_j$. A thousand linked shares in a fixed mix have one drift and one volatility.
@@ -340,7 +342,7 @@ Which of your questions is about a drift, and which about a volatility or about 
 
 <With>
 
-"For the drift, the data are five years and not 1,260 days. The error is $16/\sqrt5 = 7.2$, so the range is −6% to +22%. We would need 15 years at this rate. Skill is possible, luck too. Decide by the fees and by how the manager works, and not by the 8%."
+"For the drift, the data are five years and not 1,260 days. The error is $16/\sqrt5 = 7.2$, so the range is −6% to +22%. We would need 15 years at this rate, until $1.96 \times 16/\sqrt T$ is down to 8. Skill is possible, luck too. Decide by the fees and by how the manager works, and not by the 8%."
 
 </With>
 
@@ -464,7 +466,7 @@ The last lines need no average over paths. Along one single path the products of
 
 **The volatility of the wilder share, the correlation and the time matter most.** A higher drift does not change the swing at all. It moves the loss by 5,000, and that is the number we know least about: from ten years of data, A's drift is known to about ±12 points.
 
-Selling only 64,000 of B gives the narrowest result, 12%. That is the <Term id="hedge-ratio">hedge ratio</Term> of lesson 2.9, and it now holds at every moment of the path. In the chart, equal amounts are *worse* than A alone if the correlation is below 0.625.
+Selling only 64,000 of B gives the narrowest result, 12%. The factor $0.8 \times 0.20/0.25 = 0.64$ is the <Term id="hedge-ratio">hedge ratio</Term> of lesson 2.9, and it now holds at every moment of the path. In the chart, equal amounts are *worse* than A alone if the correlation is below 0.625.
 
 </ModelStep>
 

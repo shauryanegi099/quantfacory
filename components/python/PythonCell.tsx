@@ -6,6 +6,7 @@ import { readInk } from "@/lib/engine/draw";
 import { runPython, Stopped, stopPython, usePython } from "@/lib/python/client";
 import type { Cell, CellResult, OutputItem } from "@/lib/python/types";
 import { setEntry, useSaved } from "@/lib/storage";
+import { Divider } from "@/components/lesson/Divider";
 
 const Editor = dynamic(() => import("./Editor"), { ssr: false });
 
@@ -70,6 +71,7 @@ export function PythonCell({ cell, before = [], passKey, passText = "Correct." }
     : python.phase === "loading"
       ? `Downloading Python: ${num(python.bytes / 1e6, 1)} MB so far. This happens once.`
       : "Running";
+  const shows = Boolean(items.length || status || note || result);
 
   return (
     <div ref={root} data-cell={cell.id} className="wide tool my-7 overflow-hidden glass rounded-2xl font-sans">
@@ -90,44 +92,47 @@ export function PythonCell({ cell, before = [], passKey, passText = "Correct." }
           </button>
         )}
       </div>
-      <div className="relative min-h-12">
-        <noscript>
-          <pre className="overflow-x-auto p-4 font-mono text-[0.9rem]">{cell.code}</pre>
-        </noscript>
-        <Editor value={code} label={`Python code: ${cell.title}`} onChange={(v) => setEntry("code", cell.id, v === cell.code ? undefined : v)} onRun={run} />
-      </div>
-      <div aria-live="polite" data-output className={items.length || status || note || result ? "border-t border-line" : ""}>
-        {status && <p className="px-4 py-3 text-[0.94rem] text-ink-2">{status}</p>}
-        {note && <p className="px-4 pt-3 text-[0.94rem] text-ink-2">{note}</p>}
-        {items.map((o, i) =>
-          o.kind === "image" ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={i} src={`data:image/png;base64,${o.value}`} alt={`Plot from the cell "${cell.title}"`} className="mx-auto block w-full max-w-[46rem] px-2 py-3" />
-          ) : o.kind === "table" ? (
-            <div key={i} className="py-table overflow-x-auto px-4 py-3" dangerouslySetInnerHTML={{ __html: o.value }} />
-          ) : (
-            <pre key={i} className="overflow-x-auto px-4 py-3 font-mono text-[0.9rem] leading-relaxed">
-              {o.value}
-            </pre>
-          ),
-        )}
-        {result?.check && (
-          <div className={`border-l-4 px-4 py-3 text-[0.98rem] ${result.check.passed ? "border-good" : "border-bad"}`} data-check={result.check.passed ? "passed" : "failed"}>
-            <p>
-              <strong>{result.check.passed ? passText : "Not yet."}</strong> {result.check.message}
-            </p>
-          </div>
-        )}
-        {result?.error && (
-          <div className="border-l-4 border-bad px-4 py-3 text-[0.96rem]">
-            <p className="font-semibold">
-              {result.error.line ? `Line ${result.error.line}. ` : ""}
-              {result.error.title}
-            </p>
-            {result.error.hint && <p className="mt-1 text-ink-2">{result.error.hint}</p>}
-          </div>
-        )}
-        {result?.ok && !items.length && !result.check && <p className="px-4 py-3 text-[0.94rem] text-ink-2">Done. This cell prints nothing.</p>}
+      <div data-bench={shows || undefined} className="bench">
+        <div className="relative min-h-12">
+          <noscript>
+            <pre className="overflow-x-auto p-4 font-mono text-[0.9rem]">{cell.code}</pre>
+          </noscript>
+          <Editor value={code} label={`Python code: ${cell.title}`} onChange={(v) => setEntry("code", cell.id, v === cell.code ? undefined : v)} onRun={run} />
+        </div>
+        {shows && <Divider of="code" />}
+        <div aria-live="polite" data-output className={shows ? "border-t border-line" : ""}>
+          {status && <p className="px-4 py-3 text-[0.94rem] text-ink-2">{status}</p>}
+          {note && <p className="px-4 pt-3 text-[0.94rem] text-ink-2">{note}</p>}
+          {items.map((o, i) =>
+            o.kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={`data:image/png;base64,${o.value}`} alt={`Plot from the cell "${cell.title}"`} className="mx-auto block w-full max-w-[46rem] px-2 py-3" />
+            ) : o.kind === "table" ? (
+              <div key={i} className="py-table overflow-x-auto px-4 py-3" dangerouslySetInnerHTML={{ __html: o.value }} />
+            ) : (
+              <pre key={i} className="overflow-x-auto px-4 py-3 font-mono text-[0.9rem] leading-relaxed">
+                {o.value}
+              </pre>
+            ),
+          )}
+          {result?.check && (
+            <div className={`border-l-4 px-4 py-3 text-[0.98rem] ${result.check.passed ? "border-good" : "border-bad"}`} data-check={result.check.passed ? "passed" : "failed"}>
+              <p>
+                <strong>{result.check.passed ? passText : "Not yet."}</strong> {result.check.message}
+              </p>
+            </div>
+          )}
+          {result?.error && (
+            <div className="border-l-4 border-bad px-4 py-3 text-[0.96rem]">
+              <p className="font-semibold">
+                {result.error.line ? `Line ${result.error.line}. ` : ""}
+                {result.error.title}
+              </p>
+              {result.error.hint && <p className="mt-1 text-ink-2">{result.error.hint}</p>}
+            </div>
+          )}
+          {result?.ok && !items.length && !result.check && <p className="px-4 py-3 text-[0.94rem] text-ink-2">Done. This cell prints nothing.</p>}
+        </div>
       </div>
     </div>
   );

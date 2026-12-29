@@ -180,14 +180,14 @@ Let $D = q - p$ be the move over a piece, and $W = \frac{\sqrt h}{2}Z$. The two 
 
 $$
 \begin{aligned}
-&P\bigl(M_n > 2^{-(n+1)/2}\,z\bigr) \\
+&\mathbb P\bigl(M_n > 2^{-(n+1)/2}\,z\bigr) \\
 &\quad \le 2^{n-1}\,e^{-z^2/2} .
 \end{aligned}
 $$
 
 <Why>
 
-$\sqrt h/2 = 2^{-(n-1)/2 - 1} = 2^{-(n+1)/2}$. For a standard normal $Z$ and $z \ge 0$ the chance of $\lvert Z\rvert > z$ is at most $e^{-z^2/2}$. The chance that at least one of many things happens is at most the sum of their chances.
+$\sqrt h/2 = 2^{-(n-1)/2 - 1} = 2^{-(n+1)/2}$. For a standard normal $Z$ and $z \ge 0$ the chance of $\lvert Z\rvert > z$ is at most $e^{-z^2/2}$. (This is a known bound, used here without proof.) The rest is the union bound of lesson 5.2: the chance that at least one of many things happens is at most the sum of their chances.
 
 </Why>
 
@@ -241,10 +241,10 @@ This also explains the microscope of lesson 6.3. Points that are set never move,
 
 <Statement kind="Theorem" name="A touch between two known points">
 
-Let $X$ be a Brownian motion with volatility $\sigma$ and any constant drift. Given $X_0 = x$ and $X_T = y$, both above a level $b$, the chance that the path touches $b$ in between is
+Let $X$ be a Brownian motion with volatility $\sigma$ and any constant drift. Given $X_0 = x$ and $X_T = y$, both above a level $H$, the chance that the path touches $H$ in between is
 
 $$
-p = \exp\Bigl(-\frac{2\,(x-b)(y-b)}{\sigma^2\,T}\Bigr) .
+p = \exp\Bigl(-\frac{2\,(x-H)(y-H)}{\sigma^2\,T}\Bigr) .
 $$
 
 </Statement>
@@ -257,7 +257,7 @@ $$
 
 <Why>
 
-So we may compute with the path $x + \sigma B_t$, which goes up and down with equal ease.
+So we may compute with the path $x + \sigma B_t$, which goes up and down with equal ease. For this path lesson 6.6 found the formula already. The next two steps show it once more.
 
 </Why>
 
@@ -265,11 +265,11 @@ So we may compute with the path $x + \sigma B_t$, which goes up and down with eq
 
 <Step>
 
-**Flip the path after its first touch.** Paths that touch $b$ and end near $y$ are as likely as paths that end near the mirror point $2b - y$.
+**Flip the path after its first touch.** Paths that touch $H$ and end near $y$ are as likely as paths that end near the mirror point $2H - y$.
 
 <Why>
 
-At the first touch the path stands at $b$ and starts afresh. From there up and down are equally likely, so each path has a mirror image with the same chance. And a path that ends at $2b-y$, below $b$, must have touched $b$ on the way. That one may start afresh at such a random moment is the strong Markov property of lesson 6.5. Lesson 6.6 treats this mirror in full, under the name reflection principle.
+At the first touch the path stands at $H$ and starts afresh. From there up and down are equally likely, so each path has a mirror image with the same chance. And a path that ends at $2H-y$, below $H$, must have touched $H$ on the way. This is the reflection principle of lesson 6.6. That one may start afresh at such a random moment is the strong Markov property.
 
 </Why>
 
@@ -281,14 +281,14 @@ At the first touch the path stands at $b$ and starts afresh. From there up and d
 
 $$
 \begin{aligned}
-p &= \frac{\exp\bigl(-(2b-y-x)^2/(2\sigma^2T)\bigr)}{\exp\bigl(-(y-x)^2/(2\sigma^2T)\bigr)} \\
-&= \exp\Bigl(-\frac{2\,(x-b)(y-b)}{\sigma^2T}\Bigr) .
+p &= \frac{\exp\bigl(-(2H-y-x)^2/(2\sigma^2T)\bigr)}{\exp\bigl(-(y-x)^2/(2\sigma^2T)\bigr)} \\
+&= \exp\Bigl(-\frac{2\,(x-H)(y-H)}{\sigma^2T}\Bigr) .
 \end{aligned}
 $$
 
 <Why>
 
-The constants in front are the same and cancel. Put $u = x-b$ and $v = y-b$. Then $(2b-y-x)^2 - (y-x)^2 = (u+v)^2 - (v-u)^2 = 4uv$.
+The constants in front are the same and cancel. Put $u = x-H$ and $v = y-H$. Then $(2H-y-x)^2 - (y-x)^2 = (u+v)^2 - (v-u)^2 = 4uv$.
 
 </Why>
 
@@ -296,7 +296,7 @@ The constants in front are the same and cancel. Put $u = x-b$ and $v = y-b$. The
 
 </Derivation>
 
-If one end lies on the barrier, or the two ends lie on different sides of it, a touch is certain. For a barrier above both ends, use the distances $b - x$ and $b - y$.
+If one end lies on the barrier, or the two ends lie on different sides of it, a touch is certain. For a barrier above both ends, use the distances $H - x$ and $H - y$.
 
 </Maths>
 
@@ -625,11 +625,11 @@ a correlation of $-\frac12$.
 
 <Problem level="Hard" title="5. The highest point in one draw">
 
-A path with volatility $\sigma$ goes from $x$ to $y$ in the time $T$. Let $M$ be its highest point. Find $P(M \ge m)$ for $m \ge \max(x,y)$. Show how to draw $M$ exactly from one uniform number $U$. Then find the average of $M$ for $x = y = 0$ and $\sigma = T = 1$.
+A path with volatility $\sigma$ goes from $x$ to $y$ in the time $T$. Let $M$ be its highest point. Find $\mathbb P(M \ge m)$ for $m \ge \max(x,y)$. Show how to draw $M$ exactly from one uniform number $U$. Then find the average of $M$ for $x = y = 0$ and $\sigma = T = 1$.
 
 <Hint>
 
-$M \ge m$ is a touch of the level $m$. Set the formula equal to $U$ and solve a quadratic equation for $m$. For the average, use $\mathbb E[M] = \int_0^\infty P(M \ge m)\,dm$.
+$M \ge m$ is a touch of the level $m$. Set the formula equal to $U$ and solve a quadratic equation for $m$. For the average, use $\mathbb E[M] = \int_0^\infty \mathbb P(M \ge m)\,dm$.
 
 </Hint>
 
@@ -638,10 +638,10 @@ $M \ge m$ is a touch of the level $m$. Set the formula equal to $U$ and solve a 
 **The law.** The path is continuous and starts at or below $m$. So its highest point is at least $m$ if and only if it touches $m$:
 
 $$
-P(M \ge m) = e^{-2(m-x)(m-y)/(\sigma^2T)} .
+\mathbb P(M \ge m) = e^{-2(m-x)(m-y)/(\sigma^2T)} .
 $$
 
-**One draw.** This function falls from 1 to 0 as $m$ goes from $\max(x,y)$ to infinity. By the inverse transform (lesson 2.3), solve $P(M \ge m) = U$:
+**One draw.** This function falls from 1 to 0 as $m$ goes from $\max(x,y)$ to infinity. By the inverse transform (lesson 2.3), solve $\mathbb P(M \ge m) = U$:
 
 $$
 (m-x)(m-y) = -\tfrac12\,\sigma^2T\ln U .
@@ -680,10 +680,10 @@ This gives the exact highest price between two simulated dates without a single 
 - **The uncertainty is a lens:** variance $\sigma^2\,t(T-t)/T$, largest halfway. It does not depend on where the ends are, nor on the drift.
 - **Midpoint rule:** the average of the two neighbours, plus a normal with variance $\sigma^2h/4$.
 - **Lévy's construction** fills in midpoints for ever. The largest changes have a finite sum, so the lines settle on a continuous path. Brownian motion exists.
-- **A barrier between two dates:** $\exp\bigl(-2(x-b)(y-b)/(\sigma^2T)\bigr)$. It repairs a simulation with few dates.
+- **A barrier between two dates:** $\exp\bigl(-2(x-H)(y-H)/(\sigma^2T)\bigr)$. It repairs a simulation with few dates.
 - **Its weak point is the volatility** of that very span, and a price that jumps.
 
-This lesson builds on 6.2 (definition and covariance). Lesson 6.6 treats the mirror argument in full. Barrier options come in 13.2, and pricing by simulation in 15.1.
+This lesson builds on 6.2 (definition and covariance) and 6.6 (the mirror). Barrier options come in 13.2, and pricing by simulation in 15.1.
 
 <FinishLesson id="6.7" cardIds={data.cards.map((c) => c.id)} />
 

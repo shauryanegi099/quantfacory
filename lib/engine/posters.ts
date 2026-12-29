@@ -199,5 +199,5 @@ export type PosterKind = keyof typeof PICTURES;
 export const POSTERS = Object.keys(PICTURES) as PosterKind[];
 export const posterPicture = (kind: PosterKind, seed: number): PosterPicture => PICTURES[kind](seed);
 
-const BY_MODULE: PosterKind[] = ["growth", "steps", "averages", "regression", "steps", "worlds", "paths", "variation", "reversion", "payoff", "lattice", "payoff", "gamma", "barrier", "smiles", "averages", "yields", "survival", "frontier", "luck", "overfit", "paths"];
+const BY_MODULE: PosterKind[] = ["growth", "steps", "averages", "regression", "steps", "worlds", "paths", "variation", "reversion", "payoff", "lattice", "payoff", "gamma", "barrier", "smiles", "averages", "yields", "survival", "frontier", "luck", "overfit", "paths", "reversion", "worlds"];
 export const posterOf = (module: number): PosterKind => BY_MODULE[module] ?? "paths";

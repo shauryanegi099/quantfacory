@@ -194,6 +194,22 @@ import { data as l21_5 } from "@/content/lessons/21-5/data";
 import { data as l21_6 } from "@/content/lessons/21-6/data";
 import { data as l21_7 } from "@/content/lessons/21-7/data";
 import { data as l21_8 } from "@/content/lessons/21-8/data";
+import { data as l22_1 } from "@/content/lessons/22-1/data";
+import { data as l22_2 } from "@/content/lessons/22-2/data";
+import { data as l22_3 } from "@/content/lessons/22-3/data";
+import { data as l22_4 } from "@/content/lessons/22-4/data";
+import { data as l22_5 } from "@/content/lessons/22-5/data";
+import { data as l22_6 } from "@/content/lessons/22-6/data";
+import { data as l23_1 } from "@/content/lessons/23-1/data";
+import { data as l23_2 } from "@/content/lessons/23-2/data";
+import { data as l23_3 } from "@/content/lessons/23-3/data";
+import { data as l23_4 } from "@/content/lessons/23-4/data";
+import { data as l23_5 } from "@/content/lessons/23-5/data";
+import { data as l23_6 } from "@/content/lessons/23-6/data";
+import { data as l23_7 } from "@/content/lessons/23-7/data";
+import { data as l23_8 } from "@/content/lessons/23-8/data";
+import { data as l23_9 } from "@/content/lessons/23-9/data";
+import { data as l23_10 } from "@/content/lessons/23-10/data";
 
 /** Quizzes, cards, models and Python of every written lesson. */
 export const WRITTEN_LESSONS: Record<string, LessonData> = {
@@ -391,4 +407,20 @@ export const WRITTEN_LESSONS: Record<string, LessonData> = {
   "21.6": l21_6,
   "21.7": l21_7,
   "21.8": l21_8,
+  "22.1": l22_1,
+  "22.2": l22_2,
+  "22.3": l22_3,
+  "22.4": l22_4,
+  "22.5": l22_5,
+  "22.6": l22_6,
+  "23.1": l23_1,
+  "23.2": l23_2,
+  "23.3": l23_3,
+  "23.4": l23_4,
+  "23.5": l23_5,
+  "23.6": l23_6,
+  "23.7": l23_7,
+  "23.8": l23_8,
+  "23.9": l23_9,
+  "23.10": l23_10,
 };

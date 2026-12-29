@@ -1,0 +1,539 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Nothing happens for minutes. Then forty orders arrive within one. Is there news, or do the orders call each other?
+
+</Question>
+
+<Intuition title="An order is also a signal">
+
+In the Poisson process of lesson 4.4 no event knows of another. In a market this is not so. A trader sees a trade and reacts. A computer sees the reaction and reacts to that. One large order arrives in twenty pieces.
+
+A <Term id="hawkes-process">Hawkes process</Term> is the shortest model for this. Some events come by themselves. Every event, whatever its origin, makes further events more likely for a while.
+
+<SceneBySlug slug="events-that-cause-events" />
+
+The rate at each moment, given the past, is called the <Term id="intensity">intensity</Term>. In a Poisson process it is a constant. Here the events themselves drive it. This is <Term id="self-excitation">self-excitation</Term>.
+
+</Intuition>
+
+<RealWorld title="A video that is passed on">
+
+Somebody posts a video. Each person who sees it sends it to 0.9 new people on average. Most send it to nobody, and some send it to ten.
+
+How many see it because of the first post? The first person, then 0.9, then 0.81, and so on:
+
+$$
+1 + 0.9 + 0.81 + \dots = \frac{1}{1 - 0.9} = 10 .
+$$
+
+| Passed on to | Views for each post |
+|---:|---:|
+| 0.5 people | 2 |
+| 0.8 people | 5 |
+| 0.9 people | 10 |
+| 0.95 people | 20 |
+| 1 person | no limit |
+
+From 0.9 to 0.95 is a small step, and the number of views doubles. **Close to one, tiny differences decide.** Diseases, rumours and panics follow the same sum.
+
+</RealWorld>
+
+<Maths title="Families of events">
+
+<Statement kind="Definition" name="Hawkes process">
+
+Events come at the times $t_1 < t_2 < \dots$ Given the past, the rate at time $t$ is
+
+$$
+\lambda_t = \mu + \sum_{t_i < t}\alpha\,e^{-\beta(t - t_i)} .
+$$
+
+</Statement>
+
+$\mu$ is the rate of events that come by themselves. Each event lifts the rate by $\alpha$, and the lift dies out at speed $\beta$. Over all time, one lift brings
+
+$$
+n = \int_0^\infty\alpha\,e^{-\beta s}\,ds = \frac\alpha\beta
+$$
+
+events on average. This number is the <Term id="branching-ratio">branching ratio</Term>: the direct children of one event.
+
+<Statement kind="Theorem" name="Average rate">
+
+If $n < 1$, a family that starts with one event has $1/(1-n)$ members on average, and the long-run rate is $\mu/(1-n)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Read the rate as a sum of separate streams.** One stream has rate $\mu$, and each event opens one more.
+
+<Why>
+
+Independent Poisson streams that are merged have the sum of the rates (lesson 4.4). So we may say of each event which stream it belongs to: its parent.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Count by generations.** Generation $k$ has $n^k$ members on average. The sum is $1/(1-n)$.
+
+<Why>
+
+Each member of a generation has $n$ children on average, independently of the others. The sum is finite only for $n < 1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There are $\mu$ families per unit of time.** Together: $\mu/(1-n)$.
+
+<Why>
+
+Every family starts with exactly one event that came by itself.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The share of events that came by themselves is $1 - n$. **So $n$ is also the share of the echoes.**
+
+### Why the counts are so uneven
+
+<Statement kind="Theorem" name="Clumping">
+
+Let $N_t$ be the number of events up to time $t$. For large $t$
+
+$$
+\frac{\operatorname{Var}N_t}{\mathbb E\,N_t} \to \frac1{(1-n)^2} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The size $S$ of a family.** $S = 1 + S_1 + \dots + S_K$, where $K$ is the number of children, and each child starts a family like the whole.
+
+<Why>
+
+$K$ is Poisson with mean and variance $n$. The $S_i$ are independent copies of $S$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its variance.** $\operatorname{Var}S = n\operatorname{Var}S + n\,(\mathbb E S)^2$, so $\operatorname{Var}S = \dfrac{n}{(1-n)^3}$.
+
+<Why>
+
+This is the rule for a sum with a random number of terms (lesson 2.10). For a Poisson number, mean and variance are both $n$. Then put in $\mathbb E S = 1/(1-n)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A Poisson number of families.** The ratio of variance to mean is $\mathbb E[S^2]/\mathbb E[S]$.
+
+<Why>
+
+A sum of random sizes at rate $\mu$ has the mean $\mu t\,\mathbb E S$ and the variance $\mu t\,\mathbb E[S^2]$ (lesson 4.4). Over long times the families that are cut at the end do not matter.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in.** $\mathbb E[S^2] = \dfrac{n}{(1-n)^3} + \dfrac1{(1-n)^2} = \dfrac1{(1-n)^3}$. Divide by $1/(1-n)$.
+
+<Why>
+
+$n + (1 - n) = 1$ in the numerator.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $n = 0.8$ the variance is 25 times, and the spread 5 times that of independent events.
+
+### Finding the numbers
+
+The chance that nothing happens between two events is $e^{-\int\lambda_t\,dt}$, and at an event the density is $\lambda$. Multiply over all events and take the logarithm:
+
+$$
+\ln L = \sum_i\ln\lambda_{t_i} - \int_0^T\lambda_t\,dt .
+$$
+
+The sum over all earlier events looks slow, but with an exponential it is not. Let $R_i = \sum_{j<i}e^{-\beta(t_i - t_j)}$. Then
+
+$$
+R_i = e^{-\beta(t_i - t_{i-1})}\,(R_{i-1} + 1),
+$$
+
+because the whole sum fades by the same factor. One pass over the data is enough.
+
+<Statement kind="Theorem" name="The clock of the process">
+
+Let a clock run at speed $\lambda_t$. On this clock the waits between events are independent and exponential with mean 1.
+
+</Statement>
+
+The reason is the formula above: the chance to wait longer than $\int\lambda\,dt = x$ is $e^{-x}$, whatever the past was. **This gives a test for every model of a rate.** If the waits on its own clock are not exponential, the model is wrong.
+
+</Maths>
+
+<Animation title="One order and what follows">
+
+Take a single order and draw all that it causes.
+
+<SceneBySlug slug="a-family-of-orders" />
+
+The average of five hides two kinds of days: nothing follows, or a lot does. That is why a quiet market can become a rush without any news.
+
+</Animation>
+
+<QuantUse title="Orders, trades, defaults">
+
+**Order flow.** The arrival of orders in the book of lesson 19.7 is the first use. Bursts, and the quiet between them, follow from one number $n$.
+
+**The echo of your own order.** If you send an order, others react. In this model one order leads to $1/(1-n)$ orders in all. A plan for a large trade (lesson 19.9) must count the echo, because it moves the price too.
+
+**Several kinds of events.** Buys call buys, and they also call sells. Then $n$ becomes a table: entry $(i, j)$ is the number of events of kind $i$ that one event of kind $j$ causes. The chains die out if the largest absolute eigenvalue of the table is below 1. The same table describes defaults: one firm fails, and its suppliers become more likely to fail (lesson 17.1).
+
+**Volatility.** Large moves call large moves. The GARCH model of lesson 3.11 is the same idea in daily steps.
+
+How near is the market to one child per order? That matters more than anything else.
+
+<SceneBySlug slug="closer-to-one-child" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="How much room do you leave?">
+
+A trading system gets 50 orders in ten minutes on average. It must slow down if more than a fixed number arrive. How large should this limit be?
+
+<Compare title="Room for 90 orders">
+
+<Without>
+
+"50 orders, spread $\sqrt{50} = 7$. Once in 1,000 periods there are more than 73. With a margin we take 90."
+
+</Without>
+
+<With>
+
+"Orders call orders. With 0.8 children per order the spread is 31."
+
+| | Independent | With echo |
+|---|---:|---:|
+| Spread | 7 | 31 |
+| Once in 1,000 | 73 | **217** |
+| Above 90 | almost never | 11% of the time |
+
+</With>
+
+</Compare>
+
+The average was right, and it was no help. With the echo, the system would slow down in one of nine periods, and always at the worst moment, when the market is busy.
+
+**For counts, estimate the spread from counts.** Do not take the root of the average. The ratio of variance to average in ten-minute windows takes one line of code, and shows the problem at once.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: orders that call orders">
+
+<ModelStep step="modelling">
+
+We are modelling the times at which orders arrive. The decision is how many orders in ten minutes a system must be able to take.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The rate $\mu$ of orders that come by themselves is constant. Over a real day it changes a lot.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every order calls equally many others, whether it is large or small.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The echo is over within minutes, for a plan that looks ten minutes ahead.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\lambda_t &= \mu + \sum_{t_i < t}\alpha\,e^{-\beta(t - t_i)} \\
+n &= \alpha/\beta
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mu$ | Orders that come by themselves | per minute | 1.0 |
+| $\alpha$ | Lift of one order | per minute | 1.6 |
+| $\beta$ | Speed at which it dies out | per minute | 2.0 |
+| $n$ | Children per order | | 0.8 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`K \sim \htmlData{term=kids}{\text{Poisson}(\alpha/\beta)}`,
+    String.raw`t_{\text{child}} = \htmlData{term=parent}{t_{\text{parent}}} + \htmlData{term=wait}{\text{exponential, mean } 1/\beta}`,
+  ]}
+  terms={[
+    { id: 'kids', label: 'Number of children' },
+    { id: 'parent', label: 'Time of the parent' },
+    { id: 'wait', label: 'Wait of the child' },
+  ]}
+  lines={[
+    { code: 'kids = rng.poisson(alpha / beta, parents.size).astype(int)', term: 'kids' },
+    { code: 'start = np.repeat(parents, kids)', term: 'parent' },
+    { code: 'times = start + rng.exponential(1 / beta, kids.sum())', term: 'wait' },
+  ]}
+/>
+
+The simulation goes generation by generation, until no family has a child any more.
+
+<PythonCell cell={cells.simulate} />
+
+Now the other direction. We hide the families, keep only the times of one day, and look for the three numbers.
+
+<PythonCell cell={cells.likelihood} before={[cells.simulate]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The variance has an exact formula for every length of the window. And on its own clock the process must look like the simplest one there is.
+
+<PythonCell cell={cells.check} before={[cells.simulate, cells.likelihood]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The average is 5 orders a minute in every row.
+
+<PythonCell cell={cells.sensitivity} before={[cells.simulate]} />
+
+Up to 0.3 children hardly anything changes. At 0.95 the system needs room for about 800 orders, and the echo of one order lasts ten minutes instead of half a minute. **A mistake of 0.05 in $n$ is harmless at 0.3 and doubles everything at 0.9.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two <strong>synthetic</strong> trading days. In the first one orders call orders. In the second one no order knows of another, but mornings and evenings are busy and noon is quiet.
+
+<PythonCell cell={cells.fit} before={[cells.simulate, cells.likelihood]} />
+
+Look at the second row. **The model finds 0.87 children per order where there are none.** It knows only one reason for a busy hour, the echo, and so it finds a strong one. When the daily pattern is taken out first, the false echo is gone, and the true one in the first row stays.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the bursts.** That the counts vary far more than $\sqrt{\text{average}}$ can be seen without any model.
+
+**Do not trust the word "cause".** The fit sees that orders lie close together. It cannot see why.
+
+**What I would do differently because of this:** never plan with the root of the average. I would take out the pattern of the day before the fit, look at the waits on the clock of the model, and plan with an $n$ somewhat above the fitted one.
+
+<SaveModel id="23.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.4 Hawkes processes" file="23-4-hawkes-processes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the echo is not an echo">
+
+**A base rate that moves.** This is the trap of the fit above. News at a fixed hour, the opening, the end of the day: all of them make events lie close together. Take out what repeats every day, and be careful with the rest.
+
+**A common cause.** Two traders react to the same headline. Their orders are close in time, and neither caused the other. Times alone cannot tell this from an echo.
+
+**Coarse clocks.** If times are rounded to a second, several orders share one moment. Fast echoes are lost or invented. Know how your times were recorded.
+
+**Echoes with a long memory.** With an exponential the echo has one time scale. Real order flow reacts within milliseconds and also within hours. A sum of two or three exponentials keeps the fast calculation and fits better.
+
+**At one and above.** For $n \ge 1$ the average has no limit, and the formulas are meaningless. If a fit gives 0.99, do not believe the family size of 100. Suspect the base rate.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Calls to a help desk">
+
+Three calls an hour come by themselves. Each call leads to 0.6 further calls on average, because problems spread. How many calls come per hour, and which share are follow-ups?
+
+<Hint>
+
+$\mu/(1-n)$.
+
+</Hint>
+
+<Solution>
+
+$3/(1 - 0.6) = 7.5$ calls an hour. The share of follow-ups is $n = 60\%$: 4.5 of the 7.5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long does the echo last?">
+
+One extra order arrives at time 0. Let $m(s)$ be the extra rate that is expected at time $s$ because of it, with all later generations. Show that $m(s) = \alpha\,e^{-(\beta-\alpha)s}$. After how many minutes has it fallen to a half, for $\alpha = 1.6$ and $\beta = 2$?
+
+<Hint>
+
+The lift fades at speed $\beta$, and new orders, which come at rate $m$, add $\alpha$ each.
+
+</Hint>
+
+<Solution>
+
+In a short time $ds$ the lift loses $\beta m\,ds$ and gains $\alpha\,m\,ds$. So $m' = -(\beta - \alpha)\,m$ with $m(0) = \alpha$, and the claim follows.
+
+Half: $\ln 2/0.4 = 1.7$ minutes. A single lift falls to a half in $\ln2/2 = 0.35$ minutes. **The echo of the echo makes it last five times as long,** again $1/(1-n)$.
+
+As a check, the total is $\alpha/(\beta-\alpha) = 4$, which is a family of 5 without its first member.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `rates_before(times, mu, alpha, beta)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Keep one number, the sum of all lifts. Between two events it fades. At an event, `alpha` is added.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The order matters: first add the lift of the event before, then let everything fade.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. 87% reactions?">
+
+"We fitted a Hawkes model to one day of trades and got 0.87. So 87% of all trades are reactions to other trades, and news hardly matters. We want to publish this."
+
+<Hint>
+
+What else makes trades lie close together?
+
+</Hint>
+
+<Solution>
+
+The number 0.87 is about the model, and not yet about the market. First, take out the pattern of the day. In this lesson a day without any reaction gave 0.87 until that was done.
+
+Then look at the waits on the clock of the model. If they are not exponential, the model is wrong, and so is its $n$. Ask how times were rounded, and whether one large order was sent in pieces: these are close together by plan and not by reaction.
+
+A strong answer also says what would support the claim: the same $n$ on many days, after each of these corrections, and something other than times, such as who sent the orders. "Reaction" is a statement about causes, and a list of times has none.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Buys and sells">
+
+Each buy order calls $s$ further buys and $c$ sells on average. Each sell calls $s$ sells and $c$ buys, with $s + c < 1$. One extra buy order arrives. How many orders does it lead to in all, itself included? How many more buys than sells? Compute both for $s = 0.6$ and $c = 0.2$.
+
+<Hint>
+
+Let $x$ be the expected number of buys in the family and $y$ the number of sells. Write one equation for each, by looking at the first generation. Then add and subtract.
+
+</Hint>
+
+<Solution>
+
+A buy starts a family like the whole one, and a sell starts its mirror image:
+
+$$
+\begin{aligned}
+x &= 1 + s\,x + c\,y, \\
+y &= c\,x + s\,y .
+\end{aligned}
+$$
+
+The sum gives $x + y = \dfrac1{1-s-c}$, and the difference $x - y = \dfrac1{1-s+c}$.
+
+With the numbers: $1/0.2 = 5$ orders in all, and $1/0.6 = 1.67$ more buys than sells. **The market becomes much busier, and leans only a little.** The volume after a trade says less about direction than it seems.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Each event lifts the rate of the next ones.** The lift dies out, and its total $n$ is the number of children.
+- **Average rate $\mu/(1-n)$, average family $1/(1-n)$.** Both need $n$ below 1.
+- **Counts vary $1/(1-n)$ times as much** as those of independent events.
+- **Close to one, small changes of $n$ change everything.**
+- **On its own clock, every right model shows exponential waits.** Use this as a test.
+- **Busy hours look like echoes.** Take out the pattern of the day before you fit.
+
+This lesson builds on 4.4 (Poisson processes), 3.2 (maximum likelihood) and 19.7 (the order book). The next one takes a derivative with respect to a whole path.
+
+<FinishLesson id="23.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,484 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bank quotes a price for "the 25-delta euro put". It names no strike. How can anybody trade that?
+
+</Question>
+
+<Intuition title="Two moneys, and neither is the good">
+
+When you buy a bicycle, one side is a good and the other side is money. With currencies both sides are money. Which one is the good depends on who is looking.
+
+<SceneBySlug slug="one-contract-two-views" />
+
+So a currency option is always a call *and* a put. This is a source of many mistakes, and it is also a tool: a price for one side gives the price for the other side.
+
+The second habit of this market is stranger. Dealers do not quote strikes. They quote places in the distribution, and the strike follows after the deal. This lesson explains why that is clever. Then it builds a price for every strike from only three quotes.
+
+</Intuition>
+
+<RealWorld title="A small press sells books abroad">
+
+A small press in Ohio must pay an author 100 euros in three months. It buys the right to get 100 euros for 112 dollars. The author in Lyon buys the same contract, but for another reason: her rent is in euros, and she expects dollars.
+
+| Rate at the end | The press in dollars | The author in euros |
+|---:|---:|---:|
+| 1.05 | 0 | 0 |
+| 1.12 | 0 | 0 |
+| 1.25 | $125 - 112 = 13$ | $100 - 112/1.25 = 10.4$ |
+| 1.40 | $140 - 112 = 28$ | $100 - 112/1.40 = 20$ |
+
+It is one contract with one value: 13 dollars *are* 10.4 euros at a rate of 1.25. The press says "I am protected against a dear euro". The author says "I am protected against a weak dollar". Both sentences are true. The numbers are made up.
+
+</RealWorld>
+
+<Maths title="Quotes, strikes and three weights">
+
+$S$ is the price of one euro in dollars, $r_d$ the interest rate for dollars and $r_f$ the one for euros. The forward price is $F = S\,e^{(r_d - r_f)T}$ (lesson 9.4). For one volatility $\sigma$ the option price is the formula of lesson 11.6, with
+
+$$
+d_1 = \frac{\ln(F/K) + \frac12\sigma^2T}{\sigma\sqrt T}, \qquad d_2 = d_1 - \sigma\sqrt T .
+$$
+
+### A name for a strike
+
+The <Term id="forward-delta">forward delta</Term> of a call is $N(d_1)$, and that of a put is $N(d_1) - 1$. A <Term id="delta-quote">quote in delta</Term> names an option by the size of this number. A "25-delta call" has $N(d_1) = 0.25$. Solve this for the strike:
+
+$$
+K = F\,\exp\Bigl(-N^{-1}(\Delta)\,\sigma\sqrt T + \tfrac12\sigma^2T\Bigr) .
+$$
+
+For a put the first sign changes. The strike that makes the deltas of a call and a put cancel has $d_1 = 0$, so it is $K_0 = F\,e^{\sigma^2T/2}$. This is the <Term id="delta-neutral-straddle">delta-neutral straddle</Term>, and its volatility $\sigma_0$ is the middle quote.
+
+Two more quotes describe the smile. The <Term id="risk-reversal">risk reversal</Term> RR is the volatility of the 25-delta call less that of the put. The <Term id="butterfly-quote">butterfly quote</Term> BF is the average of the two less the middle. Turned round:
+
+$$
+\begin{aligned}
+\sigma_{\text{call}} &= \sigma_0 + \text{BF} + \tfrac12\text{RR}, \\
+\sigma_{\text{put}} &= \sigma_0 + \text{BF} - \tfrac12\text{RR} .
+\end{aligned}
+$$
+
+With $\sigma_0 = 8\%$, RR $= -1.2$ and BF $= 0.25$ points, the put has 8.85% and the call 7.65%. For three months and $F = 1.1055$ the strikes are 1.0741, 1.1064 and 1.1352.
+
+### A fourth option from three
+
+Take any strike $K$. Price it with the middle volatility, and call the result $V_0(K)$. This ignores the smile. The <Term id="vanna-volga">vanna-volga method</Term> repairs it with a hedge: which amounts $x_1, x_2, x_3$ of the three quoted options react to volatility exactly like the option we want?
+
+"React" means three numbers: <Term id="vega">vega</Term> $\mathcal V$, <Term id="vanna">vanna</Term> and <Term id="volga">volga</Term> (lesson 12.4).
+
+<Statement kind="Theorem" name="The three amounts">
+
+Let $\sigma > 0$ and $T > 0$, let $K_1 < K_2 < K_3$ be three strikes, and let all slopes be taken at the same volatility $\sigma$. For each strike $K > 0$ there is exactly one choice of $x_1, x_2, x_3$ whose vega, vanna and volga equal those of the option with strike $K$. With $y = \ln K$ and $y_i = \ln K_i$ it is
+
+$$
+x_i = \frac{\mathcal V(K)}{\mathcal V(K_i)}\;\prod_{j \ne i}\frac{y - y_j}{y_i - y_j} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the three slopes with vega in front.** From lesson 12.4,
+
+$$
+\text{vanna} = -\frac{\mathcal V\,d_2}{S\sigma\sqrt T}, \qquad \text{volga} = \frac{\mathcal V\,d_1d_2}{\sigma} .
+$$
+
+<Why>
+
+Both are derivatives of the vega. The vega holds the normal density at $d_1$, and its derivative brings a factor $d_1$ or $d_2$ to the front.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by vega.** Let $a_i = x_i\,\mathcal V(K_i)/\mathcal V(K)$. The three conditions become
+
+$$
+\begin{aligned}
+\textstyle\sum a_i &= 1, \\
+\textstyle\sum a_i\,d_2(K_i) &= d_2(K), \\
+\textstyle\sum a_i\,d_1(K_i)\,d_2(K_i) &= d_1(K)\,d_2(K) .
+\end{aligned}
+$$
+
+<Why>
+
+The factors $S\sigma\sqrt T$ and $\sigma$ are the same for all strikes and cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**See what these functions are.** $d_1$ and $d_2$ are straight lines in $y = \ln K$ with a slope that is not 0. So $1$, $d_2$ and $d_1d_2$ are polynomials of degree 0, 1 and 2. Together they build every quadratic $q$. The conditions say
+
+$$
+\sum a_i\,q(y_i) = q(y) \quad\text{for every quadratic } q .
+$$
+
+<Why>
+
+Three polynomials with the degrees 0, 1 and 2 are a basis of all polynomials up to degree 2.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose a clever $q$.** Take the quadratic that is 1 at $y_1$ and 0 at $y_2$ and $y_3$. Then the left side is $a_1$ alone, so
+
+$$
+a_1 = \frac{(y - y_2)(y - y_3)}{(y_1 - y_2)(y_1 - y_3)} .
+$$
+
+The same works for $a_2$ and $a_3$. In the other direction, these numbers satisfy the conditions, because a quadratic is fixed by three points.
+
+<Why>
+
+This is the interpolation of Lagrange. The three amounts are the ones that draw a parabola through three points.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The three options cost more or less than $V_0$ says, because they trade on a smile. The method hands this cost on:
+
+$$
+\begin{aligned}
+V(K) = V_0(K) &+ \sum_{i=1}^3 x_i\,c_i, \\
+c_i &= V_i^{\text{market}} - V_0(K_i) .
+\end{aligned}
+$$
+
+At the three strikes themselves the formula returns the quoted prices. **This is a rule for sharing the cost of a hedge, and not a model of the exchange rate.** It says nothing about how the rate moves.
+
+For $K = 1.04$ the amounts are 1.31, −1.12 and 0.52.
+
+</Maths>
+
+<Animation title="A place, and not a price">
+
+<SceneBySlug slug="strikes-that-move" />
+
+Why quote like this? A list of strikes gets old with every move of the rate. "The 25-delta put" means the same on a calm day and on a wild one, for one week and for one year, for the euro and for the yen. The strike is computed at the moment of the deal, and both sides agree on the volatility, the rate and the formula first.
+
+</Animation>
+
+<QuantUse title="Three quotes in, a price list out">
+
+A dealer gets three numbers from the market for each expiry. Clients ask for all kinds of strikes. The method fills in the rest.
+
+<SceneBySlug slug="three-quotes-a-smile" />
+
+The bars are more than a picture. They are the trades. Whoever sells the put at 1.04 and buys 1.31 of the 25-delta put, sells 1.12 of the middle one and buys 0.52 of the 25-delta call has almost no vega, vanna or volga left. Close to a quoted strike the amounts are small and one of them is near 1. Outside the quotes two of them are larger than 1, with different signs, and every error in a quote is multiplied.
+
+The same idea is used for options that depend on the path, such as barriers. There the amounts match the three slopes of the barrier option, and the extra cost is multiplied by a chance that the option is still alive. That step is a rule of thumb and has no theorem behind it.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Sold for less than half">
+
+An exporter wants to protect 100 million euros. She asks for a put with strike 1.04 and three months. The dealer looks at the screen: middle 8%.
+
+<Compare title="One put, two prices">
+
+<Without>
+
+"Volatility is 8%. The formula gives 117,000 dollars. We add 10,000 for ourselves and sell at 127,000."
+
+To hedge, the dealer buys options with low strikes and finds that they trade at 8.85% and more. The hedge costs about 275,000. **The deal loses 148,000 dollars on the first day.**
+
+</Without>
+
+<With>
+
+"The strike lies below the 25-delta put, and the risk reversal is −1.2. Three quotes give 275,000 dollars. This corresponds to a volatility of 9.9%."
+
+The dealer asks for 285,000 or lets the client go.
+
+</With>
+
+</Compare>
+
+A second trap has nothing to do with the smile. A client says: "Your delta is wrong, my system says 23% and not 25%." Nobody is wrong. There is a delta in spot and one in forwards, and they differ by $e^{-r_fT}$. If the premium is paid in euros, it is itself a position in euros, and many dealers subtract it. That is the <Term id="premium-adjusted-delta">premium-adjusted delta</Term>. For short expiries the difference is small. For years it moves the strike by a lot.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does this put cost?">
+
+<ModelStep step="modelling">
+
+We are modelling the price of an option whose strike is not quoted. The decision is what a dealer asks for the put at 1.04.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The three quoted options can be bought and sold near the middle price. For large currency pairs that is close to true.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Rate and volatility change in small steps, so that three slopes are enough.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The cost of the hedge on the first day is a fair price, although the amounts must be changed later.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\textstyle\sum_i x_i\,\text{slopes}(K_i) &= \text{slopes}(K) \\
+V(K) &= V_0(K) + \textstyle\sum_i x_i\,c_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\sigma_0$ | Middle volatility | per root year | 8.00% |
+| RR | Risk reversal, 25 delta | points | −1.20 |
+| BF | Butterfly, 25 delta | points | 0.25 |
+| $T$ | Time to expiry | years | 0.25 |
+| $K$ | Strike of the client | dollars | 1.04 |
+| $c_i$ | Extra cost of a quoted option | dollars | from the smile |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+First the quotes become strikes.
+
+<PythonCell cell={cells.quotes} />
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=solve}{\textstyle\sum_i x_i\,\text{slopes}(K_i) = \text{slopes}(K)}`,
+    String.raw`V = \htmlData{term=flat}{V_0(K)} + \htmlData{term=extra}{\textstyle\sum_i x_i c_i}`,
+  ]}
+  terms={[
+    { id: 'solve', label: 'Three equations for the amounts' },
+    { id: 'flat', label: 'Price at one volatility' },
+    { id: 'extra', label: 'What the smile costs' },
+  ]}
+  lines={[
+    { code: 'x = np.linalg.solve(table, three_slopes(K, base))', term: 'solve' },
+    { code: 'value(K, base, kind=kind)', term: 'flat' },
+    { code: 'x @ np.array(extra)', term: 'extra' },
+  ]}
+/>
+
+The prices are averages of the payoff over all possible ends, and the slopes come from moving the inputs a little. So the code does not use the theorem. It finds the same amounts by solving three equations.
+
+<PythonCell cell={cells.smile} before={[cells.quotes]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+If the amounts are right, the three options should cover what the sold put loses when rate and volatility move together. We value everything again after each move, without any slopes.
+
+<PythonCell cell={cells.check} before={[cells.quotes, cells.smile]} />
+
+With euros alone the book loses when volatility rises. With the three options most of this is gone. Not all of it: a jump of the rate by 1% with two points of volatility is not small, and the three slopes describe small moves.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.quotes, cells.smile]} />
+
+For this strike **the butterfly matters most**, far more than the middle. That is a surprise for everybody who thinks of an option price as a function of "the" volatility. In the plot the price is several times the flat one for the lowest strikes.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The market is <strong>synthetic</strong>. We know its truth: a quiet world and a wild one, mixed. The method sees three prices and has to find eight others.
+
+<PythonCell cell={cells.fit} before={[cells.quotes, cells.smile]} />
+
+The typical error is ten times smaller than with one volatility. Between the known strikes the method is as good as the quotes. The largest errors stand at the two lowest strikes, and both prices are too low. Far out the method cannot know how wild the wild world is.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it** between the outer quotes and a little beyond.
+
+**Do not trust it** for strikes that are more than two typical moves away, or for a strong tilt. Then look at the density before you quote.
+
+**What I would do differently because of this:** never price a currency option with the middle volatility only. And ask three questions before any deal: which currency is the good, which delta is meant, and in which money is the premium paid?
+
+<SaveModel id="22.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.3 Currency options" file="22-3-currency-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where three quotes are not enough">
+
+**Negative chances.** The bend of the call prices in the strike is a density (lesson 14.5). With a middle of 8%, a risk reversal of −3 and a butterfly of 0.2 points, the method gives a negative density from about 9% above the forward on. Somebody could buy a butterfly there for less than nothing. SVI or SABR (lessons 14.4 and 14.8) can be kept free of this.
+
+**Two butterflies.** Our butterfly quote is an average of two volatilities. Many dealers mean something else: one volatility for both outer options together that gives the right total price. For a small tilt the two are nearly equal. For a strong one they are not, and mixing them up moves far strikes a lot.
+
+**A fixed exchange rate.** Some countries hold the rate in a narrow band. The history shows a volatility near 0, and options are not cheap. Their price holds a small chance of a large break. A method that looks at small moves cannot see it.
+
+**More expiries.** The method treats each expiry alone. Nothing makes sure that the prices for three and for six months fit together.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read three quotes">
+
+The middle is 10%, the 25-delta risk reversal +1.5 points, the butterfly 0.4 points. What are the volatilities of the call and the put? Is the market more afraid of a rise or of a fall of the euro?
+
+<Hint>
+
+Half of the tilt goes to each side.
+
+</Hint>
+
+<Solution>
+
+Call: $10 + 0.4 + 0.75 = 11.15\%$. Put: $10 + 0.4 - 0.75 = 9.65\%$. Protection against a rise is dearer. Careful with "afraid": the price shows what people pay, which mixes chances with the wish for protection.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From delta to strike">
+
+The three-month forward of a pair is 1.30, the 25-delta call has a volatility of 10%. Compute its strike. Use $N^{-1}(0.25) = -0.6745$.
+
+<Hint>
+
+$\sigma\sqrt T = 0.05$.
+
+</Hint>
+
+<Solution>
+
+$K = 1.30 \times e^{0.6745 \times 0.05 + 0.00125} = 1.30 \times e^{0.0350} = 1.3463$. That is 3.6% above the forward.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `shares(K, K1, K2, K3)`: the three numbers $a_i$ of the derivation. The hidden check tries quadratics in $\ln K$.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+$a_1$ must be 1 at $K = K_1$ and 0 at the two others. A product of two brackets does the zeros. Divide by its value at $K_1$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+At the middle strike the answer is (0, 1, 0): the option itself. At 1.04 the numbers are large and have different signs.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is a delta a chance?">
+
+"A 25-delta call has a 25% chance of being exercised. True?"
+
+<Hint>
+
+There are two numbers, $N(d_1)$ and $N(d_2)$. And there are two measures.
+
+</Hint>
+
+<Solution>
+
+Nearly, and for two reasons not exactly.
+
+1. The chance under the pricing measure for dollars is $N(d_2)$, which is a little smaller than $N(d_1)$. In our example it is about 24%. With a volatility of 20% and five years the two are far apart. $N(d_1)$ is the chance under the measure of someone who counts in euros (lesson 11.7).
+2. Both are chances *inside prices*, and not forecasts of what will happen.
+
+A strong answer adds: with a smile, the chance of ending above the strike also depends on the slope of the smile (lesson 14.5), so even $N(d_2)$ with the right volatility is off.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A gain for both sides?">
+
+The rate is 1.00 dollar for a euro. In a year it is 1.25 or 0.80, each with a chance of one half. Compute the expected price of a euro in dollars and the expected price of a dollar in euros. Both rise! Has everybody gained? Where does this show up in option pricing?
+
+<Hint>
+
+Compute $\mathbb E[S]$ and $\mathbb E[1/S]$. Which function is convex?
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[S] = \frac12(1.25 + 0.80) = 1.025$ and $\mathbb E[1/S] = \frac12(0.80 + 1.25) = 1.025$. Each money is expected to rise by 2.5% *counted in the other one*. Nothing is created. The function $1/s$ is convex, so by <Term id="jensen-inequality">Jensen's inequality</Term> $\mathbb E[1/S] > 1/\mathbb E[S]$. The two averages count in different units, and one euro is worth more dollars exactly when dollars are worth less.
+
+In pricing it shows up as two measures. With equal interest rates the rate $S$ must have mean 1 under the measure for dollars, and $1/S$ mean 1 under the measure for euros. No single measure can do both, unless the rate never moves. The two measures are linked by the factor $S_T/F$, and that is exactly the step from $N(d_2)$ to $N(d_1)$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Every currency option is a call and a put.** Name the good and the money first.
+- **A quote in delta is a place in the distribution.** The strike follows from volatility and time.
+- **Middle, risk reversal, butterfly:** level, tilt and bend. The outer volatilities are $\sigma_0 + \text{BF} \pm \frac12\text{RR}$.
+- **Vanna-volga shares the cost of a hedge.** Three options match vega, vanna and volga, and their amounts draw a parabola in $\ln K$.
+- **Inside it is good, outside it is dangerous.** Look at the density before you trust a far strike.
+- **Ask which delta is meant** and in which money the premium is paid.
+
+This lesson builds on 11.6 (the formula with two interest rates), 12.4 (vanna and volga) and 14.3 (the smile).
+
+<FinishLesson id="22.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

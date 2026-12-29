@@ -1,0 +1,527 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You follow 100 assets for a year. That gives 4,950 correlations. How many of them are true?
+
+</Question>
+
+<Intuition title="Noise is not shapeless">
+
+Lesson 3.12 showed that a large measured covariance matrix is full of errors, and that shrinking helps. This lesson looks at the errors themselves. They have a surprising property: **they always look the same.**
+
+Take a hundred assets that have nothing to do with each other. Every true eigenvalue of their correlation matrix is 1.
+
+<SceneBySlug slug="noise-has-a-shape" />
+
+The range is called the <Term id="noise-band">noise band</Term>, and the curve is the <Term id="marchenko-pastur">Marchenko-Pastur law</Term>. It is a law about <Term id="random-matrix">random matrices</Term>, tables full of random numbers. For us it is a ruler: **what lies inside the band could be nothing at all.**
+
+</Intuition>
+
+<RealWorld title="A shop that finds patterns">
+
+An online shop sells 100 products. A computer compares the daily sales of each product with each other one, over 250 days. It reports:
+
+| | |
+|---|---:|
+| Pairs compared | 4,950 |
+| Pairs "significant at 95%" | about 250 |
+| Strongest link | 0.24 |
+
+"People who buy lamps also buy socks!" The shop moves the socks next to the lamps.
+
+But the same table comes out if all products sell independently of each other. Five percent of 4,950 are 248 pairs, by chance alone. And the strongest of 4,950 random links is about 0.24.
+
+**A single pair tells you little. The table as a whole tells you a lot,** if you know how a table of pure chance looks.
+
+</RealWorld>
+
+<Maths title="How much noise is in a matrix">
+
+$N$ assets, $T$ days. The returns $x_{ti}$ are independent normal numbers with mean 0 and variance 1. The measured matrix is
+
+$$
+S_{ij} = \frac1T\sum_{t=1}^T x_{ti}\,x_{tj},
+$$
+
+with eigenvalues $\lambda_1, \dots, \lambda_N$. The true matrix is $I$, and all its eigenvalues are 1. Let $q = N/T$.
+
+<Statement kind="Theorem" name="The spread of the noise">
+
+$$
+\begin{aligned}
+\mathbb E\Bigl[\tfrac1N\textstyle\sum_k \lambda_k\Bigr] &= 1, \\
+\mathbb E\Bigl[\tfrac1N\textstyle\sum_k \lambda_k^2\Bigr] &= 1 + \frac{N+1}{T} .
+\end{aligned}
+$$
+
+So the eigenvalues have an average of 1 and a variance of about $q$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Sums of eigenvalues are sums of entries.** $\sum_k\lambda_k = \sum_i S_{ii}$, and $\sum_k\lambda_k^2 = \sum_{i,j}S_{ij}^2$.
+
+<Why>
+
+The first is the trace of $S$, the second the trace of $S^2$. Both do not depend on the basis (lesson 0.7).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The entries.** $\mathbb E\,S_{ii} = 1$ and $\mathbb E\,S_{ii}^2 = 1 + 2/T$. For $i \ne j$: $\mathbb E\,S_{ij}^2 = 1/T$.
+
+<Why>
+
+$S_{ii}$ is an average of $T$ squares, and each has mean 1 and variance 2. $S_{ij}$ is an average of $T$ independent products with mean 0 and variance 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up a row.** One entry on the diagonal and $N - 1$ beside it give $1 + \tfrac2T + \tfrac{N-1}T = 1 + \tfrac{N+1}T$.
+
+<Why>
+
+There are $N$ rows, and we divide by $N$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**Each single error has the size $1/\sqrt T$ and looks harmless. But a row has $N$ of them.** This is why the ratio $N/T$ counts, and not $T$ alone.
+
+For the whole shape we quote a theorem. Its proof takes longer than this lesson. We will test it with the computer.
+
+<Statement kind="Theorem" name="Marchenko and Pastur">
+
+If $N$ and $T$ grow with $N/T \to q < 1$, the shares of the eigenvalues converge to the density
+
+$$
+f(\lambda) = \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2\pi q\,\lambda}, \quad \lambda_\pm = (1 \pm \sqrt q)^2 .
+$$
+
+</Statement>
+
+### What it does to a portfolio
+
+<Statement kind="Theorem" name="Promise and truth">
+
+Let the assets be unrelated, with variance 1. Build the portfolio with the least risk from $S$. On average its variance is
+
+$$
+\begin{aligned}
+\text{promised:}\quad &\tfrac1N\Bigl(1 - \frac{N-1}T\Bigr), \\
+\text{true:}\quad &\tfrac1N\Bigl(1 + \frac{N-1}{T-N}\Bigr) .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**It is a regression.** Every portfolio with weights that add up to 1 is "equal parts" plus a mix of $N - 1$ portfolios that cost nothing. Choose these at right angles. Then their returns are independent of each other and of the return $a_t$ of equal parts, which has the variance $1/N$.
+
+<Why>
+
+A rotation of independent normal numbers gives independent normal numbers. The least risk means: explain $a_t$ by the $N-1$ others as well as possible.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The promise.** None of the $N - 1$ explains anything. But in a regression each useless variable still removes a share $1/T$ of the variance.
+
+<Why>
+
+The $T$ values of $a_t$ are a vector with $T$ directions, and the fit removes $N - 1$ of them (lesson 3.5).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The truth.** The coefficients should be 0. They are not, and each one adds risk. Let $W$ be the $(N-1)\times(N-1)$ matrix of the summed products of the useless returns. The sum of the squares of the coefficients is on average $\tfrac1N$ times $\mathbb E\operatorname{tr}W^{-1} = \dfrac{N-1}{T - N}$.
+
+<Why>
+
+This is a known average for such matrices. For $N - 1 = 1$ it says that the average of one over a sum of $T$ squares is $1/(T-2)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For large $N$ and $T$ the two are $1 - q$ and $1/(1-q)$. **The true variance is $1/(1-q)^2$ times the promised one.** The same ratio holds if the assets are related: scale and rotate them first until they are not. With $q = 0.4$ the true risk is 1.67 times the promise.
+
+</Maths>
+
+<Animation title="When does a signal become visible?">
+
+Real assets do have common movements. Each one lifts one eigenvalue above 1. How high must it be before you can see it?
+
+<SceneBySlug slug="a-signal-climbs-out" />
+
+An eigenvalue outside the band is a <Term id="spike">spike</Term>. The limit for its true value is $1 + \sqrt q$. This is a real limit of knowledge: below it, no clever look at the eigenvalues helps. Problem 5 computes where a spike appears.
+
+</Animation>
+
+<QuantUse title="Clean before you optimise">
+
+The recipe has three steps and is called <Term id="eigenvalue-cleaning">eigenvalue cleaning</Term>.
+
+1. Compute the eigenvalues of the measured correlation matrix, and the edge $(1 + \sqrt q)^2$.
+2. Keep those above the edge. Replace all others by their average, so that the sum stays the same.
+3. Put the matrix together again and make the diagonal 1.
+
+What is left: a market, a few groups, and "everything else", treated alike.
+
+<SceneBySlug slug="the-promise-of-a-matrix" />
+
+The <Term id="shrinkage">shrinkage</Term> of lesson 3.12 pulls all eigenvalues a little towards 1. Cleaning treats them differently: the large ones are left alone, the small ones are not believed. Both help for the same reason. **The small eigenvalues are the dangerous ones,** because the least-risk portfolio divides by them.
+
+Other uses: counting how many factors a market has, checking whether a new factor adds anything, and noticing that a crisis begins, when the largest eigenvalue rises quickly.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A risk of 4.6% a year">
+
+A fund wants the portfolio of 100 shares with the least risk. Each share has a volatility of 20% a year. There are 250 days of data. The computer says that the volatility of the portfolio will be 4.6%.
+
+<Compare title="Do you sign?">
+
+<Without>
+
+"4.6% against 10.7% for equal parts. We can double the position and still have less risk than before."
+
+</Without>
+
+<With>
+
+"100 assets, 250 days: $q = 0.4$. The promise is too good by a factor of about 1.67."
+
+| Portfolio | Promised | True |
+|---|---:|---:|
+| As measured | 4.6% | **7.2%** |
+| Cleaned | 5.6% | 6.2% |
+| Equal parts | | 10.7% |
+
+</With>
+
+</Compare>
+
+The optimised portfolio is really better than equal parts. But a doubled position would have a risk of 14.4% and not of 9.2%. And with the cleaned matrix both numbers are better: less risk, and a promise that nearly holds.
+
+**The factor $1/(1-q)$ costs nothing to compute.** Do it before you believe any optimised risk.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: clean a correlation matrix">
+
+<ModelStep step="modelling">
+
+We are modelling the correlations of 100 assets, measured on few days. The decision is which part of the matrix to use when we build a portfolio.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The days are independent and all alike. Real markets have wild and calm weeks.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+$N$ and $T$ are large. The formulas for the edge are already good at $N = 100$.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Everything inside the band is noise. Some true but weak movements are there, too.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\lambda_+ &= (1 + \sqrt{N/T})^2 \\
+\lambda_k' &= \begin{cases}\lambda_k & \lambda_k > \lambda_+ \\ \text{average of the rest} & \text{else}\end{cases}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $N$ | Assets | | 100 |
+| $T$ | Days | days | 250 |
+| $q$ | $N/T$ | | 0.4 |
+| $\lambda_+$ | Upper edge of the noise | | 2.66 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S = \htmlData{term=split}{V\,\Lambda\,V^\top}`,
+    String.raw`\htmlData{term=mean}{\lambda_k' = \text{average}}\ \text{ for }\ \htmlData{term=edge}{\lambda_k < (1+\sqrt q)^2}`,
+  ]}
+  terms={[
+    { id: 'split', label: 'Eigenvalues and directions' },
+    { id: 'edge', label: 'Inside the noise' },
+    { id: 'mean', label: 'Do not believe them' },
+  ]}
+  lines={[
+    { code: 'values, V = np.linalg.eigh(S)', term: 'split' },
+    { code: 'inside = values < (1 + np.sqrt(q))**2', term: 'edge' },
+    { code: 'values[inside] = values[inside].mean()', term: 'mean' },
+  ]}
+/>
+
+First the noise alone.
+
+<PythonCell cell={cells.noise} />
+
+Then a market with one common movement and five groups. We know its true matrix, so we can compare the promise with the truth.
+
+<PythonCell cell={cells.portfolio} before={[cells.noise]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Both theorems with a proof can be tested, and the curve must have the area 1 and the average 1.
+
+<PythonCell cell={cells.check} before={[cells.noise, cells.portfolio]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.noise, cells.portfolio]} />
+
+Two things to notice. With 120 days the measured matrix gives more than twice the least possible risk, and cleaning repairs nearly all of it. With 2,000 days cleaning is a little *worse* than doing nothing.
+
+And the edge moves when days are wild. **With a tail index of 4, pure noise reaches 7 and not 2.7.** Somebody who counts eigenvalues above the edge would find factors that do not exist.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of a <strong>synthetic</strong> market with calm and wild weeks. Each month the matrix is measured again, and the portfolio is held for 21 days.
+
+<PythonCell cell={cells.fit} before={[cells.noise, cells.portfolio]} />
+
+The measured matrix promised 0.25, and 0.48 happened. Cleaning and shrinking both gave 0.39. They differ in the last column: the measured matrix asks you to exchange 150% of the portfolio every month, and the cleaned one 43%. **Errors change every month. True relations do not.** So noise costs you twice, in risk and in trading costs.
+
+All promises are too low here, also the cleaned one. The wild weeks do that, and no formula for calm days repairs it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the size of the noise.** It follows from $N/T$ alone, and it is large.
+
+**Do not trust single eigenvalues near the edge,** and do not trust the exact edge in a market with wild days.
+
+**What I would do differently because of this:** write $N/T$ next to every matrix. Above 0.1 I would clean or shrink before any optimisation. And I would multiply every optimised risk by $1/(1-q)$ if somebody shows it to me without having done so.
+
+<SaveModel id="23.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.2 Random matrices" file="23-2-random-matrices" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the ruler is wrong">
+
+**More assets than days.** For $q > 1$ some eigenvalues are exactly 0, and the least-risk portfolio promises no risk at all. It is not even unique. Cleaning still works, because no eigenvalue 0 is left.
+
+**Correlations that move.** The matrix of last year is an average over different markets. A longer history makes the noise smaller and the picture older. There is no formula that settles this, only the test on later data.
+
+**Days that depend on each other.** If returns of one day carry over to the next, or prices are taken at different hours in different places, the number of independent days is smaller than $T$, and the band is wider.
+
+**Weak movements that matter.** A movement below the limit cannot be seen in the eigenvalues. It can still hurt you. Knowledge from outside, such as "these five firms sell to the same customer", is worth more here than any amount of cleaning.
+
+**The market itself.** The first eigenvalue is huge in shares, often around a third of $N$. The rest must be compared with a band for what is left after it is taken out. If you do not do this, the edge is too high and you lose real groups.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Draw the band">
+
+You have 50 assets and 200 days. Between which values do the eigenvalues of pure noise lie? You find 2.1. Is it a discovery?
+
+<Hint>
+
+$\sqrt{50/200} = 0.5$.
+
+</Hint>
+
+<Solution>
+
+The band goes from $(1 - 0.5)^2 = 0.25$ to $(1 + 0.5)^2 = 2.25$. The value 2.1 lies inside, so it could be nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How weak a link can you see?">
+
+If $n$ assets all have the correlation $\rho$ with each other, the largest eigenvalue of this group is $1 + (n-1)\rho$. There are 100 assets in all and 250 days. From which $\rho$ on is a movement visible that is common to all 100? And one that is common to only 5?
+
+<Hint>
+
+The eigenvalue must exceed $1 + \sqrt q$.
+
+</Hint>
+
+<Solution>
+
+$\sqrt{0.4} = 0.632$. For all 100: $99\rho > 0.632$, so $\rho > 0.64\%$. For 5 assets: $4\rho > 0.632$, so $\rho > 15.8\%$.
+
+**A tiny link among many is easy to see, and a strong one among few is not.** Compare this with the error of one single correlation, which is about $1/\sqrt{250} = 6\%$. No single pair could show you a link of 0.64%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `clean_matrix(C, T)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`np.linalg.eigh` gives the values and the directions. Scale with the roots of the diagonal at the end.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+For pure noise all eigenvalues lie inside the band. Then the cleaned matrix is $I$, which is the truth.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The perfect hedge">
+
+"Our optimiser uses 400 shares and two years of daily data. It found a portfolio with a volatility of 1.5% a year. Should we borrow money and make it ten times as large?"
+
+<Hint>
+
+Two years are 500 days.
+
+</Hint>
+
+<Solution>
+
+$q = 400/500 = 0.8$. The true risk is about $1/(1 - 0.8) = 5$ times the promise, so near 7.5% and not 1.5%. Ten times as large, that is 75%.
+
+And this is the friendly case with calm days. A strong answer continues: the weights will be large and will change completely each month. I would clean or shrink the matrix, or use a few factors. Then I would test the portfolio on days that were not used to build it, and only then talk about borrowing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Where does a spike appear?">
+
+One direction has the true variance $\ell > 1$, all others have 1. For large $N$ and $T$ the largest measured eigenvalue $\lambda$ solves
+
+$$
+\begin{aligned}
+\lambda &= \ell\,(1 - q\,u), \\
+u &= 1 + \lambda m,
+\end{aligned}
+$$
+
+where $m$ is a number that belongs to the noise and satisfies $q\lambda m^2 + (\lambda + q - 1)\,m + 1 = 0$. Show that
+
+$$
+\lambda = \ell\Bigl(1 + \frac{q}{\ell - 1}\Bigr) .
+$$
+
+Where does a movement with $\ell = 3$ appear for $q = 0.4$? What happens at $\ell = 1 + \sqrt q$?
+
+<Hint>
+
+Put $m = (u-1)/\lambda$ into the second equation and multiply by $\lambda$. You should get $\lambda u = (u - 1)(1 - qu)$.
+
+</Hint>
+
+<Solution>
+
+With $m = (u-1)/\lambda$, multiplied by $\lambda$:
+
+$$
+q(u-1)^2 + (\lambda + q - 1)(u - 1) + \lambda = 0 .
+$$
+
+Multiply out. The terms $q$, $\lambda$ and constants cancel until $\lambda u = (u-1) - qu(u-1) = (u-1)(1-qu)$ remains.
+
+Compare with the first equation: $\ell\,(1-qu)\,u = (u-1)(1-qu)$. So $\ell u = u - 1$ and $u = -1/(\ell - 1)$. Put this into $\lambda = \ell(1 - qu)$, and the claim follows.
+
+For $\ell = 3$: $\lambda = 3\,(1 + 0.4/2) = 3.6$. The measured value is too large by 20%.
+
+For $\ell = 1 + \sqrt q$: $\lambda = (1+\sqrt q)(1 + \sqrt q) = (1+\sqrt q)^2$, which is the edge of the noise. **At the limit the spike touches the band and disappears in it.**
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Noise has a shape.** The eigenvalues of unrelated assets fill the band $(1 \pm \sqrt{N/T})^2$.
+- **The ratio $N/T$ decides,** not the number of days alone.
+- **The least-risk portfolio promises too much.** Its true variance is $1/(1-q)^2$ times the promised one.
+- **A signal is visible only above $1 + \sqrt q$.** Below, it exists and cannot be seen.
+- **Clean before you optimise:** keep the spikes, average the rest.
+- **Wild days push noise over the edge.** An eigenvalue slightly above it is not a discovery.
+
+This lesson builds on 3.12 (covariance matrices and shrinkage) and 3.8 (principal components). The next one is about prices that move only in jumps.
+
+<FinishLesson id="23.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,514 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your bank pays you 2% and asks 6%. What does an option cost, if you must borrow to hedge it?
+
+</Question>
+
+<Intuition title="Known at the end, unknown today">
+
+All equations so far started today and ran forward. Here the end is given: on the last day the copy must be worth exactly what the contract pays. What it must be worth today is the question.
+
+With one rate for everything, this is an average, and it takes no equation. But if borrowing costs more than lending earns, the cost depends on how much is owed. How much is owed depends on the hedge. And the hedge depends on the value that we are looking for.
+
+<SceneBySlug slug="back-from-the-end" />
+
+The way out is to go back in small steps. In the last step everything is known. So the hedge, the debt and its cost can be computed, and then the step before. This is a <Term id="backward-sde">backward stochastic differential equation</Term>.
+
+</Intuition>
+
+<RealWorld title="The promise of a bike shop">
+
+A bike costs 1,000 today. Next year it will cost 1,200 or 900. A shop promises a customer to sell it next year for 1,000. The promise will cost the shop 200 or nothing.
+
+The shop can make sure today: it buys two thirds of a bike, for 667. Next year this is worth 800 or 600. If it owes exactly 600 then, it has what it needs in both cases: 200 or 0.
+
+| | Bank asks 2% | Bank asks 6% |
+|---|---:|---:|
+| Loan that grows to 600 | 588 | 566 |
+| Own money needed: 667 minus the loan | 78 | **101** |
+
+The debt of the shop has become part of the price of the promise.
+
+Now the opposite promise: the shop will *take back* a bike for 1,000. This costs it 0 or 100. To be safe it sells a third of a bike today and puts the money into the bank. It needs 59, and only the 2% enter. **Which rate counts depends on the promise.**
+
+</RealWorld>
+
+<Maths title="Equations that start at the end">
+
+<Statement kind="Definition" name="Backward equation">
+
+Let $\xi$ be a random number that is known at time $T$, and $f$ a function, the <Term id="driver">driver</Term>. A solution is a pair of processes $(Y, Z)$ that use only the past, with
+
+$$
+\begin{aligned}
+dY_t &= -f(Y_t, Z_t)\,dt + Z_t\,dB_t, \\
+Y_T &= \xi .
+\end{aligned}
+$$
+
+</Statement>
+
+Why two unknowns? Take $f = 0$. If $Z$ were 0, then $Y_t = \xi$ at all times, and $Y$ would know the future. The only solution that uses the past is $Y_t = \mathbb E[\xi \mid \mathcal F_t]$, and its reaction to the noise is $Z$. **This is the martingale representation of lesson 7.9.** A backward equation is the same with costs on the way.
+
+A theorem of Pardoux and Peng, which we quote, says: if $\xi$ has a finite variance and $f$ changes at most in proportion to $Y$ and $Z$, there is exactly one solution.
+
+### Two rates
+
+<Statement kind="Theorem" name="Price with two rates">
+
+Under the pricing measure the share has drift $r$ and volatility $\sigma$. The bank pays $r$ and asks $R \ge r$. The value $Y$ of a copy solves the backward equation with
+
+$$
+f(Y, Z) = -rY + (R - r)\Bigl(\frac Z\sigma - Y\Bigr)^+ .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Let $\pi$ be the money in shares.** The rest, $Y - \pi$, is in the bank. If it is negative, it is a debt of $(\pi - Y)^+$.
+
+<Why>
+
+The copy has no other places to keep money, and nobody adds any.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The change of the value** is
+
+$$
+\begin{aligned}
+dY ={}& \pi\,(r\,dt + \sigma\,dB) + r\,(Y - \pi)\,dt \\
+&- (R - r)(\pi - Y)^+\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+All money in the bank earns $r$. On the debt the rate is $R$, so $R - r$ more must be paid.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Collect.** The noise term is $\sigma\pi\,dB$, so $Z = \sigma\pi$. The rest is $-f\,dt$.
+
+<Why>
+
+The two terms $\pm r\pi\,dt$ cancel. Then put $\pi = Z/\sigma$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### When the driver is linear
+
+<Statement kind="Theorem" name="Linear drivers are averages">
+
+Let $f(Y, Z) = aY + bZ + c$, where $a$, $b$, $c$ may be bounded processes that use only the past. Let $d\Gamma = \Gamma\,(a\,dt + b\,dB)$ and $\Gamma_0 = 1$. Then
+
+$$
+Y_0 = \mathbb E\Bigl[\Gamma_T\,\xi + \int_0^T\Gamma_t\,c_t\,dt\Bigr] .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Use the product rule:** $d(\Gamma Y) = -\Gamma c\,dt + \Gamma\,(Z + bY)\,dB$.
+
+<Why>
+
+$\Gamma\,dY = -\Gamma(aY + bZ + c)\,dt + \Gamma Z\,dB$, and $Y\,d\Gamma = \Gamma Y(a\,dt + b\,dB)$. The corner term is $\Gamma bZ\,dt$. All terms with $aY$ and $bZ$ cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Integrate from 0 to $T$ and take the average.**
+
+<Why>
+
+The integral against $B$ has the average 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $a = -r$ and $b = c = 0$ this is the usual price. A $b$ that is not 0 changes the drift of the share, as in lesson 7.8.
+
+<Statement kind="Theorem" name="Comparison">
+
+Let $Y$ and $Y'$ solve the equations with $(\xi, f)$ and $(\xi', f')$. If $\xi \ge \xi'$ and $f \ge f'$, then $Y_t \ge Y'_t$ at all times.
+
+</Statement>
+
+The proof uses the theorem before. The difference $Y - Y'$ solves a linear equation with an end value $\xi - \xi' \ge 0$ and a $c \ge 0$, so it is an average of positive numbers. This is the <Term id="comparison-theorem">comparison theorem</Term>. **It says that a higher rate for borrowing can never make a contract cheaper for its seller.**
+
+### The equation for the price
+
+If the payoff depends on the last price only, $Y_t = V(t, S_t)$. Itô's lemma gives $Z = \sigma S\,V_S$, and comparing the terms with $dt$:
+
+$$
+V_t + rS\,V_S + \tfrac12\sigma^2S^2\,V_{SS} + f(V, \sigma S\,V_S) = 0 .
+$$
+
+For a linear $f$ this is Feynman-Kac (lesson 8.6). Here $f$ has a kink, and no average gives the answer directly.
+
+</Maths>
+
+<Animation title="Seller and buyer">
+
+The equation gives what the seller needs. A buyer who hedges solves it with the opposite payoff. With one rate both find the same price.
+
+<SceneBySlug slug="two-prices-for-one-contract" />
+
+If two contracts together do not cost the sum of the two prices, we speak of <Term id="nonlinear-pricing">nonlinear pricing</Term>. **Then the question "what is it worth?" has no answer without "together with what?"**
+
+</Animation>
+
+<QuantUse title="Where costs depend on the hedge">
+
+**Funding.** A trading desk borrows from its own bank at one rate and lends at another. Many contracts are hedged together, so the cost belongs to the whole book, and each new trade is priced by how much it changes the total.
+
+**Fees for short sales.** Whoever sells shares short pays a fee for borrowing them. This is another driver with a kink, in problem 5.
+
+**The right to stop.** For an American option (lesson 15.5) the value may never fall below the payoff. The equation then gets one more term that pushes it up when it touches.
+
+**Optimal decisions.** In lesson 8.9 the best decision at each moment was found from the value function. The same problem can be written as a backward equation: the driver is the best rate of gain that can be chosen at that moment.
+
+**Many shares.** A grid for ten shares is impossible. The regression of the Python part works for ten, and a neural network in its place (lesson 20.7) for a hundred.
+
+What happens to a seller who uses the wrong rate?
+
+<SceneBySlug slug="start-with-too-little" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A margin that is gone">
+
+A desk sells a one-year call at the money. The formula with 2% says 8.9. It charges 9.9 and books a gain of 1.0. Its bank asks 6% for loans.
+
+<Compare title="How much was earned?">
+
+<Without>
+
+"The model price is 8.9, and we got 9.9. We have earned 1.0, and the hedge protects it."
+
+</Without>
+
+<With>
+
+"The hedge owes about 55 at the start, and more if the share rises. This costs 4% a year more than the model says."
+
+| | Money |
+|---|---:|
+| Charged | 9.9 |
+| Needed for the hedge | 11.0 |
+| Result after a year | **about −1.1** |
+
+</With>
+
+</Compare>
+
+The loss comes on every path, in small daily amounts of interest. In the books it looks like many small mistakes of the hedge.
+
+The other direction matters as much. If the desk already holds contracts whose hedges lend money, the new call can use that money, and 9.9 may be a good price. **A price depends on what is already there.**
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: go back step by step">
+
+<ModelStep step="modelling">
+
+We are modelling what a seller needs to hedge a contract, if borrowing and lending have different rates. The decision is the price.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The bank lends any amount at 6%, on every day of the year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The hedge can be changed at every moment and costs nothing.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The rates do not change within the year. For one year the gap between them matters more than their moves.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+Z &= \frac{Y_{\text{up}} - Y_{\text{down}}}{2\sqrt{\Delta t}} \\
+Y &= \bar Y + \Delta t\,\Bigl[-r\bar Y + (R-r)\Bigl(\frac Z\sigma - \bar Y\Bigr)^+\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\bar Y$ | Average of the two next values | money | |
+| $r$ | The bank pays | per year | 0.02 |
+| $R$ | The bank asks | per year | 0.06 |
+| $\sigma$ | Volatility | per year | 0.2 |
+| $\Delta t$ | Length of a step | years | 1/500 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`Z = \htmlData{term=noise}{\frac{Y_{\text{up}} - Y_{\text{down}}}{2\sqrt{\Delta t}}}`,
+    String.raw`f = \htmlData{term=earn}{-r\bar Y} + \htmlData{term=owe}{(R-r)\Bigl(\frac Z\sigma - \bar Y\Bigr)^+}`,
+  ]}
+  terms={[
+    { id: 'noise', label: 'Reaction to the noise' },
+    { id: 'earn', label: 'What the value earns' },
+    { id: 'owe', label: 'Extra cost of the debt' },
+  ]}
+  lines={[
+    { code: 'Z = (up - down) / (2 * np.sqrt(dt))', term: 'noise' },
+    { code: 'f = -r * mean', term: 'earn' },
+    { code: 'f = f + (R - r) * np.maximum(Z / sigma - mean, 0)', term: 'owe' },
+  ]}
+/>
+
+On a tree each point has two successors, and all averages are averages of two numbers.
+
+<PythonCell cell={cells.tree} />
+
+A tree for five shares would be far too large. So we simulate paths and replace each average by a regression, as in lesson 15.5.
+
+<PythonCell cell={cells.regress} before={[cells.tree]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+With one rate the equation is linear, and an average must give the same. And for a call the lower rate must not matter.
+
+<PythonCell cell={cells.check} before={[cells.tree, cells.regress]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.tree]} />
+
+Each percent between the two rates opens the gap for the call by about half a unit, or 6% of the price. For the call and the put together the gap is 1.94 at 6%, and not $2.07 + 1.77 = 3.84$. **One hedge borrows what the other one lends.** The spread needs little money, and its gap is small.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Four hundred <strong>synthetic</strong> shares. For each we estimate the volatility from one year, then sell a call and hedge it every day of the next year. The bank account has the two rates.
+
+<PythonCell cell={cells.fit} before={[cells.tree]} />
+
+The seller who used 2% loses 2.24 on average, which is a quarter of the price. The spread of the results is only 1.11, so nearly all of them lose. The other one ends at −0.03, as planned. **The wrong rate costs almost five times as much as all errors from hedging once a day with an estimated volatility,** which give a spread of 0.47.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the size of the cost:** the gap between the rates, times the debt, times the time.
+
+**Do not trust a price that was computed for one contract alone,** if it is hedged together with others.
+
+**What I would do differently because of this:** ask for the real rates of the bank account before I use any pricing formula. And I would price a new trade as the difference between two books, with it and without it.
+
+<SaveModel id="23.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.6 Backward equations" file="23-6-backward-equations" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When going back gets difficult">
+
+**Drivers that grow too fast.** If $f$ grows like $Z^2$, the theorem above does not cover it. Such drivers appear when risk itself is priced. For bounded payments there is still a solution. For others it may explode before the start.
+
+**A noisy $Z$.** In the simulation $Z$ is an average divided by $\Delta t$. With more steps it becomes noisier, unless there are also more paths. More steps alone can make the answer worse.
+
+**The wrong features.** The regression can only find shapes that are among its features. A kink that is not there is smoothed away, and the price is off without any warning.
+
+**Rates that depend on you.** A large debt raises the rate that the bank asks. Then $R$ is a function of the debt, and doubling a contract more than doubles its price.
+
+**Whose cost is it?** A client can go to a bank that borrows more cheaply. The model tells you what *you* need. It does not tell you what the market will pay.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One step by hand">
+
+One step before the end, the value will be 12 or 8, each with probability 1/2. The step is $\Delta t = 0.01$, and $\sigma = 0.2$, $r = 2\%$, $R = 6\%$. What is the value now?
+
+<Hint>
+
+First $Z$, then the money in shares, then the debt.
+
+</Hint>
+
+<Solution>
+
+$Z = (12 - 8)/(2 \times 0.1) = 20$. The money in shares is $20/0.2 = 100$. The average is 10, so 90 are owed.
+
+The value is $10 - 0.02 \times 10 \times 0.01 + 0.04 \times 90 \times 0.01 = 10 - 0.002 + 0.036 = 10.034$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Why the call needs only one rate">
+
+Show that the copy of a call always owes money, and that its price with two rates is therefore the usual price at the rate $R$.
+
+<Hint>
+
+Write the price at one rate as $V(S) = \mathbb E[e^{-RT}X(S\,G)]$, where $G$ does not depend on $S$. What is $S\,V'(S) - V(S)$?
+
+</Hint>
+
+<Solution>
+
+The money in shares is $S\,V'(S) = \mathbb E[e^{-RT}\,SG\,X'(SG)]$. For a call, $s\,X'(s) - X(s)$ is $s - (s - K) = K$ above the strike and 0 below. So
+
+$$
+S\,V' - V = e^{-RT}K\,\mathbb P(SG > K) \ge 0 .
+$$
+
+The copy at the rate $R$ owes money at every moment. So the kink never matters: the driver with two rates and the driver with $R$ alone are the same along this solution. Since there is only one solution, the prices are equal.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `step_back(up, down, dt, r, R, sigma)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+It is problem 1, written with letters. Use `np.maximum`, so that it works for arrays.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+If the value falls when the share rises, `Z` is negative, nothing is owed, and only `r` is used.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Always too expensive on spreads">
+
+"Our system prices every option with our own rates: 2% if the hedge lends, 6% if it borrows. For single options we win our share of the business. For spreads we always lose against others. What is wrong?"
+
+<Hint>
+
+How does the system price a spread?
+
+</Hint>
+
+<Solution>
+
+Probably as two single options: it asks the seller's price for one and pays the buyer's price for the other. In the lesson this gives 7.2 for a spread that needs 5.5 when it is hedged as one position. The loan for the first hedge can be paid from the short sale of the second.
+
+So price packages as packages. A strong answer goes one step further: hedge the whole book together, and price each trade by the change of the total. Then the price of the same option differs from day to day, depending on whether the book as a whole borrows or lends. It also adds that such a price must be fast to compute, and that somebody must own the result of the common account.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A fee for short sales">
+
+There is only one rate $r$. But whoever is short of shares pays a fee $q$ per year on their value. Write down the driver. Show that the seller's price of a put is a discounted average in which the share has the drift $r - q$. What is it for $S = K = 100$, one year, $r = 2\%$, $q = 3\%$, and $\sigma = 20\%$, compared with 6.9 without the fee?
+
+<Hint>
+
+The fee is $q\,(Z/\sigma)^-$, where $x^-$ is $-x$ for negative $x$ and 0 otherwise. The copy of a put is always short.
+
+</Hint>
+
+<Solution>
+
+The driver is $f = -rY + q\,(Z/\sigma)^-$. For a put $Z < 0$ at all times, so $(Z/\sigma)^- = -Z/\sigma$ and
+
+$$
+f = -rY - \frac q\sigma\,Z .
+$$
+
+This is linear with $a = -r$ and $b = -q/\sigma$. So $Y_0 = \mathbb E[\Gamma_T\,\xi]$ with $\Gamma_T = e^{-rT}\exp\bigl(bB_T - \tfrac12b^2T\bigr)$. The second factor is the weight of lesson 7.8. Under it, $B$ has the drift $b$, and the share the drift $r + \sigma b = r - q$.
+
+The price is $\mathbb E[e^{-rT}(K - S_T)^+]$ with drift $-1\%$: 8.3 instead of 6.9. The put becomes a fifth more expensive. For a call the fee does not matter, because its copy is never short.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A backward equation has its end given.** Its solution is a pair: the value $Y$ and its reaction $Z$ to the noise.
+- **The driver $f$ holds the costs on the way.** They may depend on the hedge.
+- **Linear drivers give averages.** Kinks, as with two rates, do not.
+- **Seller and buyer have different prices.** In between, nobody can earn anything for sure.
+- **Two contracts together cost at most the sum.** Price a trade together with the book.
+- **To solve it, go back in small steps:** first $Z$, then $Y$, on a tree or by regression.
+
+This lesson builds on 7.9 (martingale representation), 8.6 (Feynman-Kac) and 15.5 (regression on paths). The next one is about equations whose solution has a kink.
+
+<FinishLesson id="23.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

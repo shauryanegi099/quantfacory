@@ -9,7 +9,7 @@ import { useSaved } from "@/lib/storage";
 /** Where each module sits. Columns are how many modules deep it is. Rows were searched so that no line runs behind an unrelated box. */
 // prettier-ignore
 const PLACE: Record<number, [column: number, row: number]> = {
-  0: [0, 5], 1: [1, 5], 2: [1, 7], 3: [2, 1], 4: [2, 7], 5: [3, 6], 6: [3, 8], 7: [4, 6], 8: [5, 5], 9: [1, 3], 10: [3, 4], 11: [6, 4], 12: [7, 7], 13: [8, 8], 14: [8, 6], 15: [9, 1], 16: [7, 5], 17: [8, 0], 18: [6, 2], 19: [7, 3], 20: [8, 4], 21: [10, 1],
+  0: [0, 5], 1: [1, 5], 2: [1, 7], 3: [2, 1], 4: [2, 7], 5: [3, 6], 6: [3, 8], 7: [4, 6], 8: [5, 5], 9: [1, 3], 10: [3, 4], 11: [6, 4], 12: [7, 7], 13: [8, 8], 14: [8, 6], 15: [9, 1], 16: [7, 5], 17: [8, 0], 18: [6, 2], 19: [7, 3], 20: [8, 4], 21: [10, 1], 22: [9, 6], 23: [10, 4],
 };
 const [W, H] = [1242, 448];
 const NODE = { w: 98, h: 60 };

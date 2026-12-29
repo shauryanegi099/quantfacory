@@ -1,0 +1,473 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You lent 100 at 6%, and today such loans pay only 4%. Your loan should be worth far more than 100 now. Why will nobody pay you more than 103 for it?
+
+</Question>
+
+<Intuition title="A loan with a door">
+
+A <Term id="mortgage">mortgage</Term> is a long loan with equal payments. And it has a door. In many countries the borrower may pay everything back at any time and walk away.
+
+The first thing to know is how slowly such a loan is paid back.
+
+<SceneBySlug slug="where-the-payment-goes" />
+
+So the lender expects interest on a large debt for a very long time. Now think of the door. When do people use it? When a new loan is cheaper. And that is exactly when the old loan has become valuable for the lender.
+
+**The borrower holds an option, and the lender has sold it.** Its price is hidden in the interest rate. This lesson takes it out.
+
+</Intuition>
+
+<RealWorld title="A family with a calculator">
+
+A family borrowed 200,000 at 6% three years ago and pays 1,199.10 a month. They still owe 192,168. A bank offers a new loan at 4.5% for the 27 years that are left. The change costs 4,000 in fees.
+
+| | Old loan | New loan |
+|---|---:|---:|
+| Owed | 192,168 | 192,168 |
+| Rate | 6% | 4.5% |
+| Payment a month | 1,199.10 | 1,025.64 |
+
+They save 173.46 a month, so the fees are back after 23 months. If they stay in the house for longer than two years, they should change.
+
+And yet many people do not. They have not looked at rates, they are about to move, or their income has fallen and no bank gives them a new loan. For the investor all these reasons matter, because **the investor's money is out for as long as the family stays**. The numbers are made up.
+
+</RealWorld>
+
+<Maths title="What the leavers cost">
+
+A loan of $B_0$ has the monthly rate $g$ (the yearly rate over 12) and $n$ equal payments $A$. The payments are worth the loan if they are discounted at $g$. This fixes
+
+$$
+A = \frac{g\,B_0}{1 - (1+g)^{-n}} .
+$$
+
+After $k$ payments the planned debt $B_k$ is the value of the $n - k$ payments that are left:
+
+$$
+B_k = B_0\,\frac{1 - (1+g)^{-(n-k)}}{1 - (1+g)^{-n}} .
+$$
+
+Put many equal loans into a <Term id="mortgage-pool">pool</Term>. In month $j$ the share $s_j$ of the remaining borrowers pays everything back. This is called <Term id="prepayment">prepayment</Term>, and $s_j$ is the <Term id="prepayment-speed">speed</Term>. The debt of the pool is
+
+$$
+b_k = B_k \prod_{j=1}^{k} (1 - s_j) .
+$$
+
+The product is a survival curve, as for <Term id="hazard-rate">hazard rates</Term> in lesson 17.1. Here "death" means that the money comes back in full.
+
+Investors receive the rate $i$ per month, which is $g$ less a fee for the bank that collects the payments. In month $k$ they get interest $i\,b_{k-1}$ and the money that was paid back, $b_{k-1} - b_k$.
+
+<Statement kind="Theorem" name="Price against par">
+
+Let $y > -1$ be a constant monthly discount rate. For any speeds $s_1, \dots, s_n$ between 0 and 1, the value $P$ of the pool satisfies
+
+$$
+P - b_0 = (i - y)\,\sum_{k=1}^{n} \frac{b_{k-1}}{(1+y)^k} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add up the discounted payments.** With $d_k = (1+y)^{-k}$,
+
+$$
+P = \sum_{k=1}^n d_k\,\bigl[(1 + i)\,b_{k-1} - b_k\bigr] .
+$$
+
+<Why>
+
+Interest $i\,b_{k-1}$ plus money back $b_{k-1} - b_k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split the rate.** Write $1 + i = (1 + y) + (i - y)$. Since $d_k(1+y) = d_{k-1}$,
+
+$$
+\begin{aligned}
+P = \sum_{k=1}^n &\bigl[d_{k-1}b_{k-1} - d_k b_k\bigr] \\
+&+ (i - y)\sum_{k=1}^n d_k\,b_{k-1} .
+\end{aligned}
+$$
+
+<Why>
+
+The first part collects what you would get if the pool paid exactly the market rate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The first sum folds up.** All terms in the middle cancel, and $d_0b_0 - d_nb_n = b_0$ is left.
+
+<Why>
+
+$d_0 = 1$, and after the last payment nothing is owed, so $b_n = 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read the formula slowly, because it holds the whole lesson.
+
+- If $i = y$, the price is what is owed, **whatever the borrowers do**.
+- If $i > y$, the pool is worth more than what is owed, and each borrower who leaves makes the sum smaller. That is the case in which they like to leave.
+- If $i < y$, the pool is worth less. Leavers would help you. That is the case in which they stay.
+
+The formula takes $y$ as a constant. When rates move, $i - y$ changes from month to month, and the speeds move with it. Then we need the average over futures.
+
+</Maths>
+
+<Animation title="Flat above, steep below">
+
+Say that a year sees 5% of the borrowers leave for reasons of their own. When a new loan saves about one point, a wave of others joins them.
+
+<SceneBySlug slug="the-price-that-stops-rising" />
+
+At a rate of 5% the pool would *lose* if rates fell a little more. Its <Term id="duration">duration</Term> is −0.8. This bend to the wrong side is called <Term id="negative-convexity">negative convexity</Term>. An option buyer has a curve that bends upwards. Here you see the other side of that trade.
+
+</Animation>
+
+<QuantUse title="Hedges that chase the market">
+
+An investor with pools wants to be safe against rates and sells bonds against them. How many? As many as the duration says. But the duration moves:
+
+- Rates fall, the borrowers leave, the duration shrinks. The investor has sold too many bonds and must buy some back, **at a higher price**.
+- Rates rise, the borrowers stay, the duration grows. The investor must sell more, **at a lower price**.
+
+Each round loses a little. This is the bill for the option, paid in small pieces, exactly as for a trader who has sold an option on a share (lesson 12.5).
+
+The payments can also be cut in two. One investor takes the money that is paid back. The other one takes all the interest: an <Term id="interest-only-strip">interest-only strip</Term>. On 100 owed at 6% and in our example, the interest is worth 37.7. If rates fall by one point, it is worth 14.6, because the borrowers are gone. If they rise by one point, it is worth 39.1. **It gains when rates rise.** Few things do, and that makes it a hedge.
+
+### They get tired
+
+<SceneBySlug slug="a-pool-that-tires" />
+
+This is <Term id="burnout">burnout</Term>. Two pools with the same loans and the same rate today can have quite different speeds, because one of them has been through a wave and the other has not.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Hedged, and losing both ways">
+
+You own 100 million of the pool, worth 100. The duration is 6.8 years. You sell bonds without any option that have the same duration.
+
+<Compare title="Rates move by one point">
+
+<Without>
+
+"Duration 6.8 against duration 6.8. We are hedged. What the pool wins, the bonds lose."
+
+</Without>
+
+<With>
+
+"The durations are equal *today*. The pool bends downwards, and the bonds bend upwards."
+
+| Rates | Pool | Sold bonds | Together |
+|---|---:|---:|---:|
+| −1 point | +2.65 | −7.08 | **−4.4** |
+| +1 point | −7.10 | +6.62 | **−0.5** |
+
+</With>
+
+</Compare>
+
+The hedge loses in both directions. It is not a mistake in the ratio, and no other number of bonds repairs it. Only another option can: one that gains when rates move a lot, in any direction.
+
+There is a second decision. The pool yields 5.5%, and ten-year government money in our example yields 4.6%. "Nearly one point more for the same safety!" In the model below, only 0.45 points are left after the option is paid. The rest was never a gift. It was a premium.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is this pool worth?">
+
+<ModelStep step="modelling">
+
+We are modelling the payments of a pool of mortgages when interest rates move. The decision is whether to pay 100 for it, and how much duration to hedge.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The speed depends only on what a new loan would save today. Step 7 shows how wrong this is.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All who stay pay in full. This lesson leaves out failures. For pools with a state guarantee that is close to the truth for the investor.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The short rate follows the Vasicek model of lesson 16.5, and the mortgage rate is the ten-year rate plus a fixed margin.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+b_k &= B_k\,\textstyle\prod_{j\le k}(1 - s_j) \\
+P &= \mathbb E\Bigl[\textstyle\sum_k D_k\bigl((1+i)b_{k-1} - b_k\bigr)\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $12g$ | Rate of the borrowers | per year | 6% |
+| $12i$ | Rate for the investors | per year | 5.5% |
+| $s_k$ | Speed in month $k$ | per month | from the gain |
+| $D_k$ | Discount factor along one future | | simulated |
+| $r_0$ | Short rate today | per year | 4.5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`b_k = \htmlData{term=plan}{B_k}\,\htmlData{term=stay}{\textstyle\prod_{j \le k}(1 - s_j)}`,
+    String.raw`\text{cash}_k = \htmlData{term=cash}{(1+i)\,b_{k-1} - b_k}`,
+  ]}
+  terms={[
+    { id: 'plan', label: 'Planned debt' },
+    { id: 'stay', label: 'Share still there' },
+    { id: 'cash', label: 'Interest and money back' },
+  ]}
+  lines={[
+    { code: 'planned = (1 - (1 + g)**-left) / (1 - (1 + g)**-months)', term: 'plan' },
+    { code: 'stay = np.cumprod(np.append(1.0, 1 - ...))', term: 'stay' },
+    { code: 'cash = b[:-1] * (1 + i) - b[1:]', term: 'cash' },
+  ]}
+/>
+
+First one loan, and a pool in a world where the rate moves once and then stands still.
+
+<PythonCell cell={cells.loan} />
+
+Now rates move every month, and the borrowers watch them.
+
+<PythonCell cell={cells.pool} before={[cells.loan]} />
+
+Look at the third line. If rates follow their average path, the pool is worth 105.78. With luck in the rates it is worth 102.49. **The borrowers gain from luck, and you pay for it.** The last line is the <Term id="option-adjusted-spread">option-adjusted spread</Term>.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The behaviour of people cannot be checked by a formula. But two things must hold for *any* behaviour, and for none.
+
+<PythonCell cell={cells.check} before={[cells.loan, cells.pool]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.loan, cells.pool]} />
+
+If nobody leaves, the duration stays near 9 years. For the pool it runs from about 1 year at low rates to about 6 years at high ones. **The hedge must follow it all the time.** And the option costs about in proportion to the luck in rates, like every option near the money.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The pool is <strong>synthetic</strong>: 20,000 borrowers, each with a hurdle, and a quarter of them never act. We fit a curve to the first two years, as an analyst would, and use it for the next six.
+
+<PythonCell cell={cells.fit} before={[cells.loan]} />
+
+In the first wave the curve is perfect. In the second wave it says 56%, and 34% leave. In the fourth it is off by a factor of five. **The fit was good, and the model was wrong.** No test inside the first two years could have told us, because all borrowers were still there.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape:** a pool gains little when rates fall and loses a lot when they rise.
+
+**Do not trust the speed** in a situation that the data do not hold. And data from one wave say little about the next.
+
+**What I would do differently because of this:** ask for the option-adjusted spread, and never compare the yield of a pool with the yield of a bond. And I would ask how many waves of low rates the pool has been through before I believe any speed.
+
+<SaveModel id="22.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.4 Mortgages" file="22-4-mortgages" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where people do not follow a curve">
+
+**House prices fall.** If the house is worth less than the loan, no bank gives a new one. Then low rates do not help, and speeds stay near zero although the gain is large. And some borrowers stop paying altogether. Then the loan is no longer a question of rates but of credit (lesson 17.1).
+
+**The rules change.** A new law or a new kind of cheap loan can double the speed within months. No history holds it.
+
+**Another country, another door.** In some countries the borrower must pay the lender for the lost interest when leaving early. Then there is no free option, and the loan is close to an ordinary bond with equal payments. Read the contract before you use the model.
+
+**The perfect borrower.** One could price the option as if every borrower acted in the best way, as for an American option (lesson 13.5). The pool would then never be worth more than 100 and a little. Real people are slower, and this slowness is worth money to the lender. A model with perfect borrowers gives a lower bound for the value above par, not a price.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A short loan">
+
+You borrow 100,000 at 12% a year for one year, with twelve equal payments. What is the monthly payment? Use $1.01^{-12} = 0.88745$.
+
+<Hint>
+
+The rate per month is 1%.
+
+</Hint>
+
+<Solution>
+
+$A = \dfrac{0.01 \times 100{,}000}{1 - 0.88745} = \dfrac{1000}{0.11255} = 8{,}885$.
+
+The sum is 106,619, so the interest is 6,619 and not 12,000. On average you owe only a little more than half of the loan.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From years to months">
+
+A pool has a speed of 6% a year. Which share leaves each month? Why is it not 0.5%? How many of 1,000 borrowers are left after ten years, if it stays so?
+
+<Hint>
+
+The shares that stay are multiplied.
+
+</Hint>
+
+<Solution>
+
+$(1 - s)^{12} = 0.94$, so $s = 1 - 0.94^{1/12} = 0.514\%$. Half a percent each month would leave $0.995^{12} = 0.9416$ after a year, a little more than 94%, because each month's share is taken from a smaller group.
+
+After ten years $0.94^{10} = 53.9\%$ are left, about 539 borrowers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `interest_only(own, market, yearly)`: today's value of all interest payments on a pool that owes 100. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+In month $k + 1$ the interest is paid on what was owed after month $k$. Take the planned balance, times the share that is still there.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With a market rate of 6% it is 39.08. With 4% and 48% leavers it is 8.04, although every payment is discounted less.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Rates fall, and a bank is unhappy">
+
+"Our bank owns fixed-rate mortgages. Rates have fallen sharply. The treasurer says that this is bad news. I thought that bonds gain when rates fall?"
+
+<Hint>
+
+What happens to the loans, and what happens to the money that comes back?
+
+</Hint>
+
+<Solution>
+
+The loans would gain if they stayed. They do not. The borrowers pay back at 100, and the bank must lend the money again at the low rate. If the bank has itself borrowed for ten years at the old high rate, to match the loans, it now pays the high rate without receiving it.
+
+A strong answer goes on to the other side. If rates rise sharply, borrowers keep their cheap loans for longer than planned, and the bank must find money at the high rate for all this time. **Both directions hurt.** So the bank should buy options on rates, for example <Term id="swaption">swaptions</Term>, and pay for them out of the interest margin.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A loan for ever, with leavers">
+
+A pool never pays anything back by plan. It pays interest continuously at the rate $i$ on what is owed. Borrowers leave at the constant rate $\lambda$, so $b_t = e^{-\lambda t}$, and they pay back what they owe. The discount rate is the constant $y$. Show that the price is
+
+$$
+P = 1 + \frac{i - y}{y + \lambda} .
+$$
+
+Use $i = 6\%$ and $y = 5\%$. What is $P$ for $\lambda = 0$ and for $\lambda = 20\%$? What is the duration $-P'(y)/P$ in the two cases, if $\lambda$ stays fixed?
+
+<Hint>
+
+At time $t$ the pool pays $(i + \lambda)\,b_t\,dt$. Integrate.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+P &= \int_0^\infty e^{-yt}\,(i + \lambda)\,e^{-\lambda t}\,dt = \frac{i + \lambda}{y + \lambda} \\
+&= 1 + \frac{i - y}{y + \lambda} .
+\end{aligned}
+$$
+
+For $\lambda = 0$: $P = 1.20$. For $\lambda = 20\%$: $P = 1.04$. This is the theorem of the lesson in continuous time.
+
+$-P'(y) = \dfrac{i + \lambda}{(y+\lambda)^2}$, so the duration is $\dfrac{1}{y + \lambda}$: 20 years against 4 years. The leavers shorten the pool like a higher interest rate would. And if $\lambda$ itself rises when $y$ falls, there is one more term: $-\dfrac{\partial P}{\partial\lambda}\lambda'(y)/P$. For $i > y$ it is negative, because $\partial P/\partial\lambda < 0$ and $\lambda'(y) < 0$. If people react strongly enough, the whole duration becomes negative.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Equal payments pay back slowly.** After half of the time, 71% of a 6% loan is still owed.
+- **The borrower holds an option:** to pay back 100 whenever this is good for the borrower.
+- **At the market rate nothing matters.** Price less par is the rate gap times the discounted debt. Leavers shrink it when it is good for you.
+- **Negative convexity:** little gain when rates fall, full loss when they rise. A hedge with bonds loses both ways.
+- **Pools tire.** The quick ones leave first, so a speed from the first wave is too high for the second.
+- **Compare option-adjusted spreads,** not yields.
+
+This lesson builds on 16.3 (duration), 16.5 (a moving short rate) and 17.1 (survival curves). The next one has two options in one bond.
+
+<FinishLesson id="22.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,464 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have a formula for how well each set of parameters fits. There are three parameters or three hundred, and nobody can do the integral. How do you draw from it anyway?
+
+</Question>
+
+<Intuition title="Compare two places, again and again">
+
+In lesson 3.4 a belief about an unknown number came out as a neat formula. That was luck. In most models you can compute *how high* the belief is at any place, but not the area under it. So you know the shape, and not the curve.
+
+A walker solves this. It stands at one place, thinks about a step to another one, and compares the two heights.
+
+<SceneBySlug slug="a-walker-who-compares" />
+
+The rule fits in one line: **go up always, go down with a chance equal to the ratio of the heights.** This is the <Term id="metropolis-rule">Metropolis rule</Term>. The method built on it is called <Term id="mcmc">Markov chain Monte Carlo</Term>, or MCMC.
+
+</Intuition>
+
+<RealWorld title="A visitor in a city without a map">
+
+A visitor wants to spend time in each part of a city according to how many people live there. There is no map and no list. But at every corner one can see how busy it is, and how busy the next corner is.
+
+The rule: pick a neighbouring corner at random. If it is busier, go. If it is half as busy, throw a coin. If it is a tenth as busy, go only one time in ten.
+
+| From | To | Chance to go |
+|---|---|---:|
+| 100 people | 200 people | 100% |
+| 200 people | 100 people | 50% |
+| 200 people | 20 people | 10% |
+
+After a long time the visitor has spent time everywhere in the right shares, and has never learned how many people live in the city. **Not knowing the total did not matter.** What did matter: the walk must be able to reach every part, and it must be long.
+
+</RealWorld>
+
+<Maths title="Why the traffic balances">
+
+We want draws from $\pi$. We can compute $\pi$ only up to a constant. For Bayes' rule this is
+
+$$
+\pi(\theta \mid x) \;\propto\; f(x \mid \theta)\,\pi(\theta) .
+$$
+
+Let $q(x, y)$ be the chance that the walk at $x$ *proposes* a move to $y$. It accepts with the chance
+
+$$
+\alpha(x, y) = \min\!\left(1,\; \frac{\pi(y)\,q(y, x)}{\pi(x)\,q(x, y)}\right) .
+$$
+
+If moves there and back are proposed equally often, $q$ cancels. Then this is the Metropolis rule. The unknown constant cancels in any case.
+
+<Statement kind="Theorem" name="Metropolis and Hastings">
+
+Let $\pi(x) > 0$ at every place, and let $q(y,x) > 0$ whenever $q(x,y) > 0$. Then the walk satisfies detailed balance with $\pi$, and $\pi$ is stationary.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Traffic from $x$ to $y$.** In the long run a share $\pi(x)$ of the time is spent at $x$. For $y \ne x$ the traffic is
+
+$$
+\begin{aligned}
+\pi(x)\,&q(x,y)\,\alpha(x,y) \\
+&= \min\bigl(\pi(x)\,q(x,y),\; \pi(y)\,q(y,x)\bigr) .
+\end{aligned}
+$$
+
+<Why>
+
+Multiply the minimum by $\pi(x)\,q(x,y)$, which is positive.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The other way.** Exchange $x$ and $y$. The right side does not change. So the traffic is the same both ways, and this is <Term id="detailed-balance">detailed balance</Term>.
+
+<Why>
+
+The minimum of two numbers does not depend on their order.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $\pi$ is stationary.** Sum over all $x$: what flows into $y$ equals what flows out of it. Refused moves stay where they are and change nothing.
+
+<Why>
+
+This is the argument of lesson 4.3. For parameters that take all values, sums become integrals.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the walk can reach every place and has no forced rhythm, the shares of time converge to $\pi$ from any start (lesson 4.3).
+
+### What a step is worth
+
+Neighbouring places of the walk are alike. Let $\rho_k$ be the correlation of places $k$ steps apart, and $s$ the standard deviation of $\pi$. For a long stationary walk
+
+$$
+\operatorname{Var}(\text{average}) \approx \frac{s^2}{n}\Bigl(1 + 2\sum_{k \ge 1}\rho_k\Bigr) .
+$$
+
+So $n$ steps are worth only $n_{\text{eff}} = n / (1 + 2\sum\rho_k)$ independent draws. This is the <Term id="effective-sample-size">effective sample size</Term>. **Quote this number, and never the number of steps.**
+
+</Maths>
+
+<Animation title="The art is in the step">
+
+You choose the size of the step. A wrong size does not make the answer false, but it can make it useless.
+
+<SceneBySlug slug="three-sizes-of-step" />
+
+The <Term id="acceptance-rate">acceptance rate</Term> tells you where you are. With one parameter about 44% is best. With many parameters the best rate falls towards a quarter, because a step must be good in all directions at once.
+
+</Animation>
+
+<QuantUse title="Where the integral cannot be done">
+
+**Hidden volatility.** Volatility has a value every day, and nobody sees it. A model with 500 days has 500 unknown levels and a few parameters. The walk draws all of them, and gives a range for the volatility of each day.
+
+**Many small cases.** Default rates of 50 sectors, or the skill of 200 funds: each has little data, and they inform each other. The empirical Bayes of lesson 3.4 fixes the common belief at one value. The walk also carries the doubt about it.
+
+**One parameter at a time.** If the distribution of one parameter given all others is known, draw from it directly, and go round. This is <Term id="gibbs-sampling">Gibbs sampling</Term>, and no move is ever refused.
+
+**Doubt that travels.** The most useful property comes for free. Take any number that depends on the parameters, compute it at each place of the walk, and you have its distribution.
+
+<SceneBySlug slug="a-cloud-and-not-a-point" />
+
+The first part of the walk, which still remembers the start, is the <Term id="warm-up">warm-up</Term>.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="How much money for the worst day in 1000?">
+
+A desk holds 100 million and has 500 days of returns. It wants to hold enough money for a loss that is exceeded on one day in 1000. No day in the data was worse than −5.1%.
+
+<Compare title="One number or a range?">
+
+<Without>
+
+Fit a curve and read off the point.
+
+| Curve | Worst day | Money |
+|---|---:|---:|
+| Normal | −4.0% | 4.0 million |
+| Heavy tails, best fit | −6.2% | 6.2 million |
+
+"The second one fits better, so we hold 6.2."
+
+</Without>
+
+<With>
+
+Walk through all parameters that fit.
+
+| | Worst day | Money |
+|---|---:|---:|
+| Middle | −5.9% | 5.9 million |
+| 95% range | −8.3% to −4.7% | **up to 8.3 million** |
+
+</With>
+
+</Compare>
+
+The best fit is not wrong. But it hides that losses of 8% are compatible with these 500 days. The desk may still choose 6.2. **Then it knows that it chose, and what it chose to leave out.**
+
+And a second question gets an answer: is it worth paying for more data? Doubling the days makes the range about a third narrower.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: walk through the parameters">
+
+<ModelStep step="modelling">
+
+We are modelling daily returns with heavy tails, and our own doubt about the parameters. The decision is how much money to hold against the worst day in 1000.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The days are independent and all alike. Step 7 shows what this costs.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Returns follow Student's t curve. It has the same tail on both sides.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Before the data, the tail index is believed to lie around 8, and mostly between 2 and 40.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\log \pi(\theta) &= \textstyle\sum_i \log f(y_i \mid \theta) + \log \text{prior}(\theta) \\
+\text{accept if}\quad \log U &< \log\pi(\theta') - \log\pi(\theta)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Range |
+|---|---|---|---:|
+| $m$ | Middle | % per day | near 0 |
+| $s$ | Scale | % per day | > 0 |
+| $\nu$ | Tail index, small means heavy | | > 0 |
+| $U$ | Random number | | 0 to 1 |
+
+We use logarithms because a product of 500 small numbers is rounded to 0 by a computer.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\theta' = \htmlData{term=move}{\theta + \text{step}\cdot Z}`,
+    String.raw`\htmlData{term=test}{\log U < \log\pi(\theta') - \log\pi(\theta)}`,
+    String.raw`\htmlData{term=keep}{\text{write down } \theta \text{ in any case}}`,
+  ]}
+  terms={[
+    { id: 'move', label: 'Proposed move' },
+    { id: 'test', label: 'The rule' },
+    { id: 'keep', label: 'Count every step' },
+  ]}
+  lines={[
+    { code: 'new = x + step * rng.standard_normal(x.size)', term: 'move' },
+    { code: 'if np.log(rng.random()) < there - here:', term: 'test' },
+    { code: 'out[i] = x', term: 'keep' },
+  ]}
+/>
+
+<PythonCell cell={cells.sampler} />
+
+The tail index lies anywhere between 3.4 and 8.5. **That is what 500 days know about tails.**
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A walk always gives an answer, also when it is broken. So test it on a case with a known answer, start it from far apart, and count what it is worth.
+
+<PythonCell cell={cells.check} before={[cells.sampler]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.sampler, cells.check]} />
+
+The first picture is a walk that creeps, the third one stands still most of the time. Both would give you a number without any warning.
+
+The starting belief moves the middle of the worst day from −5.5 to −6.1. This is small against the range. If the answer depended strongly on the belief, the data would have said little, and you should report that.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A 95% range makes a promise. We test it in three <strong>synthetic</strong> worlds with 200 markets each.
+
+<PythonCell cell={cells.fit} before={[cells.sampler]} />
+
+In the first two worlds the promise is kept, within the error of about 3 points that 200 markets leave. In the third one calm and wild weeks take turns, as they do in real markets. **There the 95% range holds the truth only half of the time.**
+
+The walk is not to blame. It answered exactly what the model asked: "if these were 500 independent days, what would you believe?" But a calm half-year is not 125 independent facts.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the walk** if a known case comes out right, if walks from far apart agree, and if it is worth some hundred independent draws.
+
+**Do not trust the range** more than the model behind it. The method makes the doubt about parameters visible, and it hides the doubt about the model very well.
+
+**What I would do differently because of this:** report ranges for tail losses and not points. And before I show a 95% range to anybody, I would test it on made-up data that has the memory of real markets.
+
+<SaveModel id="23.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.1 Markov chain Monte Carlo" file="23-1-mcmc" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Walks that lie quietly">
+
+**Two hills, far apart.** If the valley between them is deep, a walk may never cross it. Then it reports one hill with great confidence. Starts from far apart are the best protection, and they are not a proof.
+
+**A narrow ridge.** If two parameters can replace each other, as the speed and the level of a mean-reverting rate often can, the cloud is long and thin. Steps that fit across the ridge are tiny along it. Change the parameters so that the cloud becomes round.
+
+**Many parameters.** With hundreds of them a random step is almost surely a bad one. Better walks use the slope of the curve to propose far moves that are still accepted. The rule and the theorem stay the same.
+
+**A belief without an area.** If the starting belief is "anything goes, equally", the product with the likelihood may have an infinite area. The walk then wanders off slowly, and a short run looks fine.
+
+**Stopping when you like the answer.** Decide on the length and the tests before you start. A walk that is stopped as soon as the result pleases is not a sample.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One step">
+
+The walk stands at a place where likelihood times prior is 0.15. It proposes a place with 0.06. With which chance does it go? With which chance would it go the other way? Does it matter that these numbers are not divided by their total area?
+
+<Hint>
+
+Take the ratio.
+
+</Hint>
+
+<Solution>
+
+Down: $0.06 / 0.15 = 40\%$. Up: always. The area does not matter, because both heights would be divided by the same number.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. What is it worth?">
+
+In a walk of 10,000 steps the correlation of places $k$ steps apart is $0.9^k$. How many independent draws is it worth? The draws have a standard deviation of 3. What is the error of the average?
+
+<Hint>
+
+$\sum_{k\ge1} a^k = a/(1-a)$.
+
+</Hint>
+
+<Solution>
+
+$1 + 2 \times 0.9/0.1 = 19$, so the walk is worth $10{,}000/19 = 526$ draws. The error is $3/\sqrt{526} = 0.13$.
+
+Somebody who takes the 10,000 at face value reports 0.03, which is more than four times too small.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `metropolis(log_p, start, step, draws, rng)` for one dimension. The hidden check tests it on two curves and tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Work with logarithms. Accept if the log of a random number is below the difference of the two log heights. Write down the place in every step.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The most common mistake is to write down only the accepted places. The walk then looks healthy, and all of its answers are wrong.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A colleague's walk">
+
+"I ran MCMC with 50,000 steps. It accepts 97%, and the 95% range is wonderfully narrow. A second run from another start gives a different narrow range. Which one do I use?"
+
+<Hint>
+
+Three pieces of information, one diagnosis.
+
+</Hint>
+
+<Solution>
+
+Neither. An acceptance of 97% says that the steps are tiny. The two runs disagree, so neither has reached its stationary distribution. The narrow ranges measure how far a creeping walk got, and not what the data say.
+
+What to do: make the steps several times larger until about a quarter to a half are accepted. Run four walks from starts that are further apart than the answer could be. Compare the spread between them with the spread inside each one, and compute what they are worth in independent draws. If they still disagree, look for two hills or a narrow ridge.
+
+A strong answer adds that even a perfect walk leaves the question whether the model is right.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A walk that is never refused">
+
+Let $(x, y)$ have the distribution $\pi(x, y)$. In one round, draw a new $x$ from $\pi(x \mid y)$ and then a new $y$ from $\pi(y \mid x)$. (a) Show that the first draw leaves $\pi$ unchanged. (b) Let $\pi$ be normal with means 0, variances 1 and correlation $\rho$. Show that the walk in $x$ has the correlation $\rho^2$ from one round to the next. What are 1,000 rounds worth for $\rho = 0.95$?
+
+<Hint>
+
+(a) Integrate over the old $x$. (b) For such a pair, $x = \rho y + \sqrt{1-\rho^2}\,Z$.
+
+</Hint>
+
+<Solution>
+
+(a) Before the draw the pair is $(x, y)$ with density $\pi(x,y)$. Then $x$ is replaced by $x'$ with density $\pi(x' \mid y)$. The new pair has the density
+
+$$
+\int \pi(x, y)\,\pi(x' \mid y)\,dx = \pi(y)\,\pi(x' \mid y) = \pi(x', y) .
+$$
+
+The same holds for the draw of $y$. So a round leaves $\pi$ unchanged, and nothing is ever refused.
+
+(b) $y = \rho x + \sqrt{1-\rho^2}\,Z_1$ and $x' = \rho y + \sqrt{1-\rho^2}\,Z_2$. So $x' = \rho^2 x + \text{noise}$, and the correlation of $x$ and $x'$ is $\rho^2$. After $k$ rounds it is $\rho^{2k}$, and the sum gives
+
+$$
+n_{\text{eff}} = n\,\frac{1 - \rho^2}{1 + \rho^2} .
+$$
+
+For $\rho = 0.95$ this is $0.0975/1.9025 = 5.1\%$, so 1,000 rounds are worth 51 draws. **Never being refused is no proof of speed.** The walk goes along the axes, and the ridge runs across them.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Go up always, go down with the ratio of the heights.** That is all, and the unknown area cancels.
+- **Detailed balance is the proof.** The traffic between two places is the same both ways.
+- **Count refusals.** The old place is written down once more.
+- **A long walk is worth far fewer draws than steps.** Report the effective sample size.
+- **Test it:** a known case, starts from far apart, a picture without trends and pauses.
+- **The range answers the question of the model.** If the days have a memory and the model has none, a 95% range can hold the truth half of the time.
+
+This lesson builds on 3.4 (Bayes) and 4.3 (Markov chains). The next one asks how much of a large correlation matrix is only noise.
+
+<FinishLesson id="23.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

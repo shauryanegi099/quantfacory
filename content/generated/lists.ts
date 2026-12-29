@@ -197,7 +197,23 @@ export const WRITTEN: Record<string, Status> = {
  "21.5": "ready",
  "21.6": "ready",
  "21.7": "ready",
- "21.8": "ready"
+ "21.8": "ready",
+ "22.1": "ready",
+ "22.2": "ready",
+ "22.3": "ready",
+ "22.4": "ready",
+ "22.5": "ready",
+ "22.6": "ready",
+ "23.1": "ready",
+ "23.2": "ready",
+ "23.3": "ready",
+ "23.4": "ready",
+ "23.5": "ready",
+ "23.6": "ready",
+ "23.7": "ready",
+ "23.8": "ready",
+ "23.9": "ready",
+ "23.10": "ready"
 };
 export const NEW_SCENES: { slug: string; title: string; line: string; lesson: string }[] = [
  {
@@ -3637,6 +3653,294 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "title": "How many may we sell?",
   "line": "The profit grows with the size of the position. So does the worst day, and the limit decides.",
   "lesson": "21.8"
+ },
+ {
+  "slug": "two-ways-to-be-paid",
+  "title": "Two ways to be paid",
+  "line": "One bond is safe in money, the other one is safe in goods. Change the unit, and they swap places.",
+  "lesson": "22.1"
+ },
+ {
+  "slug": "season-in-the-breakeven",
+  "title": "A season in the breakeven",
+  "line": "The breakeven of a short bond swings with the calendar, although nobody expects anything new.",
+  "lesson": "22.1"
+ },
+ {
+  "slug": "a-floor-that-fades",
+  "title": "A floor that fades",
+  "line": "The promise to pay back at least 100 is worth something on the first day, and nothing after a few years of rising prices.",
+  "lesson": "22.1"
+ },
+ {
+  "slug": "price-and-tank",
+  "title": "The price and the tank",
+  "line": "A store takes away the low prices. The high ones stay, for the months in which it is empty.",
+  "lesson": "22.2"
+ },
+ {
+  "slug": "shock-along-the-curve",
+  "title": "A shock along the curve",
+  "line": "The price for tomorrow falls by 30%. The price for delivery in two years hardly notices.",
+  "lesson": "22.2"
+ },
+ {
+  "slug": "a-few-hours-a-year",
+  "title": "A few hours a year",
+  "line": "A power plant that is too dear for an average hour lives on a handful of wild ones.",
+  "lesson": "22.2"
+ },
+ {
+  "slug": "one-contract-two-views",
+  "title": "One contract, two views",
+  "line": "The right to buy euros is the right to sell dollars. Each side sees its own kink.",
+  "lesson": "22.3"
+ },
+ {
+  "slug": "strikes-that-move",
+  "title": "Strikes that move",
+  "line": "A strike quoted in delta is a place in the distribution. If the luck grows, the strike walks away.",
+  "lesson": "22.3"
+ },
+ {
+  "slug": "three-quotes-a-smile",
+  "title": "Three quotes, a whole smile",
+  "line": "The middle, a tilt and a bend. Three options carry the price of every other one, until the tilt is too strong.",
+  "lesson": "22.3"
+ },
+ {
+  "slug": "where-the-payment-goes",
+  "title": "Where the payment goes",
+  "line": "Equal payments for thirty years. At first they are nearly all interest, and the debt hardly moves.",
+  "lesson": "22.4"
+ },
+ {
+  "slug": "the-price-that-stops-rising",
+  "title": "The price that stops rising",
+  "line": "Rates fall, every bond gets dearer, and the pool of mortgages stays where it is.",
+  "lesson": "22.4"
+ },
+ {
+  "slug": "a-pool-that-tires",
+  "title": "A pool that tires",
+  "line": "The first fall of rates takes the quick borrowers away. The next one meets only the slow ones.",
+  "lesson": "22.4"
+ },
+ {
+  "slug": "bond-below-share-above",
+  "title": "Bond below, share above",
+  "line": "On the left the convertible is a bond, on the right it is a share. In between it is worth more than both.",
+  "lesson": "22.5"
+ },
+ {
+  "slug": "a-hedged-holder",
+  "title": "A hedged holder",
+  "line": "Hold the bond, sell some shares, and the direction stops mattering. What is left is how much the share moves, and whether the firm survives.",
+  "lesson": "22.5"
+ },
+ {
+  "slug": "the-floor-gives-way",
+  "title": "The floor gives way",
+  "line": "The bond was supposed to hold you when the share falls. But a falling share is bad news for the bond as well.",
+  "lesson": "22.5"
+ },
+ {
+  "slug": "a-future-without-an-end",
+  "title": "A future without an end",
+  "line": "Small payments every eight hours tie the contract to the coin. Over a year they add up, and with little money of your own you may not live to see the year.",
+  "lesson": "22.6"
+ },
+ {
+  "slug": "a-pool-with-no-dealer",
+  "title": "A pool with no dealer",
+  "line": "Two heaps and one rule: the product stays the same. Each coin you sell gets a lower price than the one before.",
+  "lesson": "22.6"
+ },
+ {
+  "slug": "a-race-for-the-lender",
+  "title": "A race for the lender",
+  "line": "One loss comes back when the price comes back. The other one never does, and the fees must outrun it.",
+  "lesson": "22.6"
+ },
+ {
+  "slug": "a-walker-who-compares",
+  "title": "A walker who compares",
+  "line": "It sees only two heights at a time, and still it spends the right share of its life at every place.",
+  "lesson": "23.1"
+ },
+ {
+  "slug": "three-sizes-of-step",
+  "title": "How long should a step be?",
+  "line": "Tiny steps are nearly all accepted and lead nowhere. Huge steps are nearly all refused. The best walk is refused more than half of the time.",
+  "lesson": "23.1"
+ },
+ {
+  "slug": "a-cloud-and-not-a-point",
+  "title": "A cloud and not a point",
+  "line": "The walk ends in a cloud of parameters that all fit the data. Each of them has its own worst day.",
+  "lesson": "23.1"
+ },
+ {
+  "slug": "noise-has-a-shape",
+  "title": "Noise has a shape",
+  "line": "A hundred assets that have nothing to do with each other. The measured matrix finds large and small eigenvalues all the same, and always in the same pattern.",
+  "lesson": "23.2"
+ },
+ {
+  "slug": "a-signal-climbs-out",
+  "title": "A signal climbs out",
+  "line": "A weak common factor hides inside the noise. Above a sharp limit it steps out, and only then can its direction be seen.",
+  "lesson": "23.2"
+ },
+ {
+  "slug": "the-promise-of-a-matrix",
+  "title": "The promise of a matrix",
+  "line": "The portfolio with the least risk promises too much, because it bets on the errors. Fewer days, larger promise.",
+  "lesson": "23.2"
+ },
+ {
+  "slug": "a-clock-that-runs-unevenly",
+  "title": "A clock that runs unevenly",
+  "line": "The same daily spread, and moves above 4% are 55 times as frequent, only because the clock of the market runs far on some days.",
+  "lesson": "23.3"
+ },
+ {
+  "slug": "a-path-of-jumps",
+  "title": "A path of jumps",
+  "line": "Put in the jumps from the largest down. Thirty of them nearly make the path, and the rest have no end.",
+  "lesson": "23.3"
+ },
+ {
+  "slug": "heavy-tails-that-fade",
+  "title": "Heavy tails that fade",
+  "line": "Independent days forget their heavy tails. The smile of a week is deep, and that of a year is nearly flat.",
+  "lesson": "23.3"
+ },
+ {
+  "slug": "events-that-cause-events",
+  "title": "Events that cause events",
+  "line": "One order a minute comes by itself, and each calls 0.8 others. That makes five a minute, in bursts.",
+  "lesson": "23.4"
+ },
+ {
+  "slug": "a-family-of-orders",
+  "title": "A family of orders",
+  "line": "One order and all that follows from it, as a tree. Most families have one member, and a few are very large.",
+  "lesson": "23.4"
+ },
+ {
+  "slug": "closer-to-one-child",
+  "title": "Closer to one child",
+  "line": "The average stays at 50 orders in ten minutes. The spread grows from 7 to 86 while the number of children goes to 0.95.",
+  "lesson": "23.4"
+ },
+ {
+  "slug": "a-push-at-one-moment",
+  "title": "A push at one moment",
+  "line": "Push the path at one moment and see what changes: the last price, the average, the largest price. Three curves come out.",
+  "lesson": "23.5"
+ },
+ {
+  "slug": "a-weight-from-the-whole-path",
+  "title": "A weight from the whole path",
+  "line": "Weights from the first step explode when the grid becomes fine. Weights from the whole path do not.",
+  "lesson": "23.5"
+ },
+ {
+  "slug": "the-expected-derivative-is-the-hedge",
+  "title": "The expected derivative is the hedge",
+  "line": "Hold what you expect of the derivative, given today. The copy ends where the contract ends.",
+  "lesson": "23.5"
+ },
+ {
+  "slug": "back-from-the-end",
+  "title": "Back from the end",
+  "line": "The bank pays 2% and asks 6%. Solve the price of a call backwards, and see how much its copy owes on the way.",
+  "lesson": "23.6"
+ },
+ {
+  "slug": "two-prices-for-one-contract",
+  "title": "Two prices for one contract",
+  "line": "The seller needs 11.0, and the buyer can pay 8.9. And two deals hedged together cost less than one by one.",
+  "lesson": "23.6"
+ },
+ {
+  "slug": "start-with-too-little",
+  "title": "Start with too little",
+  "line": "Two sellers, the same shares, the same year. The one who used the usual formula ends 2.2 short.",
+  "lesson": "23.6"
+ },
+ {
+  "slug": "one-rule-finds-the-right-kink",
+  "title": "One rule finds the right kink",
+  "line": "Many functions have slope 1 or −1. A rule that only compares neighbours ends at the right one from any start.",
+  "lesson": "23.7"
+ },
+ {
+  "slug": "touch-the-kink",
+  "title": "Touch the kink",
+  "line": "Smooth curves touch a peak and a valley. Their slopes decide which kink is allowed.",
+  "lesson": "23.7"
+ },
+ {
+  "slug": "the-worst-volatility",
+  "title": "The worst volatility",
+  "line": "The volatility stays between 15% and 25%. The safe price of a butterfly is higher than the price at either end.",
+  "lesson": "23.7"
+ },
+ {
+  "slug": "everybody-sells-first",
+  "title": "Everybody sells first",
+  "line": "Each fund looks for its best plan against all others. After a few rounds nobody can gain, and each pays 0.75 instead of 0.60.",
+  "lesson": "23.8"
+ },
+ {
+  "slug": "from-one-fund-to-very-many",
+  "title": "From one fund to very many",
+  "line": "One fund sells evenly. Two begin to race. With ten the plan is close to the limit of very many.",
+  "lesson": "23.8"
+ },
+ {
+  "slug": "a-crowd-of-different-sizes",
+  "title": "A crowd of different sizes",
+  "line": "Four hundred funds with orders of different size. Each looks only at the average, and together they make it.",
+  "lesson": "23.8"
+ },
+ {
+  "slug": "uncross-the-pairs",
+  "title": "Uncross the pairs",
+  "line": "Two rows of points and lines between them. Remove one crossing after the other, and the way gets shorter.",
+  "lesson": "23.9"
+ },
+ {
+  "slug": "carry-one-distribution-to-the-other",
+  "title": "Carry one distribution to the other",
+  "line": "Six hundred returns move to a new distribution. The average way is the distance between the two.",
+  "lesson": "23.9"
+ },
+ {
+  "slug": "all-prices-that-fit",
+  "title": "All prices that fit",
+  "line": "The same option prices, very different worlds. The price of a contract can be anything from 3.6 to 9.8.",
+  "lesson": "23.9"
+ },
+ {
+  "slug": "the-order-of-a-walk",
+  "title": "The order of a walk",
+  "line": "Three blocks east and two north, in any order. The end is the same, but two numbers remember the way.",
+  "lesson": "23.10"
+ },
+ {
+  "slug": "who-moves-first",
+  "title": "Who moves first?",
+  "line": "One share follows another with a delay. The area between their paths shows who leads.",
+  "lesson": "23.10"
+ },
+ {
+  "slug": "a-straight-rule-for-a-crooked-payoff",
+  "title": "A straight rule for a crooked payoff",
+  "line": "Fourteen numbers of the signature, added up with fixed weights, explain 97% of a call on the average price.",
+  "lesson": "23.10"
  }
 ];
 export const NEW_TERMS: Term[] = [
@@ -9183,6 +9487,510 @@ export const NEW_TERMS: Term[] = [
   "term": "Outcomes analysis",
   "meaning": "Comparing what a model said with what happened afterwards. A backtest is one example.",
   "lesson": "21.8"
+ },
+ {
+  "id": "price-index",
+  "term": "Price index",
+  "meaning": "The cost of a fixed basket of goods, compared with its cost on a starting day. Its growth is inflation.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "nominal-rate",
+  "term": "Nominal rate",
+  "meaning": "The growth of money in money.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "real-rate",
+  "term": "Real rate",
+  "meaning": "The growth of money measured in what it can buy: the nominal rate less inflation, if both are continuous.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "linked-bond",
+  "term": "Index-linked bond",
+  "meaning": "A bond whose payments are multiplied by the growth of a price index since the bond was issued.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "breakeven",
+  "term": "Breakeven inflation",
+  "meaning": "The inflation at which an ordinary bond and an index-linked bond of the same length end with the same money.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "inflation-swap",
+  "term": "Zero-coupon inflation swap",
+  "meaning": "A contract with one exchange at the end: the growth of a price index against a growth fixed today.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "seasonality",
+  "term": "Seasonality",
+  "meaning": "A pattern in a series that comes back at the same time every year.",
+  "lesson": "22.1"
+ },
+ {
+  "id": "contango",
+  "term": "Contango",
+  "meaning": "A curve of futures prices that rises with the time to delivery.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "backwardation",
+  "term": "Backwardation",
+  "meaning": "A curve of futures prices that falls with the time to delivery.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "convenience-yield",
+  "term": "Convenience yield",
+  "meaning": "What it is worth per year to have the goods at hand now, and not only a promise of them.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "samuelson-effect",
+  "term": "Samuelson effect",
+  "meaning": "The price of a future moves more, the closer its delivery comes.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "price-spike",
+  "term": "Price spike",
+  "meaning": "A jump of a price far above its usual level that is gone after hours or days.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "gas-storage",
+  "term": "Storage contract",
+  "meaning": "The right to put goods into a store and to take them out later, within limits on speed and size.",
+  "lesson": "22.2"
+ },
+ {
+  "id": "forward-delta",
+  "term": "Forward delta",
+  "meaning": "How many forwards move like the option. For a call it is N(d₁), for a put N(d₁) − 1.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "delta-quote",
+  "term": "Quote in delta",
+  "meaning": "An option named by its delta and not by its strike: a 25-delta call is the call whose delta is 0.25.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "delta-neutral-straddle",
+  "term": "Delta-neutral straddle",
+  "meaning": "A call and a put with one strike whose deltas cancel. Its volatility is the middle quote of a currency pair.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "butterfly-quote",
+  "term": "Butterfly quote",
+  "meaning": "The average volatility of the 25-delta call and put, less the middle one. A way to quote the bend of a smile.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "vanna-volga",
+  "term": "Vanna-volga method",
+  "meaning": "Pricing an option as its price at one volatility, plus the cost of three quoted options that match its vega, vanna and volga.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "premium-adjusted-delta",
+  "term": "Premium-adjusted delta",
+  "meaning": "The delta after the premium is counted, for options whose premium is paid in the currency that is bought or sold.",
+  "lesson": "22.3"
+ },
+ {
+  "id": "mortgage",
+  "term": "Mortgage",
+  "meaning": "A loan for a house, with the house as security. It is usually paid back in equal monthly payments.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "prepayment",
+  "term": "Prepayment",
+  "meaning": "Money that a borrower pays back before it is due, often the whole loan.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "mortgage-pool",
+  "term": "Mortgage pool",
+  "meaning": "Many similar mortgages put together. Investors own shares and receive what the borrowers pay, less a fee.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "prepayment-speed",
+  "term": "Prepayment speed",
+  "meaning": "The share of the borrowers still in the pool that leave early, per month or per year.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "negative-convexity",
+  "term": "Negative convexity",
+  "meaning": "A price that rises less when rates fall than it falls when they rise by the same amount.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "burnout",
+  "term": "Burnout",
+  "meaning": "A pool that has seen low rates before reacts less to them, because the quick borrowers have left.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "interest-only-strip",
+  "term": "Interest-only strip",
+  "meaning": "The right to all interest payments of a pool, without the money that is paid back.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "option-adjusted-spread",
+  "term": "Option-adjusted spread",
+  "meaning": "The extra rate, added to the discount rate in every future, at which the model price meets the market price.",
+  "lesson": "22.4"
+ },
+ {
+  "id": "convertible-bond",
+  "term": "Convertible bond",
+  "meaning": "A bond that the holder may exchange for a fixed number of the firm's shares.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "conversion-ratio",
+  "term": "Conversion ratio",
+  "meaning": "How many shares the holder gets for one bond.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "conversion-value",
+  "term": "Conversion value",
+  "meaning": "What the bond would bring if it were exchanged for shares now.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "bond-floor",
+  "term": "Bond floor",
+  "meaning": "The value of a convertible without the right to exchange. It moves with interest rates and with the health of the firm.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "issuer-call",
+  "term": "Issuer's call",
+  "meaning": "The right of the firm to pay a bond back early at a fixed price.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "convertible-arbitrage",
+  "term": "Convertible arbitrage",
+  "meaning": "To hold a convertible and sell shares against it, so that the direction of the share does not matter. In spite of its name it has risks.",
+  "lesson": "22.5"
+ },
+ {
+  "id": "perpetual-future",
+  "term": "Perpetual future",
+  "meaning": "A future without an end date. Regular payments between the two sides keep its price near the price of the asset.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "funding-payment",
+  "term": "Funding payment",
+  "meaning": "What the long side of a perpetual future pays to the short side when the future is dearer than the asset. When it is cheaper, the short side pays.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "forced-liquidation",
+  "term": "Forced liquidation",
+  "meaning": "The exchange closes your position because your losses have nearly used up the money you put in.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "automated-market-maker",
+  "term": "Automated market maker",
+  "meaning": "A program that holds two assets and trades with everybody at prices that follow from a fixed formula.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "liquidity-provider",
+  "term": "Liquidity provider",
+  "meaning": "Somebody who lends both assets to an automated market maker and receives the fees.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "impermanent-loss",
+  "term": "Impermanent loss",
+  "meaning": "How much less a share in a pool is worth than the same coins and money left alone. It is zero when the price is back where it began.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "loss-against-rebalancing",
+  "term": "Loss against rebalancing",
+  "meaning": "How much a pool loses to traders who know the better price. It grows with every move and never comes back.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "concentrated-liquidity",
+  "term": "Concentrated liquidity",
+  "meaning": "Money that a pool uses only while the price is inside a chosen range. It earns more fees per unit, and loses more.",
+  "lesson": "22.6"
+ },
+ {
+  "id": "mcmc",
+  "term": "Markov chain Monte Carlo",
+  "meaning": "Drawing from a distribution by a random walk that has this distribution as its stationary one.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "metropolis-rule",
+  "term": "Metropolis rule",
+  "meaning": "Propose a move at random. Accept it with a chance equal to the ratio of the new height to the old one, and always if the new place is higher.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "acceptance-rate",
+  "term": "Acceptance rate",
+  "meaning": "The share of proposed moves that the walk takes.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "warm-up",
+  "term": "Warm-up",
+  "meaning": "The first part of a random walk, which still remembers where it started. It is thrown away.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "effective-sample-size",
+  "term": "Effective sample size",
+  "meaning": "How many independent draws would give the same error as the walk.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "gibbs-sampling",
+  "term": "Gibbs sampling",
+  "meaning": "A walk that draws one parameter at a time from its distribution given all the others. No move is refused.",
+  "lesson": "23.1"
+ },
+ {
+  "id": "random-matrix",
+  "term": "Random matrix",
+  "meaning": "A table whose entries are random numbers. When it is large, its eigenvalues follow fixed patterns.",
+  "lesson": "23.2"
+ },
+ {
+  "id": "noise-band",
+  "term": "Noise band",
+  "meaning": "The range in which the eigenvalues of a measured correlation matrix fall when the assets have no relation at all.",
+  "lesson": "23.2"
+ },
+ {
+  "id": "marchenko-pastur",
+  "term": "Marchenko-Pastur law",
+  "meaning": "The curve that the eigenvalues of pure noise follow. It depends only on the number of assets divided by the number of days.",
+  "lesson": "23.2"
+ },
+ {
+  "id": "spike",
+  "term": "Spike",
+  "meaning": "A single eigenvalue outside the noise band, which points to a real common movement.",
+  "lesson": "23.2"
+ },
+ {
+  "id": "eigenvalue-cleaning",
+  "term": "Eigenvalue cleaning",
+  "meaning": "Replacing all eigenvalues inside the noise band by their average, and keeping the ones above it.",
+  "lesson": "23.2"
+ },
+ {
+  "id": "levy-process",
+  "term": "Lévy process",
+  "meaning": "A random path whose moves over separate periods are independent, and whose moves over equally long periods follow the same law. Brownian motion and the Poisson process are both of this kind.",
+  "lesson": "23.3"
+ },
+ {
+  "id": "levy-density",
+  "term": "Lévy density",
+  "meaning": "For each size of jump, how many such jumps are expected per unit of time. It may add up to infinity for very small jumps.",
+  "lesson": "23.3"
+ },
+ {
+  "id": "random-clock",
+  "term": "Random clock",
+  "meaning": "A time that runs forward by random amounts. A Brownian motion read on it has heavy tails, because some days are longer than others.",
+  "lesson": "23.3"
+ },
+ {
+  "id": "infinite-activity",
+  "term": "Infinite activity",
+  "meaning": "The property of a path that makes infinitely many jumps in any period, nearly all of them very small.",
+  "lesson": "23.3"
+ },
+ {
+  "id": "hawkes-process",
+  "term": "Hawkes process",
+  "meaning": "Events in time where each event makes further events more likely for a while.",
+  "lesson": "23.4"
+ },
+ {
+  "id": "intensity",
+  "term": "Intensity",
+  "meaning": "The rate at which events come right now, given everything that has happened so far.",
+  "lesson": "23.4"
+ },
+ {
+  "id": "branching-ratio",
+  "term": "Branching ratio",
+  "meaning": "How many further events one event causes directly, on average. Below 1 every chain of events dies out.",
+  "lesson": "23.4"
+ },
+ {
+  "id": "self-excitation",
+  "term": "Self-excitation",
+  "meaning": "The property that events raise the rate of further events of the same kind.",
+  "lesson": "23.4"
+ },
+ {
+  "id": "malliavin-derivative",
+  "term": "Malliavin derivative",
+  "meaning": "For each moment, how much a random quantity changes when the Brownian path gets a small extra push at that moment.",
+  "lesson": "23.5"
+ },
+ {
+  "id": "skorokhod-integral",
+  "term": "Skorokhod integral",
+  "meaning": "An extension of the Itô integral to positions that may look into the future. It is the partner of the Malliavin derivative.",
+  "lesson": "23.5"
+ },
+ {
+  "id": "malliavin-weight",
+  "term": "Malliavin weight",
+  "meaning": "A random number, computed from the whole path, that turns the average of a payoff into the average of its slope.",
+  "lesson": "23.5"
+ },
+ {
+  "id": "clark-ocone",
+  "term": "Clark-Ocone formula",
+  "meaning": "The rule that the hedge of a payoff is what you expect of its Malliavin derivative, given what is known now.",
+  "lesson": "23.5"
+ },
+ {
+  "id": "backward-sde",
+  "term": "Backward stochastic differential equation",
+  "meaning": "An equation for a random path whose value at the end is given. Its solution has two parts: the path, and how it reacts to the noise at each moment.",
+  "lesson": "23.6"
+ },
+ {
+  "id": "driver",
+  "term": "Driver",
+  "meaning": "The function that says how much a backward equation adds per unit of time, given the present value and its reaction to the noise.",
+  "lesson": "23.6"
+ },
+ {
+  "id": "comparison-theorem",
+  "term": "Comparison theorem",
+  "meaning": "A larger payment at the end, or a larger driver, gives a larger value at every earlier moment.",
+  "lesson": "23.6"
+ },
+ {
+  "id": "nonlinear-pricing",
+  "term": "Nonlinear pricing",
+  "meaning": "Pricing in which two contracts together do not cost the sum of the two prices, for example because borrowing costs more than lending earns.",
+  "lesson": "23.6"
+ },
+ {
+  "id": "viscosity-solution",
+  "term": "Viscosity solution",
+  "meaning": "A continuous function that solves an equation with derivatives although it may have kinks. Smooth curves that touch it from above and from below are tested in its place.",
+  "lesson": "23.7"
+ },
+ {
+  "id": "test-function",
+  "term": "Test function",
+  "meaning": "A smooth function that touches another one at a point and stays on one side of it. Its derivatives take the place of those that are missing.",
+  "lesson": "23.7"
+ },
+ {
+  "id": "monotone-scheme",
+  "term": "Monotone scheme",
+  "meaning": "A calculation on a grid in which a higher value at any point never lowers another value in the next step.",
+  "lesson": "23.7"
+ },
+ {
+  "id": "uncertain-volatility",
+  "term": "Uncertain volatility",
+  "meaning": "A model that knows only two limits for the volatility. The price is the smallest amount that is enough on every path between them.",
+  "lesson": "23.7"
+ },
+ {
+  "id": "mean-field-game",
+  "term": "Mean field game",
+  "meaning": "A game of very many small players. Each one reacts to the average of all and not to single opponents, and the average is made by their decisions.",
+  "lesson": "23.8"
+ },
+ {
+  "id": "equilibrium",
+  "term": "Equilibrium",
+  "meaning": "A set of plans, one for each player, in which nobody can gain by changing only the own plan.",
+  "lesson": "23.8"
+ },
+ {
+  "id": "best-response",
+  "term": "Best response",
+  "meaning": "The best plan of one player if the plans of all others are given.",
+  "lesson": "23.8"
+ },
+ {
+  "id": "price-of-anarchy",
+  "term": "Price of anarchy",
+  "meaning": "What all pay if each does the best for itself, divided by what all would pay under the best common plan.",
+  "lesson": "23.8"
+ },
+ {
+  "id": "optimal-transport",
+  "term": "Optimal transport",
+  "meaning": "Finding the cheapest way to carry one distribution to another, if each way from x to y has a given cost.",
+  "lesson": "23.9"
+ },
+ {
+  "id": "transport-distance",
+  "term": "Transport distance",
+  "meaning": "The average way that the parts of one distribution must go to become another one. Also called Wasserstein distance.",
+  "lesson": "23.9"
+ },
+ {
+  "id": "transport-plan",
+  "term": "Transport plan",
+  "meaning": "A joint distribution of start and goal. Its two sums are the two given distributions.",
+  "lesson": "23.9"
+ },
+ {
+  "id": "model-free-bounds",
+  "term": "Model-free bounds",
+  "meaning": "The lowest and the highest price of a contract over all worlds that agree with the quoted options and offer no free money.",
+  "lesson": "23.9"
+ },
+ {
+  "id": "path-signature",
+  "term": "Signature of a path",
+  "meaning": "The list of all repeated integrals of a path. Level 1 holds the total moves, level 2 the areas, and so on. Together they fix the path.",
+  "lesson": "23.10"
+ },
+ {
+  "id": "iterated-integral",
+  "term": "Iterated integral",
+  "meaning": "An integral of an integral: moves of one coordinate, each weighted by what another one has done before.",
+  "lesson": "23.10"
+ },
+ {
+  "id": "signed-area",
+  "term": "Signed area",
+  "meaning": "The area between a path in the plane and the straight line to its end. Its sign says which coordinate moved first.",
+  "lesson": "23.10"
+ },
+ {
+  "id": "shuffle-product",
+  "term": "Shuffle product",
+  "meaning": "The rule that the product of two numbers of the signature is a sum of numbers from higher levels, over all orders that keep each of the two in its own order.",
+  "lesson": "23.10"
  }
 ];
 export const NEW_FORMULAS: Formula[] = [
@@ -14039,5 +14847,341 @@ export const NEW_FORMULAS: Formula[] = [
   "tex": "n_{\\max} = \\frac{\\text{limit}}{\\text{loss of one option in the worst scenario}}",
   "says": "For options hedged in the share. The scenario is a choice, and the limit is a choice.",
   "lesson": "21.8"
+ },
+ {
+  "name": "Real, nominal and breakeven",
+  "tex": "n(T) = r(T) + b(T)",
+  "says": "Continuous rates for the same span T: nominal, real and breakeven.",
+  "lesson": "22.1"
+ },
+ {
+  "name": "Fixed side of an inflation swap",
+  "tex": "(1 + K)^T = \\frac{P_r(0,T)}{P_n(0,T)}",
+  "says": "The price of a linked zero over the price of an ordinary one. No model of inflation is needed.",
+  "lesson": "22.1"
+ },
+ {
+  "name": "Value of a running inflation swap",
+  "tex": "V_t = \\frac{I_t}{I_0}\\,P_r(t,T) - (1+K)^T\\,P_n(t,T)",
+  "says": "For the side that receives the index, per unit of notional.",
+  "lesson": "22.1"
+ },
+ {
+  "name": "Futures price with convenience yield",
+  "tex": "F(0,T) = S_0\\,e^{(r + c - y)\\,T}",
+  "says": "Interest r, storage cost c and convenience yield y, all continuous and per year. If the goods can be stored, y is not negative.",
+  "lesson": "22.2"
+ },
+ {
+  "name": "Futures price of a price with pull",
+  "tex": "\\ln F(0,T) = e^{-\\kappa T}\\ln S_0 + (1 - e^{-\\kappa T})\\,\\alpha + \\frac{\\sigma^2}{4\\kappa}\\bigl(1 - e^{-2\\kappa T}\\bigr)",
+  "says": "The log of the spot price returns to α at speed κ.",
+  "lesson": "22.2"
+ },
+ {
+  "name": "Volatility of a future",
+  "tex": "\\sigma_F(t,T) = \\sigma\\,e^{-\\kappa(T-t)}",
+  "says": "The Samuelson effect in the model with one source of luck.",
+  "lesson": "22.2"
+ },
+ {
+  "name": "Strike of a call with forward delta Δ",
+  "tex": "K = F\\,\\exp\\bigl(-N^{-1}(\\Delta)\\,\\sigma\\sqrt T + \\tfrac12\\sigma^2 T\\bigr)",
+  "says": "For a put with delta −Δ the sign before N⁻¹ changes. σ is the volatility quoted for this delta.",
+  "lesson": "22.3"
+ },
+ {
+  "name": "From three quotes to three volatilities",
+  "tex": "\\sigma_{c,p} = \\sigma_0 + \\text{BF} \\pm \\tfrac12\\,\\text{RR}",
+  "says": "Plus for the 25-delta call, minus for the 25-delta put.",
+  "lesson": "22.3"
+ },
+ {
+  "name": "Vanna-volga price",
+  "tex": "V(K) = V_0(K) + \\sum_{i=1}^3 x_i\\,\\bigl(V_i^{\\text{mkt}} - V_0(K_i)\\bigr)",
+  "says": "V₀ is the price at the middle volatility. The xᵢ match vega, vanna and volga.",
+  "lesson": "22.3"
+ },
+ {
+  "name": "Equal monthly payment",
+  "tex": "A = \\frac{g\\,B_0}{1 - (1+g)^{-n}}",
+  "says": "Loan B₀, rate g per month, n payments.",
+  "lesson": "22.4"
+ },
+ {
+  "name": "Balance of a pool",
+  "tex": "b_k = B_k\\prod_{j=1}^{k}(1 - s_j)",
+  "says": "The planned balance times the share of borrowers that is still there.",
+  "lesson": "22.4"
+ },
+ {
+  "name": "Price against par",
+  "tex": "P - b_0 = (i - y)\\sum_{k=1}^{n}\\frac{b_{k-1}}{(1+y)^k}",
+  "says": "i is the rate that investors receive, y the rate they could earn elsewhere, both per month.",
+  "lesson": "22.4"
+ },
+ {
+  "name": "Convertible without default",
+  "tex": "V = F\\,e^{-rT} + \\text{call on the shares, strike } F",
+  "says": "European exchange, no dividends. The strike is the bond that is given up.",
+  "lesson": "22.5"
+ },
+ {
+  "name": "Convertible with default",
+  "tex": "V_t + \\tfrac12\\sigma^2S^2V_{SS} + (r+h)\\,S\\,V_S - (r+h)\\,V + h\\,R\\,F = 0",
+  "says": "h is the default rate, R the share of the face value F that is paid. At default the share falls to 0.",
+  "lesson": "22.5"
+ },
+ {
+  "name": "Limits",
+  "tex": "S \\le V \\le \\max(C, S)",
+  "says": "One share for one bond. The upper limit holds when the firm may call at the price C.",
+  "lesson": "22.5"
+ },
+ {
+  "name": "Perpetual future",
+  "tex": "F = \\frac{\\kappa}{\\kappa - (r - q)}\\,S",
+  "says": "The long side pays κ(F − S) per year. r is the interest on money, q the interest on the coin.",
+  "lesson": "22.6"
+ },
+ {
+  "name": "Value of a pool",
+  "tex": "x\\,y = k,\\quad P = \\frac{y}{x},\\quad V = 2\\sqrt{k\\,P}",
+  "says": "x coins and y money. The value grows only with the root of the price.",
+  "lesson": "22.6"
+ },
+ {
+  "name": "Loss against rebalancing",
+  "tex": "\\text{loss per year} = \\frac{\\sigma^2}{8}\\,V",
+  "says": "Before fees. With σ = 80% it is 8% of the pool a year.",
+  "lesson": "22.6"
+ },
+ {
+  "name": "Metropolis rule",
+  "tex": "\\alpha = \\min\\!\\left(1, \\frac{\\pi(y)}{\\pi(x)}\\right)",
+  "says": "The chance to accept a move from x to y, if moves there and back are proposed equally often. Constants cancel.",
+  "lesson": "23.1"
+ },
+ {
+  "name": "Effective sample size",
+  "tex": "n_{\\text{eff}} = \\frac{n}{1 + 2\\sum_{k\\ge1}\\rho_k}",
+  "says": "ρ_k is the correlation between places that are k steps apart.",
+  "lesson": "23.1"
+ },
+ {
+  "name": "Error of an average",
+  "tex": "\\text{error} = \\frac{s}{\\sqrt{n_{\\text{eff}}}}",
+  "says": "s is the standard deviation of the draws. Use the effective number, not the number of steps.",
+  "lesson": "23.1"
+ },
+ {
+  "name": "Edges of the noise band",
+  "tex": "\\lambda_\\pm = \\left(1 \\pm \\sqrt{q}\\right)^2, \\qquad q = N/T",
+  "says": "N assets, T days. With 100 assets and 250 days: from 0.14 to 2.66, although all true values are 1.",
+  "lesson": "23.2"
+ },
+ {
+  "name": "Marchenko-Pastur law",
+  "tex": "f(\\lambda) = \\frac{\\sqrt{(\\lambda_+ - \\lambda)(\\lambda - \\lambda_-)}}{2\\pi q\\,\\lambda}",
+  "says": "The density of the eigenvalues of pure noise, for large N and T with q < 1.",
+  "lesson": "23.2"
+ },
+ {
+  "name": "Promise and truth",
+  "tex": "\\frac{\\text{true variance}}{\\text{promised variance}} \\approx \\frac{1}{(1-q)^2}",
+  "says": "For the portfolio of least risk, built on a measured matrix. With q = 0.4 the true variance is 2.8 times the promised one.",
+  "lesson": "23.2"
+ },
+ {
+  "name": "Time in a Lévy process",
+  "tex": "\\mathbb E\\bigl[e^{iuX_t}\\bigr] = e^{t\\,\\psi(u)}",
+  "says": "One function ψ describes all horizons. The mean, the variance and all higher cumulants grow in proportion to t.",
+  "lesson": "23.3"
+ },
+ {
+  "name": "Fading tails",
+  "tex": "\\text{skew}(t) = \\frac{\\text{skew}(1)}{\\sqrt t}, \\qquad \\text{excess kurtosis}(t) = \\frac{\\text{excess kurtosis}(1)}{t}",
+  "says": "For independent and equal days. An excess of 3 for one day is 0.14 for a month of 21 days.",
+  "lesson": "23.3"
+ },
+ {
+  "name": "Variance gamma",
+  "tex": "\\varphi_t(u) = \\Bigl(1 - iu\\theta\\nu + \\tfrac12\\sigma^2\\nu u^2\\Bigr)^{-t/\\nu}",
+  "says": "σ is the spread, θ the lean and ν the variance of the clock, each per unit of time.",
+  "lesson": "23.3"
+ },
+ {
+  "name": "Lévy density of variance gamma",
+  "tex": "k(x) = \\frac{1}{\\nu|x|}\\,e^{-a|x|}, \\qquad a = \\sqrt{\\frac{2}{\\nu\\sigma^2}}",
+  "says": "Without lean (θ = 0). The factor 1/|x| gives infinitely many small jumps. Their share in the variance is tiny.",
+  "lesson": "23.3"
+ },
+ {
+  "name": "Rate of a Hawkes process",
+  "tex": "\\lambda_t = \\mu + \\sum_{t_i < t}\\alpha\\,e^{-\\beta(t - t_i)}",
+  "says": "μ is the rate of events that come by themselves. Each event lifts the rate by α, and the lift dies out at speed β.",
+  "lesson": "23.4"
+ },
+ {
+  "name": "Children and average rate",
+  "tex": "n = \\frac\\alpha\\beta, \\qquad \\bar\\lambda = \\frac{\\mu}{1 - n}",
+  "says": "One event has n children and a family of 1/(1 − n) members on average. Needs n < 1.",
+  "lesson": "23.4"
+ },
+ {
+  "name": "Clumping of the counts",
+  "tex": "\\frac{\\operatorname{Var}N_t}{\\mathbb E N_t} \\to \\frac{1}{(1-n)^2}",
+  "says": "For long periods. For a Poisson process the ratio is 1. With n = 0.8 it is 25, a spread 5 times as large.",
+  "lesson": "23.4"
+ },
+ {
+  "name": "Likelihood of event times",
+  "tex": "\\ln L = \\sum_i\\ln\\lambda_{t_i} - \\int_0^T\\lambda_t\\,dt",
+  "says": "The rate at the moments when something happened, minus the number of events that were expected in all.",
+  "lesson": "23.4"
+ },
+ {
+  "name": "Derivative with respect to the path",
+  "tex": "D_tF = \\sum_{i:\\,t_i \\ge t}\\partial_i f(B_{t_1},\\dots,B_{t_n})",
+  "says": "For F = f(B at the times t₁ to tₙ). A push at time t reaches only the values after t.",
+  "lesson": "23.5"
+ },
+ {
+  "name": "Integration by parts",
+  "tex": "\\mathbb E\\Bigl[F\\int_0^T u_t\\,dB_t\\Bigr] = \\mathbb E\\int_0^T D_tF\\,u_t\\,dt",
+  "says": "For positions u that use only the past. It moves the derivative away from F.",
+  "lesson": "23.5"
+ },
+ {
+  "name": "Clark-Ocone",
+  "tex": "F = \\mathbb E[F] + \\int_0^T\\mathbb E[D_tF \\mid \\mathcal F_t]\\,dB_t",
+  "says": "It gives the holding in the martingale representation, also for payoffs that depend on the whole path.",
+  "lesson": "23.5"
+ },
+ {
+  "name": "Delta of any payoff of the average",
+  "tex": "\\Delta = \\mathbb E\\Bigl[X\\,\\Bigl(\\frac{2}{\\sigma^2S_0}\\Bigl(\\frac{S_T - S_0}{\\int_0^TS_t\\,dt} - r\\Bigr) + \\frac1{S_0}\\Bigr)\\Bigr]",
+  "says": "X is the discounted payoff, which may jump. The weight needs only the last price and the average.",
+  "lesson": "23.5"
+ },
+ {
+  "name": "Backward equation",
+  "tex": "Y_t = \\xi + \\int_t^T f(s, Y_s, Z_s)\\,ds - \\int_t^T Z_s\\,dB_s",
+  "says": "ξ is given at the end. Both Y and Z are unknown, and both may use only the past.",
+  "lesson": "23.6"
+ },
+ {
+  "name": "Driver for two rates",
+  "tex": "f(Y, Z) = -rY + (R - r)\\Bigl(\\frac Z\\sigma - Y\\Bigr)^+",
+  "says": "Z/σ is the money in shares. What exceeds the value Y is borrowed at R, and everything else earns r.",
+  "lesson": "23.6"
+ },
+ {
+  "name": "One step back",
+  "tex": "Z = \\frac{\\mathbb E_i[Y_{i+1}\\,\\Delta B]}{\\Delta t}, \\qquad Y_i = \\mathbb E_i[Y_{i+1}] + f(Y, Z)\\,\\Delta t",
+  "says": "First the reaction to the noise, then the value. On a tree both are averages of two numbers.",
+  "lesson": "23.6"
+ },
+ {
+  "name": "Nonlinear Feynman-Kac",
+  "tex": "V_t + rS\\,V_S + \\tfrac12\\sigma^2S^2\\,V_{SS} + f(V, \\sigma S\\,V_S) = 0",
+  "says": "The same price as a function of time and share price. If f is linear, this is the usual pricing equation.",
+  "lesson": "23.6"
+ },
+ {
+  "name": "Worst-case price",
+  "tex": "V_t + \\tfrac12\\max_{\\sigma\\in[a,b]}\\sigma^2S^2\\,V_{SS} = 0",
+  "says": "Where V bends up, the high volatility is the worst, and where it bends down, the low one.",
+  "lesson": "23.7"
+ },
+ {
+  "name": "Test from above",
+  "tex": "V \\le \\varphi,\\ V = \\varphi \\text{ at } (t,S) \\ \\Rightarrow\\ \\varphi_t + G(S^2\\varphi_{SS}) \\ge 0",
+  "says": "A smooth φ touches V from above. The derivatives of φ take the place of those of V.",
+  "lesson": "23.7"
+ },
+ {
+  "name": "Test from below",
+  "tex": "V \\ge \\varphi,\\ V = \\varphi \\text{ at } (t,S) \\ \\Rightarrow\\ \\varphi_t + G(S^2\\varphi_{SS}) \\le 0",
+  "says": "The same from the other side, with the other sign. V must pass both tests at every point.",
+  "lesson": "23.7"
+ },
+ {
+  "name": "One step on a grid",
+  "tex": "V_i^{\\text{new}} = V_i + \\tfrac{\\Delta t}{2}\\max\\bigl(a^2c_i,\\ b^2c_i\\bigr)",
+  "says": "c is the bend at point i. The steps in time must be short enough that a higher neighbour never lowers the result.",
+  "lesson": "23.7"
+ },
+ {
+  "name": "Cost against the crowd",
+  "tex": "J = \\int_0^1\\bigl(\\eta v_t^2 + G\\mu_t x_t\\bigr)dt, \\quad \\dot x_t = -v_t",
+  "says": "The own speed v costs η v². While the crowd sells at the speed μ, the price falls, and what is still held loses value.",
+  "lesson": "23.8"
+ },
+ {
+  "name": "Speed in equilibrium",
+  "tex": "\\mu_t = \\frac{k\\,e^{-kt}}{1 - e^{-k}}, \\qquad k = \\frac G{2\\eta}",
+  "says": "All race at the start. The larger the fall G compared with the cost of speed η, the harder the race.",
+  "lesson": "23.8"
+ },
+ {
+  "name": "Cost of the race",
+  "tex": "J = \\frac G2 + \\frac{\\eta k}2\\coth\\frac k2",
+  "says": "Half of the fall is lost in any case. Selling evenly would add η, and the race adds more.",
+  "lesson": "23.8"
+ },
+ {
+  "name": "The two equations",
+  "tex": "V_t + H(x, V_x, m) = 0, \\qquad m_t = \\partial_x\\bigl(v^*m\\bigr)",
+  "says": "The value V runs backwards from the end. The distribution m of the crowd runs forwards from the start. Each one needs the other.",
+  "lesson": "23.8"
+ },
+ {
+  "name": "The transport problem",
+  "tex": "\\min_{\\pi}\\ \\mathbb E_\\pi\\bigl[c(X, Y)\\bigr], \\quad X \\sim \\mu,\\ Y \\sim \\nu",
+  "says": "Among all joint distributions with the given two distributions, find the one with the lowest average cost.",
+  "lesson": "23.9"
+ },
+ {
+  "name": "Distance in one dimension",
+  "tex": "W_1 = \\int_0^1\\bigl|F^{-1}(u) - G^{-1}(u)\\bigr|\\,du = \\int\\bigl|F(x) - G(x)\\bigr|\\,dx",
+  "says": "Pair the two distributions in sorted order. The result is the area between the two distribution functions.",
+  "lesson": "23.9"
+ },
+ {
+  "name": "Price and hedge",
+  "tex": "\\min_\\pi \\mathbb E_\\pi[c] = \\max_{u + w \\le c}\\ \\mathbb E[u(X)] + \\mathbb E[w(Y)]",
+  "says": "The lowest price equals the price of the best portfolio that never pays more than the contract.",
+  "lesson": "23.9"
+ },
+ {
+  "name": "Square of the move",
+  "tex": "\\mathbb E\\bigl[(Y - X)^2\\bigr] = \\mathbb E[Y^2] - \\mathbb E[X^2]",
+  "says": "If the later price is on average the earlier one, the way between them does not matter for the square.",
+  "lesson": "23.9"
+ },
+ {
+  "name": "Second level",
+  "tex": "S^{ij} = \\int_0^T\\bigl(X^i_t - X^i_0\\bigr)\\,dX^j_t",
+  "says": "Each move of the coordinate j counts with what the coordinate i has already done.",
+  "lesson": "23.10"
+ },
+ {
+  "name": "Product of two numbers",
+  "tex": "S^i\\,S^j = S^{ij} + S^{ji}",
+  "says": "Products are sums one level higher. So a linear rule on the signature can also use products.",
+  "lesson": "23.10"
+ },
+ {
+  "name": "Two pieces in a row",
+  "tex": "S^{ij} = S^{ij}_1 + S^i_1S^j_2 + S^{ij}_2",
+  "says": "The signature of a joined path comes from the two pieces. The middle term pairs the first piece with the second.",
+  "lesson": "23.10"
+ },
+ {
+  "name": "Signed area",
+  "tex": "A = \\tfrac12\\bigl(S^{12} - S^{21}\\bigr)",
+  "says": "Positive if the first coordinate tends to move before the second one.",
+  "lesson": "23.10"
  }
 ];

@@ -33,6 +33,7 @@ export const PARTS = [
   "Rates and credit",
   "Portfolios, risk and trading",
   "Becoming employable",
+  "Going further",
 ] as const;
 
 type Row = [title: string, minutes: number, prereqs: string];
@@ -287,6 +288,27 @@ export const MODULES: Module[] = [
     ["Interview stochastic calculus and derivatives", 60, "7.4 11.5"],
     ["Mental maths and market-making games", 45, "2.4"],
     ["What quants do: trader, researcher, developer, risk and validation", 40, ""],
+  ]),
+  // Asked for on 2026-12-29. These two modules are not in the brief.
+  module(22, 8, "More markets and products", [
+    ["Inflation: linked bonds, breakevens and swaps", 55, "16.4 9.3"],
+    ["Commodities and energy: storage, seasons and spikes", 60, "9.4 8.3"],
+    ["Currency options: quotes in delta, and vanna-volga", 60, "11.6 14.3 12.4"],
+    ["Mortgages and the option to repay early", 60, "16.3 16.5 17.1"],
+    ["Convertible bonds", 60, "13.5 17.1"],
+    ["Crypto: perpetual futures and automated market makers", 60, "9.4 19.8"],
+  ]),
+  module(23, 8, "Advanced maths and statistics", [
+    ["Markov chain Monte Carlo", 60, "3.4 4.3"],
+    ["Random matrices: signal and noise in many correlations", 60, "3.12 3.8"],
+    ["Lévy processes: variance gamma and other jump models", 60, "8.8 2.11"],
+    ["Hawkes processes: events that cause events", 55, "4.4 3.2 19.7"],
+    ["Malliavin calculus: a derivative with respect to the path", 65, "7.3 7.9 15.4"],
+    ["Backward stochastic differential equations", 65, "7.9 8.6 15.5"],
+    ["Viscosity solutions: when the value has a kink", 60, "8.9 13.5 15.7"],
+    ["Mean field games: many traders at once", 65, "8.9 19.9"],
+    ["Optimal transport", 60, "2.15 14.5"],
+    ["Path signatures", 60, "7.6 20.2"],
   ]),
 ];
 

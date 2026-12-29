@@ -1,0 +1,487 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A price path has thousands of points. How can a few numbers describe it, and still remember what came first?
+
+</Question>
+
+<Intuition title="More than where it ends">
+
+A path from the market is long, and two of them often have a different number of points. A program wants a short list of numbers of fixed size. The usual choices are the total return, the volatility, the highest price. Each keeps something and loses the rest. Most of all they lose the *order*.
+
+Think of a walk in a city. The end says how far you went east and how far north. It does not say which came first. But there is a number that knows: each time you go north, add how far east you already are.
+
+<SceneBySlug slug="the-order-of-a-walk" />
+
+This number is an integral along the path. There are more of the same kind: integrals of integrals of integrals. The list of all of them is the <Term id="path-signature">signature</Term>. This lesson shows that it forgets almost nothing, and that simple sums of it can do surprisingly much.
+
+</Intuition>
+
+<RealWorld title="Rain and an umbrella shop">
+
+A shop writes down two numbers each hour: the rain so far, in millimetres, and the umbrellas sold so far. On both days there were 4 mm of rain and 10 umbrellas were sold.
+
+| Hour | Day 1: rain | Day 1: sold | Day 2: rain | Day 2: sold |
+|---|---:|---:|---:|---:|
+| 1 | 4 | 0 | 0 | 0 |
+| 2 | 4 | 6 | 0 | 6 |
+| 3 | 4 | 10 | 0 | 10 |
+| 4 | 4 | 10 | 4 | 10 |
+
+The totals are the same. Now add up, for each umbrella, how much rain had already fallen when it was sold. On day 1 this is $10 \times 4 = 40$. On day 2 it is 0.
+
+On day 1 the rain sold the umbrellas. On day 2 it did not, perhaps the weather forecast did. **The totals cannot see this, and the number 40 against 0 does.** It is a number of the second level.
+
+</RealWorld>
+
+<Maths title="Integrals of integrals">
+
+Let $X_t = (X^1_t, \dots, X^d_t)$ be a path in $d$ dimensions, for example time and price. We write $dX$ in the sense of ordinary calculus. For Brownian paths this is the Stratonovich integral of lesson 7.6.
+
+<Statement kind="Definition" name="Signature">
+
+For each list of coordinates $i_1, \dots, i_k$ let
+
+$$
+S^{i_1\cdots i_k} = \int_{0<t_1<\cdots<t_k<T}dX^{i_1}_{t_1}\cdots dX^{i_k}_{t_k} .
+$$
+
+The numbers with $k$ indices are level $k$. All of them together are the signature.
+
+</Statement>
+
+Level 1 holds the total moves, $S^i = X^i_T - X^i_0$. Level 2 is the first <Term id="iterated-integral">iterated integral</Term>,
+
+$$
+S^{ij} = \int_0^T\bigl(X^i_t - X^i_0\bigr)\,dX^j_t .
+$$
+
+In $d$ dimensions, level $k$ has $d^k$ numbers.
+
+<Statement kind="Theorem" name="Products are sums">
+
+$$
+S^i\,S^j = S^{ij} + S^{ji} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Use the product rule** for $U_t = X^i_t - X^i_0$ and $W_t = X^j_t - X^j_0$: $d(UW) = U\,dW + W\,dU$.
+
+<Why>
+
+This is the rule of ordinary calculus. With Itô integrals there would be a corner term, and the theorem would need a correction.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Integrate from 0 to $T$.** The left side gives $U_TW_T = S^iS^j$, and the right side $S^{ij} + S^{ji}$.
+
+<Why>
+
+Both paths start at 0, because we subtracted the start.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In general the product of a number of level $k$ and one of level $m$ is a sum of numbers of level $k+m$: all ways to mix the two lists that keep each list in its own order, as when two halves of a deck of cards are pushed into each other. It is called the <Term id="shuffle-product">shuffle product</Term>. For example $S^{ii}S^j = S^{iij} + S^{iji} + S^{jii}$.
+
+**This has a large consequence.** A square, a product, a polynomial of numbers of the signature is again only a weighted sum. So a linear rule can follow curved functions.
+
+<Statement kind="Theorem" name="Linear rules are enough">
+
+Let time be one of the coordinates. Take a closed and limited set of paths that does not contain paths too rough or too long. Then every continuous function on this set can be approximated as well as you like by
+
+$$
+\beta_0 + \sum_w\beta_wS^w ,
+$$
+
+a sum over finitely many numbers of the signature.
+
+</Statement>
+
+We quote this. The reason is in the two facts before: sums of the numbers contain all their products, and two different paths of this kind have different signatures. A classical theorem, by Stone and Weierstrass, says that this is enough.
+
+### Two pieces in a row
+
+<Statement kind="Theorem" name="Joining paths">
+
+If a path consists of a first piece and a second piece, then
+
+$$
+S^{ij} = S^{ij}_1 + S^i_1\,S^j_2 + S^{ij}_2 .
+$$
+
+</Statement>
+
+The proof is one line: split the pairs $t_1 < t_2$ into those with both times in the first piece, both in the second, or one in each. On higher levels it works in the same way.
+
+For a straight piece with the moves $\Delta^i$ all numbers are known: $S^{i_1\cdots i_k} = \Delta^{i_1}\cdots\Delta^{i_k}/k!$. **So a computer builds the signature of any path of straight pieces, piece by piece.** This is what the Python part does.
+
+### The area
+
+The sum $S^{12} + S^{21}$ is fixed by level 1. What is new on level 2 is half of the difference,
+
+$$
+A = \tfrac12\bigl(S^{12} - S^{21}\bigr) .
+$$
+
+It is the <Term id="signed-area">signed area</Term> between the path and the straight line to its end. If the first coordinate tends to move before the second one, $A$ is positive.
+
+</Maths>
+
+<Animation title="An area shows who leads">
+
+Two shares follow the same news, but one of them reacts later. The path of the pair then runs in loops, and always in the same direction.
+
+<SceneBySlug slug="who-moves-first" />
+
+A correlation compares moves at the same time, or at one chosen delay. The area adds up all delays with one number. **It is less sharp than the right delay, and much better than a wrong one.**
+
+</Animation>
+
+<QuantUse title="What the list is good for">
+
+**Payoffs that depend on the path.** Each number of the signature of (time, price) is a contract of its own. The integral of the price over time is the average price. If a complicated payoff is a sum of such numbers, its price is the same sum of their prices.
+
+<SceneBySlug slug="a-straight-rule-for-a-crooked-payoff" />
+
+**Input for learning programs.** Order flow, prices and volumes come at irregular times. The signature turns each window into a list of the same length, whatever the number of points.
+
+**Finding leaders.** The area for each pair of shares gives a table of who tends to move first (compare lesson 19.4).
+
+**Comparing simulators.** If the averages of all numbers of the signature agree, two models of paths are the same, under mild conditions. So the first few levels are a fair exam for a simulator, together with the distance of lesson 23.9.
+
+**The volatility as a sum.** Some models write the volatility itself as a linear rule on the signature of a noise. They are flexible, and still quick to fit.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Correlation zero, and yet a link">
+
+Two shares were observed for 60 days in steps of five minutes. We want to know whether one of them helps to predict the other.
+
+<Compare title="Is there a link?">
+
+<Without>
+
+"The correlation of the five-minute returns is −0.002, with a t value of −0.2. One step later it is 0.020, with a t value of 1.4. There is no link."
+
+</Without>
+
+<With>
+
+"Both numbers look at one delay only. The area looks at the order."
+
+| Number | Average of 60 days | t value |
+|---|---:|---:|
+| Correlation at the same time | −0.002 | −0.2 |
+| Correlation one step later | 0.020 | 1.4 |
+| Area | **0.196** | **3.2** |
+
+</With>
+
+</Compare>
+
+The first share leads, by a delay that changes from day to day. A single delay catches it on some days only.
+
+But the area says no more than this. It does not say how long the delay is, or whether the link is strong enough to pay for the trading. After it, look at the delays one by one, with the warnings of lesson 19.2.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: turn paths into numbers">
+
+<ModelStep step="modelling">
+
+We are modelling functions of a whole price path by a short list of numbers. The decision is which numbers to give to a rule that learns from data.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Between two observed prices the path is a straight line.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+New paths come from the same distribution as the ones that we learn from.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The payoff changes little if the path changes little. This fails for payoffs that jump at a barrier.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_k^{\text{new}} &= \sum_{j=0}^{k}S_j\otimes\frac{\Delta^{\otimes(k-j)}}{(k-j)!} \\
+\text{payoff} &\approx \beta_0 + \sum_w\beta_wS^w
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_k$ | All numbers of level $k$ | | $2^k$ numbers |
+| $\Delta$ | Move on the next straight piece | time, price | |
+| $\otimes$ | All products of the entries of two lists | | |
+| $\beta_w$ | Weights of the rule | | learned |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S_k^{\text{new}} = \htmlData{term=join}{\sum_{j=0}^{k}S_j\otimes{}}\htmlData{term=piece}{\frac{\Delta^{\otimes(k-j)}}{(k-j)!}}`,
+  ]}
+  terms={[
+    { id: 'piece', label: 'Signature of one straight piece' },
+    { id: 'join', label: 'Join it to the path so far' },
+  ]}
+  lines={[
+    { code: 'piece.append(times(piece[-1], moves[:, i]) / k)', term: 'piece' },
+    { code: 'S = [sum(times(S[j], piece[k - j]) for j in range(k + 1))', term: 'join' },
+    { code: '     for k in range(levels + 1)]', term: 'join' },
+  ]}
+/>
+
+First the walks. Level 1 is the same for all four, and level 2 is not.
+
+<PythonCell cell={cells.terms} />
+
+Now learn payoffs. The path has two coordinates, time and price.
+
+<PythonCell cell={cells.learn} before={[cells.terms]} />
+
+The average price is explained completely from level 2 on, because it *is* a number of level 2: the integral of the price over time. The two calls have a kink and need higher levels.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.terms]} />
+
+The last test matters for data. A pause in the path changes nothing, unless a clock is one of the coordinates.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How many levels can we afford?
+
+<PythonCell cell={cells.sensitivity} before={[cells.terms, cells.learn]} />
+
+With 50 paths, level 3 explains 0.96 and level 5 is worse than no rule at all. There are 62 numbers for 50 paths. With a ridge penalty (lesson 20.2) level 5 reaches 0.96 again. **More levels help only with more paths, or with a penalty.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two pairs of <strong>synthetic</strong> shares. In the first pair share 1 leads by 2 to 6 steps, a new number each day.
+
+<PythonCell cell={cells.fit} before={[cells.terms]} />
+
+In the first pair only the area sees the link, with a t value of 3.2. In the second pair the correlation at the same time is 0.351 and the area is 0.054 with a t value of 0.9. So the area answers one question, who moves first, and leaves the other one to the correlation.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the signature as a description.** It keeps the order of events and needs no choice of delay.
+
+**Do not trust a rule with many levels and few paths.** Test it on new paths, always.
+
+**What I would do differently because of this:** when I look for links between series, I would compute the areas next to the correlations. And before I invent special features for a path, I would try the first three levels with a linear rule. If it does as well, the simple rule stays.
+
+<SaveModel id="23.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.10 Path signatures" file="23-10-path-signatures" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Limits of the list">
+
+**The number of numbers.** With 10 coordinates there are 11,110 numbers up to level 4. Choose few coordinates and few levels.
+
+**Payoffs that jump.** A contract that dies at a barrier can change completely if the path changes a little. No sum of finitely many numbers follows this well.
+
+**Paths outside the training set.** The rule is a polynomial in disguise. Outside the region where it learned, it can go anywhere.
+
+**Scale.** If the price is measured in rupees and time in years, level 4 mixes numbers of very different size. Bring the coordinates to a similar size first.
+
+**What it does not see.** A piece that is walked and then walked back at once leaves no trace. With time as a coordinate this cannot happen.
+
+**Itô or not.** With Itô integrals the diagonal numbers change: $S^{ii}$ is $\frac12(\Delta X)^2$ here, and for a Brownian path $\frac12\bigl((\Delta B)^2 - T\bigr)$ with Itô. Do not mix the two in one calculation.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Another walk">
+
+You walk 1 block north, 4 blocks east and 1 block north. Compute "east, then north", "north, then east" and the area.
+
+<Hint>
+
+For each move ask what the other coordinate has already done.
+
+</Hint>
+
+<Solution>
+
+East, then north: on the first move north we are 0 east, on the second one 4 east. So $1 \times 0 + 1 \times 4 = 4$.
+
+North, then east: during the 4 blocks east we are 1 north, so 4.
+
+The sum is 8, which is $4 \times 2$, as it must be. The area is $\frac12(4 - 4) = 0$. The path is first above and then below the straight line, by the same amount.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The average price is in the list">
+
+Let the path be $(t, X_t)$ on $[0,1]$ with $X_0 = 0$. Write the average $\int_0^1X_t\,dt$ as a number of the signature. Then write $\int_0^1t\,dX_t$ with it and level 1.
+
+<Hint>
+
+Which index comes first, if $X$ is what has been collected and $t$ is what moves?
+
+</Hint>
+
+<Solution>
+
+Let the index 1 be time and 2 the price. $S^{21} = \int_0^1(X_t - X_0)\,dt = \int_0^1X_t\,dt$. So the average price is $S^{21}$.
+
+The other one is $S^{12} = \int_0^1t\,dX_t$. By the product rule $S^{12} = S^1S^2 - S^{21} = X_1 - \int_0^1X_t\,dt$.
+
+This explains the 100% in the table of the Python part.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `second_level(path)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+One matrix product is enough: the values in the middle of the pieces, turned on their side, times the moves.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Taking the middle is exact for straight pieces. It is also what makes $S^{ij} + S^{ji}$ equal to the product of the total moves.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Signatures or a neural network?">
+
+"We want to predict the next hour from the last hour of the order book. One team wants a neural network on the raw data. Another one wants signatures and a linear rule. We have 500 hours of data. What do you advise?"
+
+<Hint>
+
+Count what has to be learned from 500 examples.
+
+</Hint>
+
+<Solution>
+
+With 500 examples start with the linear rule. Choose three or four coordinates with a reason: time, middle price, imbalance of the book, volume. Up to level 3 this gives 39 or 84 numbers. With a ridge penalty, 500 hours are enough for a first answer. A network on raw data has thousands of weights and must first learn what the signature gives for free, such as the order of events and windows with different numbers of points.
+
+A strong answer names the comparison that decides: the same test hours, in order of time, with costs, for three candidates. The third one is a simple rule with two or three features that a trader would name. If the signature does not beat that one, neither method is needed.
+
+And it says when the advice would change. With 500,000 hours, or with patterns that need sharp thresholds, the network has a fair chance.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The average area of a leader">
+
+Two shares have $n$ steps a day, with moves $a_t$ and $b_t$ of variance $1/n$. Share 2 follows with the delay $l$: $\operatorname{Cov}(a_t, b_{t+l}) = \rho/n$, and all other covariances are 0. Show that the average area is $\frac\rho2\bigl(1 - \frac ln\bigr)$. Compare with the Python part, where $n = 78$, $\rho = 0.36$, and $l$ is 4 on average.
+
+<Hint>
+
+For straight pieces $S^{12} = \sum_{s<t}a_sb_t + \frac12\sum_ta_tb_t$.
+
+</Hint>
+
+<Solution>
+
+The terms with the same time cancel in $S^{12} - S^{21}$, so
+
+$$
+A = \frac12\sum_{s<t}\bigl(a_sb_t - b_sa_t\bigr) .
+$$
+
+On average, $a_sb_t$ is $\rho/n$ if $t = s + l$ and 0 otherwise. There are $n - l$ such pairs. The terms $b_sa_t$ with $s < t$ have the average 0, because share 1 never follows. So
+
+$$
+\mathbb E[A] = \frac12\,(n-l)\,\frac\rho n = \frac\rho2\Bigl(1 - \frac ln\Bigr) .
+$$
+
+For the numbers of the lesson this is $0.18 \times (1 - 4/78) = 0.171$. The 60 days gave 0.196, with a standard error of about 0.06. The delay hardly matters, as long as it is short compared with the day. This is why the area does not need to know it.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The signature is the list of all integrals of integrals** along a path.
+- **Level 1 says where the path ends. Level 2 says in which order it moved.**
+- **Products of the numbers are sums of higher levels.** So linear rules on the signature can follow curved functions.
+- **The signature is built piece by piece,** with one rule for joining.
+- **The area shows who moves first,** without knowing the delay.
+- **Count the numbers before you learn from them.** Few levels, a penalty, and a test on new paths.
+
+This lesson builds on 7.6 (two kinds of integrals) and 20.2 (many features and penalties). It is the last one of the course. The map shows what you have done, and the review cards keep it.
+
+<FinishLesson id="23.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

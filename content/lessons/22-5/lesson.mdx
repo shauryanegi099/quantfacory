@@ -1,0 +1,507 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A firm that would have to pay 5.8% interest borrows 100 for five years and pays nothing at all. The buyers are happy. What did they get instead?
+
+</Question>
+
+<Intuition title="A bond with a way out">
+
+They got a <Term id="convertible-bond">convertible bond</Term>. It pays back 100 after five years, like any bond. And at any time before, the holder may hand it in and take one share of the firm.
+
+If the share does badly, the holder keeps the bond. If it does well, the holder takes the share. So the convertible is worth at least the **bond alone**, and at least the **share**. How much more?
+
+<SceneBySlug slug="bond-below-share-above" />
+
+The value of the bond alone is called the <Term id="bond-floor">bond floor</Term>. The value of the shares is called the <Term id="conversion-value">conversion value</Term>. A good way to look at the curve: on the left you read news about the firm's health, on the right you read the share price, and in between you own an option.
+
+</Intuition>
+
+<RealWorld title="A young firm needs money">
+
+A firm that builds batteries needs 100 million. Its share costs 80 and jumps around a lot. It has three offers.
+
+| Offer | What it pays | What it gives away |
+|---|---:|---|
+| Ordinary bond | 5.8% a year | Nothing more |
+| New shares at 80 | Nothing | 1.25 million shares today |
+| Convertible, one share for 100 | Nothing | 1 million shares, **if the price is above 100 one day** |
+
+The firm likes the third row. It has no interest to pay while it is small. If it succeeds, it pays with shares at 100 and not at 80. If it does not, it owes the money, like with any bond.
+
+Lenders often do not trust such firms. With a convertible they take part in the success, so they ask for less interest. **Both sides get something they need.** The numbers are made up, and they fit the model of this lesson.
+
+</RealWorld>
+
+<Maths title="A share that can fall to zero">
+
+One bond has the face value $F$ and may be exchanged for one share. The number of shares per bond is the <Term id="conversion-ratio">conversion ratio</Term>, here 1. The firm fails with the <Term id="hazard-rate">rate</Term> $h$ per year (lesson 17.1). Then the share is worth 0 and the bond pays $RF$.
+
+**How fast does the share grow before that?** For pricing, all assets must grow with $r$ on average. In a short time $dt$ the share loses everything with probability $h\,dt$. To make up for it, it grows with $r + h$ as long as the firm lives:
+
+$$
+dS = (r + h)\,S\,dt + \sigma S\,dW \quad\text{until the failure.}
+$$
+
+<Statement kind="Theorem" name="The equation of a convertible">
+
+Let $V(t, S)$ be the value while the firm lives, twice differentiable in $S$ and once in $t$. As long as nobody exchanges or calls,
+
+$$
+\begin{aligned}
+V_t &+ \tfrac12\sigma^2S^2V_{SS} + (r+h)\,S\,V_S \\
+&- (r+h)\,V + h\,R\,F = 0 .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The average change must be $rV\,dt$.** Under the pricing probabilities every asset without payments grows with $r$ on average.
+
+<Why>
+
+This is what the pricing probabilities are made for (lesson 11.3). The convertible of this lesson pays no interest.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Two things can happen in $dt$.** With probability $1 - h\,dt$ the firm lives. Then Itô's formula gives the average change
+
+$$
+\bigl[V_t + (r+h)SV_S + \tfrac12\sigma^2S^2V_{SS}\bigr]dt .
+$$
+
+With probability $h\,dt$ the firm fails. Then the value changes by $RF - V$.
+
+<Why>
+
+In the first case the $dW$ part has average zero. The product of two terms with $dt$ is too small to matter.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up and set equal to $rV$.**
+
+$$
+\begin{aligned}
+rV = V_t &+ (r+h)SV_S + \tfrac12\sigma^2S^2V_{SS} \\
+&+ h\,(RF - V) .
+\end{aligned}
+$$
+
+Move $rV$ to the other side.
+
+<Why>
+
+The value $V$ is now multiplied by $-(r+h)$. A bond that can fail is discounted at a higher rate.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now the choices. The holder can always take the share, so $V \ge S$. Many bonds also have an <Term id="issuer-call">issuer's call</Term>: the firm may pay back a price $C$ early. When it calls, the holder can still take the share, and $V \le \max(C, S)$ holds. **One player pushes the value up, and the other one pushes it down.** On a grid we do both in every step, as for American options in lesson 13.5.
+
+<Statement kind="Theorem" name="Waiting is free">
+
+If the share pays no dividends and the firm cannot call, it is never better to exchange before the end. Then
+
+$$
+V = \text{bond alone} + \text{call on the share with strike } F .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare the ends.** A holder who waits has $\max(F, S_T)$ if the firm lives, and $RF$ if it does not. A holder who exchanges now has $S_T$ or $0$. Waiting pays at least as much in every case.
+
+<Why>
+
+$\max(F, S_T) \ge S_T$ and $RF \ge 0$. More in every case cannot be worth less today.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split what the waiting holder gets.** $\max(F, S_T) = F + (S_T - F)^+$. The first part, with $RF$ at a failure, is the bond alone. The second part is a call that is worth nothing if the firm fails.
+
+<Why>
+
+Values add up.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With the numbers of this lesson the bond alone is worth 75.5 and the call 24.9. Together they are 100.4. **That is how the firm can sell a bond without interest at 100.**
+
+</Maths>
+
+<Animation title="Hedge the direction, keep the bend">
+
+Some funds buy convertibles and do not want the share at all. They sell shares against the bond: 0.7 per bond when the share is at 80, and they adjust the number every day.
+
+<SceneBySlug slug="a-hedged-holder" />
+
+This is the hedge of lesson 12.5 with one more risk in it. The market calls it <Term id="convertible-arbitrage">convertible arbitrage</Term>. The gain or loss from movement is small and steady. The failure is rare and large.
+
+</Animation>
+
+<QuantUse title="Reading a convertible">
+
+**As an option.** Put the market price into the model and ask which volatility explains it. If the convertible says 25% and the options on the same share say 35%, the bond's option is cheap. Funds buy it and hedge. The firm, which sold it, was happy with the low interest.
+
+**As a loan.** When the share is low, the option is nearly gone. What is left is a claim on a weak firm. Now credit analysts are the right people to read it.
+
+**As a signal about the call.** A firm with the right to call at 120 will want to do so once the share is above 120: the holders then take the shares, and the debt is gone. In our example a call at 120 after three years takes about 2 off the value, from 100.4 to 98.5.
+
+### The floor and the share are one firm
+
+So far the default rate stayed at 3%, whatever the share did. Lesson 17.3 says why this cannot be right: the share is what remains of the firm after its debts. If the share falls to a quarter, something has happened to the firm.
+
+<SceneBySlug slug="the-floor-gives-way" />
+
+A common way to write it is $h(S) = h_0\,(S_0/S)^{b}$ with a link $b$. With $b = 0$ share and credit live apart.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="“It cannot fall below 75”">
+
+A fund owns convertibles for 100.4 each. The share is at 80. What is the worst that can happen without a failure?
+
+<Compare title="The share falls to 20">
+
+<Without>
+
+"The bond floor is at 75.5. We can lose 25 at most, and we need hardly any hedge when the share is low."
+
+| Share | Value |
+|---|---:|
+| 40 | 79.4 |
+| 20 | 75.8 |
+
+</Without>
+
+<With>
+
+"A share at 20 means a default rate of 21% a year. The bond alone will not be worth 75.5 then."
+
+| Share | Value |
+|---|---:|
+| 40 | 72.8 |
+| 20 | **60.5** |
+
+</With>
+
+</Compare>
+
+The loss is 40 and not 25. And at low prices the convertible still moves with the share: about 0.7 shares at a price of 20, where the first view says 0.06. **The floor is not a wall. It is an opinion of the market about the firm.**
+
+So change two things: test the convertible with a falling share and a rising default rate *together*, and hedge with more shares, or buy protection with a <Term id="credit-default-swap">credit default swap</Term>.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price and hedge a convertible">
+
+<ModelStep step="modelling">
+
+We are modelling the value of a bond that can be exchanged for a share of a firm that can fail. The decision is what to pay, and how many shares to sell against it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The share moves with a constant volatility until the failure, and then falls to zero. Real shares fall most of the way before.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The default rate depends on the share price and on nothing else.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The firm calls at the moment that is best for it. Real firms often wait longer.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_t + \tfrac12\sigma^2S^2V_{SS} + (r+h)&SV_S \\
+- (r+h)V + hRF &= 0 \\
+S \le V \le \max(C, &S)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Paid back at the end | money | 100 |
+| $h$ | Default rate | per year | 3% |
+| $R$ | Share of $F$ paid at a failure | | 0.4 |
+| $\sigma$ | Volatility of the share | per √year | 30% |
+| $C$ | Call price | money | 120 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+The grid uses $x = \ln S$ and steps backwards from the end, with the implicit method of lesson 15.7. After each step the two players act.
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=fail}{h\,R\,F}\ \text{ is added in every step}`,
+    String.raw`V \leftarrow \htmlData{term=firm}{\min(V, \max(C, S))}`,
+    String.raw`V \leftarrow \htmlData{term=holder}{\max(V, S)}`,
+  ]}
+  terms={[
+    { id: 'fail', label: 'Payment at a failure' },
+    { id: 'firm', label: 'The firm calls' },
+    { id: 'holder', label: 'The holder exchanges' },
+  ]}
+  lines={[
+    { code: 'known = V + dt * h * back * face', term: 'fail' },
+    { code: 'V = np.minimum(V, np.maximum(call, S))', term: 'firm' },
+    { code: 'V = np.maximum(V, S)', term: 'holder' },
+  ]}
+/>
+
+<PythonCell cell={cells.solver} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+There are two cases with a second way to the answer. Without failures the value is a safe bond plus an option. Without the exchange it is a bond with a constant default rate.
+
+<PythonCell cell={cells.check} before={[cells.solver]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.solver]} />
+
+Look at the default rate: from 3% to 5% it costs only half a point. Two effects work against each other. The bond gets worse, and the share must drift faster before a failure, which makes the option dearer. **This holds only while the share stays where it is.** In the drawing the curves part on the left, where bad news about the firm moves both.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The firm is <strong>synthetic</strong>, with a built-in link of 1.2. We measure the link from share prices and default rates, and test the hedge on 39 other firms of the same kind.
+
+<PythonCell cell={cells.fit} before={[cells.solver]} />
+
+When the share is high, both hedges work. When it is low, the hedge without the link leaves more than half of the risk. **The model error sits exactly where the losses are.** And note how wide the first estimate is: ±0.39 from almost five years of weekly changes.
+
+With real data the second estimate, from levels, needs care. Two series that only happen to drift together give a strong but empty relation (lesson 3.10).
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it** when the share is near or above the exchange price. There the convertible is mostly an option, and options on the same share tell you the volatility.
+
+**Do not trust it** when the share is low. Then the value depends on the default rate, on what is paid back, and on a link that is measured badly.
+
+**What I would do differently because of this:** never write "bond floor" as one number. I would write the value for a share at half its price *with* the default rate that belongs to it, and set the size of the position by that number.
+
+<SaveModel id="22.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.5 Convertible bonds" file="22-5-convertible-bonds" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the contract and the market bite">
+
+**The shares cannot be sold short.** The hedge needs borrowed shares. For small firms with convertibles they are often scarce, and lenders can ask for them back. Then the hedge ends at the worst time.
+
+**Everybody holds the same trade.** If many funds own the same convertibles, hedge the same way and borrow money for it, then one wave of selling makes all of them poorer and forces the next one to sell. Prices fall far below the model, and the model is of no help, because it knows nothing about who owns the bonds.
+
+**The contract has more pages.** Firms may only be allowed to call after the share has been above a level for some weeks. Dividends or a takeover change the conversion ratio. Some bonds let the holder ask for the money early. Each clause is one more line in the code, and a forgotten clause is a wrong price.
+
+**New shares thin out the old ones.** When many bonds are exchanged at once, the firm has more shares, and each one is a smaller part of it. For a large issue the share price must take this into account.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read a quote">
+
+A bond with a face value of 1,000 can be exchanged for 8 shares. The share costs 110 and the bond 1,040. What is the conversion value? How much more do you pay for the bond, in percent? At which share price are 8 shares worth 1,000?
+
+<Hint>
+
+Multiply first.
+
+</Hint>
+
+<Solution>
+
+The conversion value is $8 \times 110 = 880$. You pay $1{,}040 / 880 - 1 = 18.2\%$ more. Eight shares are worth 1,000 at a share price of 125, which is called the conversion price.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Take it apart">
+
+A firm that cannot fail sells a five-year convertible without interest. Face value 100, one share per bond, no dividends, no call. The rate is 4%. It costs 102.21. What is the bond part worth, and what the option? The market now thinks that the share will move more, and the option gains 3. What happens to the price of the bond part?
+
+<Hint>
+
+Discount 100 for five years.
+
+</Hint>
+
+<Solution>
+
+The bond part is $100\,e^{-0.2} = 81.87$, so the option is worth 20.34. The bond part does not move, because it has nothing to do with the share. The convertible rises by 3 to 105.21.
+
+For a firm that *can* fail the last answer would be too quick. News that makes the share wilder often makes the firm look weaker, too.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `convertible(S, sigma, r, T, call, n)` with a tree: a bond without interest and without failures, where the holder may exchange and the firm may call. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+At the end the value is $\max(100, S)$. Going back, first take the discounted average. Then let the firm act, and then the holder.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Without a call it is 102.22, close to the 102.21 of problem 2. With a call at 120 at any time it is 97.89.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Free money?">
+
+"A convertible costs 96. Its conversion value is 98. What do you do, and what can go wrong?"
+
+<Hint>
+
+Start with the trade. Then think about each step of it in real life.
+
+</Hint>
+
+<Solution>
+
+Buy the bond, sell the shares short, hand in the bond, and deliver the shares you get. That leaves 2 per bond, and it does not depend on where the share goes.
+
+What can go wrong: The shares may be impossible to borrow, and that is the most common reason for such a gap. The exchange may take days, or may not be allowed before a certain date. The price of 96 may be old or be good for a few bonds only. Interest that has built up may be lost at the exchange. And if the firm has just announced something, the share price may be the old one.
+
+A strong answer ends like this: a convertible below its conversion value breaks a limit that does not need a model. So the first thought should not be "profit" but "what do I not know?".
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. What a hedged holder is paid for">
+
+You hold the convertible and have sold $V_S$ shares. Cash earns and costs $r$. In a time $dt$ without a failure the share moves by $dS$ with $(dS)^2 = \sigma_{\text{real}}^2S^2\,dt$. Use the equation of the lesson to show that your result is
+
+$$
+\begin{aligned}
+&\tfrac12 V_{SS}\,S^2\,(\sigma_{\text{real}}^2 - \sigma^2)\,dt \\
+&+ h\,(V - V_S\,S - RF)\,dt .
+\end{aligned}
+$$
+
+What does the second term mean? Compute it for one year with the share at 80: $V = 100.4$, $V_S = 0.70$, $h = 3\%$, $RF = 40$.
+
+<Hint>
+
+The result is $dV - V_S\,dS - r(V - V_SS)\,dt$. Write $dV$ with Itô's formula, and take $V_t$ from the equation.
+
+</Hint>
+
+<Solution>
+
+Itô: $dV = V_t\,dt + V_S\,dS + \tfrac12V_{SS}\sigma_{\text{real}}^2S^2\,dt$. The $dS$ terms cancel. From the equation,
+
+$$
+\begin{aligned}
+V_t = &-\tfrac12\sigma^2S^2V_{SS} - (r+h)SV_S \\
+&+ (r+h)V - hRF .
+\end{aligned}
+$$
+
+Put it in. The terms with $r$ cancel, and the two lines of the claim remain.
+
+If the firm fails, the bond falls from $V$ to $RF$, and the sold shares gain $V_S\,S$. So $V - V_SS - RF$ is what the holder loses at a failure. The second term pays the holder $h$ times this loss, for as long as the firm lives. **It is an insurance premium.**
+
+At 80 the loss at a failure is $100.4 - 56 - 40 = 4.4$, and the pay is $0.03 \times 4.4 = 0.13$ a year. In the animation the hedged years with 30% volatility and no failure end near this number. With unrounded values it is 0.14.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A convertible is a bond plus an option on the share.** The missing interest is the price of the option.
+- **Without dividends and calls, never exchange early.** Waiting holds everything the share does, and more.
+- **A default rate $h$ enters three times:** in the drift of the share, in the discounting, and as a payment at the failure.
+- **Two players:** the holder's right lifts the value, the firm's call pushes it down.
+- **A hedged holder owns movement** and is paid a premium for the failure.
+- **The floor belongs to the same firm.** Test a falling share together with a rising default rate.
+
+This lesson builds on 13.5 (options with a choice of time) and 17.1 (default rates). The next one leaves firms behind and looks at crypto markets.
+
+<FinishLesson id="22.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

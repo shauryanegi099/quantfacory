@@ -1,0 +1,504 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Options tell you where a share may be in three months, and where it may be in six. What do they tell you about the way from one to the other?
+
+</Question>
+
+<Intuition title="Two heaps of sand">
+
+There is a heap of sand here, and a hole of the same size there. You may carry each grain wherever you like, but all the sand must go, and the hole must be filled exactly. What is the cheapest way?
+
+The two heaps are two distributions. A way to carry the sand says how they belong together: which part of the first goes to which part of the second. There are very many such ways, and the problem of the cheapest one is called <Term id="optimal-transport">optimal transport</Term>.
+
+On a line the answer is short. If two ways cross, let them change their goals.
+
+<SceneBySlug slug="uncross-the-pairs" />
+
+This lesson uses the idea twice. First as a distance: how far is this year's market from last year's? Then for prices: which joint distributions fit all quoted options, and what do they allow?
+
+</Intuition>
+
+<RealWorld title="Bread along a street">
+
+Three bakeries stand at kilometres 1, 4 and 6 of a long street. Three cafés at kilometres 2, 5 and 10 each need one delivery.
+
+| Plan | From 1 to | From 4 to | From 6 to | Total way |
+|---|---:|---:|---:|---:|
+| In sorted order | 2 | 5 | 10 | **6 km** |
+| One crossing | 2 | 10 | 5 | 8 km |
+| Nearest café first, beginning with the bakery at 6 | 10 | 2 | 5 | 12 km |
+
+The bakery at kilometre 6 is closest to the café at 5. If it delivers there, somebody else must drive to kilometre 10. The nearest partner for one is an expensive choice for all.
+
+In sorted order nobody passes anybody. The total way is 1 + 1 + 4 = 6 kilometres, and no other plan is shorter.
+
+</RealWorld>
+
+<Maths title="Two distributions and the way between">
+
+Let $X$ have the distribution $\mu$ and $Y$ the distribution $\nu$. Going from $x$ to $y$ costs $c(x,y)$. A <Term id="transport-plan">transport plan</Term> $\pi$ is a joint distribution of $(X, Y)$ with these two single distributions.
+
+<Statement kind="Definition" name="The transport problem">
+
+Find the plan with the lowest average cost,
+
+$$
+\min_\pi\ \mathbb E_\pi\bigl[c(X,Y)\bigr] .
+$$
+
+For $c = |y - x|$ the result is the <Term id="transport-distance">transport distance</Term> $W_1(\mu,\nu)$, also called Wasserstein distance.
+
+</Statement>
+
+It is measured in the unit of $x$. Two distributions of returns have a distance in percent.
+
+<Statement kind="Theorem" name="In one dimension, sort">
+
+Let $c(x,y) = h(y-x)$ with a convex $h$. Then the best plan joins equal quantiles: $F^{-1}(u)$ goes to $G^{-1}(u)$. For $h = |\cdot|$ the cost is
+
+$$
+\begin{aligned}
+W_1 &= \int_0^1\bigl|F^{-1}(u) - G^{-1}(u)\bigr|\,du \\
+&= \int_{-\infty}^{\infty}\bigl|F(x) - G(x)\bigr|\,dx .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take two crossing pairs:** $x_1 < x_2$ and $y_1 < y_2$, where $x_1$ goes to $y_2$ and $x_2$ to $y_1$. Then
+
+$$
+\begin{aligned}
+&h(y_1 - x_1) + h(y_2 - x_2) \\
+&\quad\le h(y_2 - x_1) + h(y_1 - x_2) .
+\end{aligned}
+$$
+
+<Why>
+
+Both sides have the same sum of differences. On the left both differences lie between the two on the right. A convex function gives less for two numbers that are closer together with the same sum.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Remove one crossing after the other.** No step makes the cost higher, and at the end no pairs cross. This is the sorted order.
+
+<Why>
+
+For finitely many points of equal weight there are finitely many crossings. For general distributions take samples and let their number grow.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Both integrals are the same area,** the one between the graphs of $F$ and $G$.
+
+<Why>
+
+The first one cuts the area into horizontal strips, the second one into vertical strips.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<SceneBySlug slug="carry-one-distribution-to-the-other" />
+
+### Every limit has a hedge
+
+Think of $c(X,Y)$ as a contract. Let $u(X)$ and $w(Y)$ be two contracts that depend on one date each. If $u(x) + w(y) \le c(x,y)$ for all $x$ and $y$, then for every plan
+
+$$
+\mathbb E[u(X)] + \mathbb E[w(Y)] \le \mathbb E_\pi[c(X,Y)] .
+$$
+
+The left side is the same for all plans. So each such pair gives a lower limit for the price.
+
+<Statement kind="Theorem" name="Duality">
+
+The best of these lower limits is reached:
+
+$$
+\min_\pi\,\mathbb E_\pi[c] = \max_{u + w \le c}\ \mathbb E[u(X)] + \mathbb E[w(Y)] .
+$$
+
+</Statement>
+
+We have shown "at least". That the two are equal is the duality of linear programs, which we quote. The computer finds both sides in the same calculation.
+
+### What finance adds
+
+Option prices for all strikes fix the distribution of the share at each date (lesson 14.5). With the rate 0 there is one more condition. If the price after three months is $x$, the average price after six months must be $x$ as well. Otherwise a trade in the share earns free money. So the plan must be a <Term id="martingale">martingale</Term>:
+
+$$
+\mathbb E_\pi[Y \mid X = x] = x .
+$$
+
+In the hedge this appears as a third part: hold $h(x)$ shares between the two dates.
+
+For one contract the condition decides everything:
+
+$$
+\mathbb E[(Y-X)^2] = \mathbb E[Y^2] - 2\,\mathbb E[XY] + \mathbb E[X^2] .
+$$
+
+Since $\mathbb E[XY] = \mathbb E\bigl[X\,\mathbb E[Y \mid X]\bigr] = \mathbb E[X^2]$, this is $\mathbb E[Y^2] - \mathbb E[X^2]$. Both terms are known. **The square of the move has the same price in every world that fits the options.**
+
+</Maths>
+
+<Animation title="Many worlds, the same options">
+
+The next picture shows all of this at once. Each picture on the left is a world that fits every option on both dates.
+
+<SceneBySlug slug="all-prices-that-fit" />
+
+The lowest and the highest price over all these worlds are the <Term id="model-free-bounds">model-free bounds</Term>. Inside them the options have no opinion. **Whoever names one price there uses a model, whether they say so or not.**
+
+</Animation>
+
+<QuantUse title="Where it is used">
+
+**Limits without a model.** For contracts on several dates or several shares, the limits show how much of a price is quoted and how much is assumed.
+
+**Has the market changed?** The distance between the returns of two periods sees changes of mean, width and shape in one number, and in the unit of the returns.
+
+**Is my simulator any good?** Compare simulated and real returns by their distance. This is more honest than comparing two or three averages.
+
+**Safe decisions.** Take the best decision for the worst distribution within a given distance of the data. This is a way to be careful about estimates, related to lesson 18.5.
+
+**Joining models.** If two models each fit one date well, a transport plan joins them without changing either of them.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="It fits all options, so it must be right">
+
+A client wants a contract that pays the size of the move from month 3 to month 6. The desk has a model that fits all options for both dates. It says 8.0. The desk sells at 8.5.
+
+<Compare title="What have we earned?">
+
+<Without>
+
+"The model agrees with every quoted option. So 8.0 is the market price, and we earned 0.5."
+
+</Without>
+
+<With>
+
+"The options also fit worlds in which this contract is worth 3.6, or 9.8."
+
+| Question | Answer |
+|---|---:|
+| Range that fits all options | 3.57 to 9.78 |
+| A hedge that covers every world costs | **9.78** |
+| We got | 8.50 |
+
+</With>
+
+</Compare>
+
+The gain of 0.5 is not a gain yet. It is a bet that the share moves between the two dates as the model says. The bet may be a good one. But it belongs in the report as a bet, with the size of $9.78 - 8.50 = 1.28$ that is not covered.
+
+If the contract had paid the *square* of the move, the desk would have been right. That price is fixed by the options, and the hedge costs just as much.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: distances and limits">
+
+<ModelStep step="modelling">
+
+We are modelling what quoted options say about a contract that depends on two dates. The decision is how much of its price to trust.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Options are quoted for all strikes, 5 apart.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The quotes are exact. Real ones have a bid and an ask. The fit step looks at this.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The share can be bought and sold on the first date at almost no cost.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{lowest} &= \min_P\ \sum_{i,j}P_{ij}\,c(x_i,y_j) \\
+\sum_jP_{ij} &= p_i, \qquad \sum_iP_{ij} = q_j \\
+\sum_jP_{ij}\,(y_j - x_i) &= 0, \qquad P_{ij} \ge 0
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_i$, $y_j$ | Prices after 3 and after 6 months | money | 13 and 19 points |
+| $p_i$, $q_j$ | Their probabilities, from options | | |
+| $P_{ij}$ | Probability of the pair | | 247 unknowns |
+| $c$ | What the contract pays | money | |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=sums}{\sum_jP_{ij} = p_i,\ \sum_iP_{ij} = q_j}`,
+    String.raw`\htmlData{term=fair}{\sum_jP_{ij}(y_j - x_i) = 0}`,
+    String.raw`\htmlData{term=min}{\min_P\sum_{i,j}P_{ij}\,c_{ij}}`,
+  ]}
+  terms={[
+    { id: 'sums', label: 'Fits the options on both dates' },
+    { id: 'fair', label: 'No free money in between' },
+    { id: 'min', label: 'The cheapest world' },
+  ]}
+  lines={[
+    { code: 'rows = [kron(eye(n), np.ones((1, m))), kron(np.ones((1, n)), eye(m))]', term: 'sums' },
+    { code: 'rows.append(csr_matrix(((Y - X).ravel(), (i, np.arange(n * m)))))', term: 'fair' },
+    { code: 'low = linprog(payoff.ravel(), A_eq=A, b_eq=b)', term: 'min' },
+  ]}
+/>
+
+First the distance. Sorting gives the same number as a search over all pairings, and as the area.
+
+<PythonCell cell={cells.pair} />
+
+Then the limits for four contracts.
+
+<PythonCell cell={cells.range} before={[cells.pair]} />
+
+Without the condition of no free money the range is 3.30 to 19.25. The condition cuts it to 3.57 to 9.78. The usual model is always inside, but not in the middle.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The solver also gives the price of each condition. These prices are the hedge. We test it on all 247 pairs of prices.
+
+<PythonCell cell={cells.check} before={[cells.pair, cells.range]} />
+
+This is a proof for the numbers, not only a test. If a portfolio never pays less than the contract, no price above its cost can be necessary.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.pair, cells.range]} />
+
+With one strike per date the range is 3.30 to 15.98. With five strikes it is 3.41 to 11.46. After that, more strikes help little. **The rest of the range does not come from missing quotes.** It comes from the way between the two dates, about which options on single dates say nothing.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share with a volatility that is sometimes 12% and sometimes 28%. We see only twelve call prices per date, rounded to 0.05. The solver may use every world whose prices agree with the quotes up to 0.03.
+
+<PythonCell cell={cells.fit} before={[cells.pair, cells.range]} />
+
+The truth, 7.97, lies in the range. The usual model says 8.22 from the calls at 100. The error is small here, but nothing in the quotes promises this.
+
+Rounding costs something, too. The square of the move had one price with exact quotes for all strikes. Now it can be 103 to 155. Its price depends on very low and very high strikes, and those are not quoted.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the limits.** They hold for every model that fits the options.
+
+**Do not trust a single price inside them because its model fits the options.** All worlds inside do.
+
+**What I would do differently because of this:** for each contract on more than one date, I would compute the range first. If it is narrow, any good model will do. If it is wide, I would look for quotes that depend on both dates, before I improve the model.
+
+<SaveModel id="23.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.9 Optimal transport" file="23-9-optimal-transport" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Limits of the limits">
+
+**The range is wide.** For many contracts it is too wide to trade on. This is not an error of the method. It is what the quotes know.
+
+**Quotes that contradict each other.** With real bids and asks, taken at slightly different times, no world may fit. Then the solver finds nothing. Allow small errors, as in the fit step.
+
+**Size.** With 250 points on both sides there are 62,500 unknowns, and with three dates more than 15 million. Large problems are solved in an approximate way that adds a little randomness to the plan. That is much faster, but blurs the answer.
+
+**Many dimensions.** Sorting works on a line only. For the returns of ten shares together there is no order, and the distance of two samples is mostly noise.
+
+**The distance is never zero.** Two samples of 250 days from the *same* distribution with a volatility of 0.8% a day have a distance of 0.09% on average, and one pair in twenty has more than about 0.15%. Compare with such a number before you say that something has changed.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four points">
+
+One distribution puts half of its weight on 0 and half on 2. The other one puts half on 1 and half on 5. What is the transport distance? What does the crossed plan cost?
+
+<Hint>
+
+Pair the smaller with the smaller.
+
+</Hint>
+
+<Solution>
+
+Sorted: 0 goes to 1 and 2 goes to 5. The distance is $\tfrac12 \times 1 + \tfrac12 \times 3 = 2$.
+
+Crossed: 0 goes to 5 and 2 goes to 1, so $\tfrac12 \times 5 + \tfrac12 \times 1 = 3$.
+
+As a check, use the area: between 0 and 1 and between 2 and 5 the two distribution functions differ by $\tfrac12$. This is $\tfrac12 \times 4 = 2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two normal distributions">
+
+Show that two normal distributions with the same mean and the standard deviations $\sigma_1 < \sigma_2$ have the distance $(\sigma_2 - \sigma_1)\sqrt{2/\pi}$. What is it for daily volatilities of 1% and 2%?
+
+<Hint>
+
+Where does the quantile $m + \sigma_1z$ go?
+
+</Hint>
+
+<Solution>
+
+In sorted order $m + \sigma_1z$ goes to $m + \sigma_2z$ with the same $z$. The way is $(\sigma_2 - \sigma_1)|z|$. The average of $|z|$ for a standard normal $z$ is $\sqrt{2/\pi} = 0.798$.
+
+For 1% and 2% the distance is 0.80%. The animation shows the same number.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `distance(p, q, x)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The distribution functions are running sums. Between two neighbouring points they are constant.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+After the last point both sums are 1, so the last difference is not needed.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Has the market changed?">
+
+"I compared the returns of the last 21 days with those of the last year. The transport distance is 0.25%. Is this large? Should we switch off the strategy?"
+
+<Hint>
+
+What would the number be if nothing had changed?
+
+</Hint>
+
+<Solution>
+
+The number alone says nothing, because samples from the same distribution also have a distance above 0, and with 21 days it is large. So make a comparison: draw 21 days in a row from the past year at many places, and compute the distance to the rest each time. If 0.25% is exceeded in, say, a third of the cases, nothing has been shown.
+
+Take days in a row and not single days by chance, because calm and wild days come in groups. This makes the usual distances larger.
+
+If the number is unusual, look at *where* the way is long. The sorted pairs show it: has everything moved, have both ends moved out, or only the worst days? A strategy that earns from calm days does not care about the mean.
+
+A strong answer ends with the decision. The test says whether the market differs. Whether the strategy suffers from this difference is another question, and it can be answered by running the strategy on the old days that look most like the new ones.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Copy the square of the move">
+
+A contract pays $(Y - X)^2$, where $X$ is the price after three months and $Y$ after six. The rate is 0. Find a portfolio of options and shares that pays exactly this, and check the price 101.5 for a volatility of 20%.
+
+<Hint>
+
+Write $Y^2 = X^2 + 2X(Y - X) + (Y-X)^2$.
+
+</Hint>
+
+<Solution>
+
+From the hint, $(Y - X)^2 = Y^2 - X^2 - 2X(Y - X)$. The three parts can be bought or traded:
+
+- $Y^2$ is a payoff on the second date. By lesson 14.5 it is a mix of calls and puts for that date.
+- $-X^2$ is the same for the first date, sold.
+- $-2X(Y - X)$ is a trade in the share: on the first date sell $2X$ shares, and buy them back on the second.
+
+The last trade costs nothing to enter. So the price is $\mathbb E[Y^2] - \mathbb E[X^2]$, whatever the share does in between.
+
+For a normal log price $\mathbb E[S_T^2] = 100^2e^{\sigma^2T}$. This gives $10{,}000 \times (e^{0.02} - e^{0.01}) = 101.5$.
+
+This is the idea behind contracts on the realised variance. They can be copied with options, while contracts on the size of the moves cannot.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Transport asks how two distributions belong together,** and which way is the cheapest.
+- **On a line, sort.** The distance is the area between the two distribution functions.
+- **Options fix the distribution at each date,** not the way between the dates.
+- **All worlds that fit give a range of prices.** Each end of the range has a hedge that works in every world.
+- **The square of the move has one price.** The size of the move does not.
+- **Two samples always have some distance.** Ask what chance alone would give.
+
+This lesson builds on 2.15 (sorting and quantiles) and 14.5 (distributions from option prices). The next one describes a whole path by a list of numbers.
+
+<FinishLesson id="23.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

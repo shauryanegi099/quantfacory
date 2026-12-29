@@ -1,0 +1,594 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Shares make large moves far too often for a normal curve. Can one simple change of the clock explain it?
+
+</Question>
+
+<Intuition title="Some days are longer than others">
+
+A trading day always has the same number of hours. But it does not always hold the same amount of trading. On a quiet day little news arrives. On a wild day a week of news arrives before lunch.
+
+So measure time by what happens and not by the hour. On such a <Term id="random-clock">random clock</Term> the price may be an ordinary Brownian motion. We, who look once a day, see something else.
+
+<SceneBySlug slug="a-clock-that-runs-unevenly" />
+
+This is the <Term id="variance-gamma">variance gamma</Term> model that you met in lesson 15.8. It belongs to a large family, the <Term id="levy-process">Lévy processes</Term>: all paths whose moves are independent and follow the same law day after day. This lesson shows what the whole family can do, and one thing that it cannot do.
+
+</Intuition>
+
+<RealWorld title="Two hikers">
+
+Two hikers walk in the hills. In an hour of walking, the height changes by about 100 metres, up or down, at random. After $h$ hours the typical change is $100\sqrt h$ metres.
+
+The first one walks one hour every day. The second one rests for four days and walks five hours on the fifth.
+
+| | First hiker | Second hiker |
+|---|---:|---:|
+| Hours a day, on average | 1 | 1 |
+| Spread of the daily change | 100 m | 100 m |
+| Days in 10,000 with more than 400 m | 0.6 | **147** |
+
+The second row is equal because variances add up with the hours, and both walk the same hours. The last row is not. On a walking day the second hiker has a spread of $100\sqrt5 = 224$ metres, and 400 metres are then only 1.8 spreads.
+
+**The average amount of time decides the spread. The unevenness of time decides the tails.**
+
+</RealWorld>
+
+<Maths title="One law for all horizons">
+
+<Statement kind="Definition" name="Lévy process">
+
+A process $X$ with $X_0 = 0$ is a <Term id="levy-process">Lévy process</Term> if its moves over separate periods are independent, the law of a move depends only on the length of the period, and there is no moment that is known in advance to have a jump.
+
+</Statement>
+
+Brownian motion and the Poisson process are examples. So is every sum of independent examples.
+
+<Statement kind="Theorem" name="Tails that fade">
+
+Let $\varphi_t$ be the characteristic function of $X_t$. Then $\varphi_t(u) = e^{t\psi(u)}$ with one function $\psi$ for all horizons. If the moments exist,
+
+$$
+\begin{aligned}
+\text{skew}(t) &= \frac{\text{skew}(1)}{\sqrt t}, \\
+\text{excess kurtosis}(t) &= \frac{\text{excess kurtosis}(1)}{t} .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Days multiply.** $\varphi_{s+t}(u) = \varphi_s(u)\,\varphi_t(u)$.
+
+<Why>
+
+The moves over the two periods are independent, and characteristic functions of independent parts multiply (lesson 2.11).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $\varphi_t = e^{t\psi}$** with $\psi = \ln\varphi_1$.
+
+<Why>
+
+This is the only continuous solution of step 1. For whole numbers $t$ it says $\varphi_t = \varphi_1^{\,t}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The derivatives of $\ln\varphi_t$ at 0 grow like $t$.** They give the variance $c_2$, the third central moment $c_3$, and $c_4 = \mathbb E[(X-m)^4] - 3c_2^2$.
+
+<Why>
+
+$\ln\varphi_t = t\,\psi$, and $t$ stands in front of every derivative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide.** The skew is $c_3/c_2^{3/2}$, which grows like $t/t^{3/2} = 1/\sqrt t$. The excess kurtosis is $c_4/c_2^2$, which behaves like $t/t^2 = 1/t$.
+
+<Why>
+
+These are the definitions of the two numbers.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the central limit theorem with a speed. **It holds for every model with independent and equal days, whatever its tails look like.**
+
+### The random clock
+
+Let the clock $G_t$ have a gamma law with mean $t$ and variance $\nu t$, and let
+
+$$
+X_t = \theta\,G_t + \sigma\,B_{G_t} .
+$$
+
+<Statement kind="Theorem" name="Variance gamma">
+
+$$
+\varphi_t(u) = \Bigl(1 - iu\theta\nu + \tfrac12\sigma^2\nu u^2\Bigr)^{-t/\nu} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Stop the clock at $g$.** Then $X_t$ is normal with mean $\theta g$ and variance $\sigma^2 g$, and its average arrow is $e^{sg}$ with $s = iu\theta - \tfrac12\sigma^2u^2$.
+
+<Why>
+
+The clock is independent of the Brownian motion.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over the clock.** $\mathbb E[e^{sG_t}] = (1 - \nu s)^{-t/\nu}$. Put in $s$.
+
+<Why>
+
+This is the tower property (lesson 2.10), and then the moment generating function of a gamma law with shape $t/\nu$ and scale $\nu$. It also holds for a complex $s$ whose real part is not positive.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Where the jumps are
+
+Nothing in the picture of a clock mentions jumps. But the clock itself moves only by jumps, and so does the price.
+
+<Statement kind="Theorem" name="The jumps of variance gamma">
+
+Let $\theta = 0$ and $a = \sqrt{2/(\nu\sigma^2)}$. Then
+
+$$
+\begin{aligned}
+\psi(u) &= \int_{-\infty}^\infty\bigl(e^{iux} - 1\bigr)\,k(x)\,dx, \\
+k(x) &= \frac{e^{-a|x|}}{\nu\,|x|} .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the product.** $1 + \tfrac12\sigma^2\nu u^2 = \bigl(1 - \tfrac{iu}a\bigr)\bigl(1 + \tfrac{iu}a\bigr)$.
+
+<Why>
+
+$1/a^2 = \sigma^2\nu/2$. The two factors belong to moves up and moves down.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Each logarithm is a sum over jumps.**
+
+$$
+-\ln\Bigl(1 - \frac{iu}a\Bigr) = \int_0^\infty\bigl(e^{iux} - 1\bigr)\frac{e^{-ax}}x\,dx .
+$$
+
+<Why>
+
+Both sides are 0 at $u = 0$, and both have the derivative $i/(a - iu)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up and down, and divide by $\nu$.**
+
+<Why>
+
+$\psi = -\tfrac1\nu\ln(\dots)$, from the theorem before.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+What does $k$ mean? A sum of jumps that come at rate $\lambda$ with density $f$ has $\psi(u) = \lambda\int(e^{iux} - 1)f(x)\,dx$. Compare. **$k(x)\,dx$ is the rate of jumps with a size near $x$.** It is called the <Term id="levy-density">Lévy density</Term>.
+
+Near 0 it grows like $1/|x|$, and the total rate is infinite. This is <Term id="infinite-activity">infinite activity</Term>. The variance, $\int x^2k(x)\,dx = \sigma^2$, is finite all the same.
+
+We quote the general result without proof. **Every Lévy process is a drift, plus a Brownian motion, plus jumps with some density $k$:**
+
+$$
+\begin{aligned}
+\psi(u) ={}& iub - \tfrac12s^2u^2 \\
+&+ \int\bigl(e^{iux} - 1 - iux\,\mathbf 1_{|x|<1}\bigr)\,k(x)\,dx .
+\end{aligned}
+$$
+
+The extra term $iux$ takes the drift out of the small jumps, for models in which they would add up to infinity. This is the Lévy-Khintchine formula.
+
+</Maths>
+
+<Animation title="Build a path from its jumps">
+
+If there are infinitely many jumps, can one draw the path at all? Put them in one by one, and begin with the largest.
+
+<SceneBySlug slug="a-path-of-jumps" />
+
+The small jumps are many and unimportant, and the large ones are few and decide the path. That is why different models of this family can look so alike on a screen. The differences sit in the rare large moves.
+
+</Animation>
+
+<QuantUse title="Choosing the jumps">
+
+To choose a model from this family is to choose $k$.
+
+| Model | $k(x)$ | Jumps |
+|---|---|---|
+| Merton | rate times a normal density | few |
+| Kou | rate times an exponential density | few |
+| Variance gamma | $e^{-a\lvert x\rvert}/\lvert x\rvert$ | infinitely many |
+| Tempered stable | $e^{-a\lvert x\rvert}/\lvert x\rvert^{1+\alpha}$ | even more |
+
+The exponential factor sets the tails. The power of $|x|$ sets how busy the path is between them. If you leave the exponential away, the variance is infinite.
+
+**Pricing** needs only $\varphi$. For an option, choose the drift so that the price has the right mean. Then use the waves of lesson 15.8. No new method is needed for a new model.
+
+**Hedging** is harder. After a move of unknown size, a position in the share alone cannot make up for the option (lesson 14.9). So there is no single fair price that follows from hedging. The numbers $\sigma$, $\theta$, $\nu$ come from option prices, not from the past.
+
+Now the limit of the whole family.
+
+<SceneBySlug slug="heavy-tails-that-fade" />
+
+A clock that fits the smile of a few months has a variance of about 50 days. Then a single day has an excess kurtosis of 150, which nobody has seen. A clock that fits the days has a variance near 1 day, and it forgets its smile within weeks. **Real tails fade more slowly, because wild days come together.** This needs a volatility with a memory, as in lessons 3.11 and 14.7. In practice one lets the random clock have a memory, or adds jumps to such a model.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="From a bad day to a bad month">
+
+A fund knows its bad days: once in 1,000 days it loses more than 4.8%. The spread is about 1% a day. What is the loss that a month of 21 days exceeds once in 1,000 months?
+
+<Compare title="Three answers">
+
+<Without>
+
+"Times the root of the days: $4.8\% \times \sqrt{21} = 21.8\%$. We hold capital for that."
+
+</Without>
+
+<With>
+
+"The root rule holds for the spread. The shape changes with the horizon."
+
+| Method | A month, once in 1,000 |
+|---|---:|
+| Root rule on the bad day | 21.8% |
+| Independent days | **17.2%** |
+| Normal curve | 16.3% |
+
+</With>
+
+</Compare>
+
+With independent days the month is nearly normal. The root rule carries the heavy tail of a day into the month, where it does not belong.
+
+But "independent" is an assumption about the market. **Test it.** Compute the excess kurtosis of days and of months. If that of the months is far above 1/21 of that of the days, the wild days come together, and 17.2% is too low. The Python part below shows such a case.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a price on a random clock">
+
+<ModelStep step="modelling">
+
+We are modelling returns with heavy tails over several horizons. The decision is a loss limit, or an option price, for one of them.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The returns of separate days are independent. In real markets wild days follow wild days.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every day follows the same law, before an election as well as in August.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The clock follows a gamma law. Other laws with the same mean and variance give nearly the same prices.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+X_t &= \theta\,G_t + \sigma\sqrt{G_t}\,Z \\
+\varphi_t(u) &= \Bigl(1 - iu\theta\nu + \tfrac12\sigma^2\nu u^2\Bigr)^{-t/\nu}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\sigma$ | Spread per day of the clock | % | 1.0 |
+| $\theta$ | Lean per day of the clock | % | −0.10 |
+| $\nu$ | Variance of the clock, a day | days | 1.0 |
+| $t$ | Horizon | days | 1 to 252 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=clock}{G_t \sim \text{gamma}\bigl(\tfrac t\nu,\ \nu\bigr)}`,
+    String.raw`X_t = \htmlData{term=lean}{\theta\,G_t} + \htmlData{term=move}{\sigma\sqrt{G_t}\,Z}`,
+  ]}
+  terms={[
+    { id: 'clock', label: 'How far the clock ran' },
+    { id: 'lean', label: 'Lean: long days are bad days' },
+    { id: 'move', label: 'Brownian motion on the clock' },
+  ]}
+  lines={[
+    { code: 'G = rng.gamma(days / nu, nu, n)', term: 'clock' },
+    { code: 'lean = theta * G', term: 'lean' },
+    { code: 'X = lean + sigma * np.sqrt(G) * rng.standard_normal(n)', term: 'move' },
+  ]}
+/>
+
+First the tails of a day, and how they fade.
+
+<PythonCell cell={cells.clock} />
+
+Then the exact curve from the characteristic function, as a sum of cosines. It gives the loss limits of the section above.
+
+<PythonCell cell={cells.density} before={[cells.clock]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+With $\theta = 0$ and $\nu$ equal to one day, $\varphi_1(u) = 1/(1 + \sigma^2u^2/2)$. This belongs to a known curve, Laplace's, with an exponential on both sides. So one case can be checked exactly.
+
+<PythonCell cell={cells.check} before={[cells.clock, cells.density]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+All three models below have the same variance and the same average price at the end.
+
+<PythonCell cell={cells.sensitivity} before={[cells.clock]} />
+
+A clock with a variance of 50 days makes the put at 85 cost 22 times as much. With a lean down it is 48 times. **And the option at 100 becomes cheaper,** by about a fifth: most months are calmer than the average.
+
+With a clock that fits days, nearly nothing happens between 90 and 110. For options of a month, that clock is almost an ordinary one.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two <strong>synthetic</strong> worlds with the same spread of 1% a day. In the first one days are independent. In the second one calm and wild weeks take turns. We fit the model to the days of each, and ask it about the month.
+
+<PythonCell cell={cells.fit} before={[cells.clock, cells.density]} />
+
+In the first world the model predicts the month well, from the days alone. In the second world it finds nearly the same two numbers and is badly wrong: it says 0.2 for the month, and the data say 6. **From the fit to days you cannot see the difference.** You see it only when you check another horizon.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it at the horizon where it was fitted.** There it has the right spread, lean and tails, with three numbers.
+
+**Do not carry it to other horizons** without a test. It assumes that days forget each other, and they do not.
+
+**What I would do differently because of this:** print the excess kurtosis for 1, 5 and 21 days next to every tail estimate. If it does not fall like one over the time, I would use a model with a memory for the volatility.
+
+<SaveModel id="23.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.3 Lévy processes" file="23-3-levy-processes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When days remember each other">
+
+**Wild days in groups.** This is the main failure. The model spreads the long days evenly over the years. Real ones come together, and a month can be wild as a whole.
+
+**Two smiles, one clock.** Fit options of a week and options of a year at the same time, and at least one of them will be wrong. If you need different numbers for each maturity, the model describes each date and not the path between them. Then do not use it for contracts that depend on the path.
+
+**Jumps that are known in advance.** Results of a company come on a fixed evening. A Lévy process has no such days, by definition. Put them in separately.
+
+**Small jumps or small wiggles?** From prices once a day one cannot tell a crowd of tiny jumps from a Brownian motion. Do not read a meaning into the fitted activity of small jumps.
+
+**No hedge, no single price.** The numbers fitted to options contain what buyers pay for protection. They are not a forecast of how often large moves will come.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. From days to weeks and hours">
+
+A model with independent days has an excess kurtosis of 3 for one day. What does it say for a week of 5 days, for a month of 21, and for one hour of a day with 6 hours?
+
+<Hint>
+
+One over the time, also for times below 1.
+
+</Hint>
+
+<Solution>
+
+A week: $3/5 = 0.6$. A month: $3/21 = 0.14$. An hour: $3 \times 6 = 18$.
+
+**The shorter you look, the wilder it is.** Within an hour the path usually does little, and now and then it jumps.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The variance of the lean">
+
+Show that $X_t = \theta G_t + \sigma B_{G_t}$ has the variance $(\sigma^2 + \nu\theta^2)\,t$. What is the spread of one day for $\sigma = 1$, $\theta = -0.3$, $\nu = 2$?
+
+<Hint>
+
+Split the variance: the average of the variance for a known clock, plus the variance of the average.
+
+</Hint>
+
+<Solution>
+
+For a known clock $G_t = g$, the variance is $\sigma^2g$ and the average $\theta g$. So
+
+$$
+\begin{aligned}
+\operatorname{Var}X_t &= \mathbb E[\sigma^2G_t] + \operatorname{Var}(\theta G_t) \\
+&= \sigma^2t + \theta^2\nu t .
+\end{aligned}
+$$
+
+For the numbers: $1 + 0.09 \times 2 = 1.18$, a spread of 1.09% a day.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `clock_returns(days, n, sigma, theta, nu, rng)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`rng.gamma(shape, scale, n)` has the mean shape × scale and the variance shape × scale².
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The mean must be `days` and the variance `nu * days`. So the scale is `nu` and the shape `days / nu`.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A model for the smile">
+
+"Our daily returns have an excess kurtosis of 5. The smile of our one-month options corresponds to an excess kurtosis of about 1.5. We fit a variance gamma model to the daily returns and find that all options away from the middle are too expensive. Should we sell them?"
+
+<Hint>
+
+What does the model say about the kurtosis of a month?
+
+</Hint>
+
+<Solution>
+
+It says $5/21 = 0.24$, for one reason only: it assumes independent days. The options say 1.5. Before calling this a mistake of the market, compute the excess kurtosis of *monthly* returns in the data. If wild days come in groups, it can well be above 1.
+
+A strong answer names three parts of the gap: the memory of volatility, the price of protection, and perhaps a real mistake. Only the last two could be earned, and the second one is a payment for a risk: these options lose most in a crash. So the comparison should use a model with a memory, and the size of the position should come from the worst case and not from the average.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How much do the small jumps matter?">
+
+Take $k(x) = e^{-a|x|}/(\nu|x|)$ with $a = \sqrt{2/(\nu\sigma^2)}$. Which share of the variance comes from jumps smaller than $\varepsilon$? About how many jumps per unit of time have a size between $\varepsilon/10$ and $\varepsilon$, if $\varepsilon$ is small? Compute both for $\sigma = 1\%$ a day, $\nu = 1$ day and $\varepsilon = 0.1\%$.
+
+<Hint>
+
+The variance per unit of time from the jumps with sizes in a set is the integral of $x^2k(x)$ over this set.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\int_{-\varepsilon}^{\varepsilon}x^2k(x)\,dx &= \frac2\nu\int_0^\varepsilon x\,e^{-ax}\,dx \\
+&= \frac{2}{\nu a^2}\bigl(1 - (1 + a\varepsilon)e^{-a\varepsilon}\bigr) .
+\end{aligned}
+$$
+
+Since $2/(\nu a^2) = \sigma^2$, the share is $1 - (1 + a\varepsilon)e^{-a\varepsilon}$. Here $a\varepsilon = 0.141$, and the share is 0.9%.
+
+For small sizes $e^{-ax} \approx 1$, and the number is
+
+$$
+\frac2\nu\int_{\varepsilon/10}^{\varepsilon}\frac{dx}x = \frac{2\ln10}\nu = 4.6 \text{ a day}.
+$$
+
+It does not depend on $\varepsilon$: each factor of ten brings the same number again. All jumps below 0.1% together have a spread of only $\sqrt{0.009} \approx 0.095\%$ a day. A computer can leave them out, or put a small Brownian motion in their place.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **An uneven clock gives heavy tails.** The spread stays the same, and moves above four spreads become 55 times as frequent.
+- **A Lévy process has independent and equal days.** One function $\psi$ describes all horizons.
+- **Its tails fade:** the skew like $1/\sqrt t$, the excess kurtosis like $1/t$.
+- **The Lévy density counts the jumps by size.** There may be infinitely many small ones, and they hardly matter.
+- **One clock cannot fit days and months.** Real markets remember how wild they were.
+- **Check another horizon** than the one you fitted. The fit alone does not show the mistake.
+
+This lesson builds on 8.8 (jumps) and 2.11 (characteristic functions). The next one is about events that make further events more likely.
+
+<FinishLesson id="23.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

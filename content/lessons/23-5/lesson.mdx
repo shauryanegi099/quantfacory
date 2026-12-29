@@ -1,0 +1,599 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A contract pays the average price of a whole year. How does its value react to one small push on one single day?
+
+</Question>
+
+<Intuition title="One push, many effects">
+
+A derivative answers: if I change this number a little, how much does that one change? For an option on the last price, there is one number to change. For a contract on a whole path there are infinitely many, one for each moment.
+
+So give the path a small push at one moment, and see what happens to the result.
+
+<SceneBySlug slug="a-push-at-one-moment" />
+
+The curve on the right is the <Term id="malliavin-derivative">Malliavin derivative</Term>. For a quantity $F$ it is written $D_tF$: the effect on $F$ of a push at time $t$.
+
+Two things can be done with it. It tells you **how to hedge** a contract that depends on the path. And it gives **weights** that compute a delta even if the payoff jumps.
+
+</Intuition>
+
+<RealWorld title="A late train">
+
+A train makes ten stops. It loses one minute just before stop $k$, and cannot catch up. How much does this change?
+
+| Quantity | Lost before stop 1 | Before stop 6 | Before stop 10 |
+|---|---:|---:|---:|
+| Delay at the last stop | 1 | 1 | 1 |
+| Delay added over all ten stops | 10 | 5 | 1 |
+| Delay at stop 4 | 1 | 0 | 0 |
+
+The first row does not ask when the minute was lost. The second row counts the stops that are still to come. The third row counts only what came before stop 4.
+
+These are the three curves of the picture: the last price, the average, and the largest price, whose moment is the peak. **A push reaches only what comes after it.**
+
+</RealWorld>
+
+<Maths title="A derivative with respect to the path">
+
+Let $F = f(B_{t_1}, \dots, B_{t_n})$ with a smooth $f$. A push of size $\varepsilon$ at time $t$ adds $\varepsilon$ to all later values of $B$.
+
+<Statement kind="Definition" name="Malliavin derivative">
+
+$$
+D_tF = \sum_{i:\,t_i \ge t}\partial_if(B_{t_1}, \dots, B_{t_n}) .
+$$
+
+For other quantities, take limits of such $F$.
+
+</Statement>
+
+It obeys the chain rule: $D_t\,g(F) = g'(F)\,D_tF$. For a share with constant volatility $\sigma$:
+
+| $F$ | $D_tF$ |
+|---|---|
+| $B_T$ | $1$ |
+| $S_T$ | $\sigma S_T$ |
+| $\frac1T\int_0^TS_u\,du$ | $\frac\sigma T\int_t^TS_u\,du$ |
+| $\max_uS_u$ | $\sigma\max_u S_u$ before the peak, then 0 |
+
+### Move the derivative away
+
+<Statement kind="Theorem" name="Integration by parts">
+
+Let $F$ be as above, and let $u$ be a position that uses only the past, with finite averages of the squares. Then
+
+$$
+\mathbb E\Bigl[F\int_0^Tu_t\,dB_t\Bigr] = \mathbb E\int_0^TD_tF\,u_t\,dt .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One normal number.** For $Z \sim N(0, h)$: $\mathbb E[g(Z)\,Z] = h\,\mathbb E[g'(Z)]$.
+
+<Why>
+
+The density $p$ of $Z$ has $p'(z) = -\tfrac zh\,p(z)$. Integrate $\int g\,z\,p\,dz = -h\int g\,p'\,dz$ by parts. The values at the ends are 0 if $g$ grows slowly.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One small step of the path.** Let $u$ be constant on a step of length $h$ with the move $\Delta B$. Then $\mathbb E[F\,u\,\Delta B] = \mathbb E[D_tF\,u]\,h$.
+
+<Why>
+
+Hold all other steps fixed and use step 1 with $g(z) = F$, seen as a function of this move. Its derivative is $D_tF$. The position $u$ was chosen before the step, so it is a constant here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add all steps,** and let them become small.
+
+<Why>
+
+The sums converge to the two integrals, because the squares have finite averages (lesson 7.3).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If $u$ looks into the future, step 2 has one more term, $-\mathbb E\bigl[F\,D_tu_t\bigr]h$. The theorem then still holds with another integral on the left side, the <Term id="skorokhod-integral">Skorokhod integral</Term> $\delta(u)$. We need one rule for it. If $v$ uses only the past and $G$ is a random number, then
+
+$$
+\delta(G\,v) = G\int_0^Tv_t\,dB_t - \int_0^TD_tG\;v_t\,dt .
+$$
+
+### The hedge
+
+Lesson 7.9 said: every payoff is its average plus an integral against $B$. It did not say how to find the integrand if the payoff depends on the whole path.
+
+<Statement kind="Theorem" name="Clark-Ocone">
+
+$$
+F = \mathbb E[F] + \int_0^T\mathbb E\bigl[D_tF \mid \mathcal F_t\bigr]\,dB_t .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write $F = \mathbb E[F] + \int H\,dB$** and multiply by $\int u\,dB$, for any $u$ that uses only the past. On average this is $\mathbb E\int H_tu_t\,dt$.
+
+<Why>
+
+$H$ exists by the representation theorem of lesson 7.9. The average of the product is the isometry of lesson 7.3.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The same average is** $\mathbb E\int D_tF\,u_t\,dt = \mathbb E\int\mathbb E[D_tF \mid \mathcal F_t]\,u_t\,dt$.
+
+<Why>
+
+First integration by parts. Then the tower property, since $u_t$ is known at time $t$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $H_t = \mathbb E[D_tF \mid \mathcal F_t]$.**
+
+<Why>
+
+The two agree for every $u$. Take $u = H - \mathbb E[D_tF\mid\mathcal F_t]$. Then the average of a square is 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### A weight for the average
+
+Let $A = \int_0^TS_t\,dt$ and let $X = f(A)$ be a payoff. How does $\mathbb E[f(A)]$ change with $S_0$?
+
+<Statement kind="Theorem" name="Delta without a derivative of the payoff">
+
+$$
+\begin{aligned}
+\frac{\partial}{\partial S_0}\mathbb E[f(A)] &= \mathbb E[f(A)\,\pi], \\
+\pi &= \frac{2}{\sigma^2S_0}\Bigl(\frac{S_T - S_0}A - r\Bigr) + \frac1{S_0} .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look for a $u$ with $\int_0^TD_tA\;u_t\,dt = A/S_0$.** The choice $u_t = \dfrac{2S_t}{\sigma S_0A}$ does it.
+
+<Why>
+
+$\partial A/\partial S_0 = A/S_0$, because every price is $S_0$ times a factor. And $D_tA = \sigma\int_t^TS_v\,dv$. The integral $\int_0^TS_t\int_t^TS_v\,dv\,dt$ is $A^2/2$, half of a square.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Then the delta is $\mathbb E[f(A)\,\delta(u)]$.**
+
+<Why>
+
+$\partial_{S_0}f(A) = f'(A)\,A/S_0 = \int f'(A)\,D_tA\,u_t\,dt = \int D_tf(A)\,u_t\,dt$. Now integrate by parts. The result holds for payoffs with jumps, too, as a limit of smooth ones.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compute $\delta(u)$** with $G = 1/A$ and $v_t = 2S_t/(\sigma S_0)$:
+
+$$
+\delta(u) = \frac{2}{\sigma S_0A}\int_0^TS_t\,dB_t + \frac1{S_0} .
+$$
+
+<Why>
+
+$D_tG = -D_tA/A^2$, and $\int D_tA\,v_t\,dt = A^2/S_0$ from step 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Replace the integral** by $\int S\,dB = (S_T - S_0 - rA)/\sigma$.
+
+<Why>
+
+$dS = rS\,dt + \sigma S\,dB$, added up over the year.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is a <Term id="malliavin-weight">Malliavin weight</Term>. **It asks for two numbers per path, the last price and the average, whatever the payoff is.**
+
+</Maths>
+
+<Animation title="Two weights on a finer and finer grid">
+
+Lesson 15.4 had weights already. For a payoff that depends on several dates, they use the first step only, because only there today's price enters the density. What happens if there are many dates?
+
+<SceneBySlug slug="a-weight-from-the-whole-path" />
+
+Many different weights give the right average. They differ in their noise. The one from the whole path spreads the work over all steps.
+
+</Animation>
+
+<QuantUse title="Hedging what depends on the path">
+
+**The holding.** With rate 0, the number of shares is $\mathbb E[D_tF \mid \mathcal F_t]/(\sigma S_t)$. This is the <Term id="clark-ocone">Clark-Ocone formula</Term> at work. For the average it gives
+
+$$
+\frac{1}{\sigma S_t}\cdot\frac\sigma T\int_t^T\mathbb E[S_u \mid \mathcal F_t]\,du = \frac{T-t}T .
+$$
+
+<SceneBySlug slug="the-expected-derivative-is-the-hedge" />
+
+**Greeks of bets.** Bets on averages, on spreads, on the time spent in a range: the payoff jumps, and a slope along the path is 0 or does not exist. One set of paths with one weight gives the delta of all payoffs of the average at once.
+
+**Theory.** The same integration by parts shows that a random quantity has a smooth density. It also gives formulas for the smile of very short options, also for the rough models of lesson 14.11.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The noise of a daily grid">
+
+A bank has sold bets on the average price of a year, with 400 fixings. Each night it computes the deltas with 40,000 paths. The delta of one bet is about 3.4.
+
+<Compare title="Same paths, another weight">
+
+<Without>
+
+"We use the weights from lesson 15.4. The result is $2.74 \pm 0.35$. The noise is a tenth of the delta, so we need more paths."
+
+</Without>
+
+<With>
+
+"The noise comes from the weight, not from the number of paths."
+
+| Way | Delta | Error |
+|---|---:|---:|
+| First step | 2.74 | 0.35 |
+| Bump of 1 | 3.35 | 0.06 |
+| Whole path | **3.43** | **0.03** |
+
+</With>
+
+</Compare>
+
+To bring 0.35 down to 0.03 with more paths takes $(0.35/0.03)^2 \approx 140$ times as many. The other weight needs one line of code.
+
+**Before you buy computers, ask whether another estimate of the same number has less noise.**
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: push the path, find the hedge">
+
+<ModelStep step="modelling">
+
+We are modelling a contract on the average price of a period. The decision is how many shares to hold against it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The volatility is constant and known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price has no jumps. Integration by parts uses the Brownian motion only.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The payoff depends on nothing but the average. This is written in the contract.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Delta &= \mathbb E[X\,\pi] \\
+\pi &= \frac{2}{\sigma^2S_0}\Bigl(\frac{S_T - S_0}A - r\Bigr) + \frac1{S_0}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$ | Price now | money | 100 |
+| $A$ | Price added up over time | money × years | about 100 |
+| $\sigma$ | Volatility | per year | 0.2 |
+| $r$ | Rate | per year | 0.02 |
+| $X$ | Discounted payoff | money | 0 or 98 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\pi = \htmlData{term=path}{\frac{2}{\sigma^2S_0}\Bigl(\frac{S_T - S_0}A - r\Bigr)} + \htmlData{term=start}{\frac1{S_0}}`,
+    String.raw`\Delta = \htmlData{term=mean}{\mathbb E[X\,\pi]}`,
+  ]}
+  terms={[
+    { id: 'path', label: 'From the whole path' },
+    { id: 'start', label: 'Correction for looking ahead' },
+    { id: 'mean', label: 'Payoff times weight' },
+  ]}
+  lines={[
+    { code: 'w = 2 * ((S - S0) / A - r) / (sigma**2 * S0)', term: 'path' },
+    { code: 'w = w + 1 / S0', term: 'start' },
+    { code: 'delta = (X * w).mean()', term: 'mean' },
+  ]}
+/>
+
+First the derivative itself. We push one step of one path and compare with the table of the maths section.
+
+<PythonCell cell={cells.nudge} />
+
+Now the delta of a bet on the average, in three ways and on three grids.
+
+<PythonCell cell={cells.weights} before={[cells.nudge]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We test the integration by parts with a position that reacts to the path, the copy of the average, and the weight against a bump.
+
+<PythonCell cell={cells.check} before={[cells.nudge, cells.weights]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which way is best depends on the payoff.
+
+<PythonCell cell={cells.sensitivity} before={[cells.nudge, cells.weights]} />
+
+For the call the bump is 2.5 times as exact as the weight, and its size does not matter. For the two bets it is the other way round. **A small bump is the worst choice for a payoff that jumps,** because hardly any path crosses the jump, and those that do count enormously. The weight has no such size to choose.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+We sold 200 monthly bets on a <strong>synthetic</strong> share. The volatility is estimated from the days before each month. Each day, new simulations with 2,000 paths give the holdings. The weight is the version for daily prices, from problem 5.
+
+<PythonCell cell={cells.fit} before={[cells.nudge, cells.weights]} />
+
+Both hedges remove most of the risk. The better weight leaves 12.1 instead of 14.2, and it trades a quarter less: 62 shares and not 82. **Noise in a delta is paid for twice, in risk and in trades.** What is left comes from trading once a day, and from days near the end when the average is close to the limit.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the weight** for payoffs of the average that jump. It is right for all of them at once, on every grid.
+
+**Do not use it for payoffs without a jump.** A slope along the path is more exact there.
+
+**What I would do differently because of this:** before adding paths I would compare the noise of two estimates of the same number. And I would think of every path-dependent hedge as a question: which part of the result can a push today still reach?
+
+<SaveModel id="23.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.5 Malliavin calculus" file="23-5-malliavin-calculus" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When there is nothing to integrate by parts">
+
+**Jumps in the price.** The derivative pushes the Brownian motion. If a price moves only by jumps, there is no such push. Other versions of the theory exist, with other weights.
+
+**Little volatility.** The weight divides by $\sigma^2S_0$. If the noise is small, the weights are large. With no noise there is no density to work with, and no weight.
+
+**The payoff holds today's price itself.** A bet on "average above the price at the start" has $S_0$ in the payoff. Then the weight alone gives a wrong answer. In the fit above the start of the month is a fixed number once the month has begun, so all is well.
+
+**Large values far away.** For a payoff that is large on nearly all paths, the weight multiplies large numbers with noise. Take a constant away first: $\mathbb E[\pi] = 0$, so $\mathbb E[X\pi] = \mathbb E[(X - c)\,\pi]$ for every $c$.
+
+**The end of a bet.** Near the last day and near the limit, the true delta itself is huge. A better estimate does not make it possible to trade it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Push a square">
+
+Let $F = B_T^2$. Find $D_tF$, and then the integrand $\mathbb E[D_tF \mid \mathcal F_t]$. What does the Clark-Ocone formula say?
+
+<Hint>
+
+Use the chain rule and $D_tB_T = 1$.
+
+</Hint>
+
+<Solution>
+
+$D_tF = 2B_T$ for every $t \le T$. Given the past, its expected value is $2B_t$. So
+
+$$
+B_T^2 = T + \int_0^T2B_t\,dB_t .
+$$
+
+This is the first formula that Itô's lemma gave, found in another way.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Only the last quarter counts">
+
+A contract pays the average price of the last three months of a year. The rate is 0. How many shares copy it in March, and how many in the middle of November?
+
+<Hint>
+
+Which part of the average can a push today still reach?
+
+</Hint>
+
+<Solution>
+
+The averaging runs from October to December. In March the whole averaging period is still to come, and every one of its prices moves with today's price. So the holding is 1 share.
+
+In the middle of November half of the period is over. The holding is 1/2.
+
+In general, $D_tF = \frac{\sigma}{T-a}\int_{\max(t,a)}^TS_u\,du$, where the averaging starts at $a$. The holding is the part of the averaging period that is left.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `average_delta(X, S, A, S0, r, sigma)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Compute one weight for each path. Then take the average and the spread of payoff times weight.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The test case is a contract that pays the average itself. Its true delta is 1, and with 20,000 paths the estimate has an error of about 0.07.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. More paths or a better weight?">
+
+"Our deltas for bets on averages are noisy. We doubled the number of fixings to be closer to the contract, and the noise got worse. Now we want to rent ten times as many computers. Good idea?"
+
+<Hint>
+
+How does the noise of the weight depend on the number of fixings?
+
+</Hint>
+
+<Solution>
+
+Ten times the computers reduce the noise by $\sqrt{10} \approx 3$. The question is where the noise comes from. That it grows with the number of fixings points to a weight that uses only the first step: it divides by the spread of one step, so doubling the fixings raises the noise by $\sqrt2$.
+
+A weight from the whole path does not have this problem. A strong answer also names other ways: a payoff made smooth on purpose, a bump of a sensible size with common random numbers, or a formula for the last step given the path before. It checks the new estimate on a contract with a known delta. And it asks how exact the delta must be, given that the hedge is traded once a day.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The exact weight for daily prices">
+
+Real contracts add daily prices, not an integral. Let $S_i = S_{i-1}e^{sz_i - s^2/2}$ for $i = 1, \dots, m$, and let $A = S_1 + \dots + S_m$. Let $Q_i = S_i + \dots + S_m$ be what is still to come. Show that with
+
+$$
+u_i = \frac{S_i}{s\,A}\Bigl(1 + \frac{Q_{i+1}}{Q_i}\Bigr)
+$$
+
+the weight $\pi = \dfrac1{S_0}\Bigl(1 + \sum_iu_i\,(z_i - s)\Bigr)$ gives the delta of every payoff $f(A)$. What is it for $m = 1$?
+
+<Hint>
+
+Use $\mathbb E\bigl[\sum_iu_i\,\partial_if(A)\bigr] = \mathbb E\bigl[f(A)\sum_i(u_iz_i - \partial_iu_i)\bigr]$, where $\partial_i$ is the derivative with respect to $z_i$. Start with $\partial_iA = s\,Q_i$.
+
+</Hint>
+
+<Solution>
+
+**The sum is right.** We need $\sum_iu_i\,\partial_iA = A$. Since $S_i = Q_i - Q_{i+1}$,
+
+$$
+u_i\,sQ_i = \frac{(Q_i - Q_{i+1})(Q_i + Q_{i+1})}{A} = \frac{Q_i^2 - Q_{i+1}^2}A .
+$$
+
+The sum over $i$ leaves $Q_1^2/A = A$. So $\sum_iu_i\,\partial_if(A) = f'(A)\,A$, which is $S_0$ times the slope in $S_0$.
+
+**The correction.** A change of $z_i$ multiplies $S_i$, $Q_i$ and $Q_{i+1}$ by the same factor, so the ratio $Q_{i+1}/Q_i$ does not change. What is left is $\partial_iu_i = s\,u_i - s\,u_iQ_i/A$. The sum of the last term is $\frac1A\sum u_isQ_i = 1$. So
+
+$$
+\sum_i(u_iz_i - \partial_iu_i) = 1 + \sum_iu_i(z_i - s) .
+$$
+
+Divide by $S_0$.
+
+**For $m = 1$:** $Q_2 = 0$ and $A = S_1$, so $u_1 = 1/s$ and $\pi = z_1/(S_0s)$. This is the weight of lesson 15.4 for the last price.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **$D_tF$ is the effect of a small push at time $t$.** A push reaches only what comes after it.
+- **Integration by parts** moves the derivative from the payoff to a weight. So the payoff may jump.
+- **The hedge is the expected derivative, given today** (Clark-Ocone). For an average: the part that is still to come.
+- **A weight from the first step explodes** on a fine grid. A weight from the whole path does not.
+- **For payoffs without a jump, slopes are better.** Weights are for bets.
+- **Noise in a delta costs risk and trades.** Look for a better estimate before you add paths.
+
+This lesson builds on 7.3 (the isometry), 7.9 (martingale representation) and 15.4 (Greeks by simulation). The next one solves an equation that starts at the end.
+
+<FinishLesson id="23.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

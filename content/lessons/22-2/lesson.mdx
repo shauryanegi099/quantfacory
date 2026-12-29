@@ -1,0 +1,491 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The price of oil for delivery tomorrow falls by 30% overnight. You have promised to deliver oil in two years at a fixed price. How much did the value of your promise change?
+
+</Question>
+
+<Intuition title="A tank works in one direction">
+
+A share can be kept in a drawer. It costs nothing to keep, and it is as good next year as today. Goods are different. Oil needs a tank, gas needs a cavern, wheat rots, and power is gone in the moment in which it is made.
+
+So the price of goods depends on something that no share has: **how much is in the store**.
+
+<SceneBySlug slug="price-and-tank" />
+
+Two facts about goods follow from this picture, and they carry the whole lesson. A price that is far from its usual level tends to come back, because the store fills or the next harvest comes. And the price can jump up much further than down.
+
+</Intuition>
+
+<RealWorld title="Barley in October">
+
+A farmer has harvested barley. Today a tonne brings 200. The mill offers a price for delivery in April, six months from now. A silo costs 2 a month for each tonne. The farmer's money could earn 0.5% a month.
+
+How much must the mill offer so that waiting pays?
+
+$$
+200 \times 1.005^6 + 6 \times 2 = 218.08 .
+$$
+
+If the mill offers 225, every farmer in the valley fills a silo and signs. All this barley arrives in April, and the offer drops to about 218.
+
+If the mill offers 190, nobody stores anything. Can someone gain from the *low* price? They would have to sell barley today and buy it back in April at 190. For that they need barley today. **The farmers have it, but they sell it and do not lend it**, and the mill cannot stand still until April. So the price for April may stay at 190.
+
+The numbers are made up. The shape is not: storage puts a ceiling on the later price, and no floor under it.
+
+</RealWorld>
+
+<Maths title="Two models of a curve">
+
+Let $S_t$ be the spot price, which means the price for delivery now. Let $F(t,T)$ be the price that is agreed at time $t$ for delivery at time $T$. We take interest as known, so forwards and <Term id="futures-contract">futures</Term> have the same price (lesson 9.4).
+
+### Goods that can be stored
+
+Interest is $r$. Keeping the goods costs the share $c$ of their value a year. Both are continuous.
+
+<Statement kind="Theorem" name="The ceiling from storage">
+
+Suppose that the goods can be bought now, kept until $T$ without a loss, and sold through a forward without limits on the amount or a risk of default. If there is no <Term id="arbitrage">arbitrage</Term>, then
+
+$$
+F(0,T) \le S_0\,e^{(r + c)\,T} .
+$$
+
+</Statement>
+
+The proof is the trade of the farmer: borrow $S_0$, buy, keep, deliver. It earns $F(0,T) - S_0 e^{(r+c)T}$ for certain. A positive number would be a gain for nothing.
+
+The other direction fails, because it needs borrowed goods. So we give the gap a name. The <Term id="convenience-yield">convenience yield</Term> $y \ge 0$ is defined by
+
+$$
+F(0,T) = S_0\,e^{(r + c - y)\,T} .
+$$
+
+It measures what a mill pays for not standing still. If $y$ is small, the curve rises with $T$. That is called <Term id="contango">contango</Term>. If $y$ is larger than $r + c$, the curve falls. That is called <Term id="backwardation">backwardation</Term>, and it is the sign of an empty tank.
+
+### A price that comes back
+
+The convenience yield is a name and not yet a model. The simplest model with a pull takes the log price $X_t = \ln S_t$ and lets it follow the <Term id="ornstein-uhlenbeck">Ornstein-Uhlenbeck process</Term> of lesson 8.3, under the measure that prices are averages of:
+
+$$
+dX_t = \kappa\,(\alpha - X_t)\,dt + \sigma\,dB_t .
+$$
+
+<Statement kind="Theorem" name="The curve and its volatility">
+
+Let $\kappa > 0$, $\sigma > 0$ and $\alpha$ be constants, let interest be known in advance, and let $F(t,T) = \mathbb E[S_T \mid \mathcal F_t]$ under the <Term id="risk-neutral-pricing">risk-neutral</Term> measure. With $\tau = T - t$ and $D = e^{-\kappa\tau}$,
+
+$$
+\ln F(t,T) = D\,X_t + (1 - D)\,\alpha + \frac{\sigma^2}{4\kappa}\,(1 - D^2),
+$$
+
+$$
+\frac{dF(t,T)}{F(t,T)} = \sigma\,e^{-\kappa(T-t)}\,dB_t .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**How is the log price at $T$ spread?** Given $X_t$, it is normal with
+
+$$
+\begin{aligned}
+\text{mean} &= D\,X_t + (1-D)\,\alpha, \\
+\text{variance} &= \frac{\sigma^2}{2\kappa}\,(1 - D^2) .
+\end{aligned}
+$$
+
+<Why>
+
+This is the solution from lesson 8.3, started at time $t$ and run for the time $\tau$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average the price itself.** For a normal $Z$ the average of $e^Z$ is $e^{\text{mean} + \text{variance}/2}$. This gives the first formula.
+
+<Why>
+
+Lesson 2.6. The price is the exponential of the log price, so half the variance comes on top.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let time run.** $F$ is a function of $t$ and $X_t$. By Itô's lemma (lesson 7.5) its random part is
+
+$$
+\frac{\partial F}{\partial X}\,\sigma\,dB_t = F\,D\,\sigma\,dB_t .
+$$
+
+<Why>
+
+In $\ln F$ the only term with $X_t$ is $D\,X_t$, so $\partial \ln F/\partial X = D$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There is no other part.** As a conditional average of one fixed quantity, $F(t,T)$ is a <Term id="martingale">martingale</Term> in $t$. So its $dt$ part is 0.
+
+<Why>
+
+The tower property (lesson 2.10). It is a good exercise to check the $dt$ part by hand: the terms from $\kappa(\alpha - X)$, from $\sigma^2/2$ and from $\partial F/\partial t$ cancel.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The second formula is the <Term id="samuelson-effect">Samuelson effect</Term>. A shock today is worth $e^{-\kappa\tau}$ of itself after $\tau$ years. So a future for a far date is calm, and it wakes up when its date comes near.
+
+Take $S_0 = 60$, a usual level of 80, $\kappa = 1.2$ and $\sigma = 45\%$. The price for next month is 62.14 with a volatility of 40.7%. The price for two years is 81.27, with a volatility of **4.1%**.
+
+</Maths>
+
+<Animation title="What the far end knows">
+
+<SceneBySlug slug="shock-along-the-curve" />
+
+In Explore, set the pull to 0. Now a commodity behaves like a share, and the whole curve moves as one piece. Then raise it to 3. The two-year price stops moving altogether.
+
+</Animation>
+
+<QuantUse title="A plant and a store are options">
+
+**A power plant.** Power can hardly be stored, so there is no ceiling from storage and nothing that stops a rise. In an hour with too little power the price may go to many times its usual level, and hours later it is back. That is a <Term id="price-spike">price spike</Term>.
+
+A plant that costs 90 to run is a row of <Term id="european-option">call options</Term>, one for each hour, all with strike 90.
+
+<SceneBySlug slug="a-few-hours-a-year" />
+
+If the plant burns gas, its running cost moves as well. Then each hour is an option on the difference of two prices, a <Term id="spread-option">spread option</Term> (lesson 13.6).
+
+**A gas store.** A <Term id="gas-storage">storage contract</Term> lets you fill a cavern in summer and empty it in winter. With the curve
+
+| Month | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| Price | 20 | 18 | 19 | 26 | 30 | 28 |
+
+room for two units and one unit a month, the best fixed plan buys at 18 and 19 and sells at 30 and 28. It earns 21, and it can be locked in today with four futures. That is the least that the store is worth. Next month the curve looks different. The old plan is still possible, and perhaps there is a better one. So the right to change the plan can only add value. You will compute the first part in the exercise.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The hedge that was too good">
+
+A supplier has promised 100,000 units for delivery in two years, at a fixed price. If prices rise, the promise loses money. Futures for next month are traded most, so they are used as the hedge. Interest is left out here.
+
+Then the spot price falls from 60 to 48. The near future falls by 11.36, and the two-year price by 1.63.
+
+<Compare title="A fall of 20%">
+
+<Without>
+
+"We owe 100,000 units, so we buy 100,000 near futures. The amounts match."
+
+The futures lose 1.136 million, **in cash, tonight**. The promise is worth 0.163 million more, but this comes in two years. The hedge has made the risk seven times as large and turned it round.
+
+</Without>
+
+<With>
+
+"The near future moves far more than the two-year price. We need
+
+$$
+\frac{81.27}{62.14}\,e^{-1.2 \times 23/12} = 0.131
+$$
+
+futures for each unit, so 13,100."
+
+The futures lose 0.149 million, and the promise gains 0.163 million.
+
+</With>
+
+</Compare>
+
+The hedge has to be adjusted as time passes. When the promise is due next month, the ratio has grown to 1.
+
+There is a second change. A usual model of a share takes one volatility for all dates. If you price an option on the two-year future with the 45% of the spot price, you pay about ten times the volatility that it has today.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how many near futures hedge a far promise?">
+
+<ModelStep step="modelling">
+
+We are modelling the curve of futures prices of one good. The decision is how many futures for next month to hold against each unit that is promised in two years.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+One kind of luck moves the whole curve.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The usual level stays at 80. New oil fields, new laws and new habits move it.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The near futures can be bought in the amount that we need, and rolled into the next month at a small cost.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\sigma_F(T) &= \sigma\,e^{-\kappa T} \\
+h &= \frac{F(T_2)}{F(T_1)}\,e^{-\kappa(T_2-T_1)}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$ | Spot price | per unit | 60 |
+| $e^\alpha$ | Usual level | per unit | 80 |
+| $\kappa$ | Pull | per year | 1.2 |
+| $\sigma$ | Volatility of the spot price | per root year | 0.45 |
+| $T_1, T_2$ | Delivery of future and promise | years | 1/12 and 2 |
+| $h$ | Near futures for one unit | number | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\ln F = \htmlData{term=today}{D \ln S_0} + \htmlData{term=usual}{(1-D)\,\alpha}`,
+    String.raw`\qquad + \htmlData{term=half}{\tfrac{1}{2}\,\tfrac{\sigma^2}{2\kappa}(1-D^2)}`,
+  ]}
+  terms={[
+    { id: 'today', label: 'What is left of today\'s price' },
+    { id: 'usual', label: 'Pull to the usual level' },
+    { id: 'half', label: 'Half of the variance' },
+  ]}
+  lines={[
+    { code: 'stays * np.log(S)', term: 'today' },
+    { code: '(1 - stays) * alpha', term: 'usual' },
+    { code: 'variance / 2', term: 'half' },
+  ]}
+/>
+
+<PythonCell cell={cells.curve} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The first test walks the price in small steps and knows nothing about the formula. The second one asks what we want to know: does the hedge work, in a world that follows the model?
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+One for one is much worse than no hedge at all. The hedge from the model removes nearly everything. That is no surprise here, because the world and the model agree. Step 7 takes this comfort away.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve]} />
+
+**Everything hangs on the pull.** With no pull both prices move by the same percentage, and the answer is the ratio of the two prices, 1.2. With a pull of 3 it is practically none. The usual level and the spot price matter only through the ratio of the two prices.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The futures are <strong>synthetic</strong>, and we have hidden something in them: the usual level moves too, by 8% a year. The model has no place for this.
+
+<PythonCell cell={cells.fit} before={[cells.curve]} />
+
+Three things to read from the output:
+
+- The model meets the first two points, because it was fitted to them. It misses the third by far: it says 4.9%, and the data say 8.2%.
+- The hedge with near futures takes away only a small part of the risk, although the model promised to remove nearly all of it. The slow luck does not show in the near future.
+- One for one is by far the worst choice, as before. The best one uses a future closer to the promise, with a measured slope.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** far prices move much less than near ones, and a hedge of one for one is far too large.
+
+**Do not trust the model at the far end.** It says that a two-year price hardly moves. It does move, for a reason that is not in the model.
+
+**What I would do differently because of this:** hedge with the future that lies closest to the delivery date, even if it costs more to trade. If only near futures can be used, I would tell the client how much risk stays, and not call it hedged.
+
+<SaveModel id="22.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.2 Commodities and energy" file="22-2-commodities" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where one pull is not enough">
+
+**An empty tank.** The model pulls with the same strength from above and from below. A real store stops a fall at once and a rise not at all. Look again at the first animation: the pull is a property of the store, and it changes with what is in it.
+
+**The season.** Gas is dearer in winter every year, and everybody knows it. So the usual level is a curve through the year and not a number: replace $\alpha$ by a known function of the date. The futures for January and for July then behave like two different goods.
+
+**Below zero.** When all tanks are full, the owner of oil or power may have to *pay* somebody to take it. A log price cannot be negative. For such markets one models the price itself with a pull, as in the <Term id="bachelier-model">Bachelier model</Term> of lesson 11.6.
+
+**Power for one hour.** With no storage there is no ceiling and no convenience yield. The forward price is the average under some measure, and the data hold only a few spikes from which to learn it. Lesson 18.11 shows how little a few rare events tell.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The price of having it now">
+
+Copper costs 80 now and 74 for delivery in half a year. Interest is 4% and storage costs 3% a year, both continuous. What is the convenience yield? What does it tell you about the stores?
+
+<Hint>
+
+Solve $F = S\,e^{(r+c-y)T}$ for $y$.
+
+</Hint>
+
+<Solution>
+
+$y = r + c - \dfrac{\ln(74/80)}{0.5} = 0.07 + 0.156 = 22.6\%$ a year.
+
+People pay a lot for having the metal at hand. The stores are probably low.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Read the pull from two volatilities">
+
+The future for next month has a volatility of 40%, the one for month 12 a volatility of 20%. What is $\kappa$ in the model? Which volatility does the model give for month 24?
+
+<Hint>
+
+The ratio of two volatilities is $e^{-\kappa}$ to the power of the time between the two deliveries. Here that is 11 months.
+
+</Hint>
+
+<Solution>
+
+$\kappa = \dfrac{\ln(40/20)}{11/12} = 0.756$ a year. One more year multiplies the volatility by $e^{-0.756} = 0.47$, so month 24 has 9.4%.
+
+If you measure 15% for month 24, the model is wrong at the far end, and no choice of $\kappa$ repairs it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `store_value(prices, size)`: the best gain from a store that holds `size` units and moves one unit a month. The hidden check compares you with a slow method that tries every plan.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Go backwards. Keep one number for each amount in the store: the best gain from this month to the end. In each month there are three choices. This is <Term id="dynamic-programming">dynamic programming</Term>, lesson 8.9.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The results are 12 and 21. The second unit of room is worth only 9, because the best months are already taken.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Contango and a forecast">
+
+"The oil curve is in steep contango. So the market expects oil to become dearer, and I should buy it now. Right?"
+
+<Hint>
+
+Who else could buy oil now and sell it later? What does it cost them?
+
+</Hint>
+
+<Solution>
+
+No. For goods that can be stored, a rising curve mostly shows interest and the price of a tank. If the curve rises by exactly that, buying now and waiting earns nothing after costs.
+
+If it rises more than usual, tanks have become dear, because they are nearly full. That is a sign of too much oil *today*.
+
+A strong answer goes on: what would I need to know to earn from it? A cheap tank. The person who can store for less than the market pays earns the steep curve without any view on the oil price.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The same average, two values">
+
+Two models of next year's power price for one hour. Model A: 50 for certain. Model B: 26 with probability 1/2 and 74 with probability 1/2. A plant costs 48 to run. Which plant value do the two models give, and what is the general rule? Now let the plant's fuel cost be random too, always 2 below the power price. What is the plant worth then?
+
+<Hint>
+
+The plant earns $\max(P - 48, 0)$. In the last part look at the difference of the two prices.
+
+</Hint>
+
+<Solution>
+
+Model A: $\max(50 - 48, 0) = 2$. Model B: $\tfrac12 \times 26 + \tfrac12 \times 0 = 13$. Both have the average price 50. The gain is a convex function of the price, so by <Term id="jensen-inequality">Jensen's inequality</Term> more spread gives a higher value at the same average.
+
+If the fuel is always 2 cheaper than the power, the plant earns 2 in every case, however wild the price of power is. What counts is the spread of the *difference*. This is why the correlation of power and fuel is the most important number for a plant, and why lesson 13.6 needed one.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Storage gives a ceiling and no floor.** Goods can be carried forward in time, and not back.
+- **Convenience yield** is the value of having goods now. A falling curve is the sign of an empty tank.
+- **Shocks fade.** With a pull $\kappa$ a future moves by $\sigma e^{-\kappa(T-t)}$. Far prices are calm and wake up near delivery.
+- **Hedge moves, not amounts.** One near future for each unit promised far ahead makes the risk larger.
+- **What cannot be stored has spikes.** A few hours decide what a power plant earns.
+- **One kind of luck is not enough** for the far end of a curve.
+
+This lesson builds on 9.4 (cash and carry) and 8.3 (the pull). The next one goes to a market in which two goods are priced in each other: currencies.
+
+<FinishLesson id="22.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

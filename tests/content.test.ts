@@ -19,9 +19,9 @@ const written = LESSONS.filter((l) => l.status !== "planned");
 const unique = (list: string[]) => expect(list).toEqual([...new Set(list)]);
 
 describe("curriculum", () => {
-  it("has 22 modules, 194 lessons and no repeated number", () => {
-    expect(MODULES).toHaveLength(22);
-    expect(LESSONS).toHaveLength(194);
+  it("has 24 modules, 210 lessons and no repeated number", () => {
+    expect(MODULES).toHaveLength(24);
+    expect(LESSONS).toHaveLength(210);
     unique(LESSONS.map((l) => l.id));
   });
   it("every prerequisite exists and comes earlier", () => {

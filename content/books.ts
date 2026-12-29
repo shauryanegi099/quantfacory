@@ -242,6 +242,24 @@ export const BOOKS: Record<string, Book> = {
     year: 2008,
     page: "https://find.library.upenn.edu/catalog/9977241943003681",
   },
+  "cont-tankov": {
+    id: "cont-tankov",
+    title: "Financial Modelling with Jump Processes",
+    authors: "Rama Cont, Peter Tankov",
+    publisher: "Chapman & Hall",
+    year: 2004,
+    page: "https://www.routledge.com/Financial-Modelling-with-Jump-Processes/Cont-Tankov/p/book/9781584884132",
+  },
+  // The year of the first version on arXiv.
+  peyre: {
+    id: "peyre",
+    title: "Computational Optimal Transport",
+    authors: "Gabriel Peyré, Marco Cuturi",
+    publisher: "arXiv",
+    year: 2018,
+    page: "https://optimaltransport.github.io/book/",
+    free: "https://arxiv.org/abs/1803.00567",
+  },
   stroustrup: {
     id: "stroustrup",
     title: "Programming: Principles and Practice Using C++",
@@ -624,6 +642,32 @@ export const READING: Record<number, { book: string; use: string; where?: string
       use: "Read the first chapters when you put your own projects under version control. Most of the rest can wait until you need it.",
       where: "Chapters 1 to 3",
       level: "start here",
+    },
+  ],
+  22: [
+    {
+      book: "hull",
+      use: "Use it for futures on goods and energy. Its chapters are short, and they show how the contracts work before any model comes in.",
+      where: "Determination of forward and futures prices, Energy and commodity derivatives",
+      level: "start here",
+    },
+    {
+      book: "tuckman",
+      use: "Open it for mortgages, after Lesson 22.4. The book looks at them as bonds with an option inside, and it stays close to how they are traded.",
+      level: "goes deeper",
+    },
+  ],
+  23: [
+    {
+      book: "cont-tankov",
+      use: "Use it with Lesson 23.3. It builds processes with jumps from the first definition up to option prices, and it is written for readers who are not specialists.",
+      where: "Basic Tools, Lévy Processes: Definitions and Properties, Building Lévy processes, Simulating Lévy Processes",
+      level: "start here",
+    },
+    {
+      book: "peyre",
+      use: "Open it after Lesson 23.9. It is about computing transport plans, with examples from data science and not from finance.",
+      level: "goes deeper",
     },
   ],
 };

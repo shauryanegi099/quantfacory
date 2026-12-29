@@ -1,0 +1,497 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One bond pays 4% a year. Another one of the same state pays 1.5%, plus the rise in prices. Which one is the safe one?
+
+</Question>
+
+<Intuition title="Safe in what?">
+
+A promise of money says nothing about what the money will buy. If you owe money, that is fine. If you owe bread, medicine or heating, it is not.
+
+So there are two kinds of bond. An ordinary bond pays a fixed amount of money. An <Term id="linked-bond">index-linked bond</Term> pays an amount that grows with a <Term id="price-index">price index</Term>, the cost of a fixed basket of goods.
+
+<SceneBySlug slug="two-ways-to-be-paid" />
+
+The first question about a safe investment is therefore not "how safe?" but "**safe in which unit?**" The second question is what the market charges for changing one unit into the other. This lesson answers it with two prices and no forecast.
+
+</Intuition>
+
+<RealWorld title="A pension that stands still">
+
+A retired nurse gets a pension of 1,000 a month. It never changes. Prices rise by 3% a year. How much of today's shopping does it buy?
+
+| After | Money | Buys as much as today |
+|---:|---:|---:|
+| 0 years | 1,000 | 1,000 |
+| 12 years | 1,000 | $1000/1.03^{12} = 701$ |
+| 24 years | 1,000 | $1000/1.03^{24} = 492$ |
+
+Nothing was stolen, and no payment was late. After 24 years half of the pension is gone.
+
+To buy the same as today, the pension would have to be 2,033 a month by then. A pension fund that promises *this* has promised goods. It does not know how much money it will need. It only knows how many baskets.
+
+</RealWorld>
+
+<Maths title="Two prices and no forecast">
+
+Let $I_t$ be the price index at time $t$. A year in which it goes from 100 to 103 is a year with 3% inflation.
+
+We need two bonds that make one payment at time $T$ and none before:
+
+- the ordinary <Term id="zero-coupon-bond">zero-coupon bond</Term> pays 1 unit of money. Its price today is $P_n(0,T)$. The letter $n$ stands for *nominal*, which means "counted in money".
+- the linked one pays $I_T/I_0$. Its price today is $P_r(0,T)$. The letter $r$ stands for *real*, which means "counted in goods".
+
+Each price has a continuous yearly rate behind it: $P_n = e^{-nT}$ and $P_r = e^{-rT}$. Here $n$ is the <Term id="nominal-rate">nominal rate</Term> and $r$ the <Term id="real-rate">real rate</Term> for this span.
+
+<Statement kind="Definition" name="Breakeven inflation">
+
+The <Term id="breakeven">breakeven</Term> $b$ for the span $T$ is the yearly continuous growth of the index at which both bonds return the same money for the same price:
+
+$$
+b = n - r .
+$$
+
+</Statement>
+
+An investment of 1 grows to $e^{nT}$ in the ordinary bond and to $e^{rT}\,I_T/I_0$ in the linked one. They are level if $I_T/I_0 = e^{(n-r)T}$. That is all the definition says. It is a border, and not yet a forecast.
+
+A <Term id="inflation-swap">zero-coupon inflation swap</Term> makes this border into a contract. At time $T$ one side pays the growth of the index, $I_T/I_0 - 1$, on an agreed amount. The other side pays a growth that is fixed today, $(1+K)^T - 1$. Nothing is paid at the start.
+
+<Statement kind="Theorem" name="The fixed side of an inflation swap">
+
+Suppose that both zeros for time $T$ can be bought and sold in any amount at the prices $P_n(0,T) > 0$ and $P_r(0,T) > 0$, that nobody defaults, and that the swap and the linked bond use the same index of the same month. If there is no <Term id="arbitrage">arbitrage</Term>, then
+
+$$
+(1 + K)^T = \frac{P_r(0,T)}{P_n(0,T)} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Hedge the side that pays the index.** Buy one linked zero. Pay for it by selling $P_r/P_n$ ordinary zeros. The total cost today is 0.
+
+<Why>
+
+The linked zero costs $P_r$. Each ordinary zero brings in $P_n$, so $P_r/P_n$ of them bring in $P_r$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at time $T$.** The two bonds together pay
+
+$$
+\frac{I_T}{I_0} - \frac{P_r}{P_n} .
+$$
+
+<Why>
+
+The linked zero pays the growth of the index. Each ordinary zero that was sold costs 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare with the swap.** The side that pays the index owes
+
+$$
+\frac{I_T}{I_0} - (1+K)^T .
+$$
+
+The difference between the two lines is $(1+K)^T - P_r/P_n$. It is known today, and it is the same in every future.
+
+<Why>
+
+The unknown part, $I_T/I_0$, stands in both lines and cancels.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It must be 0.** If it were positive, everybody would pay the index and hold the two bonds: a gain for nothing. If it were negative, the same trade the other way round would win.
+
+<Why>
+
+A sure gain without any cost is an arbitrage, and we assumed that there is none.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**No model of inflation was used.** Not its average, not its spread, not even that it moves without jumps. The same is true for a <Term id="forward-contract">forward</Term> on a share (lesson 9.4), and for the same reason.
+
+With $P_n = 0.70$ and $P_r = 0.90$ for ten years the agreed growth is $0.90/0.70 = 1.2857$, and $K = 1.2857^{1/10} - 1 = 2.545\%$ a year.
+
+Later the swap has a value. Per unit of the agreed amount, the side that *receives* the index holds
+
+$$
+V_t = \frac{I_t}{I_0}\,P_r(t,T) - (1+K)^T\,P_n(t,T) .
+$$
+
+$P_r(t,T)$ is the price at time $t$ of one basket at time $T$, counted in baskets of time $t$. The index part has already grown to $I_t/I_0$ baskets of the first day.
+
+<Aside>
+
+Is $b$ what people expect? Under the <Term id="forward-measure">forward measure</Term> of lesson 11.7, the average of $I_T/I_0$ is exactly $P_r/P_n$. Under real-world probabilities it need not be. Someone who fears high inflation pays more for a linked bond than its average is worth, and that lifts $b$. If linked bonds are harder to sell, buyers want a lower price, and that pushes $b$ down.
+
+</Aside>
+
+</Maths>
+
+<Animation title="The calendar in a yearly rate">
+
+Prices do not rise evenly. In our example shops have sales in January, and prices climb back in spring. This is called <Term id="seasonality">seasonality</Term>. Over a full year it cancels. A bond with nine months left does not have a full year.
+
+<SceneBySlug slug="season-in-the-breakeven" />
+
+A yearly rate over a short window is a change divided by a small number of years. **Everything that is in the change gets larger**: the season, a rounding, a price that is a little off.
+
+In Explore, let the window begin at the end of December. The first point is far below zero. One month of sales becomes a yearly rate of −4.7%.
+
+</Animation>
+
+<QuantUse title="How a bank makes a swap out of two bonds">
+
+A company builds a water pipe. Its income is tied to the price index by law, and it has debts in money. It wants to pay the index and receive a fixed growth. A bank takes the other side, on 10 million over ten years, at $K = 2.545\%$.
+
+The bank does not guess. The company pays it the index, so the bank sells the index on: it sells linked zeros for $10 \times 0.90 = 9$ million and buys ordinary zeros with the money. If prices end 40% higher, the company pays the bank $10 \times (1.40 - 1.2857) = 1.143$ million, and the bank's two bonds cost it exactly this.
+
+A client who wants the opposite gets the opposite hedge. The cells below follow that one. What does the bank earn? A margin on $K$. One basis point on $K$ is worth about 8,780 today: ten years of it on 10 million, times the discount 0.70 and the growth in between.
+
+### A floor in the bond
+
+Some linked bonds carry a second promise. At the end they pay back at least 100, even if prices have fallen since the bond was issued. That is an option on the index, and its value depends on how much the index has grown so far.
+
+<SceneBySlug slug="a-floor-that-fades" />
+
+With a usual rise of 1% a year and our made-up luck, the index ends below its start in 11.4% of all five-year futures. The promise then pays 0.22 per 100 on average. After 10% of growth prices would have to fall by 9%, and the promise pays practically nothing. So the breakeven that you compute from a *new* bond holds the price of an option. Take it out first, or compare only bonds with similar growth behind them.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that turn round">
+
+A pension fund owes 1,000 baskets in 20 years, at today's prices 1,000 in money. The nominal rate is 4%, the real rate 1.5%, the breakeven 2.5%. Both hedges cost the same today: $1000\,e^{-0.015 \times 20} = 741$.
+
+<Compare title="Twenty years of 4% inflation">
+
+<Without>
+
+"Inflation will be about 2.5%. So we will need 1,649 in money. We buy ordinary bonds that pay exactly this. The dates match, the risk is gone."
+
+Prices rise by 4% a year. The fund needs 2,226 and has 1,649. **It is 577 short.**
+
+</Without>
+
+<With>
+
+"We owe goods. We buy linked bonds for 741. They pay 1,000 baskets, whatever a basket costs."
+
+Prices rise by 4% a year. The fund needs 2,226 and has 2,226. At 1% it would need 1,221 and have 1,221.
+
+</With>
+
+</Compare>
+
+The ordinary bonds would have been a bet that inflation stays at or below 2.5%. Nobody at the fund had decided to make that bet.
+
+<Compare title="A cheap breakeven?">
+
+<Without>
+
+"The bond with nine months left has a breakeven of 1.3%. We expect inflation of 2.5%. We buy the linked bond, sell the ordinary one, and earn the difference."
+
+</Without>
+
+<With>
+
+"The window runs from the end of April to the end of January. These months usually take 0.9% off the index. Without the season the breakeven is 2.5%. There is nothing to earn, and we pay the trading costs for nothing. We do not trade."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: at which rate do we swap inflation?">
+
+<ModelStep step="modelling">
+
+We are modelling the growth of prices that can be fixed today for a later date. The decision is at which rate a bank signs a ten-year swap, and how it hedges.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Ordinary and linked zeros exist for the ten years, and both can also be sold short without a cost.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The swap and the bond use the same index for the same month. Read the terms: the index of a month is published later, so bonds use an earlier month.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Neither the state nor the partner in the swap fails to pay.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+(1+K)^T &= \frac{P_r(0,T)}{P_n(0,T)} \\
+V_t &= \frac{I_t}{I_0}P_r(t,T) - (1+K)^T P_n(t,T)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_n(0,T)$ | Price of 1 unit of money at $T$ | money | 0.70 |
+| $P_r(0,T)$ | Price of 1 basket at $T$ | today's baskets | 0.90 |
+| $T$ | Length | years | 10 |
+| $K$ | Fixed rate of the swap | per year | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`(1+K)^T = \htmlData{term=ratio}{\frac{P_r(0,T)}{P_n(0,T)}}`,
+    String.raw`K = \htmlData{term=root}{\left(\frac{P_r}{P_n}\right)^{1/T}} - 1`,
+  ]}
+  terms={[
+    { id: 'ratio', label: 'Growth agreed for all years' },
+    { id: 'root', label: 'The same growth, for one year' },
+  ]}
+  lines={[
+    { code: 'growth = P_r / P_n', term: 'ratio' },
+    { code: 'K = growth**(1 / T) - 1', term: 'root' },
+  ]}
+/>
+
+Two divisions and a root. The work is in getting the two prices right.
+
+<PythonCell cell={cells.swap} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem says that the hedge works in *every* future. So we test it on futures that we made as unpleasant as we could: inflation wanders, and now and then it jumps by five points.
+
+<PythonCell cell={cells.check} before={[cells.swap]} />
+
+The amount owed is wildly different from one future to the next. The gap between hedge and swap is 0 in all of them. That is what "no model" means.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.swap]} />
+
+**The length matters most.** A linked bond that is quoted 0.1% too high moves the one-year rate by 10 basis points and the thirty-year rate by a third of one. In the plot the season fades in the same way: it swings by whole points in the first year, and after five years it is hardly visible.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The data are <strong>synthetic</strong>: fifteen years of monthly prices with a known trend and a known season. The cell measures the season and takes it out of a quoted breakeven.
+
+<PythonCell cell={cells.fit} before={[cells.swap]} />
+
+- The nine months from May to January take away about 0.9% together, and the quoted 1.3% becomes about 2.5%.
+- The range of ±0.2 points looks small. But it stands on the assumption that the season has been the same for fifteen years. Our data were made that way. When sales move from January to November, a real index would not be so kind, and the first year with a new season cannot be seen in the average.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the hedge**, and the swap rate for lengths at which both bonds trade.
+
+**Do not trust a short breakeven as a forecast.** It holds the season, the option in a new bond, and what buyers pay for safety or for being able to sell.
+
+**What I would do differently because of this:** ask first in which unit I owe. And I would never compare two breakevens that end in different months without taking the season out.
+
+<SaveModel id="22.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.1 Inflation" file="22-1-inflation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where two prices are not enough">
+
+**Your basket is not the basket.** The index follows the shopping of an average household. A hospital owes medicine and wages. If these rise faster than the index, a linked bond protects it only in part.
+
+**The index comes late.** The number for a month is published some weeks after the month ends. So bonds pay by the index of an earlier month. For the last months before the end, a "linked" bond pays a growth that is already known. It has become an ordinary bond.
+
+**Payments year by year.** A swap can also pay the growth of each single year, $I_2/I_1 - 1$. Two bond prices do not fix this. It needs to know how the growth of the first year and that of the second go together. Problem 5 shows how large the difference is.
+
+**One of the two does not trade.** For some lengths there is no linked bond. Then the curve between two known points is a choice (lesson 16.2), and the season must be put in by hand.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read a breakeven">
+
+For five years the nominal rate is 3.2% and the real rate 0.9%, both continuous. What is the breakeven? You are sure that prices will rise by 3% a year. Which bond do you want?
+
+<Hint>
+
+What does each bond earn in money if you are right?
+
+</Hint>
+
+<Solution>
+
+$b = 3.2\% - 0.9\% = 2.3\%$. If prices rise by 3%, the linked bond earns 3.9% a year in money and the ordinary one 3.2%. You want the linked bond. If you turn out to be wrong and prices rise by 2%, you earn 2.9% and would have been better off with the ordinary one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A swap that is half over">
+
+You receive the index in a ten-year swap with $K = 2.5\%$. Some years have passed. The index is 10% above its start, a linked zero for the remaining time costs 0.95 baskets, and an ordinary one costs 0.80. What is the swap worth, per unit of the agreed amount?
+
+<Hint>
+
+Value the two payments at the end separately. The fixed one was agreed on the first day, for all ten years.
+
+</Hint>
+
+<Solution>
+
+The index side is worth $1.10 \times 0.95 = 1.045$. The fixed side is $1.025^{10} \times 0.80 = 1.2801 \times 0.80 = 1.0241$. The swap is worth 0.0209 to you, about 2.1% of the agreed amount.
+
+A common mistake is to use only the remaining years for the fixed side. The growth of all ten years was agreed.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `breakeven(linked, ordinary, years, season)`. It returns the yearly rate $K$ without the season. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The ratio of the two prices is the growth that the market sees *with* the season. The season adds `season` to the log of the index. So divide by $e^{\text{season}}$ before you take the root.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The first line gives 0.02545. The second one is 2.58%. Without taking the season out it would be 1.36%.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. What does the market think?">
+
+"The ten-year breakeven went from 2.2% to 2.6% in a month. Has the market raised its forecast of inflation by 0.4 points?"
+
+<Hint>
+
+List everything that is in the difference of the two yields. Which parts can move without a new forecast?
+
+</Hint>
+
+<Solution>
+
+Perhaps, but this number does not prove it. Four things can move it:
+
+1. expected inflation over the ten years,
+2. what people pay for protection against a surprise, which can rise although the average forecast stays,
+3. how easily each bond can be sold. In a panic people want the ordinary bond because it trades best, and the breakeven falls. When calm returns, it rises,
+4. a change of the bond that is used for "ten years", with another season or a fresher floor.
+
+A strong answer adds a test. Compare with swaps, which do not need the linked bond to be sold. Compare with surveys of forecasts. And look at the breakeven from year five to year ten: news about next year should hardly move it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A swap on the second year">
+
+A contract pays $I_2/I_1$, the growth in the second year alone. Let $\ln(I_1/I_0) = X$ and $\ln(I_2/I_1) = Y$ be jointly normal under the forward measure for year two, each with a standard deviation of 2%, and with correlation 0.5. A trader uses the ratio $\mathbb E[I_2]/\mathbb E[I_1]$, with both averages under this measure. By how much is this off?
+
+<Hint>
+
+For a normal $Z$ with mean $m$ and variance $v$, $\mathbb E[e^Z] = e^{m + v/2}$. What is the variance of $X + Y$?
+
+</Hint>
+
+<Solution>
+
+Let $m$ be the mean of $Y$, $m_X$ the mean of $X$ and $v = 0.02^2$. The right price uses $\mathbb E[e^Y] = e^{m + v/2}$. The trader uses
+
+$$
+\frac{\mathbb E[e^{X+Y}]}{\mathbb E[e^X]} = \frac{e^{m_X + m + (2v + 2c)/2}}{e^{m_X + v/2}} = e^{m + v/2 + c},
+$$
+
+where $c = \operatorname{Cov}(X,Y) = 0.5 \times 0.02^2 = 0.0002$.
+
+The trader's number is too high by the factor $e^{c}$, which is 2 basis points here. The reason: years of high inflation tend to follow each other. A large $I_2$ comes together with a large $I_1$, and the ratio of the averages does not see that they go together. The gap grows with the spread of inflation, with its habit of lasting, and with the number of years before the payment.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A bond is safe in a unit.** Ordinary bonds are safe in money, linked bonds in goods. Ask what you owe.
+- **Breakeven is nominal less real.** Above it the linked bond wins.
+- **An inflation swap needs no forecast:** $(1+K)^T = P_r/P_n$, because two bonds pay the same in every future.
+- **A breakeven is a price, and not a forecast.** Fear and the ease of selling are in it as well.
+- **Short breakevens carry the calendar.** The season is divided by few years, so take it out first.
+- **A new linked bond may hold an option.** The floor at 100 fades as prices rise.
+
+This lesson builds on 9.4 (forwards by replication) and 16.4 (swaps). Lesson 11.7 has the measure behind the averages.
+
+<FinishLesson id="22.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

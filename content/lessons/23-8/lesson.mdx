@@ -1,0 +1,502 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You must sell today. So must hundreds of others. What is the best plan, if each of them is looking for the best plan as well?
+
+</Question>
+
+<Intuition title="A race that nobody wins">
+
+In lesson 19.9 one fund sold a large order, and the rest of the market did not react. Selling evenly was cheapest. Now many funds have the same order. While they sell, the price falls. Whoever still holds shares loses.
+
+So each fund wants to sell a little before the others. But all think so. The whole crowd moves to the front, the price falls just as far, and all have paid more for the hurry.
+
+<SceneBySlug slug="everybody-sells-first" />
+
+Where does this stop? At a point where nobody can gain by changing only the own plan. This is called an <Term id="equilibrium">equilibrium</Term>. It is not the best result for all. It is the result that nobody can leave alone.
+
+</Intuition>
+
+<RealWorld title="Sixty drivers, a bridge and a tunnel">
+
+Every morning 60 drivers cross a river. The tunnel always takes 60 minutes. The bridge takes as many minutes as there are drivers on it.
+
+| Drivers on the bridge | Time by bridge | Time by tunnel | Average of all |
+|---:|---:|---:|---:|
+| 30 | 30 | 60 | **45** |
+| 45 | 45 | 60 | 49 |
+| 60 | 60 | 60 | **60** |
+
+With 30 drivers on each way the average is 45 minutes. But then each tunnel driver sees that the bridge would be 29 minutes faster, and changes. This goes on until all 60 are on the bridge and need 60 minutes.
+
+Nobody made a mistake. Each one took the better way at every moment. **The best plan for each is not the best plan for all.** The number $60/45 = 1.33$ is called the <Term id="price-of-anarchy">price of anarchy</Term>.
+
+Note what a driver needs to know: not who the others are, only how many are on the bridge.
+
+</RealWorld>
+
+<Maths title="One fund against one curve">
+
+Each fund holds one unit and must sell it in one day. It sells at the speed $v_t$, and $x_t$ is what is left. The speed costs $\eta v^2$. The crowd sells at the average speed $\mu_t$, and this makes the price fall at the rate $G\mu_t$. So a fund loses $G\mu_tx_t$ on what it still holds:
+
+$$
+J(v;\mu) = \int_0^1\bigl(\eta v_t^2 + G\,\mu_t\,x_t\bigr)\,dt .
+$$
+
+$\eta$ is the cost of selling evenly, and $G$ is the fall if all have sold.
+
+<Statement kind="Definition" name="Mean field equilibrium">
+
+A speed $\mu$ is an equilibrium if the funds that each choose the cheapest plan against $\mu$ have the average speed $\mu$.
+
+</Statement>
+
+A game with very many small players of this kind is a <Term id="mean-field-game">mean field game</Term>. The plan of one player against a given crowd is its <Term id="best-response">best response</Term>.
+
+<Statement kind="Theorem" name="The race">
+
+There is one equilibrium. With $k = G/(2\eta)$,
+
+$$
+\mu_t = \frac{k\,e^{-kt}}{1 - e^{-k}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the equation for the value.** Let $V(t,x)$ be the smallest cost from time $t$ on with $x$ units left. By lesson 8.9,
+
+$$
+V_t + \min_v\bigl(\eta v^2 - v\,V_x\bigr) + G\mu_tx = 0 .
+$$
+
+<Why>
+
+In a short time $dt$ the fund pays $\eta v^2dt + G\mu xdt$, and $x$ falls by $v\,dt$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The best speed is** $v = V_x/(2\eta)$.
+
+<Why>
+
+Set the derivative of $\eta v^2 - vV_x$ to zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Follow $V_x$ along the best path.** It falls at the rate $G\mu_t$.
+
+<Why>
+
+Differentiate the equation of the first step by $x$: $V_{tx} - v\,V_{xx} + G\mu = 0$. Along the path $x$ changes by $-v\,dt$, so the first two terms are the total change of $V_x$ per unit of time.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So each fund slows down like this:**
+
+$$
+\dot v_t = -\frac G{2\eta}\,\mu_t = -k\,\mu_t .
+$$
+
+<Why>
+
+Divide the step before by $2\eta$. The own size does not appear.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in the condition of the equilibrium.** The average of all $v$ is $\mu$, so $\dot\mu = -k\mu$. This gives $\mu_t = Ce^{-kt}$. All must be sold by the end, so $\int_0^1\mu_t\,dt = 1$ fixes $C$.
+
+<Why>
+
+The average of the left sides is $\dot\mu$, and the right side is the same for all.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### What it costs
+
+Put the curve into $J$:
+
+$$
+J = \frac G2 + \frac{\eta k}2\coth\frac k2 .
+$$
+
+The first part is lost with any common plan: on average half of the order is still there while the price falls. Selling evenly would add $\eta$. For $G = 1$ and $\eta = 0.1$ the race adds 0.253.
+
+### Different sizes
+
+The rule $\dot v = -k\mu$ holds for each fund. So the speeds of two funds always differ by the same number. **A fund with the order $X$ sells like the average, and in addition its excess $X - 1$ evenly over the day.**
+
+<SceneBySlug slug="a-crowd-of-different-sizes" />
+
+### The general form
+
+In general the crowd is described by the distribution $m(t,x)$ of all positions, and there are two equations:
+
+$$
+\begin{aligned}
+V_t + H(x, V_x, m) &= 0, && V \text{ given at the end}, \\
+m_t &= \partial_x\bigl(v^*m\bigr), && m \text{ given at the start}.
+\end{aligned}
+$$
+
+$H$ collects the costs with the best speed $v^*$ put in. The first equation looks back from the end, as all best decisions do. The second one moves the crowd forward. If chance plays a part, both get a term with a second derivative. **Neither can be solved without the other.** That is the difficulty of the subject, and the reason for solving in rounds.
+
+</Maths>
+
+<Animation title="How many are very many?">
+
+Real markets have 5, 20 or 200 funds with the same position. With $N$ equal funds each one causes the part $1/N$ of the fall. This own part costs it the same with every plan, so only the part of the others counts. Hence $k$ is replaced by $k\,(N-1)/N$.
+
+<SceneBySlug slug="from-one-fund-to-very-many" />
+
+**The error of the limit is of the size $1/N$.** With 10 funds the cost is 0.73, and the simple formula says 0.75.
+
+</Animation>
+
+<QuantUse title="Where crowds matter">
+
+**Crowded positions.** Many funds find the same signal and hold the same shares. If one of them must sell, the price moves against all others, and more must sell. The model says how fast such an exit is, and that it is fast exactly if trading is cheap.
+
+**Known dates.** If a share enters an index on a known day, many must buy it on this day. Each tries to buy earlier. So the price moves before the date and not on it.
+
+**Withdrawals.** Clients of a fund or a bank who fear that others take out their money do the same first. This is a game about *when* to stop, not how fast. It can have two equilibria: all stay, or all leave.
+
+**Execution.** A plan that is best against a calm market (lesson 19.9) may be a poor plan in a crowd. A good program asks how much of today's volume comes from others with the same task.
+
+**Many players and many dimensions.** Then the two equations are solved with neural networks, as in lesson 20.7.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The cheapest plan was the most expensive">
+
+A fund must sell one unit. Its model from lesson 19.9 knows the cost of speed, 0.10 for selling evenly. It knows nothing about others. Today many funds sell, and together they move the price by 1.00.
+
+<Compare title="What does the even plan cost?">
+
+<Without>
+
+"Selling evenly is the cheapest plan. It costs 0.10 per share."
+
+</Without>
+
+<With>
+
+"The others race. In the first hour they sell 54% of their orders. We would still hold 85%."
+
+| Plan | Cost per share |
+|---|---:|
+| Evenly, while the others race | **0.91** |
+| Like the crowd | 0.75 |
+| If all had agreed to sell evenly | 0.60 |
+
+</With>
+
+</Compare>
+
+The even plan is the best for a fund alone, and the best for all together. In a race it is the worst of the three.
+
+The last row is only a comparison. No single fund can reach it, and competitors may usually not make agreements about their trading.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: play until nobody can gain">
+
+<ModelStep step="modelling">
+
+We are modelling many funds that sell the same share on one day. The decision is how fast to sell.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+All funds know that the others must sell today as well.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The cost of speed grows with the square of the speed, and is gone at once.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+One fund alone moves the price very little for good. With 50 funds this is 2% of the fall.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+v_t &= k\int_t^1\mu_s\,ds + c \\
+\mu^{\text{new}} &= \tfrac12\mu + \tfrac12v
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\eta$ | Cost of selling evenly | money per share | 0.10 |
+| $G$ | Fall of the price if all sell | money per share | 1.00 |
+| $k$ | $G/(2\eta)$, strength of the race | per day | 5 |
+| $c$ | Makes the plan sell one unit | per day | |
+
+The first line is the rule $\dot v = -k\mu$, added up from $t$ to the end of the day.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`v_t = \htmlData{term=k}{k}\,\htmlData{term=left}{\int_t^1\mu_s\,ds} + \htmlData{term=c}{c}`,
+  ]}
+  terms={[
+    { id: 'left', label: 'What the crowd still sells' },
+    { id: 'k', label: 'Strength of the race' },
+    { id: 'c', label: 'Sell exactly one unit' },
+  ]}
+  lines={[
+    { code: 'to_come = (mu.sum() - np.cumsum(mu) + mu / 2) * dt', term: 'left' },
+    { code: 'v = fall / (2 * even) * to_come', term: 'k' },
+    { code: 'v = v + 1 - v.mean()', term: 'c' },
+  ]}
+/>
+
+<PythonCell cell={cells.rounds} />
+
+In round 4 the crowd has gone a little too far, and it comes back. After 12 rounds the two costs agree.
+
+Now with a small number of funds, and with orders of different sizes.
+
+<PythonCell cell={cells.players} before={[cells.rounds]} />
+
+The small fund has sold 135% of its order by noon. It sells more than it has, while the others push the price down, and buys the rest back in the afternoon. The large fund cannot keep up with the race.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The second test is the definition itself: try other plans against the crowd. None may be cheaper.
+
+<PythonCell cell={cells.check} before={[cells.rounds]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.rounds]} />
+
+For a small fall the race costs almost nothing extra. From about 0.50 on it matters, because then the fall is several times the cost of speed.
+
+**Cheaper trading does not help the crowd.** With a fifth of the cost of speed the race still costs 0.750. The funds use the cheap speed to run faster. Selling evenly would have become cheaper, 0.520.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Forty <strong>synthetic</strong> days on which many funds had to sell. We see only the volume of each half hour. If the crowd races, the logarithm of the volume falls along a straight line, and its slope is $-k$.
+
+<PythonCell cell={cells.fit} before={[cells.rounds]} />
+
+The slope gives 3.05 ± 0.04, and the true value is 3. With $\eta$ known, this says how far the price will fall: 0.61. On new days the even plan costs 0.067 more per share than the plan of the crowd. Half of the order in the first hour, and the rest evenly, costs 0.035 more.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** if others have the same task, sell earlier than the plan for a fund alone says.
+
+**Do not trust the exact curve.** Volume is high in the first hour on every day, also without a race. Compare with normal days before you read a race into it.
+
+**What I would do differently because of this:** before each large order I would ask who else holds this position, and why they might sell on the same day. The answer changes the cost more than any fine tuning of the plan.
+
+<SaveModel id="23.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.8 Mean field games" file="23-8-mean-field-games" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Limits of the crowd">
+
+**Rounds that swing.** If all switch at once, the rounds can get worse and worse. Here this happens for $k > 2\pi$, about 6.3: all run to the front, then all wait, and so on. Switch only a part in each round, and check at the end that nobody can gain.
+
+**More than one equilibrium.** With withdrawals from a bank, "all stay" and "all leave" can both be stable. Then the calculation finds one of them, depending on where it starts, and says nothing about the other.
+
+**A few large players.** If one fund holds a third of all shares, it is not a small part of a crowd. Its plan changes the plans of all others, and it knows this.
+
+**News that hits all.** If a message during the day changes the plans of everybody, the average $\mu$ is itself random. The equations become much harder.
+
+**Players who do not know the game.** An equilibrium needs everybody to expect it. On the first day of a panic most funds do not know that they are in one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Another river">
+
+There are 40 drivers. The tunnel takes 30 minutes. The bridge takes as many minutes as there are drivers on it. How many use the bridge in equilibrium, and what is the average time? How many would use it in the best common plan?
+
+<Hint>
+
+In equilibrium nobody wants to change. For the common plan, write the total time as a function of $n$.
+
+</Hint>
+
+<Solution>
+
+In equilibrium the two ways take equally long, so 30 drivers use the bridge and 10 the tunnel. All need 30 minutes.
+
+The total time is $n \cdot n + 30(40 - n)$. It is smallest for $2n = 30$, so $n = 15$. The average is $(225 + 750)/40 = 24.4$ minutes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two funds">
+
+Two equal funds sell. The fall $G$ is caused half by each of them. Show that in equilibrium $k$ is replaced by $k/2$, and compute the cost for $G = 1$ and $\eta = 0.1$.
+
+<Hint>
+
+The own part of the fall costs a fund $\int_0^1\frac G2v_tx_t\,dt$. What is this integral, if $\dot x = -v$?
+
+</Hint>
+
+<Solution>
+
+$\int_0^1v_tx_t\,dt = -\int_0^1\dot x_tx_t\,dt = \tfrac12(x_0^2 - x_1^2) = \tfrac12$ for every plan that sells everything. So the own part costs $G/4$, whatever the plan.
+
+What is left to choose is the plan against the other fund, which moves the price at the rate $\frac G2v'_t$. This is the problem of the lesson with $G/2$ instead of $G$. So $\dot v = -\frac k2v'$, and in equilibrium both speeds are equal.
+
+With $k/2 = 2.5$: $J = 0.5 + 0.1 \times 1.25 \times \coth(1.25) = 0.647$. In the same way $N$ funds have $k(N-1)/N$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `race_cost(even, fall)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The formula is in the text of the function. What happens to it if the fall is 0?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+For `fall = 0` the formula is 0 divided by 0. Its limit is the cost of selling evenly.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is there a crowd today?">
+
+"We must sell a large position today. Perhaps others must, too, perhaps not. If there is a crowd, it moves the price by 0.60 and sells with $k = 3$. Our cost of speed is 0.10. Should we race?"
+
+<Hint>
+
+Compare two mistakes: racing without a crowd, and selling evenly while there is one.
+
+</Hint>
+
+<Solution>
+
+Compute both mistakes. Without a crowd the race costs $0.166$ instead of $0.100$, so 0.066 too much. With a crowd the even plan costs $0.531$ instead of $0.466$, again 0.066 too much. The two are equal, and not by chance: in both cases the loss is $\eta\int(v_t - 1)^2dt$, where $v$ is the plan of the race.
+
+So with two plans to choose from, race if a crowd is more likely than not. But the cost is quadratic, so a mix is better still. If the chance of a crowd is $p$, the best plan is $1 + p\,(v_t - 1)$: move the part $p$ of the way.
+
+A strong answer says how to estimate $p$: who holds the position, whether there was a common reason to sell, and what the volume of the first half hour looks like compared with normal days. And it starts early, because waiting for certainty is the most expensive choice in a race.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why cheap trading does not help">
+
+Show that for $\eta \to 0$ the cost of the race goes to $\frac34G$, while selling evenly goes to $\frac12G$. How long does it take until half is sold? Explain the result without a formula.
+
+<Hint>
+
+Write $\eta k = G/2$.
+
+</Hint>
+
+<Solution>
+
+With $\eta k = G/2$ the cost is $J = \frac G2 + \frac G4\coth\bigl(\frac G{4\eta}\bigr)$. For $\eta \to 0$ the coth goes to 1, and $J \to \frac34G$. The even plan costs $\eta + \frac G2 \to \frac G2$.
+
+For large $k$ the part $1 - e^{-kt}$ is sold by the time $t$. Half is sold at $t = \ln 2/k = 2\eta\ln2/G$, which goes to 0.
+
+If speed is cheap, everybody uses more of it. The race ends only when more speed costs as much as it brings. What it brings is a part of the fall, and the fall does not get smaller. So the crowd always burns an amount that depends on $G$ alone. The gain from cheaper trading goes to nobody in the crowd. It goes to those who take the other side.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **In an equilibrium nobody can gain alone.** That does not make it good for all.
+- **With very many small players each one plays against the average.** One curve takes the place of all opponents.
+- **Two equations belong together:** the value runs back from the end, the crowd runs forward from the start.
+- **Sellers with the same task race.** The speed falls like $e^{-kt}$, where $k$ compares the fall with the cost of speed.
+- **Cheaper trading makes the race faster, not cheaper.**
+- **To compute it, play in rounds** and let only a part of the crowd switch each time.
+
+This lesson builds on 8.9 (best decisions) and 19.9 (selling a large order). The next one asks for the cheapest way to turn one distribution into another.
+
+<FinishLesson id="23.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

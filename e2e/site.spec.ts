@@ -58,7 +58,7 @@ test("a lesson from quiz to review, and progress survives a reload, an export an
   await expect(page.getByRole("button", { name: "Mark as not finished" })).toBeVisible();
 
   await page.goto("/");
-  await expect(page.getByText("1 of 194 lessons done")).toBeVisible();
+  await expect(page.getByText("1 of 210 lessons done")).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a copy" }).click()]);
   const saved = await file.path();
 
@@ -71,14 +71,14 @@ test("a lesson from quiz to review, and progress survives a reload, an export an
 
   await page.evaluate(() => localStorage.clear());
   await page.goto("/");
-  await expect(page.getByText("0 of 194 lessons done")).toBeVisible();
+  await expect(page.getByText("0 of 210 lessons done")).toBeVisible();
   await page.getByLabel("Load a saved copy").setInputFiles(saved);
-  await expect(page.getByText("1 of 194 lessons done")).toBeVisible();
+  await expect(page.getByText("1 of 210 lessons done")).toBeVisible();
 
   // A file that is not ours changes nothing.
   await page.getByLabel("Load a saved copy").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByText("Nothing was changed")).toBeVisible();
-  await expect(page.getByText("1 of 194 lessons done")).toBeVisible();
+  await expect(page.getByText("1 of 210 lessons done")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -126,9 +126,9 @@ test("the workshop marks an attempt and remembers a pass", async ({ page }) => {
 test("the map filters by paper and searches", async ({ page }) => {
   await page.goto("/map/");
   const count = page.getByRole("status");
-  await expect(count).toContainText("194 of 194");
+  await expect(count).toContainText("210 of 210");
   await page.getByLabel("Show", { exact: true }).selectOption("paper-1");
-  await expect(count).toContainText("76 of 194");
+  await expect(count).toContainText("76 of 210");
   await page.getByLabel("Find a lesson").fill("put-call");
   await expect(page.getByRole("link", { name: /9\.7 Put-call parity/ })).toBeVisible();
   await page.getByLabel("Find a lesson").fill("zzz");
@@ -332,10 +332,10 @@ test("the part names under the home page picture never overlap", async ({ page, 
   await page.goto("/");
   for (const width of [768, 900, 1024, 1211, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const clashes = await page.locator("[data-part-names] a").evaluateAll((links) => {
+    const clashes = await page.locator("[data-part-names] a").evaluateAll((links, width) => {
       const boxes = links.flatMap((a) => [...a.getClientRects()].map((r) => ({ name: a.textContent, r })));
       return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => b.name !== a.name && a.r.left < b.r.right && b.r.left < a.r.right && a.r.top + 3 < b.r.bottom && b.r.top + 3 < a.r.bottom).map((b) => `${width}: ${a.name} / ${b.name}`));
-    });
+    }, width);
     expect(clashes).toEqual([]);
   }
 });

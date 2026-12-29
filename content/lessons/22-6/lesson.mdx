@@ -1,0 +1,518 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A program holds two heaps, one of coins and one of money. It knows no news, no other prices, and it trades with everybody. Why does it not go broke at once? And who pays for its ignorance?
+
+</Question>
+
+<Intuition title="Two inventions of a market that never closes">
+
+Crypto markets are open day and night, and much of the trading runs without banks. They have brought two things into finance that are interesting on their own, whatever you think of the coins.
+
+The first one is a future that never ends. An ordinary future is tied to the price of its asset by the last day. Without a last day something else must hold it. The answer is a small payment, again and again: if the future is dearer than the coin, the buyers pay the sellers.
+
+<SceneBySlug slug="a-future-without-an-end" />
+
+This is a <Term id="perpetual-future">perpetual future</Term>, and the payments are its <Term id="funding-payment">funding</Term>. The third step shows a <Term id="forced-liquidation">forced liquidation</Term>.
+
+The second one is a market without a dealer.
+
+</Intuition>
+
+<RealWorld title="Selling ten coins on a Sunday night">
+
+You want to sell 10 coins. There is no dealer to call. But there is a pool: a public program that holds 100 coins and 200,000 in money. Its price is $200{,}000 / 100 = 2{,}000$.
+
+You expect 20,000 and get **18,182**. That is 9.1% less. The price in the pool is now 1,653.
+
+Did somebody cheat you? No. The rule is public: *the product of the two heaps stays the same*. You added 10% to one heap, so the other one had to shrink to $200{,}000 / 1.1$.
+
+In a pool with ten times as much of everything you would have got 19,802. **Not the fee but the size of the pool made your trade expensive.** The numbers are made up, and the rule is the one in use.
+
+</RealWorld>
+
+<Maths title="A payment that holds, and a pool that pays">
+
+### The perpetual
+
+Let $S$ be the price of the coin and $F$ the price of the perpetual. The long side pays $\kappa\,(F - S)\,dt$. If the gap is paid three times a day, then $\kappa = 3 \times 365 = 1095$ per year. Money earns $r$, and the coin itself earns $q$, for example because it can be lent.
+
+<Statement kind="Theorem" name="Price of a perpetual future">
+
+Let $\kappa > r - q$. If $F = c\,S$ with a constant $c$ and there is no arbitrage, then
+
+$$
+F = \frac{\kappa}{\kappa - (r - q)}\,S .
+$$
+
+The long side then pays $(r - q)\,F$ per year.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A future costs nothing to enter.** So under the pricing probabilities its gains have the average zero:
+
+$$
+\mathbb E[dF] - \kappa\,(F - S)\,dt = 0 .
+$$
+
+<Why>
+
+Otherwise one side would pay for something that the other one gets free (lesson 9.4).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in $F = cS$.** Under the pricing probabilities the coin grows with $r - q$, so $\mathbb E[dF] = c\,(r-q)\,S\,dt$. This gives
+
+$$
+c\,(r - q) = \kappa\,(c - 1) .
+$$
+
+<Why>
+
+Whoever holds the coin gets $q$ from it. So its price needs to grow only with $r - q$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve for $c$.** $c = \kappa / (\kappa - (r-q))$. The payment is $\kappa(F - S) = \kappa(c-1)S = (r-q)\,cS$.
+
+<Why>
+
+The last step uses the equation above once more.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $r - q = 5\%$ the perpetual costs 2,000.09 when the coin costs 2,000. The gap is tiny, and the payment is 5% a year. **The payment is an interest rate.** Buying a perpetual is buying the coin with borrowed money.
+
+### The pool
+
+The pool holds $x$ coins and $y$ money, with $xy = k$. Its price for a tiny trade is $P = y/x$. If the market price moves, somebody trades with the pool until the pool shows the market price again. So $x = \sqrt{k/P}$ and $y = \sqrt{kP}$, and the value is
+
+$$
+V(P) = xP + y = 2\sqrt{kP} .
+$$
+
+<Statement kind="Theorem" name="Loss against rebalancing">
+
+Let the price follow $dP = \mu P\,dt + \sigma P\,dW$, and let the pool take no fees. Compare the pool with a portfolio that holds the same number of coins at each moment, but trades them at the market price. The pool falls behind by
+
+$$
+\frac{\sigma^2}{8}\,V\,dt \quad\text{in every } dt .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The other portfolio** gains $x\,dP$, because it holds $x$ coins and trades at fair prices.
+
+<Why>
+
+Trades at the market price bring no gain and no loss at the moment of the trade.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The pool** changes by Itô's formula:
+
+$$
+dV = V'(P)\,dP + \tfrac12 V''(P)\,\sigma^2P^2\,dt .
+$$
+
+Here $V' = \sqrt{k/P} = x$. So the first term is the gain of the other portfolio.
+
+<Why>
+
+$V = 2\sqrt k\,P^{1/2}$, and one derivative gives $\sqrt k\,P^{-1/2}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rest is the loss.** $V'' = -\tfrac12\sqrt k\,P^{-3/2}$, so
+
+$$
+-\tfrac12V''\sigma^2P^2 = \tfrac14\sqrt{kP}\,\sigma^2 = \frac{\sigma^2}{8}\,V .
+$$
+
+<Why>
+
+$\sqrt{kP} = V/2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+You have seen this before. The value bends downwards, like that of a trader who has sold an option (lesson 12.5). **A lender to a pool has sold options and is paid in fees.** The <Term id="loss-against-rebalancing">loss against rebalancing</Term> is what the option costs.
+
+</Maths>
+
+<Animation title="Sliding down a curve">
+
+<SceneBySlug slug="a-pool-with-no-dealer" />
+
+Such a program is called an <Term id="automated-market-maker">automated market maker</Term>. The coins and the money come from people who lend them, the <Term id="liquidity-provider">liquidity providers</Term>. They get the fees, often 0.3% of each trade.
+
+</Animation>
+
+<QuantUse title="Who earns what">
+
+**The trade against the crowd.** If the long side of the perpetual pays 11% and money costs 5%, one can buy the coin and sell the perpetual. The price of the coin drops out, and 6 points are left. But the sold contract needs its own money: if the coin rises quickly, it loses today, while the gain on the coin sits in another account. The first Python cell shows how often such a position is closed by force.
+
+**The informed visitor.** A trader who watches a large exchange sees that a pool shows 2,000 while the market pays 2,100. The trader buys coins from the pool until its price has caught up. That is the loss of the lender. It is the same as for the dealer of lesson 19.8, who loses to people with better information.
+
+**The lender.** The lender wins if ordinary customers pay more fees than the informed ones take.
+
+<SceneBySlug slug="a-race-for-the-lender" />
+
+The left drawing is the famous <Term id="impermanent-loss">impermanent loss</Term>. Its name comforts people: when the price is back, it is gone. If the price doubles, it is −5.7%. The right drawing holds the other loss, which is not impermanent at all.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="“This pool pays 15% a year”">
+
+You have money to lend for a year. An app shows two pools.
+
+<Compare title="Which pool?">
+
+<Without>
+
+"I take the one with the higher number."
+
+| Pool | Fees a year |
+|---|---:|
+| Quiet coin | 6.0% |
+| Wild coin | **14.8%** |
+
+</Without>
+
+<With>
+
+"Fees are income. What does it cost to earn them?" The volatilities are 40% and 120%.
+
+| Pool | Fees | Loss $\sigma^2/8$ | Left |
+|---|---:|---:|---:|
+| Quiet coin | 6.0% | 2.0% | **+4.0%** |
+| Wild coin | 14.8% | 18.0% | −3.2% |
+
+</With>
+
+</Compare>
+
+In both pools ordinary customers pay the same 4.4% a year. The rest of the 14.8% comes from visitors who take more than they pay. **High fees on a wild coin are a sign of many such visits.**
+
+So before you lend: take the volatility $\sigma$, compute $\sigma^2/8$, and compare it with the fees. It is one line.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a year in a pool">
+
+<ModelStep step="modelling">
+
+We are modelling the income and the loss of somebody who lends coins and money to a pool. The decision is whether to lend, and at which volatility to stop.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The price moves in many small steps and never jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Informed traders come at once and pay nothing but the fee. On a real chain they also pay for a place in the queue.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Ordinary customers trade the same share of the pool in calm and in wild times.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+xy = k,\quad P &= y/x \\
+\text{result} &= \text{fees} - \int \frac{\sigma_t^2}{8}\,V_t\,dt
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Coins in the pool | coins | 100 |
+| $y$ | Money in the pool | money | 200,000 |
+| $\sigma$ | Volatility of the coin | per √year | 80% |
+| $\kappa$ | Payments of a perpetual | per year | 1,095 |
+| $\varphi$ | Fee on what is paid in | | 0.3% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=band}{P(1-\varphi) \le y/x \le P/(1-\varphi)}`,
+    String.raw`x = \htmlData{term=x}{\sqrt{k/p}},\quad y = \htmlData{term=y}{\sqrt{k\,p}}`,
+  ]}
+  terms={[
+    { id: 'band', label: 'No visit pays here' },
+    { id: 'x', label: 'Coins after the visit' },
+    { id: 'y', label: 'Money after the visit' },
+  ]}
+  lines={[
+    { code: 'p = np.clip(p, P * (1 - fee), P / (1 - fee))', term: 'band' },
+    { code: 'nx = np.sqrt(k / p)', term: 'x' },
+    { code: 'ny = np.sqrt(k * p)', term: 'y' },
+  ]}
+/>
+
+First the perpetual: its fair price, and the danger for the one who sells it.
+
+<PythonCell cell={cells.perpetual} />
+
+Even without any opinion about the coin, half of the size must lie idle to be fairly safe for a month. So the 6 points of extra income are earned on 1.5 times the money.
+
+Now the pool, with visitors every five minutes.
+
+<PythonCell cell={cells.pool} before={[cells.perpetual]} />
+
+The formula and the simulation agree. And the informed visitors pay a part of the loss back, because they pay fees, too.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.perpetual, cells.pool]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.perpetual, cells.pool]} />
+
+Three times the volatility gives nine times the loss. And a higher fee keeps more visitors away, so more of the loss comes back. Why not take 1% then? Because ordinary customers would go to a cheaper pool, and the model does not know that.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A year of <strong>synthetic</strong> data from one pool, with calm and wild weeks. What the lender can see is the price and the fees. From these we measure the volatility of each day, and how the fees depend on it.
+
+<PythonCell cell={cells.fit} before={[cells.perpetual]} />
+
+The app would show 9.7% for this year, and 0.6% was left. The fitted line gives a rule for the next one: customers pay 5.7% a year whatever happens, and visitors give back 0.055 of the variance, while they take 0.125 of it. **Above 90% volatility this lender should leave.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the loss.** It follows from the curve and from the price, and you can measure it from public prices alone.
+
+**Do not trust the fees of last month.** They depend on customers who can go elsewhere within a day.
+
+**What I would do differently because of this:** never look at the fees of a pool alone, and never at impermanent loss. I would put fees less $\sigma^2/8$ on the screen, day by day, and stop lending when the volatility passes the level at which it turns negative.
+
+<SaveModel id="22.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="22.6 Crypto markets" file="22-6-crypto" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the program meets the world">
+
+**One of the two heaps dies.** If a coin falls to nothing, visitors bring it to the pool as long as there is money in it. At the end the lender holds only the dead coin. A fixed rule never says "stop".
+
+**The queue.** Trades wait in public before they are carried out. Somebody can see yours, buy just before it and sell just after it. You pay a worse price, and the other one earns the difference. The model has no queue, so its trades are too cheap.
+
+**The other side of the perpetual.** The exchange closes losing positions to protect the winning ones. In a crash there may be nobody to take them over, and then even winners can be closed or not paid in full. The formula for the price knows no exchange that can fail.
+
+**The program itself.** A pool is code that holds money. A mistake in it can empty the pool in minutes, and there is often nobody to call. No volatility measures this risk.
+
+**The payment can change its sign.** When many want to be short, the short side pays. A trade that lived on the payments then costs money, just when prices fall and money is scarce.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="22.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Buy from a pool">
+
+A pool holds 100 coins and 200,000 in money. There is no fee. You buy 10 coins. What do you pay, what is that per coin, and what is the price in the pool afterwards?
+
+<Hint>
+
+90 coins are left, and the product must stay 20,000,000.
+
+</Hint>
+
+<Solution>
+
+The money must grow to $20{,}000{,}000 / 90 = 222{,}222$. You pay 22,222, or 2,222 per coin. The price is now $222{,}222 / 90 = 2{,}469$.
+
+You moved the price by 23%, and on average you paid 11% above the first price.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The pool against doing nothing">
+
+You put coins and money of the same value into a pool. Later the price is $g$ times the first one. Show that the pool is worth $\dfrac{2\sqrt g}{1+g}$ times what the same coins and money would be worth at home. What is this for $g = 4$?
+
+<Hint>
+
+Let the first price be 1 and put in one coin and 1 in money. Then $k = 1$.
+
+</Hint>
+
+<Solution>
+
+At home you would have $g + 1$. The pool is worth $2\sqrt{k\,g} = 2\sqrt g$. The ratio is $2\sqrt g / (1 + g)$.
+
+For $g = 4$ it is $4/5$: a gap of 20%. For $g = 1/4$ it is the same, since the formula does not change if you put $1/g$ for $g$. It is always at most 1, because $(1 - \sqrt g)^2 \ge 0$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `best_visit(coins, money, price, fee)`: what an informed trader gains with one best trade, if the market price is known. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+If the market is higher, buy coins until the pool's price is $P(1 - \varphi)$. The pool's heap of money must then be $\sqrt{k\,P(1-\varphi)}$, and you pay the difference divided by $1 - \varphi$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With the market at 2,100 the visit brings 107.57. At 2,004 the gap is smaller than the fee, and nobody comes. **The fee gives the pool a band in which it is left in peace.**
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A yield of 25%">
+
+"A pool shows fees of 25% a year. The coin has a volatility of 150%. Would you put the firm's money in?"
+
+<Hint>
+
+One line of arithmetic, and then the questions behind it.
+
+</Hint>
+
+<Solution>
+
+The loss against rebalancing is $1.5^2/8 = 28\%$ a year, more than the fees. So as a pure business of lending it loses about 3% a year.
+
+And there is more. The pool also holds the coin, so the firm would own a very volatile asset. That can be hedged by selling perpetuals, and then the 3% loss remains. A strong answer also asks: how long is the 25% measured, are part of the "fees" really gifts of new coins to attract lenders, who checked the code, and what happens to the pool when one of the two heaps fails?
+
+The answer is no, unless the volatility falls below $\sqrt{8 \times 0.25} = 141\%$, and even then the margin is thin.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A pool that works only in a range">
+
+With <Term id="concentrated-liquidity">concentrated liquidity</Term> a lender serves only prices between $a$ and $b$. Inside the range such a position holds
+
+$$
+\begin{aligned}
+x &= \sqrt k\,\Bigl(\frac{1}{\sqrt P} - \frac{1}{\sqrt b}\Bigr), \\
+y &= \sqrt k\,\bigl(\sqrt P - \sqrt a\bigr) .
+\end{aligned}
+$$
+
+It gives the same depth as a full pool with product $k$. Show that at $P = \sqrt{ab}$ it needs only the share $1 - (a/b)^{1/4}$ of the money of a full pool. What is its loss against rebalancing per unit of money? Use $a = 1600$, $b = 2500$ and $\sigma = 80\%$.
+
+<Hint>
+
+Compute $V = xP + y$ and compare its second derivative with that of $2\sqrt{kP}$.
+
+</Hint>
+
+<Solution>
+
+$$
+V = \sqrt k\,\Bigl(2\sqrt P - \frac{P}{\sqrt b} - \sqrt a\Bigr) .
+$$
+
+At $P = \sqrt{ab}$ both $P/\sqrt b$ and $\sqrt a$ equal $\sqrt P\,(a/b)^{1/4}$. So $V = 2\sqrt{kP}\,\bigl(1 - (a/b)^{1/4}\bigr)$, and $2\sqrt{kP}$ is the value of the full pool.
+
+The two extra terms are linear in $P$ or constant. So $V''$ is that of the full pool, and so is the loss in money: $\tfrac{\sigma^2}{8} \times 2\sqrt{kP}$. Per unit of money it is larger by the factor $1 / (1 - (a/b)^{1/4})$.
+
+With the numbers: $(0.64)^{1/4} = 0.8944$, and the factor is 9.47. The loss is $8\% \times 9.47 = 75.8\%$ a year, as long as the price stays in the range. The fees per unit are larger by the same factor. **Concentration multiplies the race. It does not decide who wins it.**
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="22.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Payments replace the last day.** The long side of a perpetual pays an interest rate. If it is far above the rate for money, many people want borrowed size.
+- **With little money of your own, the path decides.** One touch of the level, and you are out.
+- **A pool follows one rule,** $xy = k$. Your cost depends on your trade as a share of the pool.
+- **A lender to a pool has sold options.** The loss is $\sigma^2/8$ of the pool a year, and it does not come back.
+- **Impermanent loss is the wrong number.** Compare fees with $\sigma^2/8$.
+- **Fees alone say nothing.** High fees on a wild coin often come from the visitors who take more than they pay.
+
+This lesson builds on 9.4 (futures without arbitrage) and 19.8 (the dealer who loses to informed traders). It ends the module. The next one goes back to mathematics, with tools for the questions that were left open.
+
+<FinishLesson id="22.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

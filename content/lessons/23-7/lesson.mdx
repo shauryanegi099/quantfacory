@@ -1,0 +1,551 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your equation needs a slope at every point. But the solution has a kink. What can the equation still mean there?
+
+</Question>
+
+<Intuition title="Many functions fit, one is right">
+
+Look for a function on a line from −1 to 1. It is zero at both ends, and its slope is 1 or −1. One answer is a roof with a single peak. A zigzag with five peaks fits as well, and so do many others. The equation "the size of the slope is 1" says nothing at the kinks, so it cannot choose.
+
+But the question behind the equation has one answer. Say it is a corridor, and the function is the distance to the nearer door. Then only the roof is right. The question gives a rule that the equation has lost: *my distance is one step more than the smaller distance of my two neighbours.*
+
+<SceneBySlug slug="one-rule-finds-the-right-kink" />
+
+This lesson is about how to put that rule back into the equation. The result is called a <Term id="viscosity-solution">viscosity solution</Term>.
+
+</Intuition>
+
+<RealWorld title="The signs in a corridor">
+
+A corridor is 40 metres long, with an emergency exit at each end. Every 10 metres a sign shows the way and the distance.
+
+| Place, metres from the left | 0 | 10 | 20 | 30 | 40 |
+|---|---:|---:|---:|---:|---:|
+| Distance to the nearer exit | 0 | 10 | 20 | 10 | 0 |
+
+In the middle the distance has a kink. It is not a mistake. **Exactly there the best decision changes from left to right.** Kinks appear wherever a choice between two actions switches.
+
+Now suppose somebody hangs a sign "0 metres" in the middle, where there is no exit. The numbers next to it could still rise by one metre per metre. Every pair of neighbouring signs would look right. But a person who stands at that sign and looks at the two neighbours would see that something is wrong: both are further from an exit, so where is this one?
+
+That person makes the test of this lesson. A valley without an exit is not allowed. A peak is.
+
+</RealWorld>
+
+<Maths title="Ask the smooth curves that touch">
+
+Let $V(x)$ be the distance to the nearer end. For a small step $h$ the rule is
+
+$$
+V(x) = h + \min\bigl(V(x-h),\ V(x+h)\bigr) .
+$$
+
+If $V$ has a slope at $x$, divide by $h$ and let $h \to 0$. This gives $|V'(x)| = 1$. At the kink there is no slope. The way out is a <Term id="test-function">test function</Term>: a smooth $\varphi$ that touches $V$ at $x$ and stays on one side.
+
+<Statement kind="Theorem" name="What the rule says at a kink">
+
+If a smooth $\varphi$ touches $V$ at $x$ from above, then $|\varphi'(x)| \le 1$. If it touches from below, then $|\varphi'(x)| \ge 1$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**From above,** $V \le \varphi$ near $x$, and $V(x) = \varphi(x)$. Put this into the rule:
+
+$$
+\varphi(x) = V(x) \le h + \min\bigl(\varphi(x-h),\ \varphi(x+h)\bigr) .
+$$
+
+<Why>
+
+The rule holds for $V$. On its right side $V$ is replaced by something larger, on its left side by something equal.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract $\varphi(x)$ and divide by $h$.** For $h \to 0$ this is $0 \le 1 - |\varphi'(x)|$.
+
+<Why>
+
+$\varphi$ is smooth, so $\varphi(x\pm h) - \varphi(x) \approx \pm h\,\varphi'(x)$. The smaller of $\pm\varphi'$ is $-|\varphi'|$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**From below** all signs turn round, and $|\varphi'(x)| \ge 1$.
+
+<Why>
+
+Now $V$ is replaced by something smaller on the right side.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Where $V$ has a slope, both tests together say $|V'| = 1$. At a peak nothing smooth can touch from below, so only the first test is left. At a valley the second test fails, because a flat curve touches it.
+
+<SceneBySlug slug="touch-the-kink" />
+
+### The same with noise and decisions
+
+Take a share with rate 0 and a volatility that may be anything between $a$ and $b$ at each moment. Let $V(t,S)$ be the largest average payoff over all such volatilities. If $V$ were smooth, it would solve the equation of lesson 8.9:
+
+$$
+V_t + G(S^2V_{SS}) = 0, \qquad G(c) = \tfrac12\max_{a\le\sigma\le b}\sigma^2c .
+$$
+
+<Statement kind="Definition" name="Viscosity solution">
+
+A continuous $V$ is a viscosity solution if at every point $(t,S)$ before the end:
+
+- each smooth $\varphi$ that touches $V$ from above has $\varphi_t + G(S^2\varphi_{SS}) \ge 0$ there,
+- each smooth $\varphi$ that touches $V$ from below has $\varphi_t + G(S^2\varphi_{SS}) \le 0$ there.
+
+</Statement>
+
+<Statement kind="Theorem" name="The best value solves the equation">
+
+If the value $V(t,S)$ of the decision problem is continuous, it is a viscosity solution.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the time.** For a short time $h$,
+
+$$
+V(t,S) = \max_\sigma \mathbb E\bigl[V(t+h,\,S_{t+h})\bigr] .
+$$
+
+<Why>
+
+The best plan for the whole time is a best plan for the first piece, followed by a best plan from there. For infinitely many choices read "max" as the smallest upper limit.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $\varphi$ touch from above.** Then
+
+$$
+\varphi(t,S) \le \max_\sigma \mathbb E\bigl[\varphi(t+h,\,S_{t+h})\bigr] .
+$$
+
+<Why>
+
+The left side equals $V(t,S)$. On the right $V \le \varphi$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use Itô's lemma on $\varphi$:**
+
+$$
+0 \le \max_\sigma \mathbb E\int_t^{t+h}\bigl(\varphi_t + \tfrac12\sigma^2S^2\varphi_{SS}\bigr)\,ds .
+$$
+
+<Why>
+
+$\varphi$ is smooth, so this is allowed. For $V$ it was not. The part with $dB$ has the average 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $h$ and let $h \to 0$.** This is the first test. The second one follows in the same way with a $\varphi$ from below.
+
+<Why>
+
+In a very short time the share hardly moves, so all terms take their values at $(t,S)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**No derivative of $V$ was used at any place.** That is the point of the definition. It is also known, and we quote it, that there is only one viscosity solution that grows at most like a straight line. So nothing can be mixed up any more.
+
+The name comes from another way to the same solution: add a little noise, as a thick liquid would smooth a wave, solve, and let the noise go to zero. For the corridor this is problem 5.
+
+### Which grids find it
+
+Put the equation on a grid. With $c_i$ for the bend at point $i$, one step is
+
+$$
+V_i^{\text{new}} = V_i + \frac{\Delta t}2\max\bigl(a^2c_i,\ b^2c_i\bigr) .
+$$
+
+<Statement kind="Theorem" name="Convergence">
+
+If a scheme is monotone, stable and consistent, and the solution is unique as above, then its values converge to the viscosity solution when the grid gets finer.
+
+</Statement>
+
+We quote it, too. *Consistent* means that the scheme becomes the equation for small steps. *Stable* means that the values stay limited. The new word is <Term id="monotone-scheme">monotone</Term>: a higher value at one point must never lower another one in the next step. Here $V_i$ enters with the factor $1 - \Delta t\,\sigma^2/\Delta x^2$, for a grid in the log price. So we need
+
+$$
+\Delta t \le \frac{\Delta x^2}{b^2} .
+$$
+
+</Maths>
+
+<Animation title="A butterfly without a volatility">
+
+A butterfly pays 10 if the share ends at 100, and less on both sides. Its value bends down in the middle and up outside. This is the case in which one volatility cannot be the worst everywhere.
+
+<SceneBySlug slug="the-worst-volatility" />
+
+The model is called <Term id="uncertain-volatility">uncertain volatility</Term>. **It is safe in a strong sense.** Let the seller hold $V_S$ shares. On any path with a volatility $\sigma_t$ between the limits,
+
+$$
+\begin{aligned}
+dV &= V_S\,dS + \bigl(V_t + \tfrac12\sigma_t^2S^2V_{SS}\bigr)dt \\
+&\le V_S\,dS .
+\end{aligned}
+$$
+
+The bracket is at most zero, because $\sigma_t$ cannot be worse than the worst. So the hedge earns at least what the value gains, and at the end there is enough to pay.
+
+</Animation>
+
+<QuantUse title="Where kinks and switches appear">
+
+**Early exercise.** The value of an American option (lesson 13.5) has two equations: one for waiting and one for stopping. In both parts it is smooth, but the second derivative jumps on the line between them. Test functions join the parts into one statement.
+
+**Costs of trading.** With costs, the best plan is to do nothing inside a zone and to trade at its edge. The value is described by three conditions, and each point uses the one that binds. This is again a "max" in the equation.
+
+**Best decisions in general.** Lesson 8.9 had to assume that the value is smooth, and then checked it. For most problems with limits on positions nobody can check it. The definition above makes this step unnecessary.
+
+**Programs.** Whoever solves such an equation on a grid must know which solution the grid finds. The word to ask for is "monotone".
+
+**Limits for prices.** The seller's and the buyer's price under uncertain volatility form a band. A quote outside the band is a trade, if the limits for the volatility are right.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The higher of two prices is not the worst case">
+
+A client asks for a six-month butterfly at 90, 100 and 110. The volatility has moved between 15% and 25% for years. The desk wants to be careful.
+
+<Compare title="What is a careful price?">
+
+<Without>
+
+"At 15% it costs 3.51, and at 25% it costs 2.20. We take the higher one, 3.51. That is the worst case."
+
+</Without>
+
+<With>
+
+"The volatility can change on the way. The worst path is calm near 100 and wild outside."
+
+| We charge | Average result on the worst paths | We lose |
+|---|---:|---:|
+| 3.51, hedged at 15% | −0.68 | 78% of the time |
+| 4.23, hedged with the worst case | **0.05** | 45% |
+
+</With>
+
+</Compare>
+
+With daily hedging the second result is not zero on each path, but its average is. The first one loses on average, although the price was "the worst case".
+
+The same mistake is made in stress tests. **Two scenarios with constant volatility do not include the scenario in between, in which the volatility goes where it hurts.** For a single call they do, because its value bends one way only. For a book of long and short options they do not.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a grid that finds the right solution">
+
+<ModelStep step="modelling">
+
+We are modelling what a seller must charge if only limits for the volatility are known. The decisions are the price and the hedge.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The volatility stays between 15% and 25% for half a year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The hedge changes without pause and costs nothing.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The rate is 0. For half a year it changes the prices little, compared with the volatility.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+c_i &= \frac{V_{i+1} - 2V_i + V_{i-1}}{\Delta x^2} - \frac{V_{i+1} - V_{i-1}}{2\Delta x} \\
+V_i^{\text{new}} &= V_i + \frac{\Delta t}2\max\bigl(a^2c_i,\ b^2c_i\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Delta x$ | Step in the log price | | 0.0075 |
+| $c_i$ | Bend, $S^2V_{SS}$ | money | |
+| $a$, $b$ | Limits for the volatility | per year | 0.15, 0.25 |
+| $T$ | Time to the end | years | 0.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V_i^{\text{new}} = V_i + \frac{\Delta t}2\,\htmlData{term=worst}{\max_{a\le\sigma\le b}\sigma^2}\,\htmlData{term=bend}{c_i}`,
+  ]}
+  terms={[
+    { id: 'bend', label: 'How the value bends' },
+    { id: 'worst', label: 'The worst volatility for it' },
+  ]}
+  lines={[
+    { code: 'c = bend(V, dx)', term: 'bend' },
+    { code: 'vol = np.where(c > 0, high, low)', term: 'worst' },
+    { code: 'V = V + dt * vol**2 / 2 * c' },
+  ]}
+/>
+
+First the corridor. Many functions have the right slope, and the rule finds the one without a valley.
+
+<PythonCell cell={cells.zigzag} />
+
+Now the option. One line of the program chooses the worst volatility at each point.
+
+<PythonCell cell={cells.worst} />
+
+The butterfly costs 4.23, more than at any known volatility. The buyer's price is 1.48, less than at any known volatility. For the call the band runs just from the price at 15% to the price at 25%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The second test is the new one: raise one value on the grid by 1 and see whether any value falls one step later.
+
+<PythonCell cell={cells.check} before={[cells.worst]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.worst, cells.check]} />
+
+The butterfly suffers most from not knowing: with a band of 15% to 25% its safe price is 1.56 times the price at 20%. For the call it is 1.25 times.
+
+Look at the last line. **With time steps 1.6 times as long the program says 7.34 instead of 4.23.** The curve is smooth, nothing explodes, and the number looks like a price. The scheme is no longer monotone, and it found something that is not the solution.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two thousand <strong>synthetic</strong> half years in two worlds. In one the volatility wanders between the limits by chance. In the other one it is always what hurts the seller most.
+
+<PythonCell cell={cells.fit} before={[cells.worst, cells.check]} />
+
+In the first world the careful seller loses in 2% of the cases, and earns 1.55 on average. In the second one the average is 0.05. **So the price is as high as it must be and not higher,** if the market is an opponent. A market that wanders by chance is not one, and then 4.23 is far too much for the buyer.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** for a mix of long and short options, no single volatility gives the worst case.
+
+**Do not expect to sell at this price.** It is a limit for what can go wrong. In the synthetic market without an opponent, 2.71 was enough on average.
+
+**What I would do differently because of this:** test a book with a volatility that depends on the price and the time, not with two constant ones. And I would ask of every grid whether it is monotone, before I believe a smooth curve.
+
+<SaveModel id="23.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="23.7 Viscosity solutions" file="23-7-viscosity-solutions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Limits of the idea">
+
+**A scheme that is not monotone.** It may settle on a wrong function, as in the sensitivity step. More precise formulas for derivatives often lose this property. This is a real price: monotone schemes are usually less precise on smooth parts.
+
+**Many dimensions.** With two shares the bend becomes a matrix, and a monotone grid needs points in slanted directions. With ten shares there is no grid at all.
+
+**Jumps.** If the share can jump, the equation needs the values far away, not only the bend at the point. The definition can be extended, but the hedge with shares alone is no longer safe.
+
+**Limits that are wrong.** If the volatility rises to 40%, the guarantee is gone. The limits are an opinion, and the price depends on them strongly.
+
+**Too much caution.** A worst case for each contract alone is far from the worst case of the book. One path cannot be the worst for a contract and for its opposite. Price the whole book at once.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="23.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Which volatility is the worst?">
+
+At one moment the value of a contract that you sold is 3.0, 4.0 and 4.5 at three neighbouring points of a grid in the price. The volatility is between 15% and 25%. Which one is the worst for you at the middle point?
+
+<Hint>
+
+Does the curve bend up or down there?
+
+</Hint>
+
+<Solution>
+
+The bend is $3.0 - 2 \times 4.0 + 4.5 = -0.5$, so the curve bends down. A move up gains 0.5 and a move down loses 1.0. Movement lowers the value, which helps the seller. The worst volatility is the low one, 15%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A corridor with mud">
+
+The corridor runs from −1 to 1, with a door at each end. On the left half you walk one metre per second, on the right half only half a metre per second. Where is the point from which both ways take equally long, and how long? What equation does the time $V$ solve?
+
+<Hint>
+
+From a point $x > 0$, write down both times.
+
+</Hint>
+
+<Solution>
+
+To the right door it takes $2(1-x)$. To the left door it takes $2x$ through the mud and 1 on the dry half, so $1 + 2x$. They are equal at $x = \tfrac14$, and the time is 1.5 seconds.
+
+With the speed $v(x)$ the equation is $v(x)\,|V'(x)| = 1$. So the slope is 1 on the left half and 2 in size on the right half. At $x = 0$ the slope changes from 1 to 2, because the ground changes. At $x = \tfrac14$ it jumps from 2 to −2, because the decision changes. The second kink is a peak, as the rule demands.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `worst_step(V, dt, dx, low, high)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Compute `c` for the inner points only, and keep it 0 at both ends. Then choose the spread with `np.where`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+At the ends `c` is 0, so the values stay as they are. The function returns a new array and leaves `V` alone.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The stress test of a book">
+
+"Our book has a few hundred options on one share, some bought and some sold. For the stress test we reprice everything at a volatility of 15% and at 25%, and report the larger loss. The risk manager says this is the worst case. Do you agree?"
+
+<Hint>
+
+For which books would it be true?
+
+</Hint>
+
+<Solution>
+
+No. It is true if the value of the whole book bends the same way at all prices and times. Then one of the two ends is the worst everywhere. A book of bought and sold options usually bends up in some places and down in others. Then the worst path is calm in one place and wild in another, and neither of the two tests contains it.
+
+A better test solves the equation of this lesson once for the whole book. It is one grid in price and time. The result is a true upper limit for the loss with hedging, if the limits for the volatility hold.
+
+A strong answer adds two remarks. The test must be done for the book and not for each option, because the worst path of one is not the worst path of the other. And the volatilities of different maturities do not move together, so one number for the volatility is itself a simplification.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A little noise finds the roof">
+
+Solve $-\varepsilon V'' + |V'| = 1$ on $[-1,1]$ with $V(\pm1) = 0$ for a small $\varepsilon > 0$. Show that $V$ is smooth, and that for $\varepsilon \to 0$ it becomes $1 - |x|$. Why can the limit never have a valley?
+
+<Hint>
+
+Look for a symmetric solution with one peak at 0. For $x > 0$ put $u = -V' \ge 0$. Then $\varepsilon u' + u = 1$ with $u(0) = 0$.
+
+</Hint>
+
+<Solution>
+
+For $x > 0$ we get $u = 1 - e^{-x/\varepsilon}$, so $V' = -1 + e^{-x/\varepsilon}$. Integrate from $x$ to 1, where $V = 0$, and use the symmetry:
+
+$$
+V(x) = 1 - |x| - \varepsilon\bigl(e^{-|x|/\varepsilon} - e^{-1/\varepsilon}\bigr) .
+$$
+
+At 0 the slope is 0 from both sides, and the second derivative is $-1/\varepsilon$ from both sides. So $V$ is smooth. The last term is at most $\varepsilon$ in size, and $V \to 1 - |x|$. The table in the Python part shows it: with $\varepsilon = 0.1$ the value in the middle is 0.9.
+
+At a smooth minimum in the inside, $V' = 0$ and $V'' \ge 0$. Then the left side of the equation is at most 0, but it must be 1. So a solution with noise has no valley, and the limit has none either.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="23.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Where a decision switches, the value may have a kink.** The equation alone then has many solutions.
+- **A viscosity solution is tested by smooth curves that touch it,** from above with one sign and from below with the other.
+- **The value of a decision problem passes the tests,** because Itô's lemma is needed only for the smooth curve.
+- **Uncertain volatility:** use the high one where the value bends up, the low one where it bends down.
+- **The worst case of a mixed book is not at a constant volatility.**
+- **A grid must be monotone.** Otherwise it can give a smooth and wrong answer.
+
+This lesson builds on 8.9 (best decisions), 13.5 (American options) and 15.7 (implicit grids). The next one asks what happens if very many people make their best decisions at once.
+
+<FinishLesson id="23.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

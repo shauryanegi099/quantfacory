@@ -4,11 +4,11 @@ Updated 2026-12-29.
 
 ## Where the work stands
 
-- **Phase 0, foundation: done.** Project, themes, lesson layout, curriculum of 194 lessons, course map, saved progress, review, models, formulas, glossary, tests and `npm run verify`.
+- **Phase 0, foundation: done.** Project, themes, lesson layout, curriculum of 194 lessons (210 since modules 22 and 23 were added), course map, saved progress, review, models, formulas, glossary, tests and `npm run verify`.
 - **Phase 1, the standard: done.** Animation engine, Python in the page, lesson 2.13 and signature scenes 2 (coin flips), 4 (quadratic variation) and 10 (Itô's lemma), plus the running averages animation for 2.13.
 - **Research section: done.** Guide in eight stages, smile, decay and reform test labs, workshop for the five functions.
 - **Interface: rebuilt to the author's choices.** Split screen lessons, cinematic look, today's plan as the home, streaks, predict first, exam mode, focus mode. Lesson 2.13 gained four animations (coin luck, insurer, option paths, four failures) and a chart of the chance of a large miss.
-- **Phase 2, all lessons: done.** All 194 are written, recomputed by a second reader and on the site.
+- **Phase 2, all lessons: done.** All 210 are written and on the site. A second reader recomputed modules 0 to 21. In modules 22 and 23 the main numbers were computed twice, in Python and for the animations, but nobody else has read them yet.
 - **Read-through as a beginner: under way.** Modules 0 to 4, lessons 5.1 to 5.3 and module 6 are done. The rest of module 5 and modules 7 to 21 follow.
 
 - **Lab, routes, books, module exams: done.** Six tools in the lab, five routes, a dated plan, 29 books, and an exam for each module.
@@ -16,7 +16,7 @@ Updated 2026-12-29.
 
 Known gaps:
 
-- Lessons 5.4 to 5.7 and modules 7 to 21 have not been read by a beginner yet.
+- Lessons 5.4 to 5.7 and modules 7 to 23 have not been read by a beginner yet.
 - The labs' noise levels are placeholders until the pilot files have been measured.
 - Tested in Chrome only, not yet in Safari or Firefox.
 
@@ -326,3 +326,29 @@ Part 7, Becoming employable
 - 21.6 Interview stochastic calculus and derivatives: ready
 - 21.7 Mental maths and market-making games: ready
 - 21.8 What quants do: trader, researcher, developer, risk and validation: ready
+
+### Module 22: More markets and products
+
+Part 8, Going further
+
+- 22.1 Inflation: linked bonds, breakevens and swaps: ready
+- 22.2 Commodities and energy: storage, seasons and spikes: ready
+- 22.3 Currency options: quotes in delta, and vanna-volga: ready
+- 22.4 Mortgages and the option to repay early: ready
+- 22.5 Convertible bonds: ready
+- 22.6 Crypto: perpetual futures and automated market makers: ready
+
+### Module 23: Advanced maths and statistics
+
+Part 8, Going further
+
+- 23.1 Markov chain Monte Carlo: ready
+- 23.2 Random matrices: signal and noise in many correlations: ready
+- 23.3 Lévy processes: variance gamma and other jump models: ready
+- 23.4 Hawkes processes: events that cause events: ready
+- 23.5 Malliavin calculus: a derivative with respect to the path: ready
+- 23.6 Backward stochastic differential equations: ready
+- 23.7 Viscosity solutions: when the value has a kink: ready
+- 23.8 Mean field games: many traders at once: ready
+- 23.9 Optimal transport: ready
+- 23.10 Path signatures: ready

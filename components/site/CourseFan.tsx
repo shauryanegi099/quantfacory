@@ -87,13 +87,13 @@ export function CourseFan({ done }: { done: number }) {
           </p>
         </>
       )}
-      {/* Two rows, so that neighbouring names never run into each other. */}
+      {/* Two rows, so that neighbouring names never run into each other. The last name stands at the right edge, and the one before it in its row leaves room for it. */}
       <ul data-part-names className="relative mx-2.5 hidden h-[5.4rem] text-[0.9rem] leading-tight md:block">
         {PARTS.map((name, i) => {
           const last = i === PARTS.length - 1;
           const low = i % 2 === 1;
           return (
-            <li key={name} className={`absolute top-0 ${low ? "pt-[2.9rem]" : "pt-1"} ${last ? "right-0 w-[6.2rem] border-r border-line pr-2 text-right" : "border-l border-line pl-2"}`} style={last ? undefined : { left: `${(100 * PART_STARTS[i]) / N}%`, right: low || i < 4 ? 0 : "6.6rem" }}>
+            <li key={name} className={`absolute top-0 ${low ? "pt-[2.9rem]" : "pt-1"} ${last ? "right-0 w-[4rem] border-r border-line pr-2 text-right" : "border-l border-line pl-2"}`} style={last ? undefined : { left: `${(100 * PART_STARTS[i]) / N}%`, right: i === PARTS.length - 3 ? "4.5rem" : 0 }}>
               <a href={`/map/#part-${i + 1}`} className="relative z-10 text-ink-2 no-underline hover:underline">
                 {name}
               </a>

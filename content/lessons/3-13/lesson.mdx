@@ -120,7 +120,7 @@ We proved the theorem for continuous distributions. With jumps a copula still ex
 ### Two links to know
 
 - The <Term id="gaussian-copula">Gaussian copula</Term>, here also called the normal link, is the copula of a joint normal with correlation $\rho$ (lesson 2.9).
-- The <Term id="t-copula">Student t copula</Term> is the copula of $Z_1/\sqrt{W}$ and $Z_2/\sqrt{W}$. Here $(Z_1, Z_2)$ is the same joint normal, and $W$ is an independent chi-square divided by its <Term id="degrees-of-freedom">degrees of freedom</Term> $\nu$. **Both are divided by the same $W$.** When $W$ is small, the day is wild for both.
+- The <Term id="t-copula">Student t copula</Term> is the copula of $Z_1/\sqrt{W}$ and $Z_2/\sqrt{W}$. Here $(Z_1, Z_2)$ is the same joint normal. $W$ is drawn separately, as in lesson 2.7: a sum of $\nu$ squared standard normals, divided by $\nu$, the <Term id="degrees-of-freedom">degrees of freedom</Term>. (In Python this is `chisquare(nu) / nu`.) **Both are divided by the same $W$.** When $W$ is small, the day is wild for both.
 
 The number $\rho$ belongs to the link. It can be found from the order of the values alone. <Term id="kendall-tau">Kendall's tau</Term> $\tau$ compares all pairs of days: the share of pairs in which both quantities move the same way, less the share in which they move in opposite ways. For the two links above, $\rho = \sin(\pi\tau/2)$. We use this without proof. For other families of copulas the formula is another one.
 
@@ -165,7 +165,7 @@ $$
 
 <Why>
 
-This is l'Hôpital's rule. When $q$ grows a little, a point can enter the corner box through A's edge or through B's edge. Both links treat A and B alike, so the two chances are equal.
+This is l'Hôpital's rule: if top and bottom both go to 0, compare their slopes. The slope of $q$ is 1. When $q$ grows a little, a point can enter the corner box through A's edge or through B's edge. Both links treat A and B alike, so the two chances are equal.
 
 </Why>
 
@@ -204,7 +204,7 @@ where $T$ is a Student t with $\nu+1$ degrees of freedom.
 
 <Why>
 
-This is a known property of the joint Student t, used here without proof. Its meaning is clear: an extreme $x$ tells you that $W$ is small today. So B is wild too.
+This is a known property of the joint Student t, used here without proof. It means that an extreme $x$ tells you that $W$ is small today. So B is wild too.
 
 </Why>
 
@@ -437,7 +437,7 @@ Each firm alone fails in 1% of the years, for both links. That is the point of a
 
 In the plot, look at the left side. With few degrees of freedom, tail dependence is visibly above 0 even for negative correlations.
 
-Now a hundred loans instead of two. This cell gives the table of the safe slice.
+Now a hundred loans instead of two. This cell gives the table of the safe slice. In it, `stats.binom.sf(20, …)` is the chance of more than 20 failures.
 
 <PythonCell cell={cells.pool} before={[cells.loan]} />
 
@@ -449,10 +449,12 @@ Given the common part, the loans fail independently. That is the trick that make
 
 Can six years of data tell the links apart? The returns are <strong>synthetic</strong>, so we know the truth: a Student t link with $\rho = 0.5$ and $\nu = 4$.
 
+`stats.rankdata` gives each value its rank. The code then needs the likelihood of the link alone. That is the joint density divided by the two single densities, and with logarithms it becomes `joint` minus `own`.
+
 <PythonCell cell={cells.fit} before={[cells.loan]} />
 
 - The ranks alone give back the correlation of the link, 0.49, although the two shares have different distributions. The heavy tails of B do not disturb it.
-- The best number of degrees of freedom is 4, and the range of values that fit is short: 4 to 5. (The 1.92 is the rule of lesson 3.2 for a 95% range. It is only a rough guide here, because ranks and a correlation from the same data went into it.) The normal link is 51 log points worse, so it is ruled out.
+- The best number of degrees of freedom is 4, and the range of values that fit is short: 4 to 5. (The 1.92 is the rule of lesson 3.2 for a 95% range. It is only a rough guide here, because ranks and a correlation from the same data went into it.) The log-likelihood of the normal link is 51 lower, so it is ruled out.
 - The corner itself says little. A had 15 days in its worst 1%, and B joined on 4 of them. A normal link would give 1.9 on average, the Student t link 4.3. With a normal link, 4 or more happens in 12% of all histories.
 
 So the decision came from the shape of the whole cloud, and it holds only if the truth is one of the links on the list. **Nobody has measured the corner. We have measured the middle and trusted a formula to go on from there.**

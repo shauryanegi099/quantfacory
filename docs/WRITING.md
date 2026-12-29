@@ -87,11 +87,12 @@ The format is in `lib/engine/scene.ts`, with helpers `chart`, `range`, `histogra
 
 - A pure function of the seed, the parameters and `t`. Random numbers only from `createRng(seed)` in `lib/quant/rng.ts`, inside `world`.
 - Everything computed. Never a curve drawn to look right.
+- `range()` gives a list of numbers of fixed type. `range(...).map(...)` to objects gives NaN and an empty picture, without an error. Use `Array.from(range(...), ...)`.
 - Put heavy drawing that does not change with `t` in `still`. With `reveal: true` it is uncovered from left to right, which suits paths over time.
 - `world` under 30 ms on an ordinary laptop. Hundreds of paths with a few hundred points are fine.
 - **Blue (`drift`) is the average direction or the known part, orange (`random`) is chance, teal (`theory`) is the exact answer.** The same in formulas and code.
 - 3 to 5 steps. The first has a `guess`: a question whose answer is one number that most people get wrong, with the reason. Another may have a `predict` with options. Captions are one to three short sentences that tell the reader where to look and what it means.
-- After a guess, its result and `why` stand in place of the caption, so `why` must carry the point. `question`, `why` and `reveal` may use `$maths$` and `**bold**`. The `options` are plain text.
+- After a guess, its result and `why` stand in place of the caption, so `why` must carry the point. The caption is one tap away, under "What the picture showed". `question`, `why` and `reveal` may use `$maths$` and `**bold**`. The `options` are plain text.
 - The `params` of a step are added to `initial`, never to those of the step before it.
 - Start the slider of a guess at the naive answer. The site praises a guess only if it comes clearly closer to the truth than that start. If the naive answer lies within 10% of the truth, ask for the difference and not for the level.
 - No step may answer the question of a later one, neither in its caption nor in its live numbers.

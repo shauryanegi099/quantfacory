@@ -1,0 +1,535 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You must sell a large position within five days. Some days are busy and some are quiet. Can a machine learn the best rule by trying? How many tries does it need, and in which market may it make its mistakes?
+
+</Question>
+
+<Intuition title="A place before the theatre">
+
+You drive towards a theatre and look for a parking place. This one is free, but the walk is long. Closer places are better, if one of them is free. If none is, only the garage is left, and it is dear.
+
+There are two ways to a good rule. **You can think from the end:** in front of the last place you know what driving on means. So you know what the place before is worth, and so on, back to the start of the street. For this you must know the chances.
+
+**Or you try,** evening after evening, and note what happened. Then you need no chances. You need evenings.
+
+<SceneBySlug slug="place-before-the-theatre" />
+
+Selling a position is the same kind of problem. Each day you take a price now or wait for a better one, and at the end stands the garage.
+
+</Intuition>
+
+<RealWorld title="Four lots in two days">
+
+You must sell 4 lots by tomorrow evening. Selling $a$ lots in one day costs $300\,a^2$, because you push the price. Each evening the lots that you still hold cost sleep: for $k$ lots we charge $80\,k^2$. What is left tomorrow must go.
+
+| Sell today | Impact today | Overnight | Impact tomorrow | Sum |
+|---|---:|---:|---:|---:|
+| 1 | 300 | 720 | 2,700 | 3,720 |
+| 2 | 1,200 | 320 | 1,200 | **2,720** |
+| 3 | 2,700 | 80 | 300 | 3,080 |
+
+**Now look out of the window.** In truth each day is busy or quiet, with equal chance. On a busy day a sale costs $150\,a^2$, on a quiet day $450\,a^2$. You see today, not tomorrow. Tomorrow costs 300 on average, so the last two columns stay as they are.
+
+- **Busy today:** 3 lots cost $1{,}350 + 80 + 300 = 1{,}730$. Two lots cost 2,120.
+- **Quiet today:** 2 lots cost $1{,}800 + 320 + 1{,}200 = 3{,}320$. One lot costs 3,870.
+
+On average that is $\frac12(1{,}730 + 3{,}320) = 2{,}525$, which is 7% less than 2,720. **A rule that looks is better than a plan that does not.**
+
+</RealWorld>
+
+<Maths title="One equation, and how to learn it">
+
+### A problem of decisions
+
+A <Term id="decision-problem">decision problem</Term> has four parts. On day $i = 0, \dots, N-1$ you are in a <Term id="state">state</Term> $s$, you choose an action $a$, you pay on average $c_i(s, a)$, and chance gives you the next state $s'$. Its chances may depend on $s$ and $a$, and on nothing older. All sets are finite. A <Term id="policy">policy</Term> names an action for each state and day.
+
+Here the state is *(kind of day, lots left)*, and the action is the number of lots to sell. With $k = x - a$ lots left overnight,
+
+$$
+c(s, a) = \eta_m\,a^2 + r\,k^2 .
+$$
+
+This is the score of [lesson 19.9](/lesson/19-9/) in lots of 10,000 shares: impact plus risk aversion times variance. $\eta_m$ is 150 on a busy day and 450 on a quiet one, so 300 on average. And $r = 80$ belongs to $\lambda = 2 \times 10^{-7}$ and a price that moves by 2 a day.
+
+<Statement kind="Theorem" name="Bellman equation">
+
+Let $V_N = 0$, and go back in time with
+
+$$
+\begin{aligned}
+V_i(s) = \min_a\Bigl\{&c_i(s, a) \\
+&+ \mathbb E\bigl[V_{i+1}(s') \mid s, a\bigr]\Bigr\} .
+\end{aligned}
+$$
+
+Then no policy has a smaller average cost from state $s$ on day $i$ than $V_i(s)$. The policy that always takes an action with the smallest bracket reaches it.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**After the last day** nothing is paid. The claim holds for $i = N$.
+
+<Why>
+
+This is the start of a proof by induction, from the end.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One day earlier.** Take any policy. If it uses $a$ in state $s$, its average cost is $c_i(s, a)$ plus the average of its cost from $s'$ on. The second part is at least $\mathbb E[V_{i+1}(s') \mid s, a]$.
+
+<Why>
+
+The claim holds for day $i + 1$ in every state, and the chances of $s'$ do not depend on older days. An average of larger numbers is larger.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the cost is at least the bracket for this $a$,** and that is at least the smallest bracket. If you take the best $a$ now and follow the best policy later, both become equalities.
+
+<Why>
+
+The set of actions is finite, so the minimum exists.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="bellman-equation">Bellman equation</Term>. Lesson 8.9 had the same thought with small steps of time. **The number of calculations is days × states × actions.** The number of possible policies does not matter.
+
+**A case for pencil and paper.** Let every day be alike, and allow parts of lots. If the value one day later is $p\,x^2$, then
+
+$$
+a = \frac{r + p}{\eta + r + p}\,x, \qquad p' = \frac{\eta\,(r + p)}{\eta + r + p} .
+$$
+
+The first is the lowest point of $\eta a^2 + (r + p)(x - a)^2$, and $p'x^2$ is its value. The last day has $p = \eta$. This is the schedule of lesson 19.9 in steps of one day.
+
+### Learning the bracket
+
+Give the bracket a name: $Q_i(s, a)$, the <Term id="action-value">action value</Term>. It is the average cost if you take $a$ now and do everything right afterwards. If you know $Q$, you need nothing else: take the action with the smallest one.
+
+Now forget the chances and the costs. You only see one day after the other: state $s$, action $a$, bill $C$, next state $s'$. <Term id="q-learning">Q-learning</Term> keeps a table with one note per state and action, and moves it a little after each try:
+
+$$
+\begin{aligned}
+Q_i(s, a) \leftarrow{}& (1 - \alpha)\,Q_i(s, a) \\
+&+ \alpha\Bigl[C + \min_{a'}Q_{i+1}(s', a')\Bigr] .
+\end{aligned}
+$$
+
+**An example.** The note for "quiet, 4 lots, sell 2" says 3,000. Today it brought a bill of 1,900, and the best note for tomorrow says 1,300. The new evidence is 3,200. With $\alpha = 0.1$ the note becomes 3,020.
+
+With $\alpha = 1/n$ at the $n$-th try the note is the plain average of all evidence so far. But early evidence rests on bad notes for tomorrow. So one takes a weight that falls more slowly, here $n^{-0.7}$.
+
+<Statement kind="Theorem" name="Convergence (Watkins and Dayan 1992)">
+
+Let the sets of states and actions be finite and the costs bounded. Suppose that every action is tried in every state infinitely often, and that the weights used there have $\sum\alpha = \infty$ and $\sum\alpha^2 < \infty$. Then $Q$ converges to the true action values with probability 1.
+
+</Statement>
+
+We do not prove it. The source is their [technical note](https://www.gatsby.ucl.ac.uk/~dayan/papers/cjch.pdf). It treats discounted costs first, and then processes without a discount that always end, like ours. It needs a table with an entry for each case. **It says nothing about the number of tries,** and "every action, infinitely often" is a strong demand: the learner has to go on trying actions that look bad. This is <Term id="exploration">exploration</Term>.
+
+### How many tries?
+
+Two actions differ by $\Delta$ in their average cost, and a single bill has the spread $s$. The average of $n$ bills has the error $s/\sqrt n$. To make it as small as the gap you need
+
+$$
+n \approx \Bigl(\frac s\Delta\Bigr)^2 .
+$$
+
+Put in our numbers. On a quiet first day the best sale is 3 of 10 lots, and one lot more or less costs 700 extra. Overnight the price of 7 lots moves by $7 \times 20{,}000 = 140{,}000$. So $n = 200^2 = 40{,}000$, **for one action in one state**. One sale takes a week. That is 800 years.
+
+The noise is not in the impact. It is in the move of the price, and you can *see* that move on the screen. If the average move is zero, whatever you know and do, subtracting it changes no action value:
+
+$$
+\mathbb E\bigl[C - k \cdot \text{move} \mid s, a\bigr] = \mathbb E\bigl[C \mid s, a\bigr] .
+$$
+
+What is left is the randomness of your own impact, with a spread of about 1,200. Then $n \approx 3$. It is the same method with a cleaner bill.
+
+</Maths>
+
+<Animation title="The same learner, two kinds of bills">
+
+<SceneBySlug slug="sixty-years-of-practice" />
+
+With 200 learners the average is steadier. After 3,000 sales with the whole bill their rules are $87\% \pm 7\%$ dearer than the exact one, and 86% of them are worse than selling two lots every day.
+
+</Animation>
+
+<QuantUse title="Where such rules come from">
+
+**Execution desks** sell in slices of minutes, not days, and look at more than the calendar: the spread, the volume in the book, recent trades. Yuriy Nevmyvaka, Yi Feng and Michael Kearns [tested this in 2006](https://www.cis.upenn.edu/~mkearns/papers/rlexec.pdf) with 1.5 years of order books of three NASDAQ shares. They join Q-learning and dynamic programming. Compared with their best rule of the form "one limit order, then a market order at the end", they report savings of up to 50% and more in trading cost.
+
+One choice in this paper is worth a second look. In training they assume that their own orders do not change the later order book. So one stretch of data can be used for every action. They say that this must be tested, and in their test period the simulation keeps the effect of their orders. **The assumption is fair for small orders. For large ones it is the next picture.**
+
+<SceneBySlug slug="wrong-teacher" />
+
+**A risk manager** asks a simple question about a learned rule: what did it never see?
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Who was the teacher?">
+
+<Compare title="A learned rule for a large order">
+
+<Without>
+
+"Our agent has learned from two years of replayed prices. In the replay it is close to perfect. We use it for the large orders."
+
+</Without>
+
+<With>
+
+"The replay does not react to us. With a quarter of the real impact the perfect pupil is 25% dearer than the best rule, and without any impact 170%. First we measure our impact with orders of several sizes. Then we train with too much of it rather than too little."
+
+</With>
+
+</Compare>
+
+<Compare title="The result of a sale as the reward">
+
+<Without>
+
+"The reward is the money that we made. The machine will find out what matters."
+
+</Without>
+
+<With>
+
+"Money contains the move of the market, and that is a hundred times larger than what a decision changes. We reward the part that belongs to the decision. If someone believes that the moves can be predicted, this is a separate question, with its own test."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: exact, learned, and learned from the wrong teacher">
+
+<ModelStep step="modelling">
+
+<Look at="sixty-years-of-practice" step={1} />
+
+We are modelling the cost of a sale over five days. The decision is how many lots to sell today, given what is left and how the market looks.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The impact of one day grows with the square of the lots, and is gone the next day.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Busy and quiet days come independently, with equal chance, and you know in the morning which one it is.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The moves of the price cannot be predicted from anything in the state.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Your orders do not change what the others do. (This is what a replay of old prices assumes.)
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&V_i(m, x) = \min_{0 \le a \le x}\Bigl\{\eta_m a^2 \\
+&\quad + r(x - a)^2 + \mathbb E\bigl[V_{i+1}(m', x - a)\bigr]\Bigr\}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Lots left in the morning | 10,000 shares | 0 to 10 |
+| $m$ | Kind of day | none | busy, quiet |
+| $a$ | Lots sold today | 10,000 shares | 0 to $x$ |
+| $\eta_m$ | Impact | money per lot² | 150, 450 |
+| $r$ | Price of overnight risk | money per lot² | 80 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+First the equation, then the note after one try.
+
+<EquationCode
+  tex={[
+    String.raw`Q(s,a) \leftarrow Q(s,a)`,
+    String.raw`\quad + \htmlData{term=weight}{\alpha}\,\bigl[\,\htmlData{term=bill}{C} + \htmlData{term=next}{\min_{a'}Q(s',a')}`,
+    String.raw`\quad\qquad - \htmlData{term=old}{Q(s,a)}\,\bigr]`,
+  ]}
+  terms={[
+    { id: 'bill', label: 'Bill of today' },
+    { id: 'next', label: 'Best note for tomorrow' },
+    { id: 'old', label: 'Old note' },
+    { id: 'weight', label: 'Weight, falls with the tries' },
+  ]}
+  lines={[
+    { code: 'bill = impact + risk', term: 'bill' },
+    { code: 'best = q[i + 1, m2, keep].min()', term: 'next' },
+    { code: 'gap = bill + best - q[here]', term: 'old' },
+    { code: 'q[here] += gap / tried**0.7', term: 'weight' },
+  ]}
+/>
+
+<PythonCell cell={cells.exact} />
+
+- **Looking out of the window is worth 11%** against the best plan made in advance.
+- **On a busy first day the rule sells 6 lots, on a quiet one 3.**
+- **A random rule is 87% dearer.** That is luck, and a learner has to beat it.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.exact]} />
+
+**No single change makes the rule cheaper.** Most changes have no effect, because the rule never comes to those states. Played on 200,000 sales, the average agrees with the exact score. If all days are alike, we get the schedule of lesson 19.9 in whole lots.
+
+Look at the last line of the second check: one sale costs about 7,000 in impact, and the price adds ±139,000.
+
+Now the learner. It knows the days and the lots, and no costs or chances.
+
+<PythonCell cell={cells.learn} before={[cells.exact]} />
+
+- **With the whole bill** 3,000 sales are not enough: $101\% \pm 22\%$ dearer, no better than a random rule.
+- **With the market part taken out** the rule is $0.4\% \pm 0.2\%$ dearer after the same 3,000 sales.
+- **The exact solver needs a fraction of a second and no tries.** If you know the chances and the costs, you do not need to learn.
+
+Then what is <Term id="reinforcement-learning">reinforcement learning</Term> good for? For problems with too many states for a table, and for a simulator that is easy to run and hard to write down as an equation. The table then becomes a network as in lesson 20.7, and the theorem above no longer holds.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.wrong} before={[cells.exact, cells.learn]} />
+
+**Too little impact is the expensive error.** At half of the real impact the loss is 7%, at a tenth 67%. Twice the real impact costs 5%.
+
+**The simulator is always content.** Without impact it promises a cost of 0. The real cost is 30,000. Nothing in the training shows the difference.
+
+**Exploration has a right size.** With purely random tries the learner hardly ever visits the states of a good rule, and after 1,000 sales it is still 81% dearer.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the other temptation: the learner may use the moves of the price as well. It replays old days and notes the average next move after a fall and after a rise. The cell uses <strong>synthetic</strong> days without any pattern, or your own file.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.exact, cells.learn]} />
+
+**The replay promises a saving, and there is nothing to save.** The next move after a rise is $+0.07 \pm 0.17$ a share. That is noise, but for a lot of 10,000 shares it is 700, as much as a wrong decision costs. So the learner bends its rule to follow it.
+
+**The later sales cannot decide the question:** $-3{,}141 \pm 7{,}141$. In 200 made-up histories the answer is visible. The promise is 2,369 on average, and the true result is an *extra cost* of $2{,}130 \pm 325$.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the exact rule of a small, honest model.** You can read it, change one number and see what happens.
+
+**Do not trust a learned rule because its training curve is flat.** That shows that it has understood the simulator.
+
+**What I would do differently because of this:** before I train anything, I write down what the learner is rewarded for, take out what I can see, and ask what the simulator does when I trade.
+
+<SaveModel id="20.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.8 Reinforcement learning for execution" file="20-8-execution" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the learner meets the market">
+
+<Look at="wrong-teacher" step={0}>
+
+**The simulator does not answer.** Then speed is free, and the learner takes all of it. Every wrong corner of a simulator is found, because the learner looks for cheap corners.
+
+</Look>
+
+**The state leaves something out.** If the best action depends on yesterday's sale, because its impact is still there, then lots and kind of day are not enough. The Bellman equation is then wrong for this state.
+
+**Trying costs real money.** In a real market 30% of random actions are a real bill. So one practises in a simulator, and there the last points begin again.
+
+**The world changes.** The proof needs fixed chances. If the market changes faster than the notes, the table describes a market that is gone.
+
+**Large tables.** With ten more facts in the state, each with ten values, no lifetime is long enough to fill the table. Networks fill the gaps, and may be wrong there without a warning.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three places left">
+
+Three parking places are left, 3, 2 and 1 places from the theatre. Each is free with chance ½. The garage costs 8. The third-last place is free. Do you take it?
+
+<Hint>
+
+Begin at the end. What does driving on cost at place 1? Then at place 2?
+
+</Hint>
+
+<Solution>
+
+Driving on from place 1 costs 8. From place 2 it costs $\frac12 \times 1 + \frac12 \times 8 = 4.5$. From place 3 it costs $\frac12 \times 2 + \frac12 \times 4.5 = 3.25$, because a free place 2 is better than 4.5.
+
+The walk from place 3 costs 3, less than 3.25. **You take it.**
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A rule without a table">
+
+Every day is alike, with $\eta = 300$ and $r = 80$. Parts of lots are allowed. Which part of the rest do you sell with two days left, and with three? What happens if the deadline is very far away?
+
+<Hint>
+
+Start with $p = 300$ and use the two formulas in turn. For a far deadline $p' = p$.
+
+</Hint>
+
+<Solution>
+
+Two days left: $\frac{380}{680} = 56\%$, and $p' = 300 \times 0.559 = 167.6$. Three days left: $\frac{247.6}{547.6} = 45\%$.
+
+Far away: $p\,(300 + 80 + p) = 300\,(80 + p)$, so $p^2 + 80p - 24{,}000 = 0$ and $p = 120$. You sell $\frac{200}{500} = 40\%$ of the rest every day. **The size of the position does not matter,** as in lesson 19.9.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `backward`: the Bellman equation for days that are all alike and whole lots. The hidden check compares your answer with a search through all plans.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Start with the last day: everything must go. Then repeat one step `days - 1` times: for each number of lots try every sale, and look up the value of what is left.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+The loop reads the values of the later day and writes those of the earlier one. If you overwrite the same array while you still read from it, the numbers for large positions are wrong.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two basis points">
+
+"We trained an agent on three years of our market's data. In the backtest it saves 2 basis points per order against our schedule. When do we go live?"
+
+<Hint>
+
+Ask for the error of the 2 basis points, for the reaction of the simulated market, and for a simple rule in the comparison.
+
+</Hint>
+
+<Solution>
+
+I would ask four questions first.
+
+**How sure are the 2 basis points?** The result of one order moves by the volatility of its period, often a hundred times as much. How many orders, and which error? Were these days used in the training, or in the choice of the settings?
+
+**How did the backtest fill the orders?** If it replays old prices, my orders had no effect. I would repeat it with an impact model, and with twice that impact.
+
+**What does the agent know that the schedule does not?** If it is the spread or the volume, I build a simple rule with this one fact. If that brings most of the saving, I prefer the simple rule.
+
+**What does it do in a state that it has not seen?** It needs limits outside of the network: a largest share of the volume, a deadline, a switch back to the schedule.
+
+**Then a small test:** real orders are given to the agent or the schedule by chance, and I decide in advance how many orders I need. With $s = 100$ and a gap of 2 it takes far more than $50^2 = 2{,}500$ orders on each side.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why half the impact is almost fine">
+
+Two days are left, all days are alike, and parts of lots are allowed. A pupil learns perfectly in a simulator with the impact $k\eta$. Show that its extra cost in reality is $(2\eta + r)(a_k - a_1)^2$, where $a_k$ is its sale. Compute it for $k = \frac12$ and $k = 0$, as a share of the best cost, with $\eta = 300$ and $r = 80$.
+
+<Hint>
+
+The real cost of selling $a$ is $\eta a^2 + (r + \eta)(x - a)^2$. It is a parabola in $a$. Write it around its lowest point.
+
+</Hint>
+
+<Solution>
+
+The parabola has the factor $2\eta + r$ in front of $a^2$ and its lowest point at $a_1 = \frac{r + \eta}{2\eta + r}x$. So the cost is $C^* + (2\eta + r)(a - a_1)^2$ for every $a$, with $C^* = \frac{\eta(r + \eta)}{2\eta + r}x^2 = 167.6\,x^2$. The pupil sells $a_k = \frac{r + k\eta}{2k\eta + r}x$.
+
+- $k = 1$: $a_1 = 0.559\,x$.
+- $k = \frac12$: $a = 0.605\,x$. Extra: $680 \times 0.0464^2 = 1.5$, which is 0.9%.
+- $k = 0$: $a = x$. Extra: $680 \times 0.441^2 = 132$, which is 79%.
+
+**The harm grows with the square of the wrong step.** A factor of two in the impact moves the decision by a twentieth. Only when the reason to wait disappears does the decision change completely.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The Bellman equation** works from the end: cost now plus the average value of the next state, and the smallest sum wins.
+- **If you know the chances and the costs, solve it.** No tries are needed.
+- **Q-learning** needs only tries. It converges if every action is tried again and again, and the theorem does not say how fast.
+- **The number of tries grows with $(s/\Delta)^2$.** Take everything out of the bill that you can see.
+- **A learner is as good as its simulator.** A replay without impact teaches it to sell at once.
+- **Moves of old prices look like patterns.** A learner with a large position follows them, and pays.
+
+This lesson builds on 8.9 (steering), 19.9 (the cost of selling) and 20.7 (a policy from a network). It closes the part on machine learning. Take its question with you: who was the teacher?
+
+<FinishLesson id="20.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -14,15 +14,30 @@ export interface Guess {
   why: string;
 }
 
-/** The slider usually starts at the naive answer. So a guess is praised only if it comes clearly closer than the start. */
-export function judge(guess: number, truth: number, start?: number): string {
+/** The number inside "−12.5%", or undefined if the text is not a percentage. */
+function percentage(text: string): number | undefined {
+  const m = /^([-−+±]?)([\d,]+(?:\.\d+)?)%$/.exec(text.trim());
+  return m ? (/[-−]/.test(m[1]) ? -1 : 1) * Number(m[2].replaceAll(",", "")) : undefined;
+}
+
+/**
+ * The slider usually starts at the naive answer. So a guess is praised only if it comes clearly closer than the start.
+ * Between 60% and 87.5% lie 27.5 percentage points. "Too low, by 31%" would be read as something else.
+ */
+export function judge(guess: number, truth: number, start?: number, format?: (x: number) => string): string {
   if (guess === truth) return "Exactly right.";
   if (truth === 0 || guess === 0) return guess > truth ? "Too high." : "Too low.";
   if (guess > 0 !== truth > 0) return "The other direction.";
   const factor = Math.max(guess / truth, truth / guess);
   const side = guess > truth ? "high" : "low";
-  if (factor <= 3 && start !== undefined && Math.abs(guess - truth) > 0.6 * Math.abs(start - truth))
+  if (factor <= 3 && start !== undefined && Math.abs(guess - truth) > 0.6 * Math.abs(start - truth)) {
+    const [a, b] = format ? [percentage(format(guess)), percentage(format(truth))] : [];
+    if (a !== undefined && b !== undefined && a !== b) {
+      const gap = Number(Math.abs(a - b).toFixed(2));
+      return `Too ${side}, by ${gap} percentage ${gap === 1 ? "point" : "points"}.`;
+    }
     return `Too ${side}, by ${Math.max(1, Math.round(100 * Math.abs(guess / truth - 1)))}%.`;
+  }
   if (factor <= 1.1) return "Almost exactly right.";
   if (factor <= 1.5) return `Close, and a little ${side}.`;
   if (factor <= 3) return `The right size, but ${side}.`;

@@ -63,7 +63,7 @@ A list $\mathcal F$ of subsets of $\Omega$ is a sigma-algebra if
 
 </Statement>
 
-Rule 3 is about a list of sets that has a first, a second, a third and so on, even if it never ends. Such a list is called <Term id="countable">countable</Term>. "Will the parcel ever arrive?" is a union like that: it arrives on day 1, or on day 2, or on day 3, and so on.
+Rule 3 is about a list of sets that has a first, a second, a third and so on, even if it never ends. Such a list is called <Term id="countable">countable</Term>. "Will the parcel ever arrive?" is a union like that: it arrives on day 1, or on day 2, or on day 3, and so on. For two sets $A$ and $B$, take the list $A, B, B, B, \dots$
 
 "And" comes for free. "Both $A$ and $B$" is the opposite of "not $A$, or not $B$", so $A \cap B = (A^c \cup B^c)^c$ uses rules 2 and 3 only.
 
@@ -85,7 +85,7 @@ Let $\mathcal F$ be a sigma-algebra with finitely many events. Then $\Omega$ spl
 
 <Why>
 
-There are finitely many of them, so the intersection is an event too. It is the smallest event that contains $\omega$: the most exact thing you can say when $\omega$ happens.
+There are finitely many of them, so the intersection is an event too. It is the smallest event that contains $\omega$: the most exact thing you can say when $\omega$ happens. For a parcel at customs, on the page with four messages, it is the four places "in this country".
 
 </Why>
 
@@ -128,6 +128,8 @@ You rarely write down the whole list. You say what you observe, and take everyth
 Let $\mathcal C$ be any collection of subsets of $\Omega$. The sigma-algebra <Term id="generated-sigma-algebra">generated</Term> by $\mathcal C$, written $\sigma(\mathcal C)$, is the smallest one that contains $\mathcal C$: the intersection of all sigma-algebras that contain it.
 
 </Statement>
+
+The intersection is a sigma-algebra too: what the three rules ask for is in every list, so it is in the common part. This $\sigma$ has nothing to do with a standard deviation.
 
 On the number line one starts from the intervals. Everything they generate is called the <Term id="borel-sets">Borel sets</Term>. This list holds all intervals, single points, all fractions together, and every set you will meet in practice. It does not hold *every* set of numbers. Why not?
 

@@ -1,0 +1,580 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share costs 250 and its volatility is 32% a year. What is a three-month option at today's price worth? You have five seconds and no computer. Then somebody asks you for two prices on a number that you do not know. Where do you put them?
+
+</Question>
+
+<Intuition title="What did you leave out?">
+
+A shop takes 50% off a coat, and at the till another 40%. Adding gives 90%. The till says 70%. The second cut is taken from what is left, and adding forgets that.
+
+Every shortcut for the head leaves something out. That is why it is short. **A good shortcut is one where you know what is missing, and how large it is.**
+
+<SceneBySlug slug="corner-you-forget" />
+
+The second half of this lesson is a game with the same question. You name a price, somebody takes it, and your first sum has left something out: *why did they take it?*
+
+</Intuition>
+
+<RealWorld title="A jar at the summer fair">
+
+You run a stall. A jar holds between 0 and 100 sweets, and every number is equally likely. (To keep the sums round, we allow parts of a sweet.) A ticket pays its holder as many coins as there are sweets. You sell tickets at your <Term id="ask">ask</Term> and buy them at your <Term id="bid">bid</Term>. Two prices from one person at the same time are a **<Term id="two-sided-quote">two-sided quote</Term>**.
+
+Half of the visitors helped to fill the jar and know the number. The others have a guess of their own, anywhere from 0 to 100. Everybody buys if the number in their head is above your ask.
+
+Twenty visitors come, ten of each kind. What does the ask bring on average?
+
+| Your ask | 60 | 70 | 80 | 90 |
+|---|---:|---:|---:|---:|
+| Tickets sold to those who know | 4 | 3 | 2 | 1 |
+| Tickets sold to those who guess | 4 | 3 | 2 | 1 |
+| You receive | 480 | 420 | 320 | 180 |
+| You pay for the first kind | 320 | 255 | 180 | 95 |
+| You pay for the second kind | 200 | 150 | 100 | 50 |
+| **Left for you** | **−40** | **+15** | **+40** | **+35** |
+
+At 60, those who know buy only if the jar holds more than 60, so 80 on average. Those who guess buy tickets worth 50. **A ticket sold at 60 costs you 65.** The price of 60 is ten above the average jar, and you still lose.
+
+</RealWorld>
+
+<Maths title="Short sums, and one price that must not lose">
+
+### Exact tricks
+
+These leave nothing out. They only change the order of the work.
+
+| Task | In the head | Why it works |
+|---|---|---|
+| 16% of 25 | 25% of 16 = 4 | $\frac{a}{100}\,b = \frac{b}{100}\,a$ |
+| $48 \times 52$ | $2500 - 4 = 2496$ | $(m-d)(m+d) = m^2 - d^2$ |
+| $63^2$ | $60 \times 66 + 9 = 3969$ | $a^2 = (a-d)(a+d) + d^2$ |
+| $96 \times 93$ | 89 and 28, so 8928 | $100 - 4 - 7$, then $4 \times 7$ |
+| $3/7$ | 0.428571… | $1/7 = 0.142857$…; the same six digits, started at the 4 |
+| $17/40$ | $4.25 / 10 = 0.425$ | divide by 4, then by 10 |
+
+The fourth line is the square of the animation, with sides $-4$ and $-7$.
+
+### Shortcuts with an error
+
+<Statement kind="Proposition" name="Four shortcuts and what they leave out">
+
+$$
+\begin{aligned}
+\frac{1}{1+x} &\approx 1 - x \\
+\text{years to double} &\approx \frac{70}{p} \\
+C &\approx 0.4\,S\,\sigma\sqrt T \\
+\sigma_{\text{day}} &\approx \frac{\sigma}{16}
+\end{aligned}
+$$
+
+The growth is $p$ percent a year. The call $C$ is a Black-Scholes price with its strike at the forward price, and no interest is earned until expiry. A year has 252 trading days.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Division.** $(1-x)(1+x) = 1 - x^2$. So $1-x$ is too small, by exactly the share $x^2$ of the true value.
+
+<Why>
+
+At 4% that is a share of 0.0016. At 30% it is 0.09. Three times the change costs nine times the error.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The <Term id="rule-of-70">rule of 70</Term>.** With $R = p/100$ the exact time is $\ln 2 / \ln(1+R)$, and
+
+$$
+\begin{aligned}
+\frac{\ln 2}{\ln(1+R)} &\approx \frac{\ln 2}{R}\Bigl(1 + \frac R2\Bigr) \\
+&= \frac{69.3 + 0.35\,p}{p}.
+\end{aligned}
+$$
+
+<Why>
+
+$\ln(1+R) = R - \frac{R^2}2 + \dots$, and then the first shortcut. The top is 70 at 2% and 72 at 8%. So 70 fits slow growth, and the 72 of lesson 0.1 fits fast growth.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The option.** Lesson 11.5 finds $C = S\,\bigl(2N(\tfrac12 x) - 1\bigr)$ with $x = \sigma\sqrt T$. The normal curve is flat at its top, so
+
+$$
+C = 0.3989\,S\,x\,\Bigl(1 - \frac{x^2}{24} + \dots\Bigr).
+$$
+
+<Why>
+
+$N(\frac12x) - \frac12$ is the area under the curve from 0 to $\frac12x$. The height there is $0.3989\,(1 - \frac12z^2 + \dots)$. Integrate it. With 0.4 for 0.3989 the shortcut is too large by a share of about $0.27\% + x^2/24$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The day.** If the days are equally wild and their moves are uncorrelated, the variances add up. So $\sigma_{\text{day}} = \sigma/\sqrt{252}$, and $\sqrt{252} = 15.87$. Dividing by 16 gives 0.8% too little.
+
+<Why>
+
+$16^2 = 256$ is the nearest square. The *average* move of a day is smaller than the standard deviation: 0.798 of it for a normal move, since $\mathbb E|Z| = \sqrt{2/\pi}$. That makes $\sigma/20$, with an error of 0.5%.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now the question at the top: $0.4 \times 250 = 100$, times 0.32 is 32, times $\sqrt{1/4} = \frac12$ is **16**. The formula gives 15.94.
+
+<SceneBySlug slug="how-far-a-shortcut-carries" />
+
+### A quote for the first visitor
+
+Back to the jar. Let $\pi$ be the share of visitors who know. You do not mind risk, and only one visitor comes.
+
+<Statement kind="Proposition" name="Break even, and best">
+
+The number $V$ is uniform between 0 and 100. A visitor knows $V$ with probability $\pi$, and otherwise has a uniform number of their own, independent of $V$. Both kinds buy if their number is above the ask $a$. The average gain from the ask is
+
+$$
+g(a) = \Bigl(1 - \frac a{100}\Bigr)\Bigl(a\bigl(1 - \tfrac\pi2\bigr) - 50\Bigr).
+$$
+
+It is zero at $a_0 = \dfrac{100}{2 - \pi}$ and at 100, and it is largest halfway between the two. The bid mirrors the ask at 50.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**How often?** A purchase has probability $1 - \frac a{100}$ for both kinds.
+
+<Why>
+
+Each has a uniform number in the head. So a purchase does not tell you which kind you met: the share of those who know is still $\pi$ among the buyers.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What do you sell?** The average number after a purchase is
+
+$$
+\mathbb E[V \mid \text{buy}] = \pi\,\frac{100 + a}2 + (1-\pi)\,50.
+$$
+
+<Why>
+
+If the buyer knows, $V$ is uniform between $a$ and 100. If not, the purchase says nothing about $V$. This is <Term id="adverse-selection">adverse selection</Term>, as in lesson 19.8.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The gain.** Subtract it from $a$ and multiply by the probability. The result is a parabola in $a$ that opens downwards, and its top lies in the middle of its two zeros.
+
+<Why>
+
+The first bracket is zero at 100, the second at $a_0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $\pi = \frac12$ the **<Term id="break-even-quote">break-even quote</Term>** is 33.3 bid, 66.7 ask. The best quote is 16.7 and 83.3. It earns $2 \times 2.08 = 4.17$ on average from one visitor, and 40 and 60 lose 4.00. **The ask must be at least what the ticket is worth after somebody has bought it.**
+
+</Maths>
+
+<Animation title="An evening with twelve visitors">
+
+Now twelve visitors come one after the other, and the jar is opened at the end. After each visitor you may move your prices. How much does that help?
+
+<SceneBySlug slug="a-market-in-sweets" />
+
+Each trade does two things at once. It is news about the number, and it puts tickets on your shelf or takes them off. After a purchase both reasons say the same: raise your prices. That is why one move after each trade already works so well.
+
+</Animation>
+
+<QuantUse title="Where the head is faster than the screen">
+
+**A price, and what one point is worth.** The option costs 16 at a volatility of 32%. So one point of volatility is worth $16/32 = 0.50$. A trader who wants to buy at 31% and sell at 33% can say at once: 15.50 bid, 16.50 ask. The formula gives 15.44 and 16.44.
+
+**What must happen in a day?** 32% a year is about 2% a day. If the moves are normal, the average move is $32/20 = 1.6\%$, or 4 on a share of 250. If the share moves by only 2 every day, a hedged option bought at 32% loses money (lesson 12.6).
+
+**Is the screen right?** The head does not need the third digit for this. It needs the first one, before anybody trades on it.
+
+**In interviews.** Jane Street has published a guide for people who are preparing for its interviews ([*Probability & Markets*](https://www.janestreet.com/probability-markets/)). It lists making markets among the topics, and it asks you to think about what you know once your price has been taken. On arithmetic it is calmer than the rumours: multiplying fast is not what decides. A feeling for whether an answer is reasonable helps.
+
+<InYourPapers>
+
+Which numbers in your tables could you check in your head before anybody else does? Take the option in your files whose strike is closest to the forward price. Does the rule with 0.4 give the same first digit as your own function? If it did not, which of your inputs would you look at first?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two sums that stop too early">
+
+<Compare title="Ten coins on each ticket">
+
+<Without>
+
+"The jar holds 50 on average. I buy at 40 and sell at 60, and earn 10 on every ticket. I keep these prices all evening, so that everybody is treated alike."
+
+</Without>
+
+<With>
+
+"A ticket that somebody buys at 60 is worth 65 on average. I start with 25 and 75, and after each trade I move both prices by 10. The first plan loses 48 in an average evening. This one earns about 70."
+
+</With>
+
+</Compare>
+
+<Compare title="An option for 22.40">
+
+<Without>
+
+"The screen says that the three-month option is worth 22.52. Somebody offers it at 22.40. We buy."
+
+</Without>
+
+<With>
+
+"My head says 16. And $22.5/16$ is 1.41, the root of 2. The price grows with the root of time, so at the same volatility the screen has twice the time in it: six months. We do not trade, and I look for the date."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: first the head, then the stall">
+
+<ModelStep step="modelling">
+
+<Look at="a-market-in-sweets" step={0} />
+
+We are modelling a stall that must quote to everybody and does not know the number. The decision is how far the two prices stand apart, and how far they move after a trade.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Before the first visitor every number from 0 to 100 is equally likely.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The stall knows how many of its visitors know the number.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A visitor knows the number exactly or not at all.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There is no other stall.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+g(a) &= \Bigl(1 - \frac a{100}\Bigr)\bigl(a - \mathbb E[V \mid \text{buy}]\bigr) \\
+a_0 &= \frac{100}{2-\pi}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V$ | Number of sweets in the jar | sweets | 0 to 100 |
+| $\pi$ | Share of visitors who know it | none | 0.5 |
+| $a,\ b$ | Ask and bid for one ticket | coins | 60, 40 |
+| $g$ | Average gain from one side, one visitor | coins | −2.00 |
+| $a_0$ | Break-even ask | coins | 66.7 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`g(a) = \htmlData{term=buys}{\Bigl(1 - \frac{a}{100}\Bigr)}\,\bigl(a - \htmlData{term=worth}{\mathbb{E}[V \mid \text{buy}]}\bigr)`,
+    String.raw`\mathbb{E}[V \mid \text{buy}] = \pi\,\htmlData{term=known}{\frac{a + 100}{2}} + (1-\pi)\,50`,
+  ]}
+  terms={[
+    { id: 'buys', label: 'Chance that the visitor buys' },
+    { id: 'known', label: 'Average number if the buyer knows' },
+    { id: 'worth', label: 'What the ticket is worth, once sold' },
+  ]}
+  lines={[
+    { code: 'buys = 1 - ask / 100', term: 'buys' },
+    { code: 'if_known = (ask + 100) / 2', term: 'known' },
+    { code: 'worth = share * if_known', term: 'worth' },
+    { code: 'worth += (1 - share) * 50', term: 'worth' },
+    { code: 'gain = buys * (ask - worth)', term: 'buys' },
+  ]}
+/>
+
+<PythonCell cell={cells.first} />
+
+If nobody knows anything, a stall can quote 50 and 50 without a loss on average. If everybody knows, only 0 and 100 are safe.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+First the shortcuts. The option price here is an average of the payoff over 8,001 outcomes, so it does not use the formula.
+
+<PythonCell cell={cells.shortcuts} />
+
+The rule of 70 is off by 8% at a growth of 20%. The option is off by 0.4%. Now the stall, with 400,000 visitors for each quote.
+
+<PythonCell cell={cells.check} before={[cells.first]} />
+
+All three averages lie within 1.96 standard errors of the formula, and a ticket sold at 60 is worth $64.97 \pm 0.13$.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now whole evenings with twelve visitors. Each rule meets the same 5,000 jars and the same visitors.
+
+<PythonCell cell={cells.evenings} before={[cells.first, cells.check]} />
+
+**The distance matters most.** At a distance of 10 the evening loses $46 \pm 3$ (the formula says 48), at 25 it earns $38 \pm 2$, before anything moves.
+
+**Moving helps twice.** It brings the average from 38 to $70 \pm 1$, and it cuts the spread of an evening from 83 to 43. If the prices go up when many buy, the shelf does not run up a large debt of tickets.
+
+**The size of the move hardly matters** between 5 and 10. A step of 20 brings less at every distance up to 35, because every second trade is only a guess.
+
+**Who your visitors are matters too, and you do not choose them.** The best of the four earns $116 \pm 2$ if 20% know, and only $30.5 \pm 1.0$ if 80% know.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How would you find out how many visitors know? Look at what the trades were worth later. Here is a <strong>synthetic</strong> notebook of 900 evenings. We put in a truth that breaks the model: half of the visitors have seen the jar, but they know the number only roughly, with a spread of 12.
+
+<PythonCell cell={cells.fit} before={[cells.first, cells.check, cells.evenings]} />
+
+- **The share comes out as 0.48,** with a 95% range from 0.41 to 0.54. So the break-even ask is 65.6, somewhere from 62.9 to 68.6. After 900 evenings that is still six coins wide.
+- **The picture shows what the model cannot do.** It draws a cliff at 60. In the notebook the share of buyers climbs slowly: too many buy a little below 60, and too few a little above.
+- **One box in twenty falls outside by chance.** The first box, on the far left, sits at the very edge. Rough knowledge does not explain it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** a price that has been taken was too good, on average. Trust the shortcuts within the ranges that the cell printed.
+
+**Do not trust the exact quote.** It hangs on the share of visitors who know, and that is the number you know least.
+
+**What I would do differently because of this:** I start wide, I move after every trade, and I write down what each trade was worth later.
+
+<SaveModel id="21.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.7 Mental maths and market-making games" file="21-7-mental-maths-and-market-making-games" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="A second stall opens">
+
+The rule with 25 earned 70 in an evening because nobody stood beside it. Now each visitor compares two stalls and takes the better price.
+
+<PythonCell cell={cells.rival} before={[cells.first, cells.check, cells.evenings]} />
+
+**Wide quotes earn nothing beside narrow ones.** Against a stall that stands at 15, the rule with 25 never trades. If both stalls move by 10, the closer one gets every trade. It earns money down to a distance of 9, and there it is next to nothing. At 8 it loses.
+
+The 9 belongs to this game. In a longer simulation with 40,000 evenings, the smallest whole distance that still earns is 10 if both move by 5 or by 15, 12 if they move by 20, and 17 if nobody moves. Each time competition can push the quotes almost to break even, and in lesson 19.8 we *started* from quotes that break even.
+
+**The last column is a warning.** Beside a stall that breaks even, the two rules with a fixed distance lose money. They get only the trades that the stall with the better sums no longer wants.
+
+**The visitor who trades with you is one person.** In an interview the same person buys twice. Their second purchase says less than one by a stranger. Problem 4 counts it.
+
+**A number without limits.** The jar ends at 100. For the number of windows in a town you must choose the range yourself. If it is too narrow, all else is wrong, and no later rule repairs it.
+
+**The shortcuts end too.** The rule with 0.4 needs a strike at the forward price. Move the strike of our option from 250 to 275, and it is worth 7.1 instead of 16.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Six in the head">
+
+No paper: 18% of 50. $47 \times 53$. $97 \times 92$. $5/7$. $1/1.03$. The years until money doubles at 7%. For the last two, say also how large the error is, and in which direction.
+
+<Hint>
+
+Swap the percentage. Look for a square. $100 - 3 - 8$. The digits of $1/7$. Then $x^2$, and $69.3 + 0.35\,p$.
+
+</Hint>
+
+<Solution>
+
+- 50% of 18 is 9.
+- $2500 - 9 = 2491$.
+- $100 - 3 - 8 = 89$ and $3 \times 8 = 24$, so 8924.
+- 0.714285…, the six digits started at the 7.
+- 0.97, too small by a share of $0.03^2 = 0.09\%$. The true value is 0.97087.
+- $70/7 = 10$ years. The exact top is about $69.3 + 2.45 = 71.7$, so the truth is 10.24 years, and the rule is 2.4% too short.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A quote in volatility">
+
+A share costs 400 and its volatility is 24%. A client wants two prices for a one-month option with its strike at the forward price. You want to buy at 23% and to sell at 25%. What do you say? The client sells to you. In the next days the share moves by 4 a day on average, up or down. Was it a good trade so far?
+
+<Hint>
+
+$\sqrt{1/12} \approx 0.29$. For the second part divide the volatility by 20.
+
+</Hint>
+
+<Solution>
+
+$0.4 \times 400 \times 0.24 = 38.4$, times 0.29 is 11.1. (The formula gives 11.05.) One point is worth $11.1/24 = 0.46$. So 10.6 bid, 11.5 ask.
+
+You bought at 23%. That needs an average move of $23/20 = 1.15\%$ a day, or 4.6. The share moves by 4, so it is a little too quiet for you, and the option loses a little more per day than the hedge brings in (lesson 12.6). A few days prove nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `fair_quote(low, high, share)`: bid and ask that break even on a first visitor, for a number that may lie anywhere between `low` and `high`. The hidden check also tries a jar that does not start at 0.
+
+<PythonCell cell={cells.quote} />
+
+<Hint>
+
+On 0 to 100 the ask stands $\frac{100}{2-\pi} - 50$ above the middle. Which part of the half width is that?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.quote.solution} />
+
+$\frac{100}{2-\pi} - 50 = 50\,\frac{\pi}{2-\pi}$. With $\pi = \frac12$ it is one third of the half width. That is a rule for the head: **if every second person knows, quote the middle third of your range.**
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. How many windows?">
+
+"How many windows does this building have? Make me a market." You think of something between 140 and 260, and every number there seems equally likely to you. You guess that there is an even chance that I know the number. If not, I go by a guess of my own, anywhere in the same range. You quote so that you break even, and I buy at your ask. You quote again, and I buy again, at 240. Which number do you expect now? And what if the second buyer had been somebody else, with the same even chance of knowing it?
+
+<Hint>
+
+Break even first. For the second purchase ask: which number is in *my* head? It is above 240 whether I know or not.
+
+</Hint>
+
+<Solution>
+
+A strong answer says the range first, then the quote, then what each trade changes.
+
+**First quote.** The middle third of 140 to 260: 180 bid, 220 ask.
+
+**After the first purchase.** If I know, the number is 240 on average. If I guess, it is 200. Together 220, which is why 220 breaks even.
+
+**I buy again at 240.** The number in my head is above 240. That is all you have learnt. If I know, the average is 250, otherwise it is still 200. Together $225$. You sold at 240, so this second sale was a good one.
+
+**Somebody else buys at 240.** This is a second, independent witness. Before it, half of the weight lay evenly on 140 to 260 and half on 220 to 260. So the number was above 240 with probability $\frac12\cdot\frac16 + \frac12\cdot\frac12 = \frac13$. The stranger buys with probability $\frac12\cdot\frac13 + \frac12\cdot\frac16 = \frac14$ and knows, given that, with probability $\frac{1/6}{1/4} = \frac23$. The average is now $\frac23 \times 250 + \frac13 \times 220 = 240$.
+
+**So one person who buys twice moves you to 225, and two people move you to 240.** Then add the doubt: somebody who asks this question in an interview may know the answer for sure. In that case only 140 and 260 are safe, and it is honest to say so.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How many evenings?">
+
+You want to know whether the rule that knows the odds beats the rule with 25 and 10. In a long simulation the averages are 77 and 70. One evening has a standard deviation of 51 with the first rule and 43 with the second. If both rules meet the same visitors, the difference of one evening has a standard deviation of 31. How many evenings do you need until a difference of 7 is 1.96 standard errors away from zero, with the same visitors and with different ones? What is the correlation of the two results?
+
+<Hint>
+
+With different visitors the variances add. With the same ones, $\operatorname{Var}(X - Y) = \operatorname{Var}X + \operatorname{Var}Y - 2\rho\,\sigma_X\sigma_Y$.
+
+</Hint>
+
+<Solution>
+
+**The same visitors:** $n = (1.96 \times 31/7)^2 = 75.3$, so 76 evenings.
+
+**Different visitors:** the variance of the difference is $51^2 + 43^2 = 4450$. So $n = 1.96^2 \times 4450/49 = 349$ evenings, for each rule.
+
+**The correlation:** $31^2 = 961 = 4450 - 2\rho \times 51 \times 43$, so $\rho = 0.80$.
+
+Most of the luck of an evening is in the jar and in the visitors, and both rules share it. Subtract it, and you need less than a quarter of the evenings. And with 76 evenings you would still miss the difference half of the time: if the true value stands exactly 1.96 standard errors away, the measured one falls below that in every second try. Lesson 19.3 says what happens if you compare not two rules but fifty.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Know what a shortcut leaves out.** $1 - x$ is too small by the share $x^2$. The rule of 70 is almost exact at 2% and 8% too short at 20%.
+- **The option in the head:** $0.4\,S\,\sigma\sqrt T$, for a strike at the forward price. Below $\sigma\sqrt T = 0.5$ it is less than 1.4% too high.
+- **Yearly volatility:** divide by 16 for the standard deviation of a day, by 20 for the average move.
+- **A price that is taken was too good, on average.** The ask must be at least the value after a purchase. If half of the visitors know and the others guess, the middle third of your range breaks even.
+- **Move after each trade.** The trade is news, and it changes your shelf. Both reasons point the same way.
+- **A second stall takes the profit away.** It can push the quotes almost to break even.
+
+This lesson builds on 11.5 (the price at the forward), 12.2 (what an option loses in a day) and 19.8 (quotes that learn). Lesson 21.8 is the last one. It shows one trade through the eyes of the four people who work on it.
+
+<FinishLesson id="21.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

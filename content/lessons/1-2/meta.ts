@@ -17,7 +17,7 @@ export const meta: LessonMeta = {
   ],
   formulas: [
     { name: "Linear P&L of a portfolio", tex: "P_t = \\sum_j R_{t,j}\\,v_j, \\qquad P = R\\,v", says: "Return times money, added up over the holdings, one row of R per day. Exact for shares with simple returns, a first-order approximation for options." },
-    { name: "Risk from the covariance matrix", tex: "\\operatorname{sd}(Rv) = \\sqrt{v^{\\mathsf T} C\\, v}", says: "Exact for the sample covariance matrix C of the same rows, if the holdings v are the same every day." },
+    { name: "Risk from the covariance matrix", tex: "\\operatorname{sd}(Rv) = \\sqrt{v^{\\top} C\\, v}", says: "Exact for the sample covariance matrix C of the same rows, if the holdings v are the same every day." },
     { name: "Best size of a hedge", tex: "h^* = \\frac{\\operatorname{Cov}(P_L, R_H)}{\\operatorname{Var}(R_H)}", says: "The amount to sell short in H that leaves the smallest variance for a portfolio with profit P_L." },
   ],
 };

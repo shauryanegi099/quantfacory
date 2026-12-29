@@ -30,6 +30,7 @@ export const facts: Fact[] = [
   ["error by formula", std(TIMES) / 3, 4.68, 0.005],
   ["error by bootstrap, exact", plugIn(TIMES) / 3, 4.41, 0.005],
   ["shorter by, in %", 100 * (1 - Math.sqrt(8 / 9)), 6, 0.3],
+  ["2nd smallest to 2nd largest misses the median, in %", (100 * 2 * 10) / 512, 3.9, 0.01],
   ["2nd smallest to 2nd largest holds the median, in %", 100 * (1 - 2 * (nine[0] + nine[1])), 96.1, 0.05],
   ["chance to miss a slip in one draw", 8 / 9, 0.889, 0.0005],
   ["all nine draws miss the 62, in %", 100 * (8 / 9) ** 9, 35, 0.5],

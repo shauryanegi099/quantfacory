@@ -56,7 +56,7 @@ export const data: LessonData = {
   cards: [
     { id: "3.5/rule", front: "What does least squares make as small as possible?", back: "The sum of the squared **vertical** distances between the data and the line." },
     { id: "3.5/slope", front: "Give the slope of the least-squares line of $y$ on $x$.", back: "$\\hat b = \\dfrac{\\sum(x_i-\\bar x)(y_i-\\bar y)}{\\sum(x_i-\\bar x)^2}$. The line passes through $(\\bar x, \\bar y)$." },
-    { id: "3.5/matrix", front: "Which picture explains $X^{\\mathsf T}(y - X\\hat\\beta) = 0$?", back: "What is left over is at right angles to every column. If it leaned on one, more of that column would improve the fit." },
+    { id: "3.5/matrix", front: "Which picture explains $X^{\\top}(y - X\\hat\\beta) = 0$?", back: "What is left over is at right angles to every column. If it leaned on one, more of that column would improve the fit." },
     { id: "3.5/error", front: "Which three things make the standard error of a slope small?", back: "Little noise, many points, and a **widely spread** input." },
     { id: "3.5/gauss", front: "What does the Gauss-Markov theorem promise, and when?", back: "Smallest variance among linear unbiased estimators, if the errors have mean zero, equal variances and no correlation. Normal errors are not needed." },
     { id: "3.5/omitted", front: "You leave out a variable with effect $c$ that rises by $\\delta$ per unit of $x$. How wrong is the slope?", back: "By $c\\,\\delta$ on average, however much data you have." },

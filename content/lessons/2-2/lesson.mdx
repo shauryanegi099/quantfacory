@@ -39,7 +39,7 @@ $$
 
 The other 495 are healthy people with a false alarm. The test is not bad. There are 99 healthy people for every ill one, and a small share of a huge group is still a lot of people.
 
-What should the clinic do? Not treat all 585, and not ignore them either. It tests the 585 again. If the second test makes its errors independently of the first, 81 ill and about 25 healthy people are positive twice, and now a positive result means illness in 81 of 105.75 cases, which is 76.6%.
+What should the clinic do? Not treat all 585, and not ignore them either. It tests the 585 again. Suppose that an error in the first test does not make an error in the second any more likely. Then $90 \times 0.9 = 81$ ill people and $495 \times 0.05 = 24.75$ healthy ones are positive twice, on average. Now a positive result means illness in $81/(81 + 24.75) = 76.6\%$ of the cases.
 
 And if your first test had been negative? Then you are one of 9,415, of whom 10 are ill. That is about 0.1%. The same test that proves little when it is positive is very good news when it is negative.
 
@@ -162,6 +162,8 @@ If $\mathbb P(B) > 0$, this is the same as $\mathbb P(A\mid B) = \mathbb P(A)$: 
 
 Checking pairs is not enough. Roll two dice. Let $A$ be "the first is odd", $B$ "the second is odd" and $C$ "the total is odd". Each has probability $\tfrac12$ and every pair has $\tfrac14$. Yet all three can never happen together, since two odd numbers have an even total. Know two of them, and you know the third.
 
+The dice also show how the word differs from everyday language, where independent things have nothing to do with each other. The total is worked out from the first die, and still $A$ and $C$ are independent. Only the numbers count: $\mathbb P(A \cap C) = \tfrac14 = \tfrac12 \times \tfrac12$.
+
 </Maths>
 
 <Animation title="Cut the square, then stretch what is left">
@@ -176,7 +178,7 @@ In the explore mode, make the two rates equal. Both strips fill to the same heig
 
 <QuantUse title="How much to believe a backtest">
 
-**A signal researcher** tests trading ideas on past data. This is called a <Term id="backtest">backtest</Term>. Suppose the desk uses a bar that luck clears only 5% of the time, a real <Term id="edge">edge</Term> clears it 80% of the time, and about 2% of ideas are real. For one idea that passes, the odds are
+**A signal researcher** tests trading ideas on past data. This is called a <Term id="backtest">backtest</Term>. Suppose the desk sets a bar, a result that an idea must reach to pass. Luck passes only 5% of the time, a real <Term id="edge">edge</Term> passes 80% of the time, and about 2% of ideas are real. For one idea that passes, the odds are
 
 $$
 \frac{2}{98} \times \frac{0.80}{0.05} = \frac{2}{98}\times 16 = 0.327,
@@ -190,9 +192,15 @@ So the desk does what the clinic does. It keeps some data that nobody has looked
 
 <SceneBySlug slug="belief-each-day" />
 
-With a real edge of 55% winning days, one win multiplies the odds by $0.55/0.50 = 1.1$ and one loss by $0.45/0.50 = 0.9$. On average the log of the odds gains 0.0050 a day. Going from a belief of 10% to one of 95% needs 5.14 in total, so about 1,027 trading days. That is about four years.
+With a real edge of 55% winning days, one win multiplies the odds by $0.55/0.50 = 1.1$ and one loss by $0.45/0.50 = 0.9$. On average the log of the odds gains
 
-**A market maker** does this with every order. A buyer may know something. Each purchase raises the probability that the price is too low, so the quote moves up. The last practice problem works it out, and lesson 19.8 builds a model on it.
+$$
+0.55\,\log 1.1 + 0.45\,\log 0.9 = 0.0050
+$$
+
+a day. A belief of 10% is odds of 1 to 9, and one of 95% is odds of 19 to 1. The way from one to the other is $\log 19 - \log\tfrac19 = 5.14$, so it takes about 1,027 trading days. That is about four years.
+
+**A <Term id="market-maker">market maker</Term>**, who offers to buy and to sell all day long, does this with every order. A buyer may know something. Each purchase raises the probability that the price is too low, so the quote moves up. The last practice problem works it out, and lesson 19.8 builds a model on it.
 
 <InYourPapers>
 
@@ -313,7 +321,7 @@ $$
   ]}
 />
 
-`def` gives a calculation a name, so that it can be used again. What stands after `return` is what comes back. The `for` loop runs its indented lines once for each test, and every round starts from the belief of the round before.
+The `for` loop runs its lines once for each test, and every round starts from the belief of the round before.
 
 <PythonCell cell={cells.belief} />
 

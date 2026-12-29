@@ -108,7 +108,7 @@ const fit: Cell = {
 maker = np.random.default_rng(seed=4)
 true_rate = np.full(390, 2.0)
 true_rate[:30] = true_rate[-30:] = 8.0
-seen = maker.poisson(true_rate)
+seen = maker.poisson(true_rate)          # one Poisson count for each minute
 print(f"SYNTHETIC: {seen.sum():,} orders in 390 minutes")
 
 # The average count is the natural estimate of the rate. The variance of
@@ -123,7 +123,7 @@ model = 390 * (1 - sum(poisson(k, rate_hat) for k in range(7)))
 print(f"Minutes with more than 6: model {model:.0f}, "
       f"seen {(seen > 6).sum()}")
 
-# The same test inside each part of the day
+# The same test inside each part of the day. np.r_ joins two pieces.
 edge = np.r_[seen[:30], seen[-30:]]
 middle = seen[30:-30]
 for name, part in [("Open and close", edge), ("Middle", middle)]:

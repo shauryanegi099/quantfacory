@@ -401,7 +401,7 @@ How much does a vega of zero move in a year? The volatility changes are <strong>
 <PythonCell cell={cells.fit} before={[cells.report]} />
 
 - **The total says 0.6 per day. The truth is 101.** The total assumes that all expiries move together by the same number of points, and in these data they do not.
-- With the table of covariances you get the 101 without going through the days: $\sqrt{v^{\mathsf T}Cv}$, where $v$ is the vega by expiry (lesson 2.9).
+- With the table of covariances you get the 101 without going through the days: $\sqrt{v^{\top}Cv}$, where $v$ is the vega by expiry (lesson 2.9).
 - A middle way: count each vega in points of *one* reference quote. When the one-month quote moves by 1, the one-week quote moves by 1.68 and the three-month quote by 0.55. In this unit the vega of the book is 69 and not 0.
 
 The weights 1.68 and 0.55 are estimates from one year. In another year they will be different, so keep the gross vega beside them.

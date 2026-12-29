@@ -76,7 +76,7 @@ $$
 
 </Statement>
 
-In words: name any error you like. The chance of missing by that much shrinks to zero. This is <Term id="converge-in-probability">convergence in probability</Term>. The symbol $\mathbb P$ means "the probability that".
+In words: name any error you like. The chance of missing by that much shrinks to zero. This is <Term id="converge-in-probability">convergence in probability</Term>.
 
 <Statement kind="Theorem" name="The strong law of large numbers">
 
@@ -104,7 +104,7 @@ $$
 
 <Why>
 
-$\mathbb E$ means "the expected value of". The expected value of a sum is the sum of the expected values, and a constant such as $1/n$ can be moved outside. This holds even when the draws depend on each other.
+The expected value of a sum is the sum of the expected values (lesson 2.4), and a constant such as $1/n$ can be moved outside. This holds even when the draws depend on each other.
 
 </Why>
 
@@ -139,7 +139,7 @@ $$
 
 <Why>
 
-Look at $(Y-m)^2$. Whenever $Y$ misses by at least $\varepsilon$, this square is at least $\varepsilon^2$. So its average, which is the variance, is at least $\varepsilon^2$ times the probability of such a miss. Divide both sides by $\varepsilon^2$. Lesson 2.12 looks at this more closely.
+This is the inequality of lesson 2.12, with $\varepsilon$ in place of $k$ standard deviations. Put $k = \varepsilon/\operatorname{sd}(Y)$ there, and the cap $1/k^2$ becomes $\operatorname{Var}(Y)/\varepsilon^2$.
 
 </Why>
 
@@ -272,7 +272,6 @@ This is why quants trust volatility estimates far more than return estimates.
 
 <PythonAnalysis title="Python: a full analysis of the Monte Carlo price">
 
-Every Python section in this course asks the same eight questions about a model. The code is here because the questions need it. Press **Run** on each cell. You can change anything, and **Reset** brings the original back.
 
 <ModelStep step="modelling">
 
@@ -373,7 +372,6 @@ Each piece of the formula has a line of code that computes it. Point at one to f
   ]}
 />
 
-New to Python? `Z` is not one number. It is a list of 10,000 numbers held in an *array*, and `S0 * np.exp(...)` works on all of them at once. `ddof=1` divides by $n-1$ when it measures the spread, which corrects for having estimated the mean from the same data.
 
 <PythonCell cell={cells.price} />
 
@@ -595,17 +593,17 @@ A strong answer adds two things. The ratio $0.10/0.15 \approx 0.67$ is the Sharp
 
 <Problem level="Hard" title="6. When draws share a storm">
 
-Now every pair of policies has a small correlation $\rho$. Show that the variance of the average is
+Now every pair of policies has a small correlation $\rho$. An average of $n$ policies is a portfolio in $n$ equal parts, so problem 5 of lesson 2.8 gives its variance:
 
 $$
-\operatorname{Var}(\bar X_n) = \sigma^2\Bigl(\frac1n + \frac{n-1}{n}\,\rho\Bigr).
+\operatorname{Var}(\bar X_n) = \sigma^2\Bigl(\rho + \frac{1-\rho}{n}\Bigr).
 $$
 
-With $\rho = 0.01$, what is the smallest error the insurer can ever reach? How many independent policies is that worth?
+How many *independent* policies would give the same variance? With $\rho = 0.01$, what is the smallest error the insurer can ever reach, and how many independent policies is that worth?
 
 <Hint>
 
-The variance of a sum is the sum of all the variances plus the sum of all the covariances. There are $n(n-1)$ ordered pairs, and each has covariance $\rho\sigma^2$.
+An average of $m$ independent policies has variance $\sigma^2/m$. Set the two equal and solve for $m$. For the second part, let $n$ grow.
 
 </Hint>
 
@@ -613,12 +611,12 @@ The variance of a sum is the sum of all the variances plus the sum of all the co
 
 $$
 \begin{aligned}
-\operatorname{Var}(\bar X_n) &= \frac{1}{n^2}\Bigl(n\sigma^2 + n(n-1)\rho\sigma^2\Bigr) \\
-&= \sigma^2\Bigl(\frac1n + \frac{n-1}{n}\rho\Bigr)
+\frac1m &= \rho + \frac{1-\rho}{n} = \frac{1 + (n-1)\rho}{n}, \\
+m &= \frac{n}{1 + (n-1)\rho}.
 \end{aligned}
 $$
 
-As $n \to \infty$ the first part vanishes and the second tends to $\rho$. The error stops at $\sigma\sqrt\rho = 8{,}718 \times 0.1 \approx 872$.
+As $n \to \infty$ the variance tends to $\sigma^2\rho$. The error stops at $\sigma\sqrt\rho = 8{,}718 \times 0.1 \approx 872$, and $m$ stops at $1/\rho$.
 
 That is exactly the error of 100 *independent* policies. A correlation of 1%, which you would never notice in a chart, makes a million policies worth no more than $1/\rho = 100$.
 

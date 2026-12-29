@@ -132,7 +132,7 @@ print(f"Simple range      {r - 1.96 * simple:.3f} to {r + 1.96 * simple:.3f}")
 # Draw days again from the days we have, and see how the answer moves
 again = np.random.default_rng(seed=1).integers(0, days, (1000, days))
 trials = [np.corrcoef(a[i], b[i])[0, 1] for i in again]
-low, high = np.percentile(trials, [2.5, 97.5])
+low, high = np.percentile(trials, [2.5, 97.5])   # the middle 95% of them
 print(f"Resampled range   {low:.3f} to {high:.3f}")
 
 # One correlation for all days: how often should both fall hard together?

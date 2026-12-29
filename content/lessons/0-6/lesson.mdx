@@ -135,7 +135,7 @@ The product $AB$ of two matrices applies $B$ first and then $A$. Its entry in ro
 
 - **Brackets may move:** $(AB)x = A(Bx)$. The two cooks are an example.
 - **The order may not:** in general $AB\neq BA$. Often one of them does not even exist, because the sizes do not fit.
-- **The <Term id="transpose">transpose</Term>** $A^{\mathsf T}$ swaps rows and columns, and $(AB)^{\mathsf T} = B^{\mathsf T}A^{\mathsf T}$. A dot product can be written $a^{\mathsf T}b$.
+- **The <Term id="transpose">transpose</Term>** $A^{\top}$ swaps rows and columns, and $(AB)^{\top} = B^{\top}A^{\top}$. A dot product can be written $a^{\top}b$.
 
 ### The return and the risk of a portfolio
 
@@ -156,7 +156,7 @@ If all $R_i$ have finite variance, and $\Sigma$ is their covariance matrix, then
 $$
 \begin{aligned}
 \operatorname{Var}(w\cdot R) &= \sum_{i}\sum_{j} w_iw_j\Sigma_{ij} \\
-&= w^{\mathsf T}\Sigma\,w .
+&= w^{\top}\Sigma\,w .
 \end{aligned}
 $$
 
@@ -365,8 +365,8 @@ One matrix describes all days. In a crisis, volatilities and correlations rise t
 $$
 \begin{aligned}
 \Sigma_{ij} &= \sigma_i\,\sigma_j\,\rho_{ij} \\[4pt]
-\sigma_p &= \sqrt{w^{\mathsf T}\Sigma\,w} \\[4pt]
-\text{share of risk}_i &= \frac{w_i\,(\Sigma w)_i}{w^{\mathsf T}\Sigma\,w}
+\sigma_p &= \sqrt{w^{\top}\Sigma\,w} \\[4pt]
+\text{share of risk}_i &= \frac{w_i\,(\Sigma w)_i}{w^{\top}\Sigma\,w}
 \end{aligned}
 $$
 
@@ -386,7 +386,7 @@ The last line splits the variance. The numerators add up to the denominator, so 
 
 <EquationCode
   tex={[
-    String.raw`\sigma_p^2 = \htmlData{term=weights}{w^{\mathsf T}}\,\htmlData{term=cov}{\Sigma}\,\htmlData{term=weights}{w}`,
+    String.raw`\sigma_p^2 = \htmlData{term=weights}{w^{\top}}\,\htmlData{term=cov}{\Sigma}\,\htmlData{term=weights}{w}`,
     String.raw`\htmlData{term=root}{\sigma_p = \sqrt{\sigma_p^2}}`,
     String.raw`\htmlData{term=cov}{\Sigma_{ij}} = \htmlData{term=vols}{\sigma_i\,\sigma_j}\;\htmlData{term=corr}{\rho_{ij}}`,
   ]}
@@ -628,7 +628,7 @@ When $T$ lies between the two expiries, both shares lie between 0 and 1. When it
 
 - **Dot product:** multiply entry by entry, add up. It also equals length times length times $\cos\theta$.
 - **Matrix times vector:** one dot product for each row, or a mixture of the columns.
-- **Portfolio:** return $w\cdot R$, variance $w^{\mathsf T}\Sigma\,w$.
+- **Portfolio:** return $w\cdot R$, variance $w^{\top}\Sigma\,w$.
 - **Risks are arrows:** the correlation is the cosine of the angle. Two uncorrelated risks of 10% make 14.1%.
 - **Solving for two hedges:** possible if the two lines cross, dangerous if they are nearly parallel.
 

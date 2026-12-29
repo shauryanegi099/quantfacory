@@ -45,7 +45,7 @@ You did not follow a single path to its end, although some paths go back and for
 
 A <Term id="random-walk">walk</Term> starts at $a$ and ends at 0 or at $N$, two <Term id="absorbing">absorbing barriers</Term>. Each step is $+1$ with chance $p$ and $-1$ with chance $q = 1-p$, independent of the others, with $0 < p < 1$. Let $h(a)$ be the chance to reach $N$ first.
 
-**It does end.** From any place, $N$ steps up in a row lead out, and that has a chance of at least $p^N$. So the chance to be still inside after $kN$ steps is at most $(1-p^N)^k$, and this goes to 0. It falls so fast that the average number of steps is finite, too.
+**It does end.** From any place, $N$ steps up in a row lead out, and that has a chance of at least $p^N$. So count in blocks of $N$ steps. The chance to be still inside after $k$ blocks is at most $(1-p^N)^k$, and this goes to 0. It is the wait for a first success (lesson 2.5): at most $1/p^N$ blocks on average. So the average number of steps is finite, too.
 
 <Statement kind="Theorem" name="Gambler's ruin">
 
@@ -131,11 +131,13 @@ For $r = 1$ both sums only count their terms: $a/N$. For $r \ne 1$ the sum of $m
 
 </Derivation>
 
-The method is called <Term id="first-step">first-step analysis</Term>. For the café of the animation, $r = \frac{51}{49} = 1.041$. From the middle the formula becomes $\frac{1}{1+r^{50}}$. A ratio close to 1 is raised to the power 50, and it becomes 7.4. That is the whole secret: **a small disadvantage is multiplied, not added.**
+The method is called <Term id="first-step">first-step analysis</Term>. For the café of the animation, $r = \frac{51}{49} = 1.041$. From the middle, $1 - r^{100} = (1-r^{50})(1+r^{50})$, and the formula becomes $\frac{1}{1+r^{50}}$. A ratio close to 1 is raised to the power 50, and it becomes 7.4. That is the whole secret: **a small disadvantage is multiplied, not added.**
 
 ### How long does it take?
 
 <Statement kind="Theorem" name="Average number of steps">
+
+Let $D(a)$ be the average number of steps from $a$ until the walk is at 0 or at $N$. Then
 
 $$
 D(a) =
@@ -181,7 +183,7 @@ $$
 
 <Why>
 
-Multiply out. The terms with a single $a$ and $N$ cancel in pairs. With the 1 in front, this is $D(a)$ again, and both ends are 0.
+Write $b$ for $N-a$. Then $(a+1)(b-1) + (a-1)(b+1) = 2ab - 2$, and half of it is $ab - 1$. With the 1 in front, this is $D(a)$ again, and both ends are 0.
 
 </Why>
 
@@ -221,7 +223,7 @@ The café has $D(50) = 1{,}904$ days. A fair one would have $50 \times 50 = 2{,}
 
 ### Take the goal away
 
-Let $N$ grow. For a fair walk $h(a) = \frac aN$ goes to 0. So with a floor and no goal, **a fair walk is ruined for certain**. For $p > \frac12$ the power $r^N$ goes to 0, and
+Let $N$ grow. For a fair walk $h(a) = \frac aN$ goes to 0. So with a floor and no goal, **a fair walk is ruined for certain**. For $p < \frac12$ ruin is just as certain. For $p > \frac12$ the power $r^N$ goes to 0. So $h(a)$ goes to $1 - r^a$, and
 
 $$
 \mathbb P(\text{ruin}) = r^a.
@@ -247,7 +249,7 @@ This is worth remembering. In lesson 15.6 option prices are computed in the same
 
 <SceneBySlug slug="evaluation-and-size" />
 
-Skill is measured by the <Term id="sharpe-ratio">Sharpe ratio</Term>, the average yearly gain above the safe rate, divided by the yearly volatility. We take a safe rate of 0. With a ratio of 1 and days of 1%, the chance of an up day is
+Skill is measured by the <Term id="sharpe-ratio">Sharpe ratio</Term>, the average yearly gain above the safe rate, divided by the yearly volatility. We take a safe rate of 0. Let $p$ be the chance of an up day, and measure in units of 1%. A day then gains $2p-1$ on average, with a standard deviation of nearly 1. A year of 252 days gains $252\,(2p-1)$, with a standard deviation of nearly $\sqrt{252}$. So the ratio is $\sqrt{252}\,(2p-1)$, and it is 1 for
 
 $$
 p = \tfrac12\Bigl(1 + \tfrac{1}{\sqrt{252}}\Bigr) = 53.1\%.
@@ -359,7 +361,7 @@ A step is one day of 1%. With days of 0.5% there are 10 steps to the floor and 2
 
 <ModelStep step="code">
 
-There are $N - 1$ unknown numbers and one equation for each. Move all unknowns to one side, and it is a system $A h = b$ (lesson 0.6).
+There are $N - 1$ unknown numbers and one equation for each. Move all unknowns to one side, and it is a system $A h = b$ (lesson 0.6). In the last equation $h(N) = 1$ is known, so its $p$ stays on the right.
 
 <EquationCode
   tex={[
@@ -381,13 +383,15 @@ There are $N - 1$ unknown numbers and one equation for each. Move all unknowns t
   ]}
 />
 
+`np.eye(n, k=1)` has its ones one place to the right of the diagonal, and `k=-1` one place to the left.
+
 <PythonCell cell={cells.evaluation} />
 
 </ModelStep>
 
 <ModelStep step="check">
 
-The equations, the formula and a simulation must agree.
+The equations, the formula and a simulation must agree. In the simulation, `inside` holds the numbers of the candidates who have not finished. Only they take a step, until nobody is left.
 
 <PythonCell cell={cells.check} before={[cells.evaluation]} />
 
@@ -408,6 +412,8 @@ The right-hand chart is for the firm. A higher goal makes a pass mean more, beca
 <ModelStep step="fit">
 
 One year of <strong>synthetic</strong> days of one candidate, made with a true Sharpe ratio of 1 and with some very large days. You can load your own prices instead.
+
+`smooth` is the formula of the theorem for very small steps. If a day has the mean $m$ and the standard deviation $s$, then $2p-1 = m/s$ and $\ln r \approx -2m/s$. A distance $a$ holds $a/s$ steps, so $r^a$ turns into $e^{-2ma/s^2}$.
 
 <UploadPrices />
 
@@ -443,7 +449,7 @@ One year of <strong>synthetic</strong> days of one candidate, made with a true S
 
 **There is a time limit.** Suppose the test ends after some weeks. Then trading small no longer helps without bound, because the goal may not be reached in time.
 
-**Costs.** Smaller and more frequent bets pay the spread more often. An edge that is smaller than the cost is a disadvantage, and then the advice about size turns around.
+**Costs.** Smaller and more frequent bets pay the cost of a bet more often. An edge that is smaller than the cost is a disadvantage, and then the advice about size turns around.
 
 **You only see the survivors.** Look at traders who have passed, and their past shows a rise, even if all of them were lucky. This is <Term id="survivorship">survivorship bias</Term>, and problem 5 computes how strong it is.
 
@@ -541,7 +547,7 @@ The game is against you. Do you want many bets or few? And why would you never b
 
 <Solution>
 
-No plan can do better than 20%. Even in a fair game no plan has more than $20/100$, and this game is worse than fair.
+No plan can do better than 20%. In a fair game your average stays at 20, whatever you stake (lesson 2.10). If you end with 100 or with nothing, the chance of 100 is then at most $20/100$. And this game is worse than fair.
 
 Bets of 1 give 2.3%. Bets of 20 are a walk from 1 to 5, and give 18.4%. Better still is <Term id="bold-play">bold play</Term>: bet all you have, or only what is missing. Let $f_x$ be the chance with $x$ in hand, and $p = 0.49$, $q = 0.51$.
 
@@ -552,7 +558,7 @@ f_{80} &= p + q f_{60}, \quad & f_{60} &= p + q f_{20}
 \end{aligned}
 $$
 
-Solve from the bottom up: $f_{20} = 18.9\%$.
+Put each line into the one before, until only $f_{20}$ is left. The result is $f_{20} = 18.9\%$.
 
 A strong answer gives the bound of 20% first, then the direction (few and large bets), then the number. And it ends with the lesson for the other side: whoever *has* the edge wants the opposite, many small bets.
 

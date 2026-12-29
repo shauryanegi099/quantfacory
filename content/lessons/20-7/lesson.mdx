@@ -1,0 +1,598 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A price takes a minute to compute, and you need a thousand of them now. A hedge pays a fee on every trade, and no formula tells you when to wait. Can a function with a few dozen numbers learn both?
+
+</Question>
+
+<Intuition title="A fence along a curved path">
+
+A garden path is curved, and fence panels are straight. Put the posts on the path and join them with straight panels. The fence is wrong between the posts, by a little.
+
+<SceneBySlug slug="straight-panels" />
+
+A <Term id="neural-network">neural network</Term> with hinges is such a fence. It adds up bent lines. Training decides how steep each piece is **and where the posts stand**. That second freedom makes networks strong, and hard to fit.
+
+The fence ends at the last post. What the network says beyond its examples is an accident.
+
+</Intuition>
+
+<RealWorld title="Two panels, and six missing shares">
+
+**Two panels by hand.** Follow $f(x) = x^2$ from 0 to 1 with posts at 0, ½ and 1. The panels have the slopes 0.5 and 1.5. As a sum of hinges:
+
+$$
+\begin{aligned}
+g(x) = {}&0.5\max(0, x) \\
+&+ 1\cdot\max(0, x - 0.5) .
+\end{aligned}
+$$
+
+Each hinge starts at a post and adds the *change* of the slope. The largest gap is $\frac1{16}$, in the middle of each panel. With one panel it was $\frac14$, four times as much.
+
+**Six missing shares by hand.** You sold an option on 100 shares at 100 each. The delta says 51, you hold 45, and every trade costs 0.5%. Should you buy the six?
+
+- The fee is $6 \times 100 \times 0.005 = 3$, for certain.
+- A typical daily move is 1.26. Six missing shares are worth $6 \times 1.26 = 7.6$ more or less, for one day.
+- The result of the whole month has a spread of about 60 anyway. Independent errors add as squares: $\sqrt{60^2 + 7.6^2} = 60.5$.
+
+So one more day of waiting adds 0.5 to the spread and saves 3 of fee. **You wait.** Tomorrow the delta may come back to you by itself. If the gap were 25 shares, waiting would add 7.8, and the answer would change.
+
+</RealWorld>
+
+<Maths title="A function that bends, and its slopes">
+
+### The network
+
+Take $d$ inputs $x$ and $m$ units. A network with one <Term id="hidden-layer">hidden layer</Term> is
+
+$$
+y = \sum_{u=1}^m v_u\,h\Bigl(\sum_{d} x_d W_{du} + b_u\Bigr) + c .
+$$
+
+$h$ is a fixed bend, for example the <Term id="hinge">hinge</Term> $\max(0, \cdot)$ or tanh. The numbers $W, b, v, c$ are learned. There are $(d+2)m + 1$ of them.
+
+<Statement kind="Theorem" name="One hinge per panel">
+
+Let $f$ have a continuous second derivative on $[p, q]$, and let $h$ be the hinge. For every $n$ there is a network with $n$ units that misses $f$ nowhere on $[p, q]$ by more than
+
+$$
+\frac18\left(\frac{q-p}n\right)^2 \max_{[p, q]}\,\lvert f''\rvert .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The fence is a network.** Put posts $x_0 = p, \dots, x_n = q$ at equal distances $\ell$. Let $s_i$ be the slope of the panel from $x_i$ to $x_{i+1}$, and $s_{-1} = 0$. Then on $[p, q]$
+
+$$
+\begin{aligned}
+g(x) = {}&f(p) \\
+&+ \sum_{i=0}^{n-1}(s_i - s_{i-1})\max(0, x - x_i) .
+\end{aligned}
+$$
+
+<Why>
+
+Both sides start at $f(p)$. To the right of $x_i$ the slopes of the first $i+1$ hinges are switched on, and their sum is $s_i$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The gap in one panel.** For $x$ between two posts there is a point $\eta$ in the panel with
+
+$$
+f(x) - g(x) = \tfrac12 f''(\eta)\,(x - x_i)(x - x_{i+1}) .
+$$
+
+<Why>
+
+Fix $x$ and choose $K$ so that $f(s) - g(s) - K(s-x_i)(s-x_{i+1})$ is zero at $s = x$. It is zero at both posts, too. A function with three zeros has a second derivative with at least one, by the mean value theorem used twice. The second derivative is $f''(s) - 2K$, because $g$ is straight there.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The product is at most $\ell^2/4$ in size,** in the middle of the panel. With the ½ this gives the bound.
+
+<Why>
+
+It is the area of a rectangle with sides that add up to $\ell$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For more inputs there is a general theorem. If the bend is continuous, bounded and not constant, networks with one hidden layer come as close as you like to any continuous function, on every bounded region of inputs (Hornik 1991, quoted as Theorem 4.2 in the paper by Buehler and others below). It does not say how many units that takes, nor that training finds them. **And it says nothing about points outside the region.**
+
+### The slopes: a walk back
+
+Training means making a loss small, so we need its slope in every number. Put the $N$ examples in the rows of $X$, let $A = \tanh(XW + b)$, $y = Av + c$, and let the loss be the average of $(y - \text{target})^2$. A bar means "slope of the loss in this", as in lesson 15.10.
+
+<Derivation>
+
+<Step>
+
+**Start at the end.** $\bar y = \frac2N\,(y - \text{target})$.
+
+<Why>
+
+The slope of a square, divided by the number of examples.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Through the last sum.** $\bar v = A^\top\bar y$ and $\bar c = \sum\bar y$. Before the bend, with $Z = XW + b$,
+
+$$
+\bar Z = \bigl(\bar y\,v^\top\bigr)\circ\bigl(1 - A^2\bigr) .
+$$
+
+<Why>
+
+$y$ depends on $A$ with the weights $v$, and the slope of tanh is $1 - \tanh^2$. The circle multiplies entry by entry.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Through the first sum.** $\bar W = X^\top\bar Z$ and $\bar b = \sum_{\text{rows}}\bar Z$. The slope in the *inputs* is $\bar X = \bar Z\,W^\top$.
+
+<Why>
+
+Each number of $W$ is used once per example, so its slopes add up over the examples. The last line is not needed for a price. The hedge below will need it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is <Term id="backpropagation">backpropagation</Term>, <Term id="reverse-mode">reverse mode</Term> for a network. All slopes together cost about as much as a few evaluations, for 65 numbers or for 65 million.
+
+### What to teach it
+
+Prices come from a slower method, here an average over a grid of outcomes under $\mathbb Q$. The network is a fast copy. **It cannot be better than its teacher,** and it knows nothing about finance: that a butterfly may not have a negative price is a fact it can violate.
+
+### A hedge as a function to learn
+
+You sold a call and may trade on 30 days, $i = 0, \dots, 29$. Each trade costs the part $c$ of its value. A <Term id="policy">policy</Term> $F$ with numbers $\theta$ says how many shares to hold,
+
+$$
+H_i = F_\theta(\text{price},\ \text{time left},\ H_{i-1}) .
+$$
+
+The holding of yesterday must be an input, because the fee depends on it. With $H_{-1} = 0$ the seller loses
+
+$$
+\begin{aligned}
+L = {}&\max(S_{30} - K, 0) \\
+&- \sum_i H_i\,(S_{i+1} - S_i) \\
+&+ c\sum_i S_i\,\lvert H_i - H_{i-1}\rvert .
+\end{aligned}
+$$
+
+We look for the $\theta$ with the smallest bill, *average of $L$ plus one standard deviation*. This is the measure of lesson 12.5. Hans Buehler and others called this idea <Term id="deep-hedging">deep hedging</Term> in [a paper of 2018](https://arxiv.org/abs/1802.03042). They use convex measures of risk such as expected shortfall, several instruments and larger networks.
+
+The slopes are a walk back through the month. The holding $H_i$ enters in three places: the gain and the fee of day $i$, the fee of day $i + 1$, and the input of the network on day $i + 1$. Forget one of them, and the check against bumps fails.
+
+### Why a zone of waiting should appear
+
+<Statement kind="Proposition" name="One trade with a proportional fee">
+
+You hold $H_0$ and may trade once. Holding $H$ costs $\frac\kappa2(H - D)^2$ with $\kappa > 0$, and trading costs $cS\,\lvert H - H_0\rvert$ with $cS > 0$. The best $H$ is $H_0$ if $\lvert H_0 - D\rvert \le cS/\kappa$. Otherwise it is the nearer end of the zone from $D - cS/\kappa$ to $D + cS/\kappa$.
+
+</Statement>
+
+*Proof.* A first small step towards $D$ gains $\kappa\lvert H_0 - D\rvert$ per share and costs $cS$ per share. Inside the zone the gain is smaller than the fee, and it shrinks with every further step. Outside, go on until the two are equal, which is at the end of the zone. Steps away from $D$ cost twice. $\square$
+
+Compare lesson 19.10. There the cost was a square, the first tiny step was free, and it was best to trade a part of the gap every day. **A fee in proportion to the trade gives a <Term id="hedging-band">band</Term>, a cost that grows with the square gives a speed.** With 30 days and an option the width is no longer this simple. We let the network find it, without telling it that there is a zone.
+
+</Maths>
+
+<Animation title="It finds the zone by itself">
+
+<SceneBySlug slug="hedge-learns-to-wait" />
+
+Look at the right end of the blue line, above 80 shares. With the share at the strike the policy almost never held so many. There it is outside its examples, and the line means nothing.
+
+</Animation>
+
+<QuantUse title="Where it pays, and where it hurts">
+
+**Someone who calibrates** a slow model (lesson 15.9) asks for the same kind of price thousands of times. The network is trained once, at night, and answers in a few dozen multiplications. Horvath, Muguruza and Tomas do this for [whole surfaces of implied volatility](https://arxiv.org/abs/1901.09647), also for rough volatility.
+
+<SceneBySlug slug="outside-the-box" />
+
+**Someone who supervises such a desk** therefore asks two questions. What was the range of the examples? And what happens when the market leaves it? A box that covered last year is small on the day on which it matters.
+
+**Someone who hedges with fees** gets a rule for a case without a formula. The rule is only as good as the simulated market it was trained on.
+
+<InYourPapers>
+
+Is there a step in your papers that is repeated so often that a fast copy would pay? If you used one, how would its error compare with the effect that you want to measure? And could a reader check the copy without your files?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A good score is not enough">
+
+<Compare title="A network in place of the slow pricer">
+
+<Without>
+
+"On 20,000 new options the typical miss is 0.03. That is far below the bid-ask spread. We switch the slow pricer off."
+
+</Without>
+
+<With>
+
+"All 20,000 lie inside the box of the examples. At two and a half times the largest total volatility of the box, the network is off by 8 and does not say so. We keep the slow pricer, send everything outside the box to it, and compare a few prices every day."
+
+</With>
+
+</Compare>
+
+<Compare title="A hedge that learned from history">
+
+<Without>
+
+"We trained the hedge on our own days. It uses real data and not a model, so it must be better than the band."
+
+</Without>
+
+<With>
+
+"In those days the share happened to rise by 9% a year. The policy has learned to hold a little more than it needs, which is a bet on this rise. On later days it is worse than the simple band by $0.19 \pm 0.01$. After we take the average out, most of that is gone."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one small network, two jobs">
+
+<ModelStep step="modelling">
+
+<Look at="straight-panels" step={0} />
+
+We are modelling two unknown functions, a price and a trading rule. The decisions are which prices may come from the network, and how many shares to hold tonight.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price is a smooth function of its inputs, away from expiry at the strike.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Tomorrow's inputs lie in the range of the examples.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The simulated months are like real ones: normal moves, constant volatility 20%, no drift.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Average plus one standard deviation is what the seller cares about. It does not look at rare large losses separately.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+y &= \tanh(XW + b)\,v + c \\
+\bar Z &= (\bar y\,v^\top)\circ(1 - A^2), \quad \bar W = X^\top\bar Z
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Inputs, one row per example | none | about −1 to 1 |
+| $W, b, v, c$ | Learned numbers | none | 65 and 61 |
+| $\bar Z$ | Slope of the loss before the bend | loss | computed |
+| $H_i$ | Shares held on day $i$, per option | shares | 0 to 1 |
+| $c$ (fee) | Part of each trade that is lost | none | 0.5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+The walk back, line by line.
+
+<EquationCode
+  tex={[
+    String.raw`y = \htmlData{term=bend}{\tanh(XW + b)}\,v + c`,
+    String.raw`\htmlData{term=before}{\bar Z} = (\bar y\,v^\top)\circ\htmlData{term=slope}{(1 - A^2)}`,
+    String.raw`\bar W = \htmlData{term=first}{X^\top\bar Z}`,
+    String.raw`\bar v = \htmlData{term=last}{A^\top\bar y}`,
+  ]}
+  terms={[
+    { id: 'bend', label: 'The bent sums' },
+    { id: 'slope', label: 'Slope of the bend' },
+    { id: 'before', label: 'Loss slope before the bend' },
+    { id: 'first', label: 'Slopes in the first weights' },
+    { id: 'last', label: 'Slopes in the last weights' },
+  ]}
+  lines={[
+    { code: 'A = np.tanh(X @ W + b)', term: 'bend' },
+    { code: 'bend = 1 - A**2', term: 'slope' },
+    { code: 'Z = np.outer(up, v) * bend', term: 'before' },
+    { code: 'slope_W = X.T @ Z', term: 'first' },
+    { code: 'slope_v = A.T @ up', term: 'last' },
+  ]}
+/>
+
+First the prices. The teacher is an average over 1,601 outcomes. SciPy's minimiser gets our slopes.
+
+<PythonCell cell={cells.net} />
+
+Our teacher is quick enough to check every answer. In practice the network replaces a simulation that is not. Large networks are trained with small random groups of examples in place of all at once.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.net]} />
+
+- **The slopes are right:** the walk back agrees with small bumps.
+- **Inside the box** the typical miss is about 0.03, with prices up to 28. It is largest at the strike with little time left, where the price has almost a corner.
+- **A small miss is no protection.** At low volatility some butterflies have a negative price. A trader could buy them from you for less than nothing.
+- **Outside** it is sometimes close and sometimes off by 8. From the inside you cannot tell which.
+
+Now the hedge. The same class, and a walk back through 30 days.
+
+<PythonCell cell={cells.hedge} before={[cells.net]} />
+
+<PythonCell cell={cells.compare} before={[cells.net, cells.hedge]} />
+
+All rules are judged on months that no rule has seen. About 2.75 of every bill is the average payoff of the option.
+
+- **The delta hedge every day** pays 1.11 in fees. The learned policy pays 0.67, for a slightly wider spread. Its bill is lower by $0.389 \pm 0.007$.
+- **The plain band is as good, even a little better,** by $0.031 \pm 0.002$. It has one number, chosen on the same 2,000 months. The network has 61 and had to find the idea first.
+- **The plot** shows what it found: near the delta it hardly trades.
+
+So for this option you do not need a network. It shows its worth where nobody can guess the form of the rule.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.net, cells.hedge, cells.compare]} />
+
+**With 50 months the network learns the months.** Its own bill looks great, 3.49, and on new months it is 4.76, worse than the plain delta hedge. This is the gap of lesson 20.1. With simulated data you can buy your way out, and with real data you cannot.
+
+**In a wilder market** all rules get worse together, and the daily delta hedge stays the dearest. The band was chosen for a volatility of 20%. At 30% and 40% the network is ahead of it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A simulated market is a choice. Why not learn from measured days? The cell uses <strong>synthetic</strong> days with fat tails, or your own file. The first half teaches, the second half tests.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.net, cells.hedge, cells.compare]} />
+
+**The policy that learned from the early days is worse than the band by 0.19.** Those days had an average gain of 9% a year, by luck: the error is ±10%. A policy that wants a small bill uses this gain. It becomes partly a hedge and partly a bet. With the average taken out, the difference falls to 0.07, about what the policy from the bell market has. Buehler, Murray, Pakkanen and Wood describe this problem in [a paper of 2021](https://arxiv.org/abs/2111.07844) and remove the drift before training.
+
+The errors printed here count only the drawing of months. The days themselves are one sample, so another history would give other numbers.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the network inside its box,** after you have measured the largest miss, not only the typical one.
+
+**Do not trust a learned hedge before you have asked what it earns without the option.** If it holds shares for a gain, it is a bet.
+
+**What I would do differently because of this:** I always run the simplest rule with the right shape next to the network. Here a band with one number wins.
+
+<SaveModel id="20.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.7 Neural networks: fast pricing and deep hedging" file="20-7-networks" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the copy is trusted too far">
+
+<Look at="outside-the-box" step={1}>
+
+**Outside the examples.** More data from the same range does not help. Build a fence around the box, and send everything else to the slow method.
+
+</Look>
+
+**Slopes of the copy.** A price can be right to a cent and its delta wrong, because small waves have steep sides. If you need Greeks, teach them too, or check them on their own.
+
+**Another start, another network.** Training ends in a different valley from each random start. Train several. Where they disagree, none of them knows.
+
+**The simulator has no jumps,** so the policy has never seen one. It will hold its small position calmly while the market falls by a tenth.
+
+**The measure is part of the answer.** With an average plus one standard deviation the seller tolerates a rare disaster. Expected shortfall (lesson 18.10) gives another policy.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Build a fence">
+
+Write the fence for $f(x) = x^2$ on $[0, 3]$ with posts at 0, 1, 2 and 3 as a sum of hinges. How large is the largest gap? And how many hinges does the payoff $\max(S - 100, 0)$ of a call need?
+
+<Hint>
+
+The slopes of the panels are 1, 3 and 5. Each hinge adds a change of slope.
+
+</Hint>
+
+<Solution>
+
+$g(x) = \max(0, x) + 2\max(0, x-1) + 2\max(0, x-2)$. The theorem gives at most $\frac18 \times 1^2 \times 2 = \frac14$, and in the middle of the first panel the gap is $0.5 - 0.25 = \frac14$. So the bound is reached.
+
+The payoff needs one hinge, with its post at 100. It is exact. With posts in the wrong places a hundred hinges are not exact.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One step of learning">
+
+A network with one unit: $y = v\tanh(wx + b) + c$, with $w = 0.5$, $b = 0$, $v = 2$, $c = 0$. The only example is $x = 1$ with the target 1. Compute the loss and all four slopes. Then move every number by −0.1 times its slope. What is the new loss?
+
+<Hint>
+
+$\tanh 0.5 = 0.4621$. Start with $\bar y = 2(y - 1)$.
+
+</Hint>
+
+<Solution>
+
+$y = 0.9242$, the loss is 0.0057, and $\bar y = -0.1515$.
+
+$\bar c = -0.1515$ and $\bar v = 0.4621 \times (-0.1515) = -0.0700$. Before the bend: $-0.1515 \times 2 \times (1 - 0.2136) = -0.2383$. This is $\bar b$, and also $\bar w$, because $x = 1$.
+
+New numbers: $w = 0.5238$, $b = 0.0238$, $v = 2.0070$, $c = 0.0152$. Now $y = 1.016$ and the loss is 0.0003. The step went a little too far, and the loss still fell to a twentieth.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `slopes`: the walk back for a network with one input. The hidden check compares your answer with small bumps and knows five common mistakes.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.outer(x, w) + b` has one row per example and one column per unit. Start with the slope in each output, and go back from there.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+Four lines give all slopes. The same four lines, repeated layer by layer, train networks of any depth.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A thousand times faster">
+
+"Our new network prices barrier options a thousand times faster than the simulation, and the average error is 0.01% of the notional. Can we put it into production?"
+
+<Hint>
+
+Ask for the largest error and where it sits. Then ask what else the desk uses the pricer for.
+
+</Hint>
+
+<Solution>
+
+A strong answer asks before it says yes or no.
+
+**Which error?** An average hides corners. For barriers the hard place is near the barrier and near expiry, and this is where the risk is. I want the largest miss, on a map of the inputs.
+
+**Which box?** What ranges of volatility, time and distance to the barrier were in the examples, and how often did the market leave them in the last crisis? Something must refuse or reroute prices outside.
+
+**Which use?** For a quick look before a trade it may be fine now. For Greeks I test the slopes themselves. For the official value I would keep the simulation, or recompute a random part of the book with it every day.
+
+**Which rules?** I test what must always hold: no negative butterflies, a knock-out not above the plain option, in plus out equal to the plain option.
+
+**My answer:** yes for screening, next to the old method, with an alarm on the difference.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A school without a teacher">
+
+Suppose no slow pricer exists, only a simulator. Take inputs $X$ at random, simulate one single discounted payoff $P$ for each, and train on $P$ in place of the price $f(X) = \mathbb E^{\mathbb Q}[P \mid X]$. Assume $\mathbb E[P^2] < \infty$. Show that the best function is still the price. Then estimate with lesson 20.1 how many payoffs a network with 65 numbers needs for a typical miss of 0.03, if single payoffs have a spread of 15.
+
+<Hint>
+
+Write $y(X) - P = (y(X) - f(X)) + (f(X) - P)$. What is the average of the product? For the second part, treat the network like a fit with $p = 65$ columns.
+
+</Hint>
+
+<Solution>
+
+Given $X$, the second bracket has the average zero, and the first is fixed. So by the tower property the product averages to zero, and
+
+$$
+\begin{aligned}
+&\mathbb E\bigl[(y(X) - P)^2\bigr] \\
+&\quad = \mathbb E\bigl[(y(X) - f(X))^2\bigr] \\
+&\qquad + \mathbb E\bigl[(f(X) - P)^2\bigr] .
+\end{aligned}
+$$
+
+The last term does not depend on $y$. So the loss is smallest at $y = f$. This is the best guess of lesson 5.5.
+
+A fit with $p$ numbers follows $\sigma\sqrt{p/n}$ of the noise. From $15\sqrt{65/n} = 0.03$ follows $n = 65 \times 500^2 = 16$ million payoffs. This is only an estimate, because a network is not a linear fit. It shows the trade: with exact prices 1,000 examples are enough, and with single payoffs you pay for the noise in examples.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A network adds up bent sums.** With $n$ hinges it follows a smooth curve with an error of the size $1/n^2$.
+- **Backpropagation** is the walk back of lesson 15.10. Always check it once against small bumps.
+- **Inside the box** of its examples a network can be a fast copy of a slow pricer. Outside it invents, and it does not warn you.
+- **Deep hedging** trains a policy on simulated months, with fees and a measure of risk. It finds the zone of waiting by itself.
+- **The simple band with one number** did as well here. Always run it next to the network.
+- **A drift in the training data** turns a hedge into a bet.
+
+This lesson builds on 15.10 (slopes), 12.5 (hedging with fees) and 20.1 (new data). Lesson 20.8 lets a machine learn a trading rule by trial and error, without slopes.
+
+<FinishLesson id="20.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

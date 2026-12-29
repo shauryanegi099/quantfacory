@@ -1,0 +1,622 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You must sell 100,000 shares. If you sell them at once, you push the price down against yourself. If you take your time, the price can fall without your help. How fast should you go?
+
+</Question>
+
+<Intuition title="Sixty trees before Christmas">
+
+A stall has sixty Christmas trees and three days left. Whoever wants to sell thirty trees today must lower the price until thirty people stop. Whoever sells only a few keeps the price up, and keeps the trees as well. Tomorrow it may rain.
+
+So there are two enemies. **Haste costs money for certain. Patience costs nerves:** the average is good and the result is open.
+
+<SceneBySlug slug="fast-or-slow" />
+
+In the animation the desk saves 24,000 on average by waiting, and accepts swings that are more than ten times as large. Whether this is a good trade depends on how you weigh cost against risk. Once you have said that, there is one best plan, and this lesson finds it.
+
+</Intuition>
+
+<RealWorld title="Four plans for the stall">
+
+Say that every tree sold on a day lowers the price of all trees of that day by 0.10. Then $n$ trees on one day cost $0.10 \times n \times n$ in discounts. The next morning the price is back, but overnight there is news: it moves up or down by 4, and it does so for every tree that is left.
+
+| Plan | Discounts | Left overnight | Risk (one standard deviation) |
+|---|---:|---|---:|
+| 20, 20, 20 | 120 | 40, then 20 | 179 |
+| 30, 20, 10 | 140 | 30, then 10 | 126 |
+| 40, 15, 5 | 185 | 20, then 5 | 82 |
+| all today | 360 | nothing | 0 |
+
+Take the second row. The discounts are $0.1 \times (900 + 400 + 100) = 140$. The variance is $16 \times (30^2 + 10^2) = 16{,}000$, and its root is 126.
+
+**From the first plan to the second,** 20 more in discounts take away 53 of the risk. From the third to the last, 175 more take away 82. The first bit of safety is cheap, and the last one is dear.
+
+</RealWorld>
+
+<Maths title="A bill, a bowl and one best plan">
+
+### What did the sale cost?
+
+You decide to sell $X$ shares while the middle price is $S_0$. On paper they are worth $X S_0$. In the end you hold a sum of money. The difference is the <Term id="implementation-shortfall">implementation shortfall</Term>, and we call it the bill. It has four parts:
+
+- **the spread and the fees**, which you know in advance (lesson 9.1),
+- **your own <Term id="market-impact">impact</Term>**, because you push the price,
+- **the market**, which moves while you wait, up or down,
+- **what you did not sell**, if the plan was not finished.
+
+A record of trades alone shows only the first two, and those badly. The bill starts at the moment of the decision.
+
+### A model of your own footprints
+
+Let $x_t$ be the number of shares left, with $x_0 = X$ and $x_T = 0$. The speed of selling is $v_t = -\dot x_t$. We assume that
+
+- the middle price moves like $\sigma B_t$, with a Brownian motion $B$ and no drift,
+- every share sold pushes the middle price down by $g$ for good, the <Term id="permanent-impact">permanent impact</Term>,
+- selling at the speed $v$ gets a price that is lower by $\eta v$, but only for that moment, the <Term id="temporary-impact">temporary impact</Term>,
+- half the spread and the fee cost $c$ per share,
+- the plan is fixed in the morning.
+
+<Statement kind="Proposition" name="The bill">
+
+$$
+\begin{aligned}
+C = {}&cX + \tfrac12gX^2 + \eta\int_0^T v_t^2\,dt \\
+&- \sigma\int_0^T x_t\,dB_t .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The price of each sale** is $S_0 + \sigma B_t - g(X - x_t) - \eta v_t - c$.
+
+<Why>
+
+$X - x_t$ shares are gone, and each one has left its mark $g$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Your own footprints cost $\frac12gX^2$,** whatever the plan.
+
+<Why>
+
+$\int_0^T g(X - x_t)v_t\,dt = \frac g2(X - x_T)^2$, because $v_t$ is the slope of $X - x_t$. So the permanent impact is no reason to be fast or slow.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The market's part** is $-\sigma\int x_t\,dB_t$.
+
+<Why>
+
+Integrate $\int v_tB_t\,dt$ by parts. The ends vanish, since $B_0 = 0$ and $x_T = 0$, and $\int x_t\,dB_t$ is left. In words: each move of the price hits the shares that you still hold.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The plan $x$ is not random. So the last integral is normal with average 0 (lesson 7.3), and
+
+$$
+\begin{aligned}
+\mathbb E[C] &= cX + \tfrac12gX^2 + \eta\int_0^T v_t^2\,dt, \\
+\operatorname{Var}(C) &= \sigma^2\int_0^T x_t^2\,dt .
+\end{aligned}
+$$
+
+### The best plan
+
+Choose a <Term id="risk-aversion">risk aversion</Term> $\lambda > 0$ and make $\mathbb E[C] + \lambda\operatorname{Var}(C)$ as small as possible. Only two terms depend on the plan:
+
+$$
+J(x) = \int_0^T\bigl(\eta\,\dot x_t^2 + \lambda\sigma^2x_t^2\bigr)\,dt .
+$$
+
+<Statement kind="Theorem" name="Almgren and Chriss">
+
+Among all plans from $X$ to 0 for which $J$ is finite, the best one is
+
+$$
+x_t = X\,\frac{\sinh(\kappa(T - t))}{\sinh(\kappa T)}, \quad \kappa = \sqrt{\frac{\lambda\sigma^2}{\eta}},
+$$
+
+and it is the only one.
+
+</Statement>
+
+Here $\sinh a = \frac12(e^a - e^{-a})$. We call $\kappa$ the **hurry**. Its unit is "per day".
+
+<Derivation>
+
+<Step>
+
+**Bend the plan.** Any other plan is $x + h$ with $h_0 = h_T = 0$. Then
+
+$$
+\begin{aligned}
+J(x + h) &= J(x) + J(h) \\
+&\quad + 2\int_0^T\bigl(\eta\,\dot x\dot h + \lambda\sigma^2xh\bigr)dt.
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out the squares. $J(h)$ is positive unless $h = 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The mixed term vanishes if** $\eta\,\ddot x = \lambda\sigma^2x$.
+
+<Why>
+
+By parts, $\int\dot x\dot h\,dt = -\int\ddot x\,h\,dt$, because $h$ is zero at both ends. So the mixed term is $2\int h\,(\lambda\sigma^2x - \eta\ddot x)\,dt$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The curve above does this.** Its second derivative is $\kappa^2x$, and it starts at $X$ and ends at 0. So $J(x + h) = J(x) + J(h) > J(x)$.
+
+<Why>
+
+This is the bowl of lesson 0.5 with a whole curve in place of a point. We did not have to assume that a best plan exists.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Four things to read off
+
+**The size does not matter for the timing.** $X$ is only a factor in front. A position twice as large follows the same curve, with twice the numbers.
+
+**There is a clock, $1/\kappa$.** With $\lambda = 10^{-6}$, $\sigma = 2$ and $\eta = 3 \times 10^{-6}$ the hurry is 1.15 per day, so the clock says 0.87 days. If the deadline is several clocks away, it hardly matters, and the plan is close to $Xe^{-\kappa t}$.
+
+**The plan is also a rule for every moment.** The best speed is $v = \kappa\coth(\kappa(T-t))\,x$, a function of what is left and of the time. For $\lambda \to 0$ it becomes $x/(T - t)$: sell evenly what you have. Compare the desk of [lesson 8.9](/lesson/8-9/), which steered back to zero while its clients moved it about.
+
+**Safety starts out free.** Collect the best plans for all $\lambda$, and draw their average bill against their risk. This is an <Term id="efficient-frontier">efficient frontier</Term>, as in lesson 18.2. At its cheapest end stands the even plan. There the average bill is at its lowest point, so a small bend changes it only in second order, while the risk falls in first order.
+
+### If the impact is a square root
+
+A plan without a deadline can be found in one line, and for any impact. Count by shares and not by time: while the holding falls from $x$ to $x - dx$, the time $dx/v$ passes. If the speed $v$ lowers the price by $f(v)$, the score is
+
+$$
+\int_0^X\Bigl(f(v) + \frac{\lambda\sigma^2x^2}{v}\Bigr)dx .
+$$
+
+So for each $x$ choose the $v$ that makes the bracket smallest.
+
+- **Proportional,** $f = \eta v$: the best speed is $v = \kappa x$.
+- **Square root,** $f = b\sqrt v$: it is $v = (2\lambda\sigma^2x^2/b)^{2/3}$, so $v \sim x^{4/3}$.
+
+With the square root a large holding is sold at a *higher* relative speed. **The bill grows like $X^{3/2}$ and the variance like $X^2$, so for a large position the risk weighs more.**
+
+What do data say? Many studies look at whole orders, each cut into pieces and sold over some time. They find that such an order of $Q$ shares moves the price by about
+
+$$
+\Delta = Y\sigma\sqrt{\frac QV},
+$$
+
+where $\sigma$ is the volatility of a day, $V$ the volume of a day, and $Y$ a number of order one. For 1% of the volume that is a tenth of a day's volatility. If every part of the order follows the same law, the average share pays two thirds of $\Delta$.
+
+<Aside>
+
+The model is from R. Almgren and N. Chriss, ["Optimal execution of portfolio transactions"](https://econpapers.repec.org/RePEc:rsk:journ4:2161150), *Journal of Risk*. The <Term id="square-root-law">square root law</Term> is discussed in B. Tóth and co-authors, ["Anomalous price impact and the critical nature of liquidity in financial markets"](https://arxiv.org/abs/1105.1694). They report powers between 0.4 and 0.7 from several markets. **Its limits:** F. Bucci and co-authors, ["Crossover from linear to square-root market impact"](https://arxiv.org/abs/1811.05230), use eight million orders of institutions on the US stock market. The square root fits for orders between about 0.1% and 10% of the volume. Below, the impact is close to proportional, and above, the data are hard to read. In the range of the square root they find that the size of the order counts, and hardly the time that it takes. A schedule that pays by its speed does not have this feature.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Every plan on the way is the best for somebody">
+
+<SceneBySlug slug="patience-to-hurry" />
+
+There is no best plan without $\lambda$. But some plans are bad for everybody: selling evenly in one day has the average bill 42,500 and the risk 115,000. The bent plan with the same average bill has the risk 100,000.
+
+</Animation>
+
+<QuantUse title="How large may an idea be?">
+
+A desk uses a cost model three times.
+
+**Before the trade.** What will it cost, and is the idea worth it? Let a signal promise a gain of $e$ per share, and let the impact cost $\frac23Y\sigma\sqrt{Q/V}$ per share. The gain from $Q$ shares is
+
+$$
+Q\Bigl(e - \tfrac23Y\sigma\sqrt{Q/V}\Bigr).
+$$
+
+It is largest at $Q = V\,(e/Y\sigma)^2$. There the impact eats two thirds of $e$. With $e = 0.2\%$, $\sigma = 2\%$ and $Y = 1$ the best size is 1% of the daily volume. With ten times as much money you do not earn ten times as much.
+
+**During the trade.** The plan says how much should be sold by noon. The desk may wait in the queue of lesson 19.7 while it is ahead of the plan, and must hurry when it falls behind.
+
+**After the trade.** The bill is compared with the model, over hundreds of orders and not one by one.
+
+The picture shows a share with the price 100 that moves by 2 a day, with a volume of one million a day and $\lambda = 10^{-6}$. Both rules give the cost of an order that is sold evenly in one day.
+
+<SceneBySlug slug="two-rules-of-impact" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A bill has an error bar">
+
+<Compare title="A week for the sale">
+
+<Without>
+
+"Over five days the impact is five times smaller than in one. It saves 24,000. So we take the five days."
+
+</Without>
+
+<With>
+
+"It saves 24,000 on average, and one standard deviation of the result grows from 115,000 to 258,000. A plan that sells a third on the first day costs only 5% more than the cheapest and takes away 17% of the risk. How much is this safety worth to us?"
+
+</With>
+
+</Compare>
+
+<Compare title="From a test to the full size">
+
+<Without>
+
+"Our test orders of 1% of the volume cost 13 basis points. Nine times as large means 120. The idea is dead."
+
+</Without>
+
+<With>
+
+"By the square root rule it is 40, and by the proportional rule 120. The truth depends on the shape. I test orders of several sizes, and I leave out those that were sent because of a signal."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the best way to sell 100,000 shares">
+
+<ModelStep step="modelling">
+
+We model the bill of one large sale. The decision is the plan: how many shares in each tenth of a day.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Over a few days the price has no drift that we know of.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The temporary impact is proportional to the speed and gone at once.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility and impact stay the same all day and all week.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Nobody notices the plan.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x_t &= X\,\frac{\sinh(\kappa(T-t))}{\sinh(\kappa T)} \\
+\kappa &= \sqrt{\lambda\sigma^2/\eta}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Shares to sell | shares | 100,000 |
+| $T$ | Deadline | days | 5 |
+| $\sigma$ | Move of the price | money per root day | 2 |
+| $\eta$ | Temporary impact | money per (share per day) | 0.000003 |
+| $g$ | Permanent impact | money per share | 0.000002 |
+| $c$ | Half spread and fee | money | 0.025 |
+| $\lambda$ | Risk aversion | per money | 0.000001 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\kappa = \sqrt{\htmlData{term=risk}{\lambda\sigma^2} \big/ \htmlData{term=impact}{\eta}}`,
+    String.raw`x_t = X\,\htmlData{term=curve}{\sinh(\kappa(T-t)) \big/ \sinh(\kappa T)}`,
+  ]}
+  terms={[
+    { id: 'risk', label: 'What waiting costs' },
+    { id: 'impact', label: 'What haste costs' },
+    { id: 'curve', label: 'The part that is left' },
+  ]}
+  lines={[
+    { code: 'kappa = np.sqrt(lam * sigma**2 / eta)', term: 'risk' },
+    { code: 'left = X * np.sinh(kappa * (T - t)) / np.sinh(kappa * T)', term: 'curve' },
+    { code: 'average = fixed * X + eta * (sells**2).sum() / tau', term: 'impact' },
+  ]}
+/>
+
+<PythonCell cell={cells.bill} />
+
+The formula and 100,000 simulated weeks agree within the error. The numbers are a little smaller than in the animations, because here the desk sells in steps of a tenth of a day. The shares of one step carry no risk, and they do not push the price down for each other.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+In steps the score is a bowl in 49 numbers. Its lowest point solves a system of linear equations, with no curve in sight.
+
+<PythonCell cell={cells.check} before={[cells.bill]} />
+
+The formula for continuous time is within 20 shares of the exact plan. None of 10,000 other plans is better.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Nobody knows $\eta$ well. What does a wrong guess cost?
+
+<PythonCell cell={cells.sensitivity} before={[cells.bill, cells.check]} />
+
+If the impact is wrong by a factor of two, the score is about 6% worse. By a factor of four it is about 25%. **The bottom of the bowl is flat, so a rough estimate is good enough for the plan.** But selling evenly over the five days more than doubles the score.
+
+Now the shape of the impact. Both rules cost the same for 100,000 shares in one day:
+
+<PythonCell cell={cells.root} before={[cells.bill]} />
+
+With the proportional rule the size plays no part. With the square root, 400,000 shares are sold in less than half the time of 25,000.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A desk has a <strong>synthetic</strong> record of 20,000 past orders. In its world the cost follows the square root. But three orders in ten were sent because of a signal, and then the price moved the same way by itself.
+
+<PythonCell cell={cells.fit} before={[cells.bill]} />
+
+- **One order says nothing.** For 1% of the volume the luck is almost three times the impact.
+- **All orders together** give a power of 0.25, with a small error, and it is wrong.
+- **Without the signal orders** the fit finds 0.49 $\pm$ 0.03.
+- **What the theory fails to explain:** the cost of the signal orders at tiny sizes, where impact should vanish. It is the signal's own move, booked as impact. More data does not cure this. You need to know *why* each order was sent.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the shape of the answer: sell more at the start, by a clock that depends on volatility, impact and risk aversion.
+
+**Do not trust** the bill of a single order, or a cost model that was fitted at one size and is used at another.
+
+**What I would do differently because of this:** I would write down the price at the moment of the decision for every order, and the reason for it. And I would report each cost estimate with its risk.
+
+<SaveModel id="19.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.9 Trading costs and optimal execution" file="19-9-optimal-execution" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the footprints matter more">
+
+<Look at="patience-to-hurry" step={1}>
+
+**The average is not known in advance.** The frontier takes $\sigma$ and $\eta$ as given. In a crisis both rise together: the price moves more, and there are fewer buyers. A plan that was made on a quiet day can then be wrong in both parts.
+
+</Look>
+
+**The impact does not vanish at once.** After a sale the price comes back slowly. Then the pieces of one order disturb each other, and a plan made of separate bills counts too little.
+
+**The square root and the clock.** If the impact depends on the size alone and not on the time, waiting saves nothing and only brings risk. The truth lies somewhere between this and our model. It decides whether slow selling is worth anything.
+
+**Others can see you.** Equal pieces at equal times form a pattern, and others can trade ahead of it. Lesson 9.1 gave the same warning.
+
+**You know something.** If you expect the price to fall, waiting costs money on average too. Problem 5 adds this.
+
+**The day has a rhythm.** Volume is not the same at every hour. One repair is to measure time by the volume that is traded, and not by the clock on the wall. The study with eight million orders does this.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read the bill">
+
+You decide to sell 1,000 shares at a middle price of 50.00. The order goes out later, at 49.90. You sell 800 shares at 49.75 on average and pay 0.01 per share. At the end of the day the price is 49.40, and 200 shares are left. What is the bill, and what are its parts?
+
+<Hint>
+
+Value the 200 shares at the last price.
+
+</Hint>
+
+<Solution>
+
+On paper: 50,000. In fact: $800 \times 49.75 - 8 + 200 \times 49.40 = 49{,}672$. The bill is 328, or 66 basis points.
+
+- Late start: $800 \times 0.10 = 80$.
+- Spread, impact and moves during the sale: $800 \times 0.15 = 120$.
+- Fees: 8.
+- Not sold: $200 \times 0.60 = 120$.
+
+A report that compares 49.75 with the price of 49.90 at the start of the order shows only the second part.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Another share">
+
+A share moves by 3 a day, and the temporary impact is $\eta = 3.6 \times 10^{-6}$. The risk aversion is $\lambda = 4 \times 10^{-7}$, and you have two days for 50,000 shares. How many are left after one day in the best plan? What changes if the volatility doubles?
+
+<Hint>
+
+$\sinh 1 = 1.175$, $\sinh 2 = 3.627$, $\sinh 4 = 27.29$.
+
+</Hint>
+
+<Solution>
+
+$\kappa = \sqrt{4 \times 10^{-7} \times 9/(3.6 \times 10^{-6})} = 1$ per day. After one day
+
+$$
+50{,}000 \times \frac{\sinh 1}{\sinh 2} = 16{,}200
+$$
+
+shares are left. The even plan would have 25,000.
+
+With twice the volatility $\kappa = 2$, and $\sinh 2/\sinh 4 = 0.133$ leaves 6,600. The hurry is proportional to the volatility, and to the *root* of the risk aversion.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `schedule(shares, days, steps, impact, volatility, lam)`: the best plan if you sell in steps. The hidden check compares its total with thousands of other plans.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Set the slope in each holding $x_k$ to zero. You get $x_{k+1} - 2x_k + x_{k-1} = \frac{\lambda\sigma^2\tau^2}\eta x_k$. Try $x_k = \sinh(a(N-k))$ and use $\sinh(u + a) + \sinh(u - a) = 2\cosh a\,\sinh u$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+In five steps of a day the plan sells 67% on the first day. For small steps $2\cosh a - 2 \approx a^2$, so $a \approx \kappa\tau$, and the formula of the lesson comes back.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Cut it into ten">
+
+"The impact of an order follows the square root law. So I cut my order into ten smaller ones. Each has a tenth of the size and costs only a third per share. I save two thirds of the impact." What is wrong?
+
+<Hint>
+
+What is an "order" in the law? What does the second piece meet in the market?
+
+</Hint>
+
+<Solution>
+
+**The law is about the whole decision.** It was measured on complete orders, and these were already cut into many pieces. The ten pieces are one order in this sense.
+
+**Look at the path.** If the price has moved by $Y\sigma\sqrt{q/V}$ after $q$ shares, the second piece starts where the first one ended. Added up, the ten pieces cost exactly what the law says for the whole.
+
+**When would cutting help?** If the price comes back between the pieces. That takes time, and time brings risk. So the claim is right only for ten decisions that have nothing to do with each other.
+
+**What I would do:** estimate the bill for the whole size, with its risk, choose the speed by the trade-off of this lesson, and avoid a pattern that others can read.
+
+A strong answer adds how the law looks from inside: the first shares move the price the most. A later piece is cheap only because the earlier ones have already paid.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. You expect a fall">
+
+You believe that the price falls by $m$ per day. The impact is $\eta v$, and there is no deadline.
+
+(a) Find the best speed for a holding $x$.
+
+(b) Let $\lambda = 0$. How long does the sale take? Put in $m = 0.05$, $\eta = 3 \times 10^{-6}$ and $X = 100{,}000$.
+
+(c) What does the position's size do to this time? Compare with the case $m = 0$, $\lambda > 0$.
+
+<Hint>
+
+Count by shares. While the holding is $x$, the fall costs $m x$ per day.
+
+</Hint>
+
+<Solution>
+
+(a) The time for $dx$ shares is $dx/v$. The bracket becomes $\eta v + (\lambda\sigma^2x^2 + mx)/v$, and it is smallest at
+
+$$
+v = \sqrt{\kappa^2x^2 + \frac{m x}\eta}.
+$$
+
+The term with $m$ wins when $x$ is small: with a belief about the price you also hurry with the last shares.
+
+(b) For $\lambda = 0$ the speed is $\sqrt{mx/\eta}$, and
+
+$$
+\int_0^X\frac{dx}{\sqrt{mx/\eta}} = 2\sqrt{\frac{\eta X}m} = 4.9 \text{ days}.
+$$
+
+(c) The time grows like $\sqrt X$. With pure risk aversion it did not depend on $X$ at all, and with the square root impact it falls. **So "large orders take longer" is right or wrong depending on why you hurry and on the shape of the impact.**
+
+A warning: the plan now rests on $m$, and a belief about the price is the least certain number of all.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The bill** starts at the decision: spread and fees, impact, the market's move while you wait, and what was not sold.
+- **Haste costs on average, patience costs in risk.** The best plan is $X\sinh(\kappa(T-t))/\sinh(\kappa T)$ with $\kappa = \sqrt{\lambda\sigma^2/\eta}$.
+- **The frontier starts flat.** For a 5% higher average bill the risk was 17% lower.
+- **The shape of the impact matters** as soon as the size changes. In data, the impact of a whole order grows roughly like the square root of its size, between about 0.1% and 10% of a day's volume.
+- **A cost model learns from hundreds of orders,** and only if you know why each was sent.
+
+This lesson builds on 19.7 (the board and the queue), 9.1 (spread and depth) and 0.5 (the lowest point under a condition). Next, [lesson 19.10](/lesson/19-10/) puts signals, risk and these costs into one portfolio.
+
+<FinishLesson id="19.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

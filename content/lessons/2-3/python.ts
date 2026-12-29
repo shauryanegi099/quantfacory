@@ -47,7 +47,7 @@ exact = 120 - np.sqrt(0.01 * 800) - strike
 ours = cash_needed(0.99)
 print(f"Check 2. Exact {exact:.4f}, grid {ours:.4f}, error {ours - exact:+.5f}")
 
-# Check 3: simulate months and count. Even random numbers go in,
+# Check 3: simulate months and count. Evenly spread random numbers go in,
 # prices come out, because we read the curve backwards.
 rng = np.random.default_rng(seed=28)
 months = 200_000
@@ -109,12 +109,15 @@ const fit: Cell = {
 maker = np.random.default_rng(seed=11)
 n = 600
 spread = 20 / np.sqrt(6)          # the standard deviation of such a tent
+# Draws from standard_t(4) have fat ends and a standard deviation of sqrt(2)
 seen = 100 + spread * maker.standard_t(4, n) / np.sqrt(2)
 print("SYNTHETIC: 600 months. The tent is the wrong shape, on purpose")
 
 # A tent with half-width w has a standard deviation of w / sqrt(6)
 sd = seen.std(ddof=1)
 w_hat = np.sqrt(6) * sd
+# The error of a measured spread. Wild months make it larger, and the fourth
+# powers measure that. Take these two lines on trust.
 fourth = np.mean((seen - seen.mean())**4) / sd**4
 w_error = w_hat * np.sqrt((fourth - 1) / (4 * n))
 print(f"Half-width of the tent: {w_hat:.1f} ± {1.96 * w_error:.1f}")

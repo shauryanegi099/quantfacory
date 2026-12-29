@@ -122,28 +122,19 @@ Now large inputs give small results. The slope brings a minus sign, and $dx/dy$ 
 
 </Derivation>
 
-For the tiles, $x = \sqrt y$ and $dx/dy = 1/(2\sqrt y)$. The density of the area is $1/(2\sqrt y)$, very high near zero.
+For the square tiles of the animation, the area is $y = x^2$. So $x = \sqrt y$ and $dx/dy = 1/(2\sqrt y)$. The density of the area is $1/(2\sqrt y)$, very high near zero.
 
 With several variables the factor becomes the <Term id="jacobian">Jacobian</Term>, the absolute value of the determinant of all partial derivatives $\partial x_i/\partial y_j$. It says how a small area is stretched. The hard problem below uses it.
 
 ### Any distribution from evenly spread numbers
 
-Let $U$ be uniform on $(0,1)$ and let $F$ be a distribution function that rises without flat parts or jumps. Its inverse $F^{-1}$ is the <Term id="quantile">quantile</Term> function. Then
-
-$$
-\begin{aligned}
-\mathbb P\bigl(F^{-1}(U) \le x\bigr) &= \mathbb P\bigl(U \le F(x)\bigr) \\
-&= F(x).
-\end{aligned}
-$$
-
-So $F^{-1}(U)$ has exactly the distribution $F$. This is the <Term id="inverse-transform">inverse transform</Term>. For waiting times with mean $m$ it says: draw $U$, and return $-m\log(1-U)$.
+You know one change of variable already. Let $U$ be uniform on $(0,1)$ and let $F$ be a distribution function that rises without flat parts or jumps. Its inverse $F^{-1}$ is the <Term id="quantile">quantile</Term> function, and lesson 2.3 showed that $F^{-1}(U)$ has exactly the distribution $F$. This is the <Term id="inverse-transform">inverse transform</Term>. For waiting times with mean $m$ it says: draw $U$, and return $-m\log(1-U)$.
 
 Read backwards, $F(X)$ is uniform for every such $F$. That gives a test for any risk model: put each day's result into the model's own distribution function. If the model is right, the answers are spread evenly.
 
 ### Tool 2: sort the draws
 
-Take $n$ <Term id="iid">independent draws from one distribution</Term> and sort them: $X_{(1)} \le \dots \le X_{(n)}$.
+Take $n$ <Term id="iid">independent draws from one distribution</Term> and sort them: $X_{(1)} \le \dots \le X_{(n)}$. So $X_{(1)}$ is the smallest and $X_{(n)}$ the largest.
 
 <Statement kind="Proposition" name="Largest, smallest, and the place in between">
 
@@ -239,7 +230,7 @@ Try 1, 2, 5, 20 and 50 friends. The average wait is 10, 15, 22.8, 36.0 and 45.0 
 
 A <Term id="backtest">backtest</Term> runs a trading rule on past data. The usual score is the <Term id="sharpe-ratio">Sharpe ratio</Term>: the average yearly gain above cash, divided by its yearly standard deviation. A true Sharpe ratio of 1 is very good.
 
-From $T$ years of data, a Sharpe ratio is measured with a <Term id="standard-error">standard error</Term> of about $1/\sqrt T$ when there is no skill. With 5 years that is 0.45. By the <Term id="central-limit-theorem">central limit theorem</Term>, one useless strategy shows a score that is close to normal, around 0.
+From $T$ years of data, a Sharpe ratio is measured with a <Term id="standard-error">standard error</Term> of about $1/\sqrt T$ when there is no skill. (The average yearly gain has the standard error $\sigma/\sqrt T$, and the ratio divides it by $\sigma$.) With 5 years that is 0.45. By the <Term id="central-limit-theorem">central limit theorem</Term>, one useless strategy shows a score that is close to normal, around 0.
 
 Now you try 200 and keep the best.
 
@@ -258,7 +249,7 @@ $$
 | 200 | 3.47 | 1.55 | 3.47 |
 | 1,000 | 3.88 | 1.74 | 3.88 |
 
-**A second use: the loss limit.** <Term id="value-at-risk">Value at risk</Term> at 99% is the loss passed on one day in 100. A simple way to read it is to sort the last 250 days and take the third-worst. That is an order statistic. On average, the third-worst of 250 days is passed on 3 days in 251, or 1.2% of days. But for a single sample, the true figure lies anywhere from 0.25% to 2.9% (a 95% range). This range assumes 250 independent days from one unchanged distribution. When bad days come in clusters, it is usually wider still. The limit called "1 in 100" may be 1 in 400 or 1 in 35, and the sorted list does not tell you which.
+**A second use: the loss limit.** <Term id="value-at-risk">Value at risk</Term> at 99% is the loss passed on one day in 100. A simple way to read it is to sort the last 250 days and take the third-worst. That is an order statistic. By the rule $k/(n+1)$ from above, the third-worst of 250 days is passed on 3 days in 251 on average, or 1.2% of days. But for a single sample, the true figure lies anywhere from 0.25% to 2.9% (a 95% range). This range assumes 250 independent days from one unchanged distribution. When bad days come in clusters, it is usually wider still. The limit called "1 in 100" may be 1 in 400 or 1 in 35, and the sorted list does not tell you which.
 
 <InYourPapers>
 

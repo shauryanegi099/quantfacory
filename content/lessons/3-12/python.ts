@@ -45,7 +45,7 @@ for name, table in (("raw table", S), ("shrunk table", shrink(S, delta))):
     print(f"Mix from the {name:<13} promised {vol(w, table):.1f}%, "
           f"in truth {vol(w, true):.1f}%")
 print(f"Shrunk with a luck share {delta:.0%}")
-print(f"Smallest own value: raw {np.linalg.eigvalsh(S)[0]:.0f}, shrunk "
+print(f"Smallest eigenvalue: raw {np.linalg.eigvalsh(S)[0]:.0f}, shrunk "
       f"{np.linalg.eigvalsh(shrink(S, delta))[0]:.0f}, "
       f"true {np.linalg.eigvalsh(true)[0]:.0f}")`,
 };

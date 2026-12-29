@@ -1,0 +1,647 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have three weak forecasts for forty shares, and a new best portfolio every morning. Trading costs money. Which portfolio do you aim for, and how much of the way do you go today?
+
+</Question>
+
+<Intuition title="Twelve more lifeguards">
+
+Mila plans the lifeguards at a lake. Each morning a forecast tells her how many she needs. Too few or too many are bad, and a large miss is much worse than a small one. Changing the roster has a price too. The first two people say yes at once. The tenth has to be begged.
+
+Should she follow the forecast each morning, all the way?
+
+<SceneBySlug slug="close-part-of-the-gap" />
+
+Two bills pull in opposite directions. A gap that stays open costs money every day. Closing it costs money once, and a large step costs much more than two small ones. So she closes **a part of the gap** each morning.
+
+There is a second question. If the forecast is a heat wave of three days, should she aim for the number of today? By the time everybody is there, the wave is over. **She aims for where the target is going.**
+
+A portfolio is run by the same two rules.
+
+</Intuition>
+
+<RealWorld title="The bill of the roster">
+
+All numbers are made up. Mila has 10 guards and needs 22 from now on. Each day she pays the distance from the target, squared, plus twice the change, squared.
+
+| Plan | Day 1 | Day 2 | Day 3 | Whole bill |
+|---|---:|---:|---:|---:|
+| All at once | 22 | 22 | 22 | $2 \times 12^2 = 288$ |
+| A third of the gap each day | 14 | 16.7 | 18.4 | 172.8 |
+| Half of the gap each day | 16 | 19 | 20.5 | 144 |
+| Never | 10 | 10 | 10 | 144 *every day* |
+
+Half of the gap means $6^2 + 2 \times 6^2 = 108$ on the first day. Each later day costs a quarter of the day before, so the sum is $108/(1 - \tfrac14) = 144$.
+
+Where does the third come from? It is best if you look at one day only: a step of $x$ costs $(12 - x)^2 + 2x^2$, which is lowest at $x = 4$. This plan is too timid. **It forgets that a step made today need not be made tomorrow.**
+
+Now suppose that the heat fades. Mila needs 22 guards today, but on average half of the 12 extra ones are needed tomorrow, a quarter the day after. Then her aim is not 22. It is $10 + \tfrac23 \times 12 = 18$, and she goes to 14 today. The Maths part shows where the $\tfrac23$ comes from.
+
+</RealWorld>
+
+<Maths title="One target, one aim, one part">
+
+### Several forecasts, one number
+
+Each day brings signals $z = (z_1, \dots, z_n)$ for a share, scaled to average 0 and spread 1. $\rho_i$ is the correlation of signal $i$ with the next return, its <Term id="information-coefficient">IC</Term> from lesson 19.6. The return has the spread $\sigma$.
+
+<Statement kind="Theorem" name="The best mix of signals">
+
+Let the correlation matrix $C$ of the signals be invertible, and let the next return have average 0 over the long run. Among all weighted sums of the signals, the one with the smallest average squared error is
+
+$$
+m = \sigma\,\rho^\top C^{-1} z .
+$$
+
+If $\rho \ne 0$, its own IC is $\sqrt{\rho^\top C^{-1}\rho}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Least squares.** The weights $w$ must solve $C\,w = \sigma\rho$.
+
+<Why>
+
+These are the equations of a regression from lesson 3.5, with averages in place of sums. $C$ holds the average products of the signals, and $\sigma\rho$ their average products with the return.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The IC of the mix.** With $w = \sigma C^{-1}\rho$, the covariance of $m$ with the return is $\sigma w^\top\rho$, and the variance of $m$ is $w^\top C w$. Both equal $\sigma^2\rho^\top C^{-1}\rho$. Divide the first by $\sigma$ and by the spread of $m$.
+
+<Why>
+
+A covariance divided by both spreads is a correlation.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Take two signals with ICs of 0.03 and 0.04. If they are uncorrelated, the mix has $\sqrt{0.03^2 + 0.04^2} = 0.05$. With a correlation of 0.5 it has 0.042. With a correlation of 0.75 it has 0.04, and the weight of the first signal is zero. **It has a real IC, and it adds nothing. It is an echo of the other one.**
+
+In practice $\rho$ is estimated, and small. Lesson 18.5 shows what happens to a portfolio that takes such numbers at face value, and how to shrink them.
+
+### The target
+
+For many shares, $m_t$ is the list of forecasts for the next day and $\Sigma$ the covariance matrix of the returns. With hundreds of shares it comes from a factor model (lesson 18.4). $\gamma$ is the price of risk. If trading were free, you would hold the best mix of lesson 18.2 each day:
+
+$$
+M_t = \tfrac1\gamma\,\Sigma^{-1} m_t .
+$$
+
+This is the <Term id="target-holding">target portfolio</Term>. It moves whenever a forecast moves.
+
+### The price of a trade
+
+A larger order moves the price further, and you pay that worse price on the whole order. The simplest formula for this is a cost that grows with the square of the trade $\Delta$. For one share we write it as $\frac{\lambda\sigma^2}{2}\Delta^2$, with $\lambda > 0$. Lesson 19.9 looks at such costs in detail.
+
+<Statement kind="Theorem" name="Trade part of the way">
+
+One share. Given what is known on day $t$, the next return has the average $m_t$ and the variance $\sigma^2 > 0$, the same each day. A trade of $\Delta$ costs $\frac{\lambda\sigma^2}2\Delta^2$ and does not change later prices. A day counts $\beta$ times as much as the one before, with $0 < \beta < 1$. The averages of $M_t^2$, with $M_t = m_t/(\gamma\sigma^2)$, stay below some bound.
+
+Choose holdings $H_t$, each from what is known on day $t$, so that
+
+$$
+\begin{aligned}
+\mathbb E\sum_{t\ge0} \beta^t\Bigl( &H_t m_t - \tfrac{\gamma\sigma^2}2 H_t^2 \\
+&- \tfrac{\lambda\sigma^2}2 (H_t - H_{t-1})^2\Bigr)
+\end{aligned}
+$$
+
+is as large as possible, among all plans for which the sum of $\beta^t\,\mathbb E[H_t^2]$ is finite. There is exactly one best plan. Let $k = \lambda/\gamma$, and let $x$ be the root between 0 and 1 of
+
+$$
+\beta k\,x^2 - (1 + k + \beta k)\,x + k = 0 .
+$$
+
+Then, with $a = 1 - x$,
+
+$$
+\begin{aligned}
+H_t &= H_{t-1} + a\,(J_t - H_{t-1}), \\
+J_t &= (1 - \beta x)\sum_{j\ge0} (\beta x)^j\, \mathbb E[M_{t+j} \mid \mathcal F_t].
+\end{aligned}
+$$
+
+</Statement>
+
+$a$ is the <Term id="trading-rate">trading rate</Term>, the part of the gap that is traded. $J_t$ is the <Term id="aim-portfolio">aim</Term>. It is an average of the targets still to come, seen from today. $\mathcal F_t$ is what is known on day $t$.
+
+<Derivation>
+
+<Step>
+
+**From gain to distance.** The worth of one day is
+
+$$
+\begin{gathered}
+\tfrac{\gamma\sigma^2}2\bigl(M_t^2 - \ell_t\bigr), \\
+\ell_t = (H_t - M_t)^2 + k\,(H_t - H_{t-1})^2 .
+\end{gathered}
+$$
+
+<Why>
+
+Put $m_t = \gamma\sigma^2 M_t$ into the sum and complete the square. $M_t$ does not depend on what you do. So the best plan has the lowest average bill $\ell_t$. This is Mila's bill.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Change one day only.** Along the best plan, a tiny change of $H_t$ alone must not help:
+
+$$
+\begin{aligned}
+&(H_t - M_t) + k(H_t - H_{t-1}) \\
+&\quad = \beta k\,\bigl(\mathbb E[H_{t+1} \mid \mathcal F_t] - H_t\bigr).
+\end{aligned}
+$$
+
+<Why>
+
+$H_t$ stands in three squares: today's distance, today's trade and tomorrow's trade. Set the derivative to zero and divide by 2. The right side is the part that a one-day view forgets.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Try a rule of the form** $H_t = xH_{t-1} + (1-x)J_t$. It solves the equation if
+
+$$
+\begin{gathered}
+\beta k\,x^2 - (1 + k + \beta k)\,x + k = 0, \\
+J_t = (1 - \beta x)M_t + \beta x\,\mathbb E[J_{t+1} \mid \mathcal F_t].
+\end{gathered}
+$$
+
+<Why>
+
+Put the rule for $H_{t+1}$ into step 2 and collect the terms with $H_t$, $H_{t-1}$ and the rest. The coefficient of $H_{t-1}$ must be $x$, which is the first line. At $x = 0$ the polynomial is $k > 0$, at $x = 1$ it is $-1$. So exactly one root lies between. The rest gives $J_t$ with the weight $\frac{x}{k(1-x)}$ on $M_t$, and the first line says that this is $1 - \beta x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look ahead again and again.** Replace $J_{t+1}$ by the same formula, then $J_{t+2}$, and so on. This is the sum in the theorem.
+
+<Why>
+
+The weights $(1-\beta x)(\beta x)^j$ add up to 1. What is left over after many steps shrinks to zero, because the average size of the targets is bounded.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No other plan is better.** Let $D_t$ be the difference between another allowed plan and this one, with $D_{-1} = 0$. The total bill of the other plan is higher by exactly
+
+$$
+\mathbb E\sum_{t\ge0}\beta^t\bigl(D_t^2 + k(D_t - D_{t-1})^2\bigr).
+$$
+
+<Why>
+
+Multiply out the squares. The mixed terms can be sorted by $D_t$, and each one has the bracket of step 2 as its factor, which is zero on average given $\mathcal F_t$. $D_t$ is known on day $t$, so the tower property applies. The remainder at the far end vanishes, because both plans have finite sums. What is left is never negative, and it is zero only if $D_t = 0$ on every day.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+From one day to the next $\beta$ is almost 1. In the limit $\beta \to 1$ the formulas become short:
+
+$$
+\begin{gathered}
+k\,a^2 + a = 1, \qquad a = \frac{2}{1 + \sqrt{1 + 4k}}, \\
+J_t = \sum_{j\ge0} a(1-a)^j\,\mathbb E[M_{t+j}\mid\mathcal F_t].
+\end{gathered}
+$$
+
+| Cost number $k$ | 2 | 6 | 20 | 56 |
+|---|---:|---:|---:|---:|
+| Part traded each day | 1/2 | 1/3 | 1/5 | 1/8 |
+| Best part for one day only | 1/3 | 1/7 | 1/21 | 1/57 |
+
+With $k = 56$ and $\beta = 0.9999$ the exact root gives 0.12496 in place of 0.125.
+
+### Fast and slow signals
+
+Often a forecast fades at a steady speed: on average the share $\varphi$ of it is left after a day, as in lesson 19.4. This is its <Term id="signal-decay">signal decay</Term>. Then $\mathbb E[M_{t+j}\mid\mathcal F_t] = \varphi^j M_t$, and the sum is a geometric series:
+
+$$
+J_t = \frac{a}{1 - (1-a)\,\varphi}\,M_t .
+$$
+
+For Mila $a = \varphi = \tfrac12$, which gives the $\tfrac23$. If a target is the sum of several signals, each one gets the factor of its own speed.
+
+### Many shares
+
+<Statement kind="Proposition" name="The same part for all">
+
+For many shares, let a list of trades $\Delta$ cost $\frac\lambda2\Delta^\top\Sigma\,\Delta$, with the $\Sigma$ of the risk. Under the other conditions of the theorem the same rule is best, with the same number $a$ for every share, and with lists for $H_t$, $J_t$ and $M_t$.
+
+</Statement>
+
+*Proof.* Multiply all lists by the root $\Sigma^{1/2}$. Then the bill of a day is $\lvert\Sigma^{1/2}(H_t - M_t)\rvert^2 + k\lvert\Sigma^{1/2}(H_t - H_{t-1})\rvert^2$. This is a sum of separate bills, one for each coordinate, all with the same $k$. Solve each with the theorem and multiply by $\Sigma^{-1/2}$. $\square$
+
+Gârleanu and Pedersen (2013) solve the problem in general: many shares, many signals, any positive definite table of costs, and costs that stay in the price for a while. Their two rules are the ones above: aim ahead of the target, and trade part of the way. With another table of costs, the part $a$ becomes a matrix.
+
+</Maths>
+
+<Animation title="One hundred today, and then?">
+
+Two signals ask for the same holding today. One is slow and one is fast.
+
+<SceneBySlug slug="aim-ahead" />
+
+Costs do two things. They make you slow, and *because* you are slow, they make you distrust everything that is fast.
+
+</Animation>
+
+<QuantUse title="A desk sets its speed">
+
+**A fund of 100 million** wants a value for $k$. The numbers are made up. A share moves by 2% a day, and the desk expects that an order of 1 million costs 500, or 0.05%. Count in millions.
+
+- **Cost:** $\frac{\lambda\sigma^2}{2} = 0.0005$ with $\sigma^2 = 0.0004$, so $\lambda = 2.5$.
+- **Risk:** with a relative risk aversion of 4 (lesson 18.1), $\gamma = 4/100 = 0.04$ per million.
+- **Speed:** $k = 2.5/0.04 = 62.5$ and $a = 0.119$. Half of a gap is closed after five and a half days.
+
+**The same desk with 1,000 million.** Nothing changes but $\gamma$, which is ten times smaller. Now $k = 625$ and $a = 0.039$, and half of a gap takes 17 days. A signal that keeps 70% a day gets the factor 0.12 in its aim, where the small fund gives it 0.31. **Large funds cannot use fast signals,** even if the forecasts are just as good.
+
+<SceneBySlug slug="what-costs-leave" />
+
+**Limits** come last. A risk officer caps each holding. The usual way is to compute the trade with the rule and then cut the result at the limit. This is no longer the best plan of the theorem, which knows no limits. The Python part measures what it costs.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Which forecast deserves the money">
+
+<Compare title="A fast and a slow forecast">
+
+<Without>
+
+"The fast forecast has an IC of 0.03, the slow one 0.015. The fast one is twice as good, so it gets twice the weight."
+
+</Without>
+
+<With>
+
+"We trade one eighth of the gap a day. The fast one keeps 70% a day and gets the factor 0.32, the slow one keeps 98% and gets 0.88. So the weights are $0.03 \times 0.32 = 0.0097$ and $0.015 \times 0.88 = 0.0132$. **The weaker forecast gets more money, because it is still true when we have bought.**"
+
+</With>
+
+</Compare>
+
+<Compare title="Is the trade worth its cost?">
+
+<Without>
+
+"The forecast for tomorrow is 0.02%. The trade costs 0.05%. We would lose 0.03%, so we do nothing."
+
+</Without>
+
+<With>
+
+"The forecast keeps 98% a day. If we hold on, it is worth $0.02\% \times (1 + 0.98 + 0.98^2 + \cdots) = 1\%$ on average, before risk and further trades. The cost is paid once. We start to buy today, a part each day."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a rule against every other rule">
+
+<ModelStep step="modelling">
+
+<Look at="aim-ahead" step={0} />
+
+We are modelling the holdings of a fund whose forecasts change every day and whose trades cost money. The decision is what to trade today.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Costs grow with the square of the trade. Fees and the spread grow in proportion to it instead.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Our trades do not change later prices.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Each signal fades at a steady speed on average. This can be measured well.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We know the ICs. We have estimates with errors as large as some of the numbers.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+k\,a^2 + a &= 1 \\
+J_t &= \sum_s \frac{a}{1-(1-a)\varphi_s}\,M_t^{(s)} \\
+H_t &= H_{t-1} + a\,(J_t - H_{t-1})
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $k$ | Cost of trading over price of risk, $\lambda/\gamma$ | none | 2 to 56 |
+| $a$ | Part of the gap traded each day | per day | 1/8 to 1/2 |
+| $\varphi_s$ | Share of signal $s$ left after a day | none | 0.70 to 0.98 |
+| $M_t^{(s)}$ | Target from signal $s$ alone | units | from the forecast |
+| $J_t$ | Aim | units | computed |
+| $H_t$ | Holding after the trade of day $t$ | units | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`a = \htmlData{term=part}{\frac{2}{1+\sqrt{1+4k}}}`,
+    String.raw`J_t = \htmlData{term=share}{\frac{a}{1-(1-a)\varphi}}\,M_t`,
+    String.raw`H_t = H_{t-1} + a\,(\htmlData{term=gap}{J_t - H_{t-1}})`,
+  ]}
+  terms={[
+    { id: 'part', label: 'Part traded each day' },
+    { id: 'share', label: 'How much of the target to aim at' },
+    { id: 'gap', label: 'Gap between aim and holding' },
+  ]}
+  lines={[
+    { code: 'root = np.sqrt(1 + 4 * k)', term: 'part' },
+    { code: 'a = 2 / (1 + root)', term: 'part' },
+    { code: 'share = a / (1 - (1 - a) * keep)', term: 'share' },
+    { code: 'aim = share * target', term: 'share' },
+    { code: 'held = held + a * (aim - held)', term: 'gap' },
+  ]}
+/>
+
+<PythonCell cell={cells.rule} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Two tests that do not use the formula. The first solves one linear equation for each of 300 days. The second tries 400 rules on the same 100,000 days.
+
+<PythonCell cell={cells.check} before={[cells.rule]} />
+
+- **With a known future** the rule gives the best of all plans, in every digit shown. (We compare the first 200 days. Near the last day the best plan differs, because no later days follow.)
+- **With surprises** none of the 400 rules does better than the formula by more than its error. The lowest point of the grid lies next to it.
+- Going all the way costs four times as much as holding nothing at all.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+You will never know $k$ exactly. How bad is that?
+
+<PythonCell cell={cells.sensitivity} before={[cells.rule]} />
+
+**The cost number may be wrong by a factor of four,** and more than nine tenths of the possible saving is still there. The bottom of the valley is flat.
+
+**The speed of the signal matters more.** Here the true share is 0.98. Whoever believes 0.70 throws away 40% of the saving. The other way round it is worse. Treat a signal that keeps 0.70 as if it were permanent, and the bill is 1.35, where holding nothing costs 1.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Eight years of <strong>synthetic</strong> data: forty shares with one market and four industries, a fast signal, a slow one and a useless one. The rules learn the ICs, the speeds and the covariances from the first four years. The next four years are the test.
+
+<PythonCell cell={cells.fit} before={[cells.rule, cells.check]} />
+
+- **The ICs are known to ±0.010.** The fast signal is safe, the slow one is between two and three standard errors from zero, and the useless one cannot be told from zero, as it should be.
+- **Going all the way** has the best ratio before costs, 4.61. After costs it is a disaster.
+- **The two careful rules** differ by 1.5 in the ratio. Each ratio alone has an error of ±0.98. But both rules live through the same days, so we compare them day by day: the aim is ahead by $0.399 \pm 0.131$ in daily worth, gain minus cost minus the price of risk.
+- **Against luck:** the same holdings, moved to days for which they were not made, have a ratio of −0.35 on average. The best of 160 such copies shows 1.10, and the rule shows 2.25. (The copies overlap, so they are worth fewer than 160 separate tries.)
+- **Limits cost something.** On a usual day the largest holding is 0.75. A cap of 0.6 lowers the ratio a little. A cap of 0.1 leaves 1.38, and less than a fifth of the gain.
+
+What the test cannot show: we charged the costs with the same formula that the rule assumes. In a real market you learn the bill only after the trade.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the two directions:** go a part of the way, and lean towards what lasts.
+
+**Do not trust the third digit of $a$.** The cost number is a rough guess, and the bill hardly notices.
+
+**What I would do differently because of this:** I measure how fast each signal fades before I compare ICs. And I report a rule only after costs, next to the same rule on shifted days.
+
+<SaveModel id="19.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.10 From signals to a portfolio" file="19-10-signals-to-portfolio" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When small steps are the wrong idea">
+
+**Costs in proportion to the trade.** With a square, the first tiny step is almost free, so the rule trades a little every day. A fee or a spread makes even a tiny step cost its full share. Gârleanu and Pedersen point out that the best rule is then of another kind, with times in which you do not trade at all. Lesson 20.7 compares such a band with other rules for a hedge.
+
+<Look at="what-costs-leave" step={2}>
+
+**A forecast that is worth nothing.** The rule spends less than the others, and that is all it can do. Every formula here takes the ICs as true.
+
+</Look>
+
+**Trades that move the price for good.** If your buying lifts the price for weeks, you compete with your own earlier trades. The theorem leaves this out, the paper does not.
+
+**All funds with the same signal.** If others trade on it too, it fades faster than it did in your data, and the costs rise on the same days. Then both inputs are wrong in the bad direction.
+
+**An aim made of errors.** With hundreds of shares, $\Sigma^{-1}$ turns small errors of the forecasts into large long-short pairs, as in lesson 18.5. Going slowly makes the trades smaller. It does not make the aim right.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Twenty guards">
+
+The cost number is $k = 12$. The roster is 20 guards below a target that stays where it is. Which part of the gap is closed each day? How many guards are added on the first three days? Compare the whole bill with closing the gap at once.
+
+<Hint>
+
+Solve $12a^2 + a = 1$. The bill of day 1 is $(1-a)^2 G^2 + k a^2 G^2$ for a gap $G$, and each later day costs $(1-a)^2$ times the day before.
+
+</Hint>
+
+<Solution>
+
+$a = \tfrac14$, because $12/16 + 1/4 = 1$. The gaps are 20, 15, 11.25, so 5, then 3.75, then 2.8 guards are added.
+
+Day 1 costs $15^2 + 12 \times 5^2 = 525$. The sum is $525/(1 - \tfrac9{16}) = 1{,}200$. At once it is $12 \times 20^2 = 4{,}800$, four times as much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The echo">
+
+Two signals have ICs $\rho_1 = 0.02$ and $\rho_2 = 0.05$, and a correlation of $c$ with each other. For which $c$ does the first one get the weight zero? What happens if $c$ is larger than that? Can a signal with an IC of zero improve the mix?
+
+<Hint>
+
+The weights are proportional to $\rho_1 - c\,\rho_2$ and $\rho_2 - c\,\rho_1$.
+
+</Hint>
+
+<Solution>
+
+Zero for $c = 0.02/0.05 = 0.4$. For a larger $c$ the weight is *negative*: the first signal is then sold against the second, to remove noise that the two have in common.
+
+Yes. With $\rho_1 = 0$ the IC of the mix is $\rho_2/\sqrt{1 - c^2}$, which is above $\rho_2$ if $c \ne 0$. The useless signal knows part of the noise of the useful one. But the gain hangs on $c$, and with estimated numbers such a pair is the first thing that goes wrong.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `next_holding`. It takes what you hold in one share, the forecasts of several signals with their speeds, and gives back the holding after today's trade, inside a limit. The hidden check knows five common mistakes.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+First the part $a$, then one factor for each signal. The aim is the sum of factor times forecast, divided by `risk`. `np.clip` cuts a number at two limits.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+The two forecasts are equal today. In the aim the slow one counts 2.7 times as much as the fast one.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten times the money">
+
+"Your strategy has a ratio of 2 after costs with 50 million. An investor offers you 450 million more. What changes?"
+
+<Hint>
+
+What happens to $\gamma$ per unit of money, to $k$ and to $a$? Then think about which signals survive.
+
+</Hint>
+
+<Solution>
+
+A strong answer does not multiply the profit by ten.
+
+**The cost of a trade grows with its square.** Ten times larger trades cost a hundred times more and earn ten times more. In the model, $\gamma$ per million falls by ten, so $k$ rises by ten. For large $k$ the part $a$ is close to $1/\sqrt k$, so the fund trades about three times more slowly.
+
+**The fast signals fade out of the aim.** What remains is the slow part of the strategy. So the ratio falls, and the new ratio depends on how much of the old one came from slow signals. I would run the backtest again with $10k$ before I answer with a number.
+
+**What I would say:** there is a size at which the last million adds nothing after costs. I would rather find it on paper. Good questions back to the investor: may the money come in steps, and may I return it?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The rule without looking ahead">
+
+A target jumps by $G$ and then stays. You close the part $a$ of the gap each day. Show that the whole bill is
+
+$$
+B(a) = \frac{(1-a)^2 + k\,a^2}{a\,(2-a)}\;G^2,
+$$
+
+that it is lowest where $k\,a^2 + a = 1$, and that the lowest bill is $k\,a\,G^2$.
+
+<Hint>
+
+The gaps form a geometric series. For the minimum set the derivative of the quotient to zero, and collect the terms with $k$ on one side.
+
+</Hint>
+
+<Solution>
+
+Before the trade of a day the gap is $g$. The day costs $(1-a)^2g^2 + k a^2 g^2$, and the next gap is $(1-a)g$. So the sum has the factor $1/(1-(1-a)^2) = 1/(a(2-a))$.
+
+At the minimum the derivative of the top times the bottom equals the top times the derivative of the bottom. After division by 2:
+
+$$
+\begin{aligned}
+&\bigl(ka - (1-a)\bigr)\,a(2-a) \\
+&\quad = \bigl((1-a)^2 + ka^2\bigr)(1-a).
+\end{aligned}
+$$
+
+The terms with $k$ give $ka^2\bigl[(2-a) - (1-a)\bigr] = ka^2$. The others give $(1-a)\bigl[(1-a)^2 + a(2-a)\bigr] = 1-a$. So $ka^2 = 1-a$.
+
+Put $ka^2 = 1 - a$ into the top: $(1-a)^2 + (1-a) = (1-a)(2-a)$. So $B = \frac{1-a}{a}G^2 = k\,a\,G^2$. For $k = 2$ and $G = 12$ this is 144, as in Mila's table.
+
+This also explains the animation of the roster. A target that moves by independent surprises starts one such bill each day, and the bills add up on average.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **One forecast from many:** weights $C^{-1}\rho$. A signal with a good IC can be an echo that adds nothing.
+- **The target** $\frac1\gamma\Sigma^{-1}m_t$ is right only if trading is free.
+- **Trade a part of the gap:** $k\,a^2 + a = 1$ for quadratic costs in proportion to risk, with $k = \lambda/\gamma$ and hardly any discounting.
+- **Aim ahead:** a signal that keeps the share $\varphi$ a day gets the factor $a/(1-(1-a)\varphi)$. Slow signals gain, fast ones lose.
+- **A rough $k$ is good enough.** The speed of a signal deserves more care.
+- **Judge after costs,** on days that played no part in the learning, and against shifted days.
+
+This lesson builds on 19.6 (ICs), 18.4 and 18.5 (risk and estimation error) and 19.9 (the cost of a trade). Module 20 asks how machines make forecasts, and lesson 20.8 learns a trading rule by trial and error.
+
+<FinishLesson id="19.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

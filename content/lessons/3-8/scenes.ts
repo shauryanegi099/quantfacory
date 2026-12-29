@@ -306,7 +306,7 @@ const timeOf = (days: number) => Math.log(days / FEW) / Math.log(MANY / FEW);
 const luck = scene<{ common: number; seed: number }, { shares: number[][] }>({
   title: "A direction made of luck",
   description:
-    "Twenty shares are equally volatile and have nothing in common, so every direction has the same true share of 5%. On the left, twenty bars show the own values of the table estimated from the days so far, from the largest to the smallest, as shares of the total. With ten days they fall steeply and more than half are zero. With more days they slowly level out towards 5%. On the right, a line follows the largest bar as days come in, from about a quarter down to 6% after a thousand days. When a real common move is added, the first bar stands far above all others and stays there.",
+    "Twenty shares are equally volatile and have nothing in common, so every direction has the same true share of 5%. On the left, twenty bars show the eigenvalues of the table estimated from the days so far, from the largest to the smallest, as shares of the total. With ten days they fall steeply and more than half are zero. With more days they slowly level out towards 5%. On the right, a line follows the largest bar as days come in, from about a quarter down to 6% after a thousand days. When a real common move is added, the first bar stands far above all others and stays there.",
   initial: { common: 0, seed: 7 },
   seconds: 9,
   controls: [{ slider: "common", label: "Variance that all shares have in common", min: 0, max: 0.6, step: 0.05, text: (v) => pct(v, 0) }, { seed: true }],

@@ -114,13 +114,24 @@ $S_{xx} > 0$, because the $x_i$ are not all equal. The last term is never negati
 
 ### Several columns
 
-Gas also depends on wind and sun. Put each input into a column of a matrix $X$, with a column of ones for the start. The model becomes $y = X\beta + e$, and the line becomes
+Gas also depends on wind and sun. Then the inputs form a matrix $X$, with one row for each day and one column for each input. A column of ones comes first, for the start. The list $\beta$ holds the unknown numbers, the start and one slope for each input. The model becomes $y = X\beta + e$.
+
+$X\beta$ is a mixture of the columns of $X$ (lesson 0.6). We look for the mixture $X\hat\beta$ that is closest to $y$. It is called the *projection* of $y$ on the columns. What it leaves over is $y - X\hat\beta$, and this stands at a right angle to every column. If it leaned towards one of them, a little more of that column would bring us closer.
+
+A right angle means a dot product of zero. The rows of $X^{\top}$ are the columns of $X$, so one line holds all these dot products:
 
 $$
-\hat\beta = (X^{\mathsf T}X)^{-1}X^{\mathsf T}y.
+\begin{aligned}
+X^{\top}(y - X\hat\beta) &= 0 \\
+X^{\top}X\,\hat\beta &= X^{\top}y
+\end{aligned}
 $$
 
-This comes from one picture. The fitted values $X\hat\beta$ are the point closest to $y$ among all combinations of the columns. At the closest point, what is left over stands at a right angle to every column: $X^{\mathsf T}(y - X\hat\beta) = 0$. Solve for $\hat\beta$. The inverse exists if no column is a combination of the others.
+These are the *normal equations*, one for each unknown. They have exactly one solution if no column is a mixture of the others. To write it down we need the inverse. The inverse $M^{-1}$ of a square matrix $M$ undoes it: $M^{-1}(Mv) = v$ for every list $v$. Apply the inverse of $X^{\top}X$ to both sides:
+
+$$
+\hat\beta = (X^{\top}X)^{-1}X^{\top}y.
+$$
 
 It is still called *linear* regression when a column holds $x^2$. The model has to be linear in the coefficients, not in $x$.
 
@@ -203,7 +214,9 @@ $$
 \mathrm{SE}(\hat b) = \frac{s}{\sqrt{S_{xx}}} = \frac{3.46}{\sqrt{90}} = 0.37.
 $$
 
-If the errors are also normal, $(\hat b - b)/\mathrm{SE}$ follows Student's t distribution with $n - 2$ degrees of freedom. With 3 of them, the 95% range needs 3.18 in place of 1.96. It runs from −5.16 to −2.84.
+If the errors are also normal, $(\hat b - b)/\mathrm{SE}$ follows Student's t distribution with $n - 2$ degrees of freedom. This is the $\nu$ of lesson 2.7. With 3 of them, the 95% range needs 3.18 in place of 1.96. It runs from −5.16 to −2.84.
+
+With several columns, the variances of the coefficients, the start included, stand on the diagonal of the matrix $s^2(X^{\top}X)^{-1}$. Here $s^2$ divides by $n$ minus the number of columns, and the column of ones counts too. Lesson 3.6 shows where this comes from.
 
 ### What each assumption buys
 
@@ -217,7 +230,7 @@ Nothing is assumed about the shape of $x$ or of $y$. The first line is the one t
 
 <Statement kind="Proposition" name="Something left out">
 
-Let the truth be $y = a + b\,x + c\,w + e$, and leave out $w$. If $w$ rises by $\delta$ (delta) per unit of $x$ in your data, then
+Let the truth be $y = a + b\,x + c\,z + e$, and leave out $z$. If $z$ rises by $\delta$ (delta) per unit of $x$ in your data, then
 
 $$
 \mathbb E[\hat b] = b + c\,\delta.
@@ -243,7 +256,7 @@ $$
 s\sqrt{\tfrac15 + \tfrac{(6-4)^2}{90} + \tfrac15} = 2.31 \text{ kWh.}
 $$
 
-The first two terms belong to the old line: its height, and its slope times the distance from the middle. The last belongs to the average of the new days. So the boiler saves $1 \pm 7.3$ kWh a day. That is no answer yet.
+The first two terms belong to the old line: its height, and its slope times the distance from the middle. The last belongs to the average of the new days. The limit is 3.18 again, and $3.18 \times 2.31 = 7.3$. So the boiler saves $1 \pm 7.3$ kWh a day. That is no answer yet.
 
 </Animation>
 
@@ -269,7 +282,7 @@ turns seven noisy numbers into three useful ones, each with a standard error.
 | Slope $\beta_1$, per standard deviation | −1.63 | 0.07 |
 | Bend $\beta_2$ | 0.96 | 0.08 |
 
-**It is more exact than reading off two quotes.** How much dearer is $k=-1$ than $k=+1$? The quotes say $15.8 - 12.9 = 2.9$, with a standard error of $\sqrt2 \times 0.19 = 0.27$. The fit says $-2\beta_1 = 3.26$, with a standard error of 0.14. It uses all seven quotes, and the error is about half as large.
+**It is more exact than reading off two quotes.** How much dearer is $k=-1$ than $k=+1$? The quotes say $15.8 - 12.9 = 2.9$. The noise of one quote is $s = 0.19$, from the residuals of this fit, so the difference has a standard error of $\sqrt2 \times 0.19 = 0.27$. In the fit, the level and the bend are the same on both sides and drop out. It says $-2\hat\beta_1 = 3.26$, with a standard error of 0.14. It uses all seven quotes, and the error is about half as large.
 
 **It fills gaps, and it invents.** At $k = 0.75$ nobody quoted, and the fit says 12.7%. At $k = 3$ it says 17.2%. There it is guessing, because a parabola has to turn up again whether the market does or not.
 
@@ -404,7 +417,7 @@ $$
   ]}
 />
 
-New to Python? `np.column_stack` puts arrays next to each other as columns, `@` multiplies matrices, and `X.T` swaps rows and columns. `np.linalg.solve(A, c)` finds the $\beta$ with $A\beta = c$, which is more exact than computing the inverse.
+`np.column_stack` puts arrays next to each other as columns, `@` multiplies matrices, and `X.T` swaps rows and columns. `np.linalg.solve(A, c)` finds the $\beta$ with $A\beta = c$, which is more exact than computing the inverse.
 
 <PythonCell cell={cells.line} />
 
@@ -417,7 +430,7 @@ At 25 °C the line promises a negative gas bill. No warm day was among the five,
 <PythonCell cell={cells.check} before={[cells.line]} />
 
 - What is left over adds up to zero, and so does its product with the temperature. If yours does not, there is a mistake in the code.
-- The slope is right on average, and its spread is the one in the formula. A line through the first and the last day is also right on average, but its spread is 12% larger. That is Gauss-Markov at work.
+- The slope is right on average, and its spread is the one in the formula. A line through the first and the last day is also right on average, but its spread is 12% larger. That is Gauss-Markov at work. In the code, `slopes[:, None] * dx` is a table with one row for each week: its slope times the five distances.
 - With five days the ranges need 3.18. With 1.96 they hold the truth in only 85% of weeks.
 
 </ModelStep>
@@ -437,6 +450,8 @@ Lopsided errors do no harm here. Errors that grow towards the ends, or are linke
 <ModelStep step="fit">
 
 A **synthetic** house, 150 days from winter to summer. The new boiler comes on day 60 and truly saves 6 kWh a day. The house is heated only below 15 °C.
+
+In `regress`, `np.diag` takes the diagonal of the matrix with the variances.
 
 <PythonCell cell={cells.fit} before={[cells.line]} />
 
@@ -522,7 +537,7 @@ The noise is the same in both plans. Compare $S_{xx}$. In plan A the steps are $
 
 <Solution>
 
-Plan B: every plant is 5 degrees from the average, so $S_{xx} = 8 \times 25 = 200$. Plan A: $S_{xx} = 85.7$. The standard error of plan A is $\sqrt{200/85.7} = 1.53$ times as large.
+Plan B: every plant is 5 degrees from the average, so $S_{xx} = 8 \times 25 = 200$. Plan A: the distances from the average are 0.71, 2.14, 3.57 and 5 degrees, each on both sides, so $S_{xx} = 85.7$. The standard error of plan A is $\sqrt{200/85.7} = 1.53$ times as large.
 
 But plan B assumes that the relation is a straight line, and it can never find out that it is not. With two temperatures, any curve looks like a line. If you are not sure of the shape, spend a few plants on the middle.
 
@@ -596,23 +611,23 @@ Nothing was learned, and the software reports much more certainty. In finance th
 
 <Problem level="Hard" title="6. What the missing column does">
 
-Let $y_i = a + b x_i + c w_i + e_i$, with $x_i$ and $w_i$ given and $\mathbb E[e_i] = 0$. You fit a line in $x$ alone. Show that $\mathbb E[\hat b] = b + c\,\delta$, where $\delta$ is the slope of the least-squares line of $w$ on $x$. Then use it to check the "wind left out" row of the Python table.
+Let $y_i = a + b x_i + c z_i + e_i$, with $x_i$ and $z_i$ given and $\mathbb E[e_i] = 0$. You fit a line in $x$ alone. Show that $\mathbb E[\hat b] = b + c\,\delta$, where $\delta$ is the slope of the least-squares line of $z$ on $x$. Then use it to check the "wind left out" row of the Python table.
 
 <Hint>
 
-Use the weights $w_i$ from the Gauss-Markov proof, under another name: $h_i = (x_i - \bar x)/S_{xx}$. What is $\sum h_i w_i$?
+Use the weights $w_i = (x_i - \bar x)/S_{xx}$ from the Gauss-Markov proof. What is $\sum w_i z_i$?
 
 </Hint>
 
 <Solution>
 
-With $\hat b = \sum h_i y_i$, $\sum h_i = 0$ and $\sum h_i x_i = 1$,
+With $\hat b = \sum w_i y_i$, $\sum w_i = 0$ and $\sum w_i x_i = 1$,
 
 $$
-\hat b = b + c \sum h_i w_i + \sum h_i e_i.
+\hat b = b + c \sum w_i z_i + \sum w_i e_i.
 $$
 
-The middle sum is $\sum (x_i - \bar x)\,w_i / S_{xx}$, and that is the formula for the slope of $w$ on $x$, so it equals $\delta$. The last sum has mean zero.
+The middle sum is $\sum (x_i - \bar x)\,z_i / S_{xx}$, and that is the formula for the slope of $z$ on $x$, so it equals $\delta$. The last sum has mean zero.
 
 In the cell, the wind falls by half a unit for each standard deviation of the temperature, which is 5.28 degrees, and it has the effect $c = 4$. So on average $\delta = -0.5/5.28$, and the slope is $-4 - 4 \times 0.5/5.28 = -4.38$. The table says the same. The number of days appears nowhere, so more data cannot help.
 

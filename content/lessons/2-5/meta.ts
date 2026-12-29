@@ -12,6 +12,7 @@ export const meta: LessonMeta = {
     { id: "binomial", term: "Binomial distribution", meaning: "The number of successes in a fixed number of independent tries with the same chance." },
     { id: "geometric", term: "Geometric distribution", meaning: "The number of independent tries up to and including the first success." },
     { id: "poisson", term: "Poisson distribution", meaning: "The number of events in a stretch of time, when they come independently at a steady rate. Its average and its variance are equal." },
+    { id: "memoryless", term: "Memoryless", meaning: "Having waited already tells you nothing about how much longer it will take. Counted in tries, only the geometric distribution is like this, and in continuous time only the exponential." },
     { id: "rate", term: "Rate", meaning: "The expected number of events per unit of time, such as 3 orders a minute." },
     { id: "overdispersion", term: "Overdispersion", meaning: "Counts that vary more than a Poisson model allows. Their variance is larger than their average." },
   ],

@@ -100,7 +100,13 @@ Square the sum, and take the average of each product. The errors have mean zero,
 
 <Step>
 
-**For the average of $n$ days,** with equal variances and a correlation $\rho_\ell$ between days at distance $\ell$, this is the ordinary $\sigma^2/n$ times
+**For the average of $n$ days,** take equal variances $\sigma^2$ and a correlation $\rho_\ell$ between days at distance $\ell$. Then the double sum is
+
+$$
+\frac{\sigma^2}{n^2}\Bigl(n + 2\sum_{\ell=1}^{n-1}(n-\ell)\,\rho_\ell\Bigr).
+$$
+
+Take $n$ out of the bracket. This is the ordinary $\sigma^2/n$ times
 
 $$
 1 + 2\sum_{\ell=1}^{n-1}\Bigl(1-\frac{\ell}{n}\Bigr)\rho_\ell.
@@ -146,10 +152,10 @@ A single $\hat e_i^2$ is a very poor estimate of the variance on that day. The s
 For several columns the same idea reads
 
 $$
-(X^{\mathsf T}X)^{-1}\Bigl(\sum_i \hat e_i^2\, x_i x_i^{\mathsf T}\Bigr)(X^{\mathsf T}X)^{-1},
+(X^{\top}X)^{-1}\Bigl(\sum_i \hat e_i^2\, x_i x_i^{\top}\Bigr)(X^{\top}X)^{-1},
 $$
 
-where $x_i$ is row $i$ of $X$, written as a column. Because of its shape it is called a sandwich.
+where $x_i$ is row $i$ of $X$, written as a column. A column times a row, $x_i x_i^{\top}$, is a square table with the product of every pair of entries. These tables add up to $X^{\top}X$. So if every $\hat e_i^2$ were the same $s^2$, the middle would cancel one of the inverses, and $s^2(X^{\top}X)^{-1}$ from lesson 3.5 would be left. Because of its shape the formula is called a sandwich.
 
 ### Repair 2: linked days
 
@@ -184,7 +190,7 @@ When does it work? The errors must average zero whatever the inputs. The links o
 
 ### Which slopes are hurt
 
-What counts is the link of $u_i = w_i e_i$, the input *times* the error. Daily market returns are hardly linked. If the errors are linked, but independent of the market, the product loses the link, and beta's ordinary error stays about right. Alpha has the constant 1 as its input, so the links stay in full. The same holds for a switch that is 0 before some date and 1 after it.
+What counts is the link of $u_i = w_i e_i$, the input *times* the error. Daily market returns are hardly linked. If the errors are linked, but independent of the market, the product loses the link: the market's sign changes at random from day to day, and it carries the product with it. Beta's ordinary error then stays about right. Alpha has the constant 1 as its input, so the links stay in full. The same holds for a switch that is 0 before some date and 1 after it.
 
 </Maths>
 
@@ -332,7 +338,7 @@ $$
   ]}
 />
 
-New to Python? The cell does the same with matrices, for any number of factors. `X * rest[:, None]` multiplies each row of `X` by the residual of that day. `np.diag` takes the diagonal out of a matrix.
+The cell does the same with matrices, for any number of factors. `X * rest[:, None]` multiplies each row of `X` by the residual of that day. `np.diag` takes the diagonal out of a matrix.
 
 <PythonCell cell={cells.white} />
 
@@ -349,6 +355,8 @@ The next cell repeats a study of 500 days 4,000 times, with errors of three kind
 - **Uneven errors:** the ordinary ranges hold the truth in 82% of studies, White's in 95%. It got there without being told which days are wild.
 - **Linked errors, market as input:** both are fine. The input jumps around, and the links cancel.
 - **Linked errors, a switch as input:** both fail. The true error is 0.27, and both report 0.09. The ranges hold the truth half the time. White has no cure for links.
+
+In the code, `*holds` hands back the entries of a list one by one, and `*_` takes all the numbers that are left and that nobody needs.
 
 </ModelStep>
 

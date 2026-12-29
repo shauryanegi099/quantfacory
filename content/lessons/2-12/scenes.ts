@@ -33,7 +33,7 @@ const markovBudget = scene<{ mean: number; line: number }, { late: number; leave
     },
     { from: 0, to: 0.5, caption: "Halfway. Twenty late calls use $20 \\times 20 = 400$ of the 800 minutes. Thirty others had to go to zero to pay for them. The balance point has not moved." },
     { from: 0, to: 1, params: { line: 40 }, caption: "Now late means 40 minutes. Each late call costs twice as much, so only half as many fit: **20**. The cap is the average divided by the line." },
-    { from: 0.4, to: 1, params: { line: 20 }, caption: "Look on the right. The teal curve is the cap for every line you could draw. The thin curve is an ordinary service with the same average and exponential times, where only 8% of calls take 20 minutes or more. The cap is a promise, not a forecast." },
+    { from: 0.4, to: 1, params: { line: 20 }, caption: "Look on the right. The green curve is the cap for every line you could draw. The thin curve is an ordinary service with the same average and exponential times, where only 8% of calls take 20 minutes or more. The cap is a promise, not a forecast." },
   ],
   time: { name: "Late calls", text: (t, { late }) => `${Math.floor(t * late + 1e-9)} late` },
   world: ({ mean, line }) => {

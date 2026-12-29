@@ -23,7 +23,7 @@ For nice curves both ways give the same number. The second way also works when t
 
 <RealWorld title="Two engines for one town">
 
-A small town makes its own electricity. On a typical day its demand looks like this (made-up numbers):
+A small town makes its own electricity. On a typical day its demand looks like this (made-up numbers). A megawatt, MW, says how much is needed at one moment. One MW for one hour is 1 MWh.
 
 | Demand | Hours of the day |
 |---:|---:|
@@ -43,7 +43,7 @@ The total, 80 MWh, does not help. Neither does the average demand of 3.3 MW. Cut
 | from 3 to 5 MW | 6 | 12 MWh |
 | from 5 to 8 MW | 2 | 6 MWh |
 
-The energies add up to 80 again. But now each row is a decision of its own. The steady plant costs 450 more per MW and saves 60 on each MWh, so it pays off for layers in use for more than $450/60 = 7.5$ hours. The first two layers are, the other two are not. So **3 MW steady and 5 MW peak**, for 4,430 a day. With the steady plant alone it would be 5,600, and with peak engines alone 6,800.
+The energies add up to 80 again. But now each row is a decision of its own. The steady plant costs 450 more per MW and saves 60 on each MWh, so it pays off for layers in use for more than $450/60 = 7.5$ hours. The first two layers are, the other two are not. So **3 MW steady and 5 MW peak**, for $3 \times 600 + 5 \times 150 + 62 \times 10 + 18 \times 70 = 4{,}430$ a day. With the steady plant alone it would be 5,600, and with peak engines alone 6,800.
 
 *When* in the day the demand is high never mattered. For each level, only the number of hours above it did.
 
@@ -61,7 +61,7 @@ Let $\mathcal G$ be a sigma-algebra on $\Omega$. A function $X$ from $\Omega$ to
 
 </Statement>
 
-Read $\mathcal G$ as the questions that your information can answer (lesson 5.1). Then the definition says: **you can answer "is $X$ at most $x$?" for every $x$**. In other words, your information settles the value of $X$.
+Read $\mathcal G$ as the questions that your information can answer (lesson 5.1). Then the definition says: **you can answer "is $X$ at most $x$?" for every $x$**. In other words, your information settles the value of $X$. Say two dice are rolled and you hear only their sum. The sum is measurable. The number on the first die is not: after a sum of 7 it can be anything from 1 to 6.
 
 If the information is a message, this becomes very concrete.
 
@@ -99,7 +99,7 @@ The set $\{X \le a\}$ holds one part of that group and leaves out another part. 
 
 </Derivation>
 
-So "measurable" means "a function of the message". This holds in general: for any random variable $Y$, a quantity $X$ is measurable with respect to the information in $Y$ exactly when $X = h(Y)$ for some Borel function $h$. We use this on trust.
+So "measurable" means "a function of the message". This holds in general: for any random variable $Y$, a quantity $X$ is measurable with respect to the information in $Y$ exactly when $X = h(Y)$ for some Borel function $h$. (That is a function which is measurable with respect to the Borel sets, and every formula you can write down gives one.) We use this on trust.
 
 When people say only "measurable", they mean with respect to the whole list $\mathcal F$. That is a weak demand. Sums, products and limits of measurable functions are measurable again, and so is the largest of a list of them. So whatever you can compute step by step passes.
 
@@ -127,6 +127,8 @@ You will see three ways to write the same thing:
 $$
 \mathbb E[X] = \int_\Omega X\,d\mathbb P = \int_\Omega X(\omega)\,\mathbb P(d\omega).
 $$
+
+The last one says it most fully: cut $\Omega$ into tiny pieces $d\omega$, take the value on each times its probability, and add up.
 
 A quantity is called <Term id="integrable">integrable</Term> if $\mathbb E|X| < \infty$. This is the same as saying that both parts in step 4 are finite. For integrable quantities all the rules hold that you would expect:
 
@@ -213,7 +215,7 @@ A day without rain has a chance of 60%, and on the other days the amount is expo
 
 <Statement kind="Theorem" name="When strips work">
 
-A bounded function on $[a,b]$ has a Riemann integral exactly when the points at which it is not continuous form a set of length 0. In that case the Lebesgue integral gives the same number.
+A function on $[a,b]$ that stays between two limits has a Riemann integral exactly when the points at which it is not continuous form a set of length 0. In that case the Lebesgue integral gives the same number.
 
 </Statement>
 

@@ -32,7 +32,7 @@ const night = scene<{ world: string; ask: string; p: number }, { shown: number[]
       from: 0,
       to: 0.25,
       guess: {
-        question: "A town votes on a new swimming pool. Four polling stations, each as likely to say yes as no, decide by 400, 300, 200 and 200 votes. The largest reports first, and it says yes. What is the chance of approval now?",
+        question: "A town votes on a new swimming pool. Four polling stations have leads of 400, 300, 200 and 200 votes, each as likely for yes as for no. The largest reports first, and it says yes. What is the chance of approval now?",
         min: 50,
         max: 100,
         start: 60,

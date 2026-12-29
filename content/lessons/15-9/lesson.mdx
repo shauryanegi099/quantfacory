@@ -52,7 +52,7 @@ The <Term id="calibration-weights">weights</Term> $1/s_i^2$ measure each miss in
 Suppose the model is right, with true parameters $p^*$, and $y_i = m_i(p^*) + s_i\varepsilon_i$. The $\varepsilon_i$ are independent with mean 0 and variance 1 under the real-world probability $\mathbb P$. Near $p^*$ the model is almost linear. Collect its slopes, in units of the errors, in a matrix, and call $A$ the curvature matrix:
 
 $$
-J_{ik} = \frac{1}{s_i}\frac{\partial m_i}{\partial p_k}, \qquad A = J^{\mathsf T}J .
+J_{ik} = \frac{1}{s_i}\frac{\partial m_i}{\partial p_k}, \qquad A = J^{\top}J .
 $$
 
 $A$ is symmetric. It has perpendicular unit eigenvectors $v_j$ with eigenvalues $\lambda_j$ (lesson 0.7), and we need $\lambda_j > 0$.
@@ -76,7 +76,7 @@ where the $z_j$ are uncorrelated with mean 0 and variance 1. The fitted quotes, 
 **The lowest point.** With $\delta = p - p^*$ the sum is $\lvert J\delta - \varepsilon\rvert^2$, and it is smallest where
 
 $$
-A\,\hat\delta = J^{\mathsf T}\varepsilon .
+A\,\hat\delta = J^{\top}\varepsilon .
 $$
 
 <Why>
@@ -93,7 +93,7 @@ Set the slope in $\delta$ to zero. Since all $\lambda_j > 0$, there is exactly o
 
 $$
 \begin{aligned}
-v_j\cdot\hat\delta &= \frac{v_j\cdot J^{\mathsf T}\varepsilon}{\lambda_j} = \frac{u_j\cdot\varepsilon}{\sqrt{\lambda_j}}, \\
+v_j\cdot\hat\delta &= \frac{v_j\cdot J^{\top}\varepsilon}{\lambda_j} = \frac{u_j\cdot\varepsilon}{\sqrt{\lambda_j}}, \\
 u_j &= \frac{Jv_j}{\sqrt{\lambda_j}} .
 \end{aligned}
 $$
@@ -176,7 +176,7 @@ It is smallest for $\mu = 1/r_j^2$, and then it is $1/(\lambda_j + 1/r_j^2)$.
 
 <Why>
 
-The equation is now $(A + \mu)\hat\delta = J^{\mathsf T}\varepsilon + \mu\,(p^{\text{ref}} - p^*)$. The eigenvectors stay the same. Square, and take the average.
+The equation is now $(A + \mu)\hat\delta = J^{\top}\varepsilon + \mu\,(p^{\text{ref}} - p^*)$. The eigenvectors stay the same. Square, and take the average.
 
 </Why>
 
@@ -499,7 +499,7 @@ Write `remember(J, y, reference, mu)`: a linear fit with a penalty on the distan
 
 <Hint>
 
-Set the slope of the sum to zero. On the left side stands $J^{\mathsf T}J$ plus the weights on the diagonal. What stands on the right?
+Set the slope of the sum to zero. On the left side stands $J^{\top}J$ plus the weights on the diagonal. What stands on the right?
 
 </Hint>
 
@@ -539,7 +539,7 @@ Then I say what it means for the desk. Hedges and prices that depend on this par
 
 <Problem level="Hard" title="5. What an unstable fit can still price">
 
-In the linear model a contract has the value $a\cdot p$, up to a constant, for some vector $a$. (a) Show that its value from the fit has the variance $a\cdot A^{-1}a$. (b) Suppose $a = J^{\mathsf T}c$: the contract is a combination of the quotes, with $c_i$ the weights times the errors $s_i$. Show that the variance is at most $\lvert c\rvert^2$, however soft the soft directions are. (c) Use this for the plumber's jobs of 3 and of 8 hours, with bills off by 5.
+In the linear model a contract has the value $a\cdot p$, up to a constant, for some vector $a$. (a) Show that its value from the fit has the variance $a\cdot A^{-1}a$. (b) Suppose $a = J^{\top}c$: the contract is a combination of the quotes, with $c_i$ the weights times the errors $s_i$. Show that the variance is at most $\lvert c\rvert^2$, however soft the soft directions are. (c) Use this for the plumber's jobs of 3 and of 8 hours, with bills off by 5.
 
 <Hint>
 

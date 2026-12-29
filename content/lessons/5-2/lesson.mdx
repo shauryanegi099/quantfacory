@@ -107,7 +107,7 @@ $B$ is made of $A$ and the rest, "$B$ and not $A$". The two sizes add up to $\mu
 
 <Step>
 
-**The <Term id="union-bound">union bound</Term>.** For any list of events $A_1, A_2, \dots$, overlapping or not,
+**The <Term id="union-bound">union bound</Term>.** The large sign $\bigcup_n A_n$ is the union of all the $A_n$, as $\sum_n$ is the sum over all $n$. For any list of events $A_1, A_2, \dots$, overlapping or not,
 
 $$
 \mu\Bigl(\bigcup_n A_n\Bigr) \le \sum_n \mu(A_n).
@@ -123,7 +123,7 @@ Keep from each $A_n$ only the part that no earlier set has covered. These parts 
 
 <Step>
 
-**Growing events.** If $A_1 \subseteq A_2 \subseteq \cdots$, then
+**Growing events.** If $A_1 \subseteq A_2 \subseteq \cdots$, so that each is contained in the next, then
 
 $$
 \mu\Bigl(\bigcup_n A_n\Bigr) = \lim_{n\to\infty} \mu(A_n).
@@ -139,7 +139,7 @@ Let $D_1 = A_1$, and let $D_n$ be what $A_n$ adds to $A_{n-1}$. The $D_n$ do not
 
 <Step>
 
-**Shrinking events.** If $A_1 \supseteq A_2 \supseteq \cdots$ **and $\mu(A_1)$ is finite**, then
+**Shrinking events.** If $A_1 \supseteq A_2 \supseteq \cdots$, so that each contains the next, **and if $\mu(A_1)$ is finite**, then for the part that they all share, $\bigcap_n A_n$,
 
 $$
 \mu\Bigl(\bigcap_n A_n\Bigr) = \lim_{n\to\infty} \mu(A_n).
@@ -227,13 +227,15 @@ $$
 
 </Statement>
 
+Here $(a,b]$ is the stretch from $a$ to $b$, without $a$ and with $b$. "Continuous from the right" means that where $F$ jumps, it already has the upper value at the point itself. That is so because $F(x)$ counts the chance of exactly $x$.
+
 We use this without its proof, which takes several pages. With $F(x) = x$ between 0 and 1 it gives length on that stretch. In words: **two probabilities on the line that agree on every interval agree on every Borel set**, even on sets that nobody has thought of yet.
 
 </Maths>
 
 <Animation title="Coin flips, turned into lengths">
 
-A probability space for one coin has two outcomes. What is one for infinitely many coins? The line from 0 to 1 is enough. Each point is one series of flips, and probability is length. (A few points, such as $\frac12$, can be read in two ways. They form a list, so together they have length 0.)
+A probability space for one coin has two outcomes. What is one for infinitely many coins? The line from 0 to 1 is enough. Each point is one series of flips: the first flip says in which half of the line it lies, the second in which half of that half, and so on. Probability is length. (A few points, such as $\frac12$, can be read in two ways. They form a list, so together they have length 0.)
 
 <SceneBySlug slug="flips-on-a-line" />
 
@@ -396,6 +398,8 @@ No random numbers are needed. The array `alive` holds the probability of every p
 
 <ModelStep step="check">
 
+In the simulation, `down |= profit <= -20` marks a desk that is at the limit now, and keeps every mark made before.
+
 <PythonCell cell={cells.check} before={[cells.ever]} />
 
 The numbers rise towards the formula, and after 20,000 trades 0.0001 is missing. That is the rule for growing events, seen in numbers.
@@ -412,7 +416,7 @@ The chance to win matters most. Between 50% and 53% the chance of being closed o
 
 <ModelStep step="fit">
 
-Nobody hands you $p = 0.51$. It comes from a history of trades. Here is a <strong>synthetic</strong> one with 2,500 trades. It has a true long-run win rate of 51%, but wins and losses come in runs.
+Nobody hands you $p = 0.51$. It comes from a history of trades. Here is a <strong>synthetic</strong> one with 2,500 trades. It has a true long-run win rate of 51%, but wins and losses come in runs. In the code, `np.minimum.accumulate` gives the lowest profit so far.
 
 <PythonCell cell={cells.fit} before={[cells.ever, cells.check, cells.sensitivity]} />
 

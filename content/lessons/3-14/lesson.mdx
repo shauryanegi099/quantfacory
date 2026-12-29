@@ -31,12 +31,14 @@ Each following evening has three steps.
 2. **Weigh.** The share to believe is the variance of the belief over the sum of both variances.
 3. **Update.** Move by that share of the surprise. The variance shrinks by the same share.
 
-| Day | Expected | Variance | Reading | Share | Belief | Variance |
-|---:|---:|---:|---:|---:|---:|---:|
-| 1 | | | 40 | | 40.00 | 12.00 |
-| 2 | 40.00 | 13.00 | 46 | 0.520 | 43.12 | 6.24 |
-| 3 | 43.12 | 7.24 | 41 | 0.376 | 42.32 | 4.52 |
-| 4 | 42.32 | 5.52 | 47 | 0.315 | 43.80 | 3.78 |
+| Day | Before | Reading | Share | Belief | After |
+|---:|---:|---:|---:|---:|---:|
+| 1 | | 40 | | 40.00 | 12.00 |
+| 2 | 13.00 | 46 | 0.520 | 43.12 | 6.24 |
+| 3 | 7.24 | 41 | 0.376 | 42.32 | 4.52 |
+| 4 | 5.52 | 47 | 0.315 | 43.80 | 3.78 |
+
+"Before" and "After" are the variance of the belief before and after the reading. The expected weight is the belief of the evening before. On day 2 the scale shows 6 kg more than the expected 40, and the belief moves by $0.52 \times 6 = 3.12$.
 
 The first share is $13/(13 + 12) = 0.52$, the second $7.24/19.24$, the third $5.52/17.52$. After four bad readings the beekeeper is off by about $\sqrt{3.78} = 1.9$ kg, and the scale by 3.5.
 
@@ -89,7 +91,7 @@ $$
 
 </Statement>
 
-The <Term id="kalman-filter">Kalman filter</Term> repeats these two steps. $K$ is the <Term id="kalman-gain">Kalman gain</Term>, and $y_t - h_t m^-$ is the <Term id="innovation">surprise</Term>: the reading less what you expected.
+The <Term id="kalman-filter">Kalman filter</Term> repeats these two steps. $K$ is the <Term id="kalman-gain">Kalman gain</Term>, and $y_t - h_t m^-$ is the <Term id="innovation">surprise</Term>: the reading less what you expected. The raised minus in $m^-$ and $P^-$ marks the belief just before the reading.
 
 <Derivation>
 
@@ -122,7 +124,7 @@ Divide the second line of the model by $h_t$. The error $v_t$ is independent of 
 **Update by lesson 3.4.** One divided by the variance adds up, and the new mean is a compromise with the share
 
 $$
-w = \frac{P^-}{P^- + r^2/h_t^2} = \frac{h_t^2P^-}{h_t^2P^- + r^2}.
+\text{share} = \frac{P^-}{P^- + r^2/h_t^2} = \frac{h_t^2P^-}{h_t^2P^- + r^2}.
 $$
 
 <Why>
@@ -139,16 +141,16 @@ There the share of the data was $\tau^2/(\tau^2 + \mathrm{SE}^2)$. Here the beli
 
 $$
 \begin{aligned}
-&m^- + w\Bigl(\frac{y_t}{h_t} - m^-\Bigr) \\
-&\quad = m^- + \frac{w}{h_t}\,(y_t - h_t m^-)
+&m^- + \text{share} \times \Bigl(\frac{y_t}{h_t} - m^-\Bigr) \\
+&\quad = m^- + \frac{\text{share}}{h_t}\,(y_t - h_t m^-)
 \end{aligned}
 $$
 
-So $K = w/h_t$, and $w = Kh_t$. The new variance is $(1-w)P^-$.
+So $K = \text{share}/h_t$, and the share is $Kh_t$. The new variance is $(1 - Kh_t)P^-$.
 
 <Why>
 
-For the variance: $1/P^- + h_t^2/r^2 = (r^2 + h_t^2P^-)/(P^-r^2)$. Turned over, this is $P^- r^2/(h_t^2P^- + r^2) = (1-w)P^-$. For $h_t = 0$ the reading contains nothing about $x_t$. Then $K = 0$ and nothing changes, as the formulas say.
+For the variance: $1/P^- + h_t^2/r^2 = (r^2 + h_t^2P^-)/(P^-r^2)$. Turned over, this is $P^- r^2/(h_t^2P^- + r^2) = (1 - Kh_t)P^-$. For $h_t = 0$ the reading contains nothing about $x_t$. Then $K = 0$ and nothing changes, as the formulas say.
 
 </Why>
 
@@ -172,7 +174,7 @@ Look at what is missing: $P$ and $K$ do not contain the readings. If all $h_t$ a
 
 ### Where the gain settles
 
-Take the random level, $a = h_t = 1$ and $q > 0$. Each day adds $q^2$ to the variance, and each reading takes some away. In the long run the two balance. Put $P^- = P + q^2$ and $P = P^-r^2/(P^- + r^2)$ together:
+Take the random level, $a = h_t = 1$ and $q > 0$. Each day adds $q^2$ to the variance, and each reading takes some away. In the long run the two balance. Put $P^- = P + q^2$ and $P = P^-r^2/(P^- + r^2)$ together. This gives $(P^-)^2 = q^2(P^- + r^2)$, a quadratic equation with one positive solution:
 
 $$
 \begin{aligned}
@@ -187,7 +189,7 @@ $$
 m_{\text{new}} = 0.75\,m + 0.25\,y,
 $$
 
-an average in which the last reading weighs 0.25, the one before 0.1875, and each earlier one 25% less. This is exponential smoothing. The filter tells you *which* weight to use. A wrong start fades in the same way: after ten evenings, about 6% of it is left.
+an average in which the last reading weighs 0.25, the one before 0.1875, and each earlier one 25% less. This is exponential smoothing, the EWMA rule of lesson 3.11 with $\lambda = 0.75$. The filter tells you *which* weight to use. A wrong start fades in the same way: after ten evenings, about 6% of it is left.
 
 If $q = 0$, the level never moves, and the gain falls to 0. Starting from no knowledge, the filter is then the plain average of all readings.
 
@@ -247,7 +249,7 @@ The updates only multiply readings by numbers that do not depend on the readings
 
 ### Several hidden numbers at once
 
-A state can be a list, such as a level and its trend. With matrices $A$, $H$ and covariance matrices $Q$, $R$ of the noises, the two steps are
+A state can be a list, such as a level and its trend. With matrices $A$, $H$ and covariance matrices $Q$, $R$ of the noises, the two steps are as follows. ($I$ has ones on the diagonal and zeros elsewhere.)
 
 $$
 \begin{aligned}
@@ -259,7 +261,7 @@ P_{\text{new}} &= (I - K H)\,P^-.
 \end{aligned}
 $$
 
-$S$ must have an inverse, and it does if $R$ is positive definite. The proof is the theorem on conditional normals in lesson 2.9, with the state in place of $X$ and the reading as what is known.
+$S$ must have an inverse, and it does if $R$ is positive definite. Then $S$ is positive definite too, and none of its eigenvalues is 0. The proof is the theorem on conditional normals in lesson 2.9, with the state in place of $X$ and the reading as what is known.
 
 </Maths>
 
@@ -427,7 +429,7 @@ One function serves the hive and the hedge. We try it on the hive first, where w
 
 <ModelStep step="check">
 
-The filter claims that two numbers are enough to remember everything. To test this, we forget nothing: put all levels and all readings into one covariance matrix and compute each belief from scratch.
+The filter claims that two numbers are enough to remember everything. To test this, we forget nothing: put all levels and all readings into one covariance matrix and compute each belief from scratch. Two levels share all moves up to the earlier of their two days, and `np.minimum.outer(t, t)` holds this earlier day for every pair.
 
 <PythonCell cell={cells.check} before={[cells.filter]} />
 
@@ -449,7 +451,7 @@ Look at the column of claims too. The filter that trusts itself too much claims 
 
 <ModelStep step="fit">
 
-Now the hedge, on <strong>synthetic</strong> returns, so that we know the true ratio. The first year is used to learn $q$ and $r$ by <Term id="maximum-likelihood">maximum likelihood</Term> (lesson 3.2). The other two years are the test.
+Now the hedge, on <strong>synthetic</strong> returns, so that we know the true ratio. The first year is used to learn $q$ and $r$ by <Term id="maximum-likelihood">maximum likelihood</Term> (lesson 3.2). The other two years are the test. `max(tries)` compares the first entries, so it picks the pair with the highest likelihood.
 
 <PythonCell cell={cells.fit} before={[cells.filter]} />
 
@@ -624,7 +626,7 @@ $$
 \end{aligned}
 $$
 
-Collect the terms. Those with $r^2$ leave $K^2r^2$, and those with $q^2$ leave $(1-K)\,q^2$. So the only point with slope zero is $K^2r^2 = (1-K)q^2$. As $K \to 0$ the error goes to infinity. For $K$ near 1 it is rising, because the left side is then larger. So this point is the lowest.
+Collect the terms, left side minus right side. Those with $r^2$ leave $K^2r^2$, and those with $q^2$ leave $-(1-K)\,q^2$. So the slope of $E$ has the sign of $K^2r^2 - (1-K)q^2$. This is below zero for $K$ near 0, above zero for $K = 1$, and it grows with $K$. The error first falls and then rises, and it is lowest where $K^2r^2 = (1-K)q^2$.
 
 **The Kalman gain:** $K = P^-/(P^- + r^2)$ and $1 - K = r^2/(P^-+r^2)$. The condition becomes $(P^-)^2 = q^2(P^- + r^2)$. That is the equation from which the long-run $P^-$ came.
 

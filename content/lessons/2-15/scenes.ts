@@ -59,7 +59,7 @@ const stretchTheAxis = scene<{ bend: string; strip: number; seed: number }, { u:
         truth: 31.6,
         step: 0.1,
         format: (v) => `${num(v, 1)}%`,
-        why: "An area below 0.1 means a side below √0.1 = 0.316 metres. Even sides do not give even areas.",
+        why: "An area below 0.1 means a side below √0.1 = 0.316 metres. Evenly spread sides do not give evenly spread areas.",
       },
       caption: "Every dot is one tile. It starts at its side length, rises to the curve and reads off its area on the left. The curve is flat near zero, so many different sides give almost the same small area.",
     },

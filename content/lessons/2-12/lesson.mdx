@@ -56,7 +56,7 @@ $$
 
 </Statement>
 
-$X$ is the random quantity, $a$ is a line you draw, and $\mathbb E[X]$ is the <Term id="expected-value">expected value</Term>. The condition that $X$ is never negative cannot be dropped.
+$X$ is the random quantity, $a$ is a line you draw, and $\mathbb E[X]$ is the <Term id="expected-value">expected value</Term>. The right side is a *cap*: the chance may be far below it, but never above it. The condition that $X$ is never negative cannot be dropped.
 
 <Derivation>
 
@@ -160,7 +160,7 @@ Here is the chance of landing at least $k$ standard deviations from the mean, on
 
 At $k = 2$ the fat-tailed shape has *fewer* outsiders than the bell curve. At $k = 4$ it has about 100 times more. Both have the same spread. The cap covers both, and pays for it by being far above either.
 
-If you know even more, the same trick gives more. Use Markov on $e^{sX}$ and you get a cap from the moment generating function of lesson 2.11: $\mathbb P(X \ge a) \le e^{-sa}M_X(s)$ for every $s > 0$. You may pick the $s$ that makes it smallest.
+If you know even more, the same trick gives more. For $s > 0$, $X \ge a$ is the same as $e^{sX} \ge e^{sa}$. So use Markov on $e^{sX}$, and you get a cap from the moment generating function of lesson 2.11: $\mathbb P(X \ge a) \le e^{-sa}M_X(s)$. You may pick the $s$ that makes it smallest.
 
 ### Jensen: what a bend does to an average
 
@@ -217,6 +217,15 @@ The first step holds for every value of $X$, so it holds on average. The last br
 How large is the gap? The Taylor series of lesson 0.3 answers that, for a smooth $f$ and a spread that is not too large:
 
 $$
+\begin{aligned}
+f(X) \approx{} &f(\mu) + f'(\mu)(X-\mu) \\
+&+ \tfrac12 f''(\mu)(X-\mu)^2.
+\end{aligned}
+$$
+
+Average both sides. The middle term averages 0, and the average of $(X-\mu)^2$ is $\sigma^2$:
+
+$$
 \mathbb E[f(X)] - f(\mu) \approx \tfrac12\,f''(\mu)\,\sigma^2.
 $$
 
@@ -242,7 +251,9 @@ Under Q the average price in a year is $100\,e^{0.05} = 105.13$. In that average
 
 <Look at="jensen-gap" step={2}>
 
-The payoff $\max(S_T - 100, 0)$ is convex: flat, then a corner, then a slope. So the average payoff has to be at least the payoff of the average, and the difference, $10.45 - 4.88 = 5.57$, is the price of the bend. Traders call it <Term id="time-value">time value</Term>. We measure it from the forward price. Many people measure it from today's price, and then the interest on the strike is counted as well: here that would make it the whole 10.45. Our gap is zero if nothing can move. It grows with <Term id="volatility">volatility</Term>. When someone "buys volatility", this is what they buy.
+The payoff $\max(S_T - 100, 0)$ is convex: flat, then a corner, then a slope. So the average payoff has to be at least the payoff of the average, and the difference, $10.45 - 4.88 = 5.57$, is the price of the bend. Traders call it <Term id="time-value">time value</Term>. We measure it from the forward price, 105.13. Many people measure it from today's price instead. At 100 the call would pay nothing, so for them the whole 10.45 is time value.
+
+Our gap is zero if nothing can move. It grows with <Term id="volatility">volatility</Term>. When someone "buys volatility", this is what they buy.
 
 </Look>
 

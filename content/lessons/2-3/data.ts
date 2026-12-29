@@ -45,7 +45,7 @@ export const data: LessonData = {
       ],
     },
     {
-      question: "You need draws from a strange distribution, and your computer only gives even random numbers between 0 and 1. What do you do with each one?",
+      question: "You need draws from a strange distribution, and your computer only gives evenly spread random numbers between 0 and 1. What do you do with each one?",
       options: [
         { text: "Put it into the density", why: "The density turns a value into a height. You need a function that turns a probability into a value." },
         { text: "Put it into the distribution function", why: "That is the wrong direction. It turns values into numbers between 0 and 1, which you have already." },
@@ -59,7 +59,7 @@ export const data: LessonData = {
     { id: "2.3/point", front: "Why is $\\mathbb P(X = x) = 0$ for a continuous $X$?", back: "The point lies in every stretch around it, and the area over a stretch shrinks to 0 with its width." },
     { id: "2.3/slope", front: "How do you get the density from $F$, and $F$ from the density?", back: "The density is the slope of $F$. $F$ is the area under the density up to $x$." },
     { id: "2.3/quantile", front: "What is the 99% quantile of a loss, and what does it leave out?", back: "The smallest amount that covers 99 cases in 100. It says nothing about **how bad** the other case is." },
-    { id: "2.3/inverse", front: "How do you simulate from any distribution with even random numbers?", back: "Feed $U$ into the quantile function. $q(U)$ has distribution function $F$." },
+    { id: "2.3/inverse", front: "How do you simulate from any distribution with evenly spread random numbers?", back: "Feed $U$ into the quantile function. $q(U)$ has distribution function $F$." },
     { id: "2.3/mixed", front: "Name a quantity that has both a lump and a density.", back: "The payout of an option: exactly zero with positive probability, spread out above it. Daily rain is another." },
   ],
   model: {

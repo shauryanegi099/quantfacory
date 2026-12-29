@@ -107,6 +107,7 @@ import { data as l11_4 } from "@/content/lessons/11-4/data";
 import { data as l11_5 } from "@/content/lessons/11-5/data";
 import { data as l11_6 } from "@/content/lessons/11-6/data";
 import { data as l11_7 } from "@/content/lessons/11-7/data";
+import { data as l11_8 } from "@/content/lessons/11-8/data";
 import { data as l12_1 } from "@/content/lessons/12-1/data";
 import { data as l12_2 } from "@/content/lessons/12-2/data";
 import { data as l12_3 } from "@/content/lessons/12-3/data";
@@ -147,18 +148,26 @@ import { data as l16_3 } from "@/content/lessons/16-3/data";
 import { data as l16_4 } from "@/content/lessons/16-4/data";
 import { data as l16_5 } from "@/content/lessons/16-5/data";
 import { data as l16_6 } from "@/content/lessons/16-6/data";
+import { data as l16_7 } from "@/content/lessons/16-7/data";
+import { data as l16_8 } from "@/content/lessons/16-8/data";
+import { data as l16_9 } from "@/content/lessons/16-9/data";
 import { data as l17_1 } from "@/content/lessons/17-1/data";
 import { data as l17_2 } from "@/content/lessons/17-2/data";
 import { data as l17_3 } from "@/content/lessons/17-3/data";
 import { data as l17_4 } from "@/content/lessons/17-4/data";
 import { data as l17_5 } from "@/content/lessons/17-5/data";
+import { data as l17_6 } from "@/content/lessons/17-6/data";
 import { data as l18_1 } from "@/content/lessons/18-1/data";
 import { data as l18_2 } from "@/content/lessons/18-2/data";
 import { data as l18_3 } from "@/content/lessons/18-3/data";
 import { data as l18_4 } from "@/content/lessons/18-4/data";
 import { data as l18_5 } from "@/content/lessons/18-5/data";
 import { data as l18_6 } from "@/content/lessons/18-6/data";
+import { data as l18_7 } from "@/content/lessons/18-7/data";
+import { data as l18_8 } from "@/content/lessons/18-8/data";
 import { data as l18_9 } from "@/content/lessons/18-9/data";
+import { data as l18_10 } from "@/content/lessons/18-10/data";
+import { data as l18_11 } from "@/content/lessons/18-11/data";
 import { data as l19_1 } from "@/content/lessons/19-1/data";
 import { data as l19_2 } from "@/content/lessons/19-2/data";
 import { data as l19_3 } from "@/content/lessons/19-3/data";
@@ -167,16 +176,24 @@ import { data as l19_5 } from "@/content/lessons/19-5/data";
 import { data as l19_6 } from "@/content/lessons/19-6/data";
 import { data as l19_7 } from "@/content/lessons/19-7/data";
 import { data as l19_8 } from "@/content/lessons/19-8/data";
+import { data as l19_9 } from "@/content/lessons/19-9/data";
+import { data as l19_10 } from "@/content/lessons/19-10/data";
 import { data as l20_1 } from "@/content/lessons/20-1/data";
 import { data as l20_2 } from "@/content/lessons/20-2/data";
 import { data as l20_3 } from "@/content/lessons/20-3/data";
 import { data as l20_4 } from "@/content/lessons/20-4/data";
 import { data as l20_5 } from "@/content/lessons/20-5/data";
+import { data as l20_6 } from "@/content/lessons/20-6/data";
+import { data as l20_7 } from "@/content/lessons/20-7/data";
+import { data as l20_8 } from "@/content/lessons/20-8/data";
 import { data as l21_1 } from "@/content/lessons/21-1/data";
 import { data as l21_2 } from "@/content/lessons/21-2/data";
 import { data as l21_3 } from "@/content/lessons/21-3/data";
 import { data as l21_4 } from "@/content/lessons/21-4/data";
 import { data as l21_5 } from "@/content/lessons/21-5/data";
+import { data as l21_6 } from "@/content/lessons/21-6/data";
+import { data as l21_7 } from "@/content/lessons/21-7/data";
+import { data as l21_8 } from "@/content/lessons/21-8/data";
 
 /** Quizzes, cards, models and Python of every written lesson. */
 export const WRITTEN_LESSONS: Record<string, LessonData> = {
@@ -287,6 +304,7 @@ export const WRITTEN_LESSONS: Record<string, LessonData> = {
   "11.5": l11_5,
   "11.6": l11_6,
   "11.7": l11_7,
+  "11.8": l11_8,
   "12.1": l12_1,
   "12.2": l12_2,
   "12.3": l12_3,
@@ -327,18 +345,26 @@ export const WRITTEN_LESSONS: Record<string, LessonData> = {
   "16.4": l16_4,
   "16.5": l16_5,
   "16.6": l16_6,
+  "16.7": l16_7,
+  "16.8": l16_8,
+  "16.9": l16_9,
   "17.1": l17_1,
   "17.2": l17_2,
   "17.3": l17_3,
   "17.4": l17_4,
   "17.5": l17_5,
+  "17.6": l17_6,
   "18.1": l18_1,
   "18.2": l18_2,
   "18.3": l18_3,
   "18.4": l18_4,
   "18.5": l18_5,
   "18.6": l18_6,
+  "18.7": l18_7,
+  "18.8": l18_8,
   "18.9": l18_9,
+  "18.10": l18_10,
+  "18.11": l18_11,
   "19.1": l19_1,
   "19.2": l19_2,
   "19.3": l19_3,
@@ -347,14 +373,22 @@ export const WRITTEN_LESSONS: Record<string, LessonData> = {
   "19.6": l19_6,
   "19.7": l19_7,
   "19.8": l19_8,
+  "19.9": l19_9,
+  "19.10": l19_10,
   "20.1": l20_1,
   "20.2": l20_2,
   "20.3": l20_3,
   "20.4": l20_4,
   "20.5": l20_5,
+  "20.6": l20_6,
+  "20.7": l20_7,
+  "20.8": l20_8,
   "21.1": l21_1,
   "21.2": l21_2,
   "21.3": l21_3,
   "21.4": l21_4,
   "21.5": l21_5,
+  "21.6": l21_6,
+  "21.7": l21_7,
+  "21.8": l21_8,
 };

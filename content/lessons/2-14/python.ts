@@ -17,7 +17,7 @@ def results(rng, shape, p=p):
 
 def mean_and_error(x):
     """The average along the last axis, and its standard error."""
-    n = x.shape[-1]
+    n = x.shape[-1]                 # how many months
     return x.mean(axis=-1), x.std(axis=-1, ddof=1) / np.sqrt(n)
 
 # One track record of two years
@@ -72,6 +72,7 @@ const sensitivity: Cell = {
   code: String.raw`import matplotlib.pyplot as plt
 import pandas as pd
 
+# Whole numbers from 6 to 3,000 for the log scale. np.unique drops doubles.
 ns = np.unique(np.geomspace(6, 3000, 90).astype(int))
 odds = {"1 in 2": 0.5, "1 in 5": 0.2, "1 in 20": 0.05, "1 in 100": 0.01}
 colours = {"1 in 2": "C0", "1 in 5": "C2", "1 in 20": "C1", "1 in 100": "C1--"}

@@ -116,9 +116,11 @@ where $\Phi$ is the distribution function of the standard normal.
 
 </Statement>
 
+A p-value of 8% does not say that the claim is true with a chance of 8%. It was worked out *as if* the claim were true. How likely the claim itself is, is another question, and lesson 3.4 asks it.
+
 The 2 is there because a change in either direction would have surprised us. You may drop it only if one direction was chosen before anybody saw the data. This is called a one-sided test. Choosing the side afterwards doubles the false alarms.
 
-A result with $p$ below a level chosen in advance, usually 5%, is called <Term id="significant">significant</Term>.
+A result with $p$ below a level chosen in advance, usually 5%, is called <Term id="significant">significant</Term>. The word does not mean large or important. It says that luck alone seldom goes this far.
 
 With the same standard error, a test at 5% and a 95% range always agree: $p < 5\%$ happens when $|z| > 1.96$, and that is when $\theta_0$ lies outside the range. So the range tells you more. It shows the result of the test for *every* possible claim at once.
 
@@ -164,7 +166,7 @@ $F$ never falls, so $F(T) \ge F(c)$ means that $T$ is at least $c$, apart from c
 
 </Derivation>
 
-In words: when nothing is going on, a p-value below 5% comes up in 5% of tests, one below 1% in 1% of them, and so on. A counted number has steps in its distribution function. Then take the chance of a result *at least as large* as $T$ for $p$, and small p-values are at most as frequent as they claim to be.
+In words: when nothing is going on, a p-value below 5% comes up in 5% of tests, one below 1% in 1% of them, and so on. If $T$ is a count, such as a number of hits, its distribution function has steps. Then let $p$ be the chance of a result *at least as large* as $T$. Small p-values then come up at most as often as they claim to.
 
 ### Two ways to be wrong
 
@@ -173,7 +175,7 @@ In words: when nothing is going on, a p-value below 5% comes up in 5% of tests, 
 | **Test says "significant"** | <Term id="false-alarm">false alarm</Term>, 5% | found |
 | **Test says nothing** | right | missed |
 
-The chance of finding an effect that is there is the <Term id="power">power</Term>. If the true effect is $\delta$ standard errors large, $z$ is normal around $\delta$, so
+The chance of finding an effect that is there is the <Term id="power">power</Term>. If the true effect is $\delta$ standard errors large, $z$ is normal around $\delta$ with a spread of 1. The test reacts when $z$ lands above 1.96 or below −1.96, and these are the two parts of
 
 $$
 \begin{aligned}
@@ -182,7 +184,7 @@ $$
 \end{aligned}
 $$
 
-For 80% you need $\delta = 1.96 + 0.84 = 2.8$. This one number plans studies. With a spread of $\sigma$ and $n$ cars on each side, the standard error is $\sigma\sqrt{2/n}$. To find a change of size $\Delta$ (delta) with a chance of 80%,
+For 80% you need $\delta = 1.96 + 0.84 = 2.8$, because $\Phi(0.84) = 0.80$ and the second part is then almost zero. This one number plans studies. With a spread of $\sigma$ and $n$ cars on each side, the standard error is $\sigma\sqrt{2/n}$. To find a change of size $\Delta$ (delta) with a chance of 80%, it must be 2.8 of these errors large. Solve $\Delta = 2.8\,\sigma\sqrt{2/n}$ for $n$:
 
 $$
 n = 2\Bigl(\frac{2.8\,\sigma}{\Delta}\Bigr)^2.
@@ -191,6 +193,8 @@ $$
 For $\sigma = 8$ and $\Delta = 1$ km/h that is 1,005 cars before and 1,005 after, if you keep more digits than 2.8. The town had 200, which gives a power of 24%. School Road was unlikely to settle the matter from the start.
 
 ### Many tests
+
+Let $\alpha$ (alpha) be the chance of a false alarm that you accept, such as 5%.
 
 <Statement kind="Proposition" name="Bonferroni">
 
@@ -233,7 +237,7 @@ For independent tests the exact chance of an alarm, without the correction, is $
 
 <SceneBySlug slug="tests-of-nothing" />
 
-Now Mill Street. The cars there were 1.9 km/h slower, so $z = 1.9/0.8 = 2.4$ and $p = 0.018$. Alone, that would be convincing. But it is the best of twenty. If all twenty displays were useless and the streets independent, the smallest p-value would be 0.018 or lower in 30% of towns. Bonferroni says the same in a shorter way: $20 \times 0.018 = 0.35$, nowhere near 5%.
+Now Mill Street. The cars there were 1.9 km/h slower, so $z = 1.9/0.8 = 2.375$ and $p = 0.0175$, rounded 0.018. Alone, that would be convincing. But it is the best of twenty. If all twenty displays were useless and the streets independent, the smallest p-value would be 0.018 or lower in 30% of towns. Bonferroni says the same in a shorter way: $20 \times 0.0175 = 0.35$, nowhere near 5%.
 
 </Animation>
 
@@ -380,7 +384,7 @@ Each piece of the formula has a line of code that computes it. Point at one to f
   ]}
 />
 
-New to Python? `norm` holds the functions of the normal distribution. `norm.sf(z)` is the chance of a value above $z$, which is $1 - \Phi(z)$. A function can hand back several numbers at once, as `compare` does here.
+`norm` holds the functions of the normal distribution. `norm.sf(z)` is the chance of a value above $z$, which is $1 - \Phi(z)$. A function can hand back several numbers at once, as `compare` does here.
 
 <PythonCell cell={cells.test} />
 
@@ -390,7 +394,7 @@ New to Python? `norm` holds the functions of the normal distribution. `norm.sf(z
 
 <PythonCell cell={cells.check} before={[cells.test]} />
 
-The first check is worth remembering. If the display does nothing and the cars are independent, the label on each car is arbitrary. So we shuffle the labels 5,000 times and count how often the gap comes out as large as the real one. The answer agrees with the formula, and the bell curve was never mentioned. This is called a permutation test.
+The first check is worth remembering. If the display does nothing and the cars are independent, the label on each car is arbitrary. So we shuffle the labels 5,000 times and count how often the gap comes out as large as the real one. The answer agrees with the formula, and the bell curve was never mentioned. This is called a permutation test. In the code, `np.tile` stacks 5,000 copies of the list of speeds, one in each row, and `rng.permuted(…, axis=1)` shuffles every row on its own.
 
 The second check confirms that the ranges keep their promise, and the third that p-values of nothing are spread evenly.
 
@@ -406,7 +410,7 @@ The size of the change you hope to find matters most, together with the spread. 
 
 <ModelStep step="fit">
 
-Now a <strong>synthetic</strong> town where we know the truth. The displays on streets 1 to 5 slow the cars by 3 km/h, and the other fifteen do nothing. There is also something the test does not know about: weather that moves all cars of a week together. Before any display went up, the town also compared 300 pairs of ordinary weeks.
+Now a <strong>synthetic</strong> town where we know the truth. The displays on streets 1 to 5 slow the cars by 3 km/h, and the other fifteen do nothing. There is also something the test does not know about: weather that moves all cars of a week together. Before any display went up, the town also compared 300 pairs of ordinary weeks. In the code, `weeks[:, None]` turns the two weekly averages into a column, so that each row of 200 cars gets its own average.
 
 <PythonCell cell={cells.fit} before={[cells.test, cells.sensitivity]} />
 
@@ -538,7 +542,7 @@ What is the p-value of $|z| = 3$? How often is the best of 100 useless strategie
 
 <Solution>
 
-Alone, $|z| \ge 3$ has a p-value of 0.0027. Among 100 independent useless strategies, the chance that at least one gets there is $1 - (1 - 0.0027)^{100} = 24\%$. This counts both sides, because a strategy with $z = -3$ would have been turned round. If only $z \ge 3$ counts, it is 13%. So no. After Bonferroni the limit for 100 tests is $|z| = 3.48$.
+Alone, $|z| \ge 3$ has a p-value of 0.0027. Among 100 independent useless strategies, the chance that at least one gets there is $1 - (1 - 0.0027)^{100} = 24\%$. This counts both sides, because a strategy with $z = -3$ would have been turned round, to sell where it now buys. If only $z \ge 3$ counts, it is 13%. So no. After Bonferroni the limit for 100 tests is $|z| = 3.48$.
 
 A strong answer goes on. Are the 100 really independent? If they are small variations of one idea, there are fewer real tries, and the correction is too strict. Is 100 the true count, or only those that were written down? And the way out is not a cleverer correction. It is new data: test this one strategy on a period or a market that nobody has looked at.
 

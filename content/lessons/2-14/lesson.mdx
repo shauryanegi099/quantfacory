@@ -179,7 +179,7 @@ So for large $n$, the average lies within $1.96\,\sigma/\sqrt n$ of the truth ab
 
 <Statement kind="Theorem" name="Berry-Esseen">
 
-If also $\mathbb E|X-\mu|^3$ is finite, then for every $n$ and every $z$
+If also $\mathbb E|X-\mu|^3$, the average of the cubed distance from the mean, is finite, then for every $n$ and every $z$
 
 $$
 \bigl|\mathbb P(Z_n \le z) - \Phi(z)\bigr| \le \frac{C}{\sqrt n}\;\frac{\mathbb E|X - \mu|^3}{\sigma^3},
@@ -201,7 +201,7 @@ Everything here is exact. No draws, no luck: the bars are the true distribution 
 
 <SceneBySlug slug="sum-finds-its-shape" />
 
-So the ferry is overloaded on 7.5 of 1,000 full sailings. The normal curve says 5.5. Vans make the weights lopsided, and that pushes a little more chance into the upper tail than the bell allows. For the operator the answer is the same: it happens a few times in a thousand, so have a weighbridge for full sailings, and do not build a ferry for 100 vans.
+So the ferry is overloaded on 7.5 of 1,000 full sailings. The normal curve says 5.5. Vans make the weights lopsided, and that pushes a little more chance into the upper tail than the bell allows. For the operator the answer is the same: it happens a few times in a thousand. So weigh the vehicles on full sailings, and do not build a ferry for 100 vans.
 
 </Animation>
 
@@ -215,7 +215,7 @@ One trade has an average of $0.52 - 0.48 = 0.04$ and a standard deviation of alm
 
 With 2,500 independent trades a day, the average day brings $2{,}500 \times 0.04 = 100$. The spread of a day is $\sqrt{2{,}500} \times 1 = 50$. By the theorem the day is close to normal, so a loss is a fall of 2 standard deviations below the average. That has a chance of about 2.2%, or 5 or 6 days a year.
 
-This is also how the desk decides how much to trade. To lose on fewer than 1% of days, it needs $0.04\sqrt n \ge 2.33$, which is about 3,400 trades a day. The edge per trade can stay as thin as it is.
+This is also how the desk decides how much to trade. With $n$ trades, the average day lies $0.04\,n/\sqrt n = 0.04\sqrt n$ spreads above zero. A normal falls 2.33 spreads or more below its average 1% of the time. So to lose on fewer than 1% of days, the desk needs $0.04\sqrt n \ge 2.33$, which is about 3,400 trades a day. The edge per trade can stay as thin as it is.
 
 The same theorem stands behind every error bar in this course. In lesson 2.13 we quoted a simulated price as 10.62 ± 0.29. Single payoffs are nothing like a bell: nearly half of them are zero. The average of 10,000 of them is, and that is what makes 1.96 the right number.
 
@@ -349,7 +349,7 @@ Each piece of the formula has a line of code that computes it. Point at one to f
   ]}
 />
 
-New to Python? `np.where(condition, a, b)` picks `a` where the condition holds and `b` elsewhere. `many` is a table with 20,000 rows, one for each record, and 24 columns. `axis=-1` means "along the last direction", so each row gets its own average.
+In the code, `many` is a table with 20,000 rows, one for each record, and 24 columns. `axis=-1` means "along the last direction", so each row gets its own average.
 
 <PythonCell cell={cells.record} />
 

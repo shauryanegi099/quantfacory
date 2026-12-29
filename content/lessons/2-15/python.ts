@@ -13,6 +13,7 @@ chance = 0.05
 
 # Daily returns with a true average of 0: nobody has any skill
 daily = 0.01 * rng.standard_normal((n, years * days))
+# Average over spread for each row. The root of 252 makes it a yearly ratio.
 sharpe = daily.mean(axis=1) / daily.std(axis=1, ddof=1) * np.sqrt(days)
 
 top = sharpe.max()
@@ -37,7 +38,7 @@ const check: Cell = {
   title: "Does the best of 200 really pass it 1 time in 20?",
   prints: ["Check 1.", "Check 2. Hurdle for one strategy", "standard errors"],
   code: String.raw`# Check 1: repeat the whole search 10,000 times. For normal returns the
-# test statistic follows Student's t, so we can draw it directly.
+# score z follows Student's t, so we can draw the scores directly.
 rounds = 10_000
 rng = np.random.default_rng(seed=21)
 t_draws = rng.standard_t(years * days - 1, size=(rounds, n))
@@ -115,7 +116,7 @@ truth[0] = 0.8
 
 noise = 1 / np.sqrt(years)
 first = truth + noise * maker.standard_normal((searches, n))
-pick = first.argmax(axis=1)
+pick = first.argmax(axis=1)             # the number of the best one
 seen = first.max(axis=1)
 later = truth[pick] + noise * maker.standard_normal(searches)
 

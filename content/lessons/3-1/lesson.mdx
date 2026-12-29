@@ -36,10 +36,13 @@ $$
 2 \times 268.2 - 1 = 535.
 $$
 
-**The largest, scaled up.** Five numbers leave gaps: before the first, between them, and one after the last. The five gaps up to 419 have an average length of about $419/5$. The gap after 419 should be about as long. So add one more:
+**The largest, scaled up.** Five numbers leave gaps: before the first, between them, and one after the last. The five gaps up to 419 hold the 414 numbers that you did not see. That is $414/5 = 82.8$ in each, on average. The gap after 419 should be about as long, so add one more:
 
 $$
-419 \times \Bigl(1 + \tfrac15\Bigr) - 1 = 502.
+\begin{aligned}
+419 + \frac{419 - 5}{5} &= 419 \times \Bigl(1 + \tfrac15\Bigr) - 1 \\
+&= 502.
+\end{aligned}
 $$
 
 Which answer would you trust? With one sample you cannot tell. But for a city with $N = 500$ taxis we can work out what each rule does over all possible samples of five:
@@ -49,6 +52,8 @@ Which answer would you trust? With one sample you cannot tell. But for a city wi
 | Largest | 417.5 | −82.5 | 70.1 | 108.3 |
 | Twice the average | 500 | 0 | 128.6 | 128.6 |
 | Largest, scaled up | 500 | 0 | 84.2 | 84.2 |
+
+The standard error is the width of the heap. The typical error counts both faults together, and the next section shows how.
 
 The largest number is biased, and it is *still* better than twice the average. The third rule wins. But its answer should be read as "502, give or take 84", and not as 502.
 
@@ -201,13 +206,13 @@ $$
 
 The reason is the first step of the Taylor series from lesson 0.3: close to $\theta$, $g$ is almost a straight line.
 
-**The volatility.** For normal returns, the variance of $s^2$ is $2\sigma^4/(n-1)$. With $g(v) = \sqrt v$ the slope at $\sigma^2$ is $1/(2\sigma)$. Multiply:
+**The volatility.** For normal returns, the variance of $s^2$ is $2\sigma^4/(n-1)$. Lesson 1.9 showed why, except for the $-1$, which you can take on trust. So the standard error of $s^2$ is $\sigma^2\sqrt{2/(n-1)}$. With $g(v) = \sqrt v$ the slope at $\sigma^2$ is $1/(2\sigma)$. Multiply, and use that $n-1$ is almost $n$:
 
 $$
 \operatorname{SE}(s) \approx \frac{1}{2\sigma}\,\sigma^2\sqrt{\frac{2}{n-1}} \approx \frac{\sigma}{\sqrt{2n}}.
 $$
 
-For 20 days this is 16% of the volatility. A volatility of 20% is measured as 20 ± 3.2 points, and the 95% range is about ±6.2.
+For 20 days this is 16% of the volatility. A volatility of 20% is measured as 20 ± 3.2 points, and the 95% range, 1.96 standard errors to each side, is about ±6.2.
 
 </Maths>
 
@@ -236,13 +241,13 @@ So what should you do with a measured average? The unbiased answer is to believe
 
 With five years of data, the plain average has a typical error of 8.9 points. Always saying "zero" has 6. Believing 31% of the average has 5.0. This is called <Term id="shrinkage">shrinkage</Term>: a small bias, taken on purpose, buys a large cut in variance.
 
-There is a catch. The best share is
+Where does the 31% come from? If you keep the share $c$ of the average, the bias is $-(1-c)\mu$ and the standard error is $c\operatorname{SE}$. The mean squared error is then $(1-c)^2\mu^2 + c^2\operatorname{SE}^2$. Its slope in $c$ is zero at
 
 $$
-c = \frac{\mu^2}{\mu^2 + \operatorname{SE}^2} = \frac{6^2}{6^2 + 8.94^2} = 0.31,
+c = \frac{\mu^2}{\mu^2 + \operatorname{SE}^2} = \frac{6^2}{6^2 + 8.94^2} = 0.31.
 $$
 
-and it needs the true $\mu$, which is what we are looking for. In practice the share comes from outside: from what is typical for many stocks, or from economic reasoning. Lesson 3.4 gives this a proper form, and 3.12 uses it for covariance matrices.
+There is a catch. This share needs the true $\mu$, which is what we are looking for. In practice the share comes from outside: from what is typical for many stocks, or from economic reasoning. Lesson 3.4 gives this a proper form, and 3.12 uses it for covariance matrices.
 
 <InYourPapers>
 
@@ -302,7 +307,7 @@ We are modelling the error of a volatility that is estimated from the last $n$ d
 
 <Assumption verdict="reasonable">
 
-Daily returns are independent of each other, apart from their size.
+Daily returns are independent of each other. That is close to true for their direction. Their size is another matter, as the third assumption says.
 
 </Assumption>
 
@@ -377,7 +382,7 @@ The bias is −0.26 points and the spread is 3.22 points. The variance does near
 
 - Squared bias and variance add up to the mean squared error, to the last digit.
 - The variance is right on average: 0.9999 ± 0.0028.
-- The volatility is too low by 1.3% of itself for 20 days, and by 6% for 5 days, just as the exact result for normal data says. The short formula $1/\sqrt{2n}$ is good from about 20 days on.
+- The volatility is too low by 1.3% of itself for 20 days, and by 6% for 5 days, just as the exact result for normal data says. (The line with `gammaln` computes that result. You need not follow it.) The short formula $1/\sqrt{2n}$ is good from about 20 days on.
 
 </ModelStep>
 
@@ -387,7 +392,7 @@ The bias is −0.26 points and the spread is 3.22 points. The variance does near
 
 With constant volatility the error keeps falling. When volatility moves, it falls, reaches its lowest point at about 20 days, and rises again. The valley is flat: between 12 and 30 days the error hardly changes, so another seed may name another day. **Short windows have variance, long windows have bias.** This is the same trade as on the dial above.
 
-Two things are worth noting. The bottom is flat: anything from 12 to 30 days is almost as good. And even the best window is off by 5.7 points on a volatility of about 20. The column "fat tails" keeps the volatility constant and only makes the tails fat, with a made-up shape: Student's $t$ with 5 degrees of freedom. In that model the error of a 20-day estimate rises from 3.2 to 5.0 points. Other tails give other numbers.
+Even the best window is off by 5.7 points on a volatility of about 20. The column "fat tails" keeps the volatility constant and only makes the tails fat, with a made-up shape: Student's $t$ with 5 degrees of freedom. In that model the error of a 20-day estimate rises from 3.2 to 5.0 points. Other tails give other numbers.
 
 The best window depends on how fast the volatility moves in this made-up world. Change `keep` and `size` and it changes too.
 
@@ -427,7 +432,7 @@ For the synthetic returns:
 
 <WhenItBreaks title="Errors that the standard error does not show">
 
-**The sample is not from the population you mean.** If you only count taxis at the airport, and the airport is served by one company, all your numbers may come from one block. The standard error looks fine and the answer is wrong. It looks like an estimate that does not improve when you double the sample.
+**The sample is not from the population you mean.** If you only count taxis at the airport, and the airport is served by one company, all your numbers may come from one block. The standard error looks fine and the answer is wrong. Twice as many taxis from the same airport do not help.
 
 **Survivors only.** The average return of the funds that exist today leaves out those that closed. That is a bias, always in the same direction, and more data of the same kind make you more certain of the wrong number.
 
@@ -469,19 +474,19 @@ With 100 weighings the standard error is 0.2 g and the typical error still 5.0 g
 
 <Problem level="Medium" title="2. How many days?">
 
-You want to know a volatility of 20% to within ±1 point, with 95% confidence. How many days do you need, if returns are normal and the volatility is constant? What is the problem with that plan?
+You want to know a volatility of 30% to within ±2 points, with 95% confidence. How many days do you need, if returns are normal and the volatility is constant? What is the problem with that plan?
 
 <Hint>
 
-Set $1.96 \times 20/\sqrt{2n} = 1$.
+Set $1.96 \times 30/\sqrt{2n} = 2$.
 
 </Hint>
 
 <Solution>
 
-$\sqrt{2n} = 39.2$, so $n = 39.2^2/2 = 768.3$. You need 769 days, about three years.
+$\sqrt{2n} = 29.4$, so $n = 29.4^2/2 = 432.2$. You need 433 days, more than a year and a half.
 
-Over three years the volatility will not stay the same. You would get a precise estimate of an average volatility, which is not the volatility of today. The precision would be real, and useless.
+Over such a time the volatility will not stay the same. You would get a precise estimate of an average volatility, which is not the volatility of today. The precision would be real, and useless.
 
 </Solution>
 

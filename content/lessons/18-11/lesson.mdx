@@ -1,0 +1,660 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A record of ten years holds ten years of bad days, and nothing else. How large is the loss that comes once in forty years? And if no record can tell you, how do you prepare for it?
+
+</Question>
+
+<Intuition title="A circus and the wind">
+
+A circus travels with a big tent. For three seasons somebody has written down the strongest gust of every day. The strongest of all was 130 km/h. Is a tent that stands 130 strong enough?
+
+Two ideas help.
+
+**Look only at the strong gusts.** The calm days say nothing about storms. But the days beyond 80 km/h have a pattern: how many go beyond 90, beyond 100, beyond 110? A pattern can be continued.
+
+<SceneBySlug slug="how-much-worse" />
+
+**Turn the question round.** Do not ask "how strong will the wind be?" Ask "which wind brings this tent down, and from which side?" That is a question about the tent, and it has an answer today.
+
+The first idea is extreme value theory. The second is a <Term id="reverse-stress-test">reverse stress test</Term>. You need both, because the pattern of the past can end tomorrow.
+
+</Intuition>
+
+<RealWorld title="Eight gusts, by hand">
+
+In 1,000 days there were eight gusts beyond 80 km/h:
+
+| Gust | 82 | 84 | 86 | 90 | 95 | 101 | 112 | 130 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Beyond 80 | 2 | 4 | 6 | 10 | 15 | 21 | 32 | 50 |
+
+**How much further does a gust go?** The average of the second row is $140/8 = 17.5$.
+
+**And from a higher threshold?** Four gusts are beyond 90, by 5, 11, 22 and 40. The average is $78/4 = 19.5$.
+
+The average <Term id="excess">excess</Term> grew by 2 when the threshold grew by 10. The slope is 0.2. Below we will see that a slope of 0.2 belongs to the shape $\xi = 0.2/1.2 = 1/6$ and the scale $\beta = 17.5 \times 5/6 = 14.6$ (read "xi" and "beta").
+
+**One day in 5,000.** A day beyond 80 has the chance $8/1000$. We need a chance that is 40 times smaller:
+
+$$
+80 + \frac{14.6}{1/6}\bigl(40^{1/6} - 1\bigr) \approx 154 .
+$$
+
+So the pattern says 154 km/h, 24 more than anything in the book. It rests on eight gusts. Keep both facts in mind.
+
+</RealWorld>
+
+<Maths title="The far end of any distribution">
+
+### What a record can say by itself
+
+For independent days from one distribution without ties, the worst of the next $m$ days beats the worst of the last $n$ with the chance
+
+$$
+\frac{m}{n + m}.
+$$
+
+*Why:* the worst of all $n + m$ days is equally likely to be any of them. This is the argument of [lesson 3.7](/lesson/3-7/), where $n = m = 250$ gave one half. With ten years behind you, next year still brings a new record with the chance $250/2750 = 9\%$. How large it will be, no list can say.
+
+### One family of curves
+
+Let $L$ be the loss and $u$ a high threshold. We look at $L - u$ on the days with $L > u$.
+
+<Statement kind="Definition" name="Generalised Pareto">
+
+An excess $Y \ge 0$ has a <Term id="generalised-pareto">generalised Pareto distribution</Term> with scale $\beta > 0$ and <Term id="tail-shape">shape</Term> $\xi$ if
+
+$$
+\mathbb P(Y > y) = \Bigl(1 + \frac{\xi y}{\beta}\Bigr)^{-1/\xi},
+$$
+
+as long as the bracket is positive. For $\xi = 0$ read $e^{-y/\beta}$.
+
+</Statement>
+
+| Shape | The tail | Example |
+|---|---|---|
+| $\xi < 0$ | ends at $\beta/\lvert\xi\rvert$ | losses spread evenly up to a cap: $\xi = -1$ |
+| $\xi = 0$ | falls like an exponential | bell curve |
+| $\xi > 0$ | power law with <Term id="tail-exponent">exponent</Term> $1/\xi$ | Student t with 4 degrees: $\xi = 1/4$ |
+
+<Statement kind="Theorem" name="Pickands, Balkema and de Haan">
+
+Let $L_1, L_2, \ldots$ be independent with one distribution, and let $x^*$ be the largest possible loss, or infinity. For a number $\xi$ these two are equivalent.
+
+1. The worst of $n$ days has a limit law: there are $a_n > 0$ and $b_n$ with
+
+$$
+\mathbb P\Bigl(\frac{\max_i L_i - b_n}{a_n} \le x\Bigr) \to e^{-(1 + \xi x)^{-1/\xi}} .
+$$
+
+2. The excesses have one: there is a scale $\beta(u) > 0$ so that, uniformly in $y$,
+
+$$
+\begin{aligned}
+&\mathbb P(L - u > y \mid L > u) \\
+&\qquad - \Bigl(1 + \tfrac{\xi y}{\beta(u)}\Bigr)^{-1/\xi} \to 0
+\end{aligned}
+$$
+
+as $u \to x^*$.
+
+</Statement>
+
+We use this theorem without its proof. Read it as the central limit theorem of the tail. There, sums forget where they came from. Here, far losses do, and what stays is one number, $\xi$.
+
+All examples in the table above meet the condition, each with the shape given there. What the theorem does *not* say: how high the threshold must be.
+
+For power tails you can see it at once. Lesson 2.7 cut a Pareto at any limit and found a Pareto again. That is the case $\xi = 1/\alpha$.
+
+### From the curve to a loss
+
+Let $p_u$ be the chance to pass the threshold. For $x > u$,
+
+$$
+\mathbb P(L > x) \approx p_u\Bigl(1 + \xi\,\frac{x - u}{\beta}\Bigr)^{-1/\xi}.
+$$
+
+Set this equal to a small chance $p$ and solve:
+
+$$
+x_p = u + \frac\beta\xi\Bigl[\Bigl(\frac p{p_u}\Bigr)^{-\xi} - 1\Bigr].
+$$
+
+This is a Value at Risk at the level $1 - p$, also where the record has no day.
+
+**The average excess is a straight line.** Cut the tail again at $u + v$. For the part beyond,
+
+$$
+\begin{aligned}
+\frac{\mathbb P(Y > v + y)}{\mathbb P(Y > v)} &= \Bigl(\frac{\beta + \xi v + \xi y}{\beta + \xi v}\Bigr)^{-1/\xi} \\
+&= \Bigl(1 + \frac{\xi y}{\beta + \xi v}\Bigr)^{-1/\xi}.
+\end{aligned}
+$$
+
+It has the same shape and the scale $\beta + \xi v$. The average of a generalised Pareto is $\beta/(1 - \xi)$ for $\xi < 1$, so the average excess beyond $u + v$ is
+
+$$
+\frac{\beta + \xi v}{1 - \xi}.
+$$
+
+The slope is $\xi/(1 - \xi)$. This is how we read $\xi = 1/6$ from the gusts. And the <Term id="expected-shortfall">expected shortfall</Term> of lesson 18.10 comes for free:
+
+$$
+\begin{aligned}
+\mathrm{ES} &= x_p + \frac{\beta + \xi(x_p - u)}{1 - \xi} \\
+&= \frac{x_p + \beta - \xi u}{1 - \xi}.
+\end{aligned}
+$$
+
+### Fitting it
+
+Let $y_1, \ldots, y_m$ be the excesses. As in lesson 3.2 we choose the $\xi$ and $\beta$ that make them most likely.
+
+<Derivation>
+
+<Step>
+
+**The logarithm of the likelihood** is
+
+$$
+\begin{aligned}
+\ell = {}&-m\log\beta \\
+&- \Bigl(1 + \frac1\xi\Bigr)\sum_{i=1}^m\log\Bigl(1 + \frac{\xi y_i}\beta\Bigr).
+\end{aligned}
+$$
+
+<Why>
+
+The density is minus the slope of the tail: $\frac1\beta\bigl(1 + \frac{\xi y}\beta\bigr)^{-1/\xi - 1}$. Take logarithms and add.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One search in place of two.** Write $c = \xi/\beta$. For a fixed $c$ the best shape is
+
+$$
+\xi(c) = \frac1m\sum_{i=1}^m\log(1 + c\,y_i).
+$$
+
+<Why>
+
+With $A$ for this average, $\ell/m = \log c - \log\xi - A - A/\xi$. The slope in $\xi$ is $-\frac1\xi + \frac A{\xi^2}$, and it is zero at $\xi = A$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For independent days, a threshold that is high enough and $\xi > -\frac12$, the standard error of the fitted shape is about
+
+$$
+\frac{1 + \xi}{\sqrt m}.
+$$
+
+With 125 excesses and $\xi = 0.25$ this is 0.11. The shape is known to about half of its own size.
+
+### The question turned round
+
+A <Term id="stress-test">stress test</Term> computes the loss for a day that somebody has written down. The reverse test starts at the loss.
+
+Let a book have weights $w$, and let the moves $x$ of the shares be normal with average 0 and a covariance matrix $\Sigma$ that has an inverse (lesson 0.7). The loss is $-w^\top x$. Which move with loss $K$ is the most likely?
+
+<Statement kind="Proposition" name="The breaking move">
+
+$$
+x^* = -K\,\frac{\Sigma w}{w^\top\Sigma w},
+$$
+
+and its distance is $K/\sqrt{w^\top\Sigma w}$ standard deviations.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**What to make small.** The density of the moves falls with $d^2 = x^\top\Sigma^{-1}x$. So we want the smallest $d^2$ under the condition $w^\top x = -K$.
+
+<Why>
+
+The normal density is a constant times $e^{-d^2/2}$. Moves with the same $d$ are equally likely and lie on an ellipse.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A <Term id="lagrange-multiplier">Lagrange multiplier</Term>** (lesson 0.5) gives $2\Sigma^{-1}x = \lambda w$, so $x = \frac\lambda2\Sigma w$. The condition fixes $\frac\lambda2 = -K/(w^\top\Sigma w)$.
+
+<Why>
+
+At the point of contact the ellipse and the plane of loss $K$ point in the same direction. Since $d^2$ is a bowl, the point is the lowest one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The distance.** Put it in:
+
+$$
+d^2 = \frac{K^2\,w^\top\Sigma\,\Sigma^{-1}\Sigma w}{(w^\top\Sigma w)^2} = \frac{K^2}{w^\top\Sigma w}.
+$$
+
+<Why>
+
+$\Sigma\Sigma^{-1}\Sigma = \Sigma$, and one factor $w^\top\Sigma w$ cancels.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a book of shares the *distance* is old news: it is $K$ divided by the volatility of the book. The *direction* is new. It is the story of the day that breaks you: each share moves in proportion to its covariance with the book.
+
+<Aside>
+
+The theorem and the error of the fit are stated as in H. Drees, A. Ferreira and L. de Haan, ["On maximum likelihood estimation of the extreme value index"](https://arxiv.org/abs/math/0407062), *The Annals of Applied Probability*, 2004. They credit the theorem to work of Balkema and de Haan (1974), Pickands (1975) and Gnedenko (1943). How fat are real tails? P. Gopikrishnan and co-authors, ["Scaling of the distribution of fluctuations of financial market indices"](https://arxiv.org/abs/cond-mat/9905305), find an exponent of about 3 for the S&P 500, for returns over up to about four days. That is $\xi \approx 1/3$.
+
+</Aside>
+
+</Maths>
+
+<Animation title="How far can you see?">
+
+<SceneBySlug slug="three-hundred-answers" />
+
+The left picture shows the problem in one glance. Where there are data, the curves agree. Beyond the last dot they fan out. **The theorem gives the form of the curve. It does not give the data.**
+
+The choice of the threshold is a choice between two faults: with a low one the answers agree and are wrong together, with a high one they come closer to the truth in the middle and scatter widely.
+
+</Animation>
+
+<QuantUse title="Three kinds of stress test">
+
+A risk team does not stop at a fitted tail. It writes down bad days.
+
+1. **History.** Take the moves of a past crisis and apply them to *today's* book.
+2. **A made-up day.** "Both shares fall by 6%." "The correlation goes to zero."
+3. **The reverse.** "We are finished at a loss of 20,000. What does it take?"
+
+<SceneBySlug slug="which-move-breaks-us" />
+
+The desk in the picture has a 99% limit of only 10,400, because A and B usually move together. The first two kinds of test depend on what somebody thought of. The third one looks at the book and finds its weak side.
+
+The market rules of the Basel Committee ask banks that use their own models for a programme of stress tests ([MAR30](https://www.bis.org/committees/bcbs/basel-framework/81324/chapter-no-footnotes.pdf)). It must cover the desks and the whole bank. The rules name past crises, changed volatilities and correlations, and scenarios which the bank itself finds worst for its own book. They also remind the reader that in a crisis correlations came close to 1 or $-1$ for several days.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Beyond the last day of the record">
+
+<Compare title="A loss of 92,000 on shares worth 1,000,000">
+
+<Without>
+
+"The daily volatility is 1%. A loss of 9.2% is more than nine standard deviations away. By the bell curve such a day comes once in more than 200 million billion years."
+
+</Without>
+
+<With>
+
+"In a market with fat tails and the same volatility it is one day in forty years. From ten years of data I would estimate it at 84,000, and honest estimates run from 53,000 to 162,000. So I plan for a range, and I ask what we would do on that day."
+
+</With>
+
+</Compare>
+
+<Compare title="Is the hedge safe?">
+
+<Without>
+
+"Long A, short B, correlation 0.9. To lose 20,000 we need a move of 4.5 standard deviations. That is safe."
+
+</Without>
+
+<With>
+
+"The number 4.5 contains the correlation of 0.9. At 0.5 the same loss is only 2.2 standard deviations away. I report the breaking move for both, and I ask what could pull A and B apart."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a tail, its error and the move that breaks the desk">
+
+<ModelStep step="modelling">
+
+We model the loss of one day beyond a threshold. The decision: how much cash to hold for a day that is not in the record, and which position to cut first.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Beyond a high threshold the excesses follow a generalised Pareto curve. The theorem supports it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The threshold that we chose is high enough, and enough days are left beyond it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Days are independent. Large losses come in groups.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The coming years are like the years of the record.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb P(L > x) &= p_u\Bigl(1 + \xi\,\frac{x-u}\beta\Bigr)^{-1/\xi} \\
+x_p &= u + \frac\beta\xi\Bigl[\Bigl(\frac p{p_u}\Bigr)^{-\xi} - 1\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $u$ | Threshold | money | 15,632 |
+| $p_u$ | Share of days beyond it | none | 5% |
+| $\xi$ | Shape of the tail | none | fitted, truth 0.25 |
+| $\beta$ | Scale of the excesses | money | fitted |
+| $K$ | Loss that ends the desk | money | 20,000 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} -\ell = {}&m\log\beta \\ &+ \htmlData{term=logs}{\textstyle(1 + \frac1\xi)\sum\log(1 + \frac{\xi y_i}\beta)} \end{aligned}`,
+    String.raw`x_p = u + \tfrac\beta\xi\Bigl[\htmlData{term=rarer}{\bigl(\tfrac p{p_u}\bigr)^{-\xi}} - 1\Bigr]`,
+  ]}
+  terms={[
+    { id: 'logs', label: 'All excesses, seen through the curve' },
+    { id: 'rarer', label: 'How much rarer than the threshold, and what the shape makes of it' },
+  ]}
+  lines={[
+    { code: '(1 + 1 / xi) * np.log(1 + xi * y / beta).sum()', term: 'logs' },
+    { code: 'u + beta / xi * ((chance / share) ** -xi - 1)', term: 'rarer' },
+  ]}
+/>
+
+<PythonCell cell={cells.tail} />
+
+Inside the record the sorted list and the fit are both good. Beyond it only the fit has an answer, 66,000 for one day in forty years. The bell curve says 37,000 and the truth is 92,000.
+
+Look at the shape: $0.035 \pm 0.18$, and the truth is 0.25. **This record happened to be a mild one, and nothing in it tells you so.** What it does tell you: a shape of one half is far outside the error. So these data support a finite variance, the assumption that lesson 2.7 left open.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three checks: SciPy's own fit, the formula for the error, and the faster search with $c = \xi/\beta$ that we need below.
+
+<PythonCell cell={cells.check} before={[cells.tail]} />
+
+The two fits agree. The spread of the fitted shape follows $(1 + \xi)/\sqrt m$ well for 500 losses and is a little larger for 125.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What matters most is the threshold. We fit 600 records of ten years.
+
+<PythonCell cell={cells.sensitivity} before={[cells.tail, cells.check]} />
+
+- **20% of the days** give the shortest bar, and its middle is 20% too low.
+- **5% and 2%** come closer to the truth in the middle, and the bars grow. With 2% they reach from 50,000 to 180,000.
+- **All four bars are far above the bell curve.** The method cannot say exactly how bad it gets, but it does see that the bell curve is wrong.
+
+Now the book with two shares, and three kinds of stress test:
+
+<PythonCell cell={cells.stress} before={[cells.tail]} />
+
+With the options sold, the scenario "both fall by 6%" costs four times the capital. And the reverse test finds that much less is enough: A falls by 2.5% and B by 2.0%, which is 2.6 standard deviations away.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The <strong>synthetic</strong> record of lesson 18.9 again: 2,000 days, quiet at first, with three restless spells later. First we fit only the quiet beginning, as somebody would have done after 600 days.
+
+<PythonCell cell={cells.fit} before={[cells.tail]} />
+
+- **The first 600 days** give a loss of 27,000 for one day in 2,000. Later there was a day with 60,000.
+- **All days** give 67,500, and the true value of this made-up market is 63,500.
+- **What the theory fails to explain:** 44 of the 100 large losses lie in the three spells, that is in 9% of the days. They are not independent. The error that the formula gives is too small, and "once in 2,000 days" really means "several times in one bad month, and then not for years".
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the fitted tail for losses a little beyond the record, with its range, and the reverse test to find the weak side of a book.
+
+**Do not trust** a single number for one day in forty years. And do not trust any fit to a record that has no bad time in it.
+
+**What I would do differently because of this:** I would report far losses as ranges, show them for two thresholds, and never stop at the fit. For each book I would write down the move that breaks it and discuss what could cause it.
+
+<SaveModel id="18.11" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.11 Extreme values and stress tests" file="18-11-extreme-values" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What no tail fit can see">
+
+<Look at="three-hundred-answers" step={1}>
+
+**The threshold is too low.** The theorem speaks about the limit $u \to x^*$. If everyday losses are mixed in, the answers are wrong in the same direction for everybody.
+
+</Look>
+
+**A danger that has not happened yet.** Lesson 8.8 sold options with a jump that comes 0.1 times a year. With the chance $e^{-1} = 37\%$ a record of ten years holds no jump at all. The fit is then a good fit to the wrong world. The same is true of a sold bet, a fixed exchange rate, or a lender who has always paid.
+
+**Changing times.** The theorem needs one distribution. After a change of the market, old days may be of no use, and new ones are few.
+
+**A shape of 1 or more.** Then the average excess is infinite, and an expected shortfall does not exist. For $\xi \ge 1/2$ the variance is infinite. For $\xi < -1/2$ the error formula fails.
+
+**The distance in a reverse test.** It uses the bell curve. So 4.5 standard deviations are not a chance to rely on. Use the distance to compare moves, and the direction to tell a story.
+
+**A stress test without a consequence.** A list of losses changes nothing. Each scenario needs an answer to "and then what do we do?"
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.11" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. New records">
+
+You have ten years of daily losses, 2,500 days. Take the days as independent and from one distribution. How likely is it that the worst day of all is beaten next year? And within the next ten years?
+
+<Hint>
+
+The worst of all days, old and new, is equally likely to be any of them.
+
+</Hint>
+
+<Solution>
+
+Next year: $250/2750 = 1/11 = 9\%$. In the next ten years: $2500/5000 = 1/2$.
+
+So if a firm keeps cash for exactly "the worst day in ten years", it has an even chance to be short in the ten years that follow.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From a fit to two numbers">
+
+A fit gives the threshold 20,000, which is passed on 4% of the days, with $\xi = 0.25$ and $\beta = 8{,}000$. Compute the loss of one day in 2,500, and the expected shortfall beyond it. What would the loss be with $\xi = 0$ and the same $\beta$?
+
+<Hint>
+
+$p/p_u = 0.0004/0.04 = 1/100$, and $100^{1/4} = 3.162$.
+
+</Hint>
+
+<Solution>
+
+$$
+x_p = 20{,}000 + 32{,}000 \times 2.162 = 89{,}193 .
+$$
+
+For the shortfall, $\beta - \xi u = 8{,}000 - 5{,}000 = 3{,}000$, and
+
+$$
+\mathrm{ES} = \frac{89{,}193 + 3{,}000}{0.75} = 122{,}924 .
+$$
+
+With $\xi = 0$: $20{,}000 + 8{,}000\ln 100 = 56{,}841$. Between a shape of 0 and one of 0.25 there are 32,000. With 100 excesses the shape has an error of about 0.12, so you could not tell the two apart with any comfort.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `breaking_move(weights, cov, capital)`: the most likely move of the shares that costs exactly the capital, and its distance. The hidden check tries other moves with the same loss, and none of them may be more likely.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+The direction is `cov @ weights`. Fix the length with the condition on the loss, and mind the sign: a loss is minus the profit.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+For the desk of this lesson it gives A −2.8% and B −1.0%, 4.5 standard deviations away.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A loss of a hundred years">
+
+"We have three years of daily data. Tell me the loss that comes once in a hundred years." What do you say?
+
+<Hint>
+
+How many days does a tail with 5% of three years have? And which kinds of bad days are not in these three years?
+
+</Hint>
+
+<Solution>
+
+**What I can compute.** Three years are about 750 days, and 5% of them are 37. I can fit a generalised Pareto curve and continue it to one day in 25,000.
+
+**How far I trust it.** If the shape is 0.25, its error is about $1.25/\sqrt{37} = 0.2$, nearly as large as the shape itself. So the answer is a wide range, and I would say the range first.
+
+**What the fit cannot know.** If the three years were quiet, it describes a quiet world. Bad days come in groups, so the 37 losses may be three stories and not 37.
+
+**What I would do instead.** I would use longer records of similar markets for the shape. Then I would put today's book through past crises. And I would turn the question round: which move ends us, and what would have to happen for it?
+
+A strong answer does not refuse the number, and does not give it without its error.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The worst of many days">
+
+Let days be independent, with the tail $\mathbb P(L > x) = p_u\bigl(1 + \xi\frac{x-u}\beta\bigr)^{-1/\xi}$ beyond $u$.
+
+(a) Show that for many days $n$ the worst of them satisfies
+
+$$
+\mathbb P(\max_i L_i \le x) \approx e^{-n\,\mathbb P(L > x)}.
+$$
+
+(b) Bring the exponent into the form $\bigl(1 + \xi\frac{x - b}a\bigr)^{-1/\xi}$. What is $b$ in words?
+
+(c) How likely is it that the loss of "one day in forty years" comes in the next ten years?
+
+<Hint>
+
+$(1 - q)^n \approx e^{-nq}$ for small $q$. For (b), pull the factor $n p_u$ into the bracket as $(np_u)^{\xi}$ to the power $-1/\xi$.
+
+</Hint>
+
+<Solution>
+
+(a) All days must stay below $x$: $(1 - q)^n$ with $q = \mathbb P(L > x)$. Since $\log(1-q) \approx -q$ for small $q$, this is about $e^{-nq}$.
+
+(b) We need $n p_u\bigl(1 + \xi\frac{x-u}\beta\bigr)^{-1/\xi} = \bigl(1 + \xi\frac{x-b}a\bigr)^{-1/\xi}$. Raise both sides to the power $-\xi$:
+
+$$
+(np_u)^{-\xi}\Bigl(1 + \xi\frac{x-u}\beta\Bigr) = 1 + \xi\frac{x-b}a .
+$$
+
+Compare the factors of $x$: $a = \beta\,(np_u)^{\xi}$. Compare the rest, or set $x = b$:
+
+$$
+b = u + \frac\beta\xi\bigl[(np_u)^{\xi} - 1\bigr].
+$$
+
+This is $x_p$ with $p = 1/n$. **So $b$ is the loss of one day in $n$.** And the law of the worst day has the same shape $\xi$ as the excesses. That is the link between the two halves of the theorem.
+
+(c) Forty years are 10,000 days and ten years are 2,500. So $n\,\mathbb P(L > x) = 0.25$, and the chance is $1 - e^{-0.25} = 22\%$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.11" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Beyond a high threshold** losses follow a generalised Pareto curve, with a scale $\beta$ and a shape $\xi$. A shape above 0 is a power law with exponent $1/\xi$.
+- **The far loss** is $u + \frac\beta\xi[(p/p_u)^{-\xi} - 1]$. Its error is large: from ten years of data, one day in forty years came out between 53,000 and 162,000 for a truth of 92,000.
+- **Low thresholds** give answers that agree and are wrong, high ones answers that scatter.
+- **A record without a bad time** gives a tail without one. No method repairs that.
+- **Stress tests** take past days, made-up days, and the reverse: the most likely move that ends the desk, $-K\,\Sigma w/(w^\top\Sigma w)$.
+
+This lesson builds on 2.7 (tail exponents), 3.7 (the worst day of a record) and [18.10](/lesson/18-10/). Next, [lesson 19.9](/lesson/19-9/) turns to a risk that you create yourself: moving the price by selling.
+
+<FinishLesson id="18.11" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

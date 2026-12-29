@@ -1,0 +1,566 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The limit of lesson 18.9 says where the bad days begin. It does not say how bad they are. Which number does? And if somebody hands you a limit, how do you find out from their results whether it is honest?
+
+</Question>
+
+<Intuition title="Two mountain huts">
+
+A mountain hut has a spring. On dry days it buys extra barrels of water, which a helicopter brings. The warden wants to know: how many barrels do I need on a bad day?
+
+"On nine days of ten, four are enough" is a **limit**. It is true, and it does not say that the tenth day needed thirty.
+
+"On the worst day of ten I need thirty on average" is an <Term id="expected-shortfall">expected shortfall</Term>. It looks behind the limit.
+
+<SceneBySlug slug="behind-the-limit" />
+
+A limit marks a place. An expected shortfall averages what lies beyond it. Everything in this lesson follows from this difference.
+
+</Intuition>
+
+<RealWorld title="Ten days in two huts">
+
+Barrels bought on ten equally likely days:
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hut A | 2 | 3 | 2 | 4 | 3 | 2 | 3 | 4 | 30 | 3 |
+| Hut B | 3 | 2 | 3 | 2 | 4 | 3 | 2 | 3 | 3 | 40 |
+| Both | 5 | 5 | 5 | 6 | 7 | 5 | 5 | 7 | 33 | 43 |
+
+**The 90% limit** is the smallest number that is enough on at least nine days: the ninth in the sorted list.
+
+- Hut A: 4. Hut B: 4. Both together: **33**.
+
+If each hut stores its limit, there are 8 barrels, and together they would need 33. The two limits added are far too small for the pair.
+
+**The 90% expected shortfall** is the average of the worst tenth, here one day.
+
+- Hut A: 30. Hut B: 40. Both together: **43**.
+
+43 is less than $30 + 40 = 70$. Each hut names *its own* worst day. The pair has to agree on one day, and no day is the worst for both.
+
+</RealWorld>
+
+<Maths title="A better ruler">
+
+As in lesson 18.9, $L$ is the loss, a positive $L$ is bad, and $\alpha$ is the level, such as 0.99. We ask that the average of $L$ is finite.
+
+<Statement kind="Definition" name="Expected shortfall">
+
+$$
+\mathrm{ES}_\alpha(L) = \frac1{1-\alpha}\int_\alpha^1\mathrm{VaR}_u(L)\,du .
+$$
+
+</Statement>
+
+This is the average of all limits beyond $\alpha$, so the average of the worst part $1 - \alpha$ of the outcomes. With $q = \mathrm{VaR}_\alpha(L)$ there is a form that is easier to compute:
+
+$$
+\mathrm{ES}_\alpha(L) = q + \frac{\mathbb E\bigl[(L - q)^+\bigr]}{1-\alpha}.
+$$
+
+Two remarks save much trouble.
+
+- **If $L$ has a density,** it is the average loss on the days beyond the limit, $\mathbb E[L \mid L > q]$.
+- **In a list of days** the worst part may end in the middle of a day. With 250 days and 99% it is 2.5 days. Then the third-worst day counts with half its weight. The form above does this by itself.
+
+For a normal loss with average profit $\mu$ and standard deviation $\sigma$,
+
+$$
+\mathrm{ES}_\alpha = -\mu + \sigma\,\frac{\varphi(z_\alpha)}{1-\alpha}.
+$$
+
+*Why:* $\int_z^\infty x\varphi(x)\,dx = \varphi(z)$. Divide by the chance $1 - \alpha$ of the tail. $\square$
+
+For shares worth 1,000,000 with a daily volatility of 1%:
+
+| | 99% limit | 97.5% shortfall | 99% shortfall |
+|---|---:|---:|---:|
+| Bell curve | 23,263 | 23,378 | 26,652 |
+| Fat tails, same spread | 26,495 | 28,239 | 36,915 |
+| Hedged options, sold | 56,349 | 58,023 | 74,492 |
+
+For a bell curve the 97.5% shortfall and the 99% limit are almost the same number. For the two worlds below it the shortfall is larger.
+
+### What we ask of a ruler
+
+<Statement kind="Definition" name="Coherent risk measure">
+
+A rule $\rho$ that gives every loss a number is <Term id="coherent-measure">coherent</Term> if
+
+1. $L \le M$ always implies $\rho(L) \le \rho(M)$,
+2. $\rho(L + M) \le \rho(L) + \rho(M)$,
+3. $\rho(bL) = b\,\rho(L)$ for $b > 0$,
+4. $\rho(L + c) = \rho(L) + c$ for a sure amount $c$.
+
+</Statement>
+
+Property 2 is called <Term id="subadditive">subadditive</Term>. It says that putting two books together creates no new risk. Without it, a bank could make its risk look smaller by splitting itself up. It also means that the number for the whole bank is never larger than the numbers of its desks added.
+
+Value at Risk has 1, 3 and 4. The huts show that it can fail 2. Lesson 1.2 met the same fault with two trading desks.
+
+<Statement kind="Theorem" name="Expected shortfall is coherent">
+
+For losses with a finite average and $0 < \alpha < 1$, $\mathrm{ES}_\alpha$ has all four properties.
+
+</Statement>
+
+Properties 1, 3 and 4 pass from $\mathrm{VaR}_u$ to its average. The work is in 2. The idea is that of the huts: **the worst part is a choice of days, and the pair has to make one choice.**
+
+<Derivation>
+
+<Step>
+
+**Write the shortfall as a search.** Let $Z$ be a set of weights on the outcomes with $0 \le Z \le \frac1{1-\alpha}$ and $\mathbb E[Z] = 1$. Then
+
+$$
+\mathrm{ES}_\alpha(L) = \max_Z\,\mathbb E[LZ].
+$$
+
+<Why>
+
+Let $Z^*$ be $\frac1{1-\alpha}$ where $L > q$, zero where $L < q$, and where $L = q$ the constant that makes $\mathbb E[Z^*] = 1$. By the definition of $q$ this constant lies between 0 and $\frac1{1-\alpha}$. Then $\mathbb E[LZ^*] = q + \mathbb E[(L-q)Z^*] = \mathrm{ES}_\alpha(L)$.
+
+For any other $Z$ we have $\mathbb E[LZ^*] - \mathbb E[LZ] = \mathbb E[(L - q)(Z^* - Z)] \ge 0$. Where $L > q$, $Z^*$ is as large as possible. Where $L < q$, it is as small as possible. So the product is never negative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One choice for both is less free than two.**
+
+$$
+\begin{aligned}
+\max_Z\mathbb E[(L + M)Z] &\le \max_Z\mathbb E[LZ] \\
+&\quad + \max_Z\mathbb E[MZ].
+\end{aligned}
+$$
+
+<Why>
+
+Take the best $Z$ for the sum. It is allowed for $L$ and for $M$, but perhaps not the best for either.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The two sides are equal if one set of days is the worst for both.
+
+### Is the limit honest?
+
+A model gives a limit $q_t$ and a shortfall $e_t$ every morning, and in the evening you see the loss $L_t$. A **break** is a day with $L_t > q_t$. Lesson 18.9 called it an exception. A <Term id="backtest-of-a-limit">backtest</Term> asks three questions.
+
+**1. How many breaks?** If the 99% limits are right, a break has the chance 1% every day, whatever happened before. So the number $N$ in $n$ days is binomial, and
+
+$$
+\mathbb P(N \ge k) = \sum_{j \ge k}\binom nj\,0.01^j\,0.99^{n-j}.
+$$
+
+Seven breaks or more in 252 days, the case of [lesson 2.4](/lesson/2-4/), have a chance of 1.4%.
+
+**2. When do they come?** If the model is right, all placements of $N$ breaks on $n$ days are equally likely. So count how often a break follows close after another one, and compare with random placements. For seven breaks in 250 days, at least one pair on days in a row has a chance of 16%, and at least two pairs have 1%.
+
+**3. How deep are they?** Average $L_t/e_t$ over the days with a break. If the model is right, the average of this ratio is 1. How far it may stray by luck comes from simulating the model.
+
+The first question tests the limit. The second one tests whether the model notices when the weather changes. The third one tests the shortfall, and only the days with a break can answer it.
+
+If you want to look the first two up, search for these names. *Kupiec's test* also uses only the number of breaks. *Christoffersen's test* asks whether a break is more likely on the day after a break. S. Campbell explains both in ["A Review of Backtesting and Backtesting Procedures"](https://www.federalreserve.gov/pubs/feds/2005/200521/200521abs.html), Federal Reserve Board, 2005. Here we count exactly or compare with random placements, so that no approximation is needed for so few breaks.
+
+<Aside>
+
+The four properties and the word "coherent" are from P. Artzner, F. Delbaen, J.-M. Eber and D. Heath, ["Coherent Measures of Risk"](https://ideas.repec.org/a/bla/mathfi/v9y1999i3p203-228.html), *Mathematical Finance*, 1999. The proof above follows the idea of C. Acerbi and D. Tasche, ["On the coherence of Expected Shortfall"](https://arxiv.org/abs/cond-mat/0104295), who also treat losses with jumps in their distribution.
+
+</Aside>
+
+</Maths>
+
+<Animation title="One choice of days for both">
+
+<SceneBySlug slug="same-days" />
+
+The proof is in this picture. The coloured days are the weights $Z$. Nothing forces the pair to be *much* better off. If both desks fail on the same days, the two shortfalls add up exactly.
+
+</Animation>
+
+<QuantUse title="What a real rule asks for">
+
+The Basel Committee writes the standard for the capital that banks hold against market risk. Its rulebook uses both numbers, for two jobs.
+
+**Capital comes from the shortfall.** A bank with its own model computes expected shortfall at 97.5% ([MAR33](https://www.bis.org/committees/bcbs/basel-framework/standard/mar/33/inforce/2023-01-01/published/2020-06-05)). The basic period is ten days, and the model must be fitted to a year of stress.
+
+**The test counts breaks of the limit.** The model is checked with one-day limits ([MAR32](https://www.bis.org/committees/bcbs/basel-framework/standard/mar/32/inforce/2023-01-01/published/2020-03-27)). For the whole bank it is the 99% limit and about 250 days. The count falls into one of three <Term id="zones">zones</Term>:
+
+| Breaks in 250 days | Zone | Chance if the limit is right |
+|---|---|---:|
+| 0 to 4 | green | 89.2% |
+| 5 to 9 | amber | 10.8% |
+| 10 or more | red | 0.03% |
+
+In the amber zone the multiplier on the capital rises from 1.5 step by step, and in the red zone it is 2.0 ([MAR99](https://www.bis.org/committees/bcbs/basel-framework/81331/chapter-no-footnotes.pdf)). A single desk loses the right to use the model with more than 12 breaks at 99% or more than 30 at 97.5% in twelve months.
+
+So of our three questions this rule asks the first one. A bank must explain every break, and may add tests of its own. A test of depth or of breaks close together is not part of the count.
+
+<SceneBySlug slug="wrong-limit-found-out" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Ask what is behind the line">
+
+<Compare title="Two desks with the same limit">
+
+<Without>
+
+"Both desks have a 99% limit of 25,700, so they carry the same risk and get the same capital."
+
+</Without>
+
+<With>
+
+"One desk has a shortfall of 39,000 and the other of 114,000. On one day in 200 the second one loses 200,000. The limit cannot show it, because this loss is rarer than 1%. I ask both desks for the average of the worst 1%, and for the largest loss they can name."
+
+</With>
+
+</Compare>
+
+<Compare title="Four breaks in a year">
+
+<Without>
+
+"The limit was broken four times in 250 days. That is in the green zone, so the model is good."
+
+</Without>
+
+<With>
+
+"Even if a break really comes on 2% of the days, a year ends in the green zone in 44% of the cases. So green says little. I look at the dates: three of the four came within two weeks. And I look at the depth: the losses were 1.6 times the promised shortfall on average. The model misses restless spells."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the ruler, the proof and the three questions">
+
+<ModelStep step="modelling">
+
+We model the loss of one day. Two decisions hang on it: how much cash to hold, and whether to go on believing the model that says so.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The average loss is finite, so an expected shortfall exists.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Under a right model breaks are independent from day to day. This holds for one-day limits. For ten-day losses that overlap it is false.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The position of the morning is held until the evening.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A few hundred days say much about the worst 1% of days. There are two or three of them in a year.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+q &= \mathrm{VaR}_\alpha(L) \\
+\mathrm{ES}_\alpha &= q + \frac{\mathbb E[(L-q)^+]}{1-\alpha}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $L$ | Loss of one day | money | random |
+| $\alpha$ | Level | none | 0.99 or 0.975 |
+| $q$ | The limit | money | 23,263 |
+| $\mathrm{ES}_\alpha$ | Average of the worst part | money | 26,652 at 99% |
+| $N$ | Breaks in $n$ days | days | 2.5 a year on average |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`q = \htmlData{term=edge}{\mathrm{VaR}_\alpha(L)}`,
+    String.raw`\mathrm{ES}_\alpha = q + \htmlData{term=beyond}{\mathbb E[(L-q)^+]} \Big/ \htmlData{term=part}{(1-\alpha)}`,
+  ]}
+  terms={[
+    { id: 'edge', label: 'Where the worst part begins' },
+    { id: 'beyond', label: 'How far losses go beyond it, on average over all days' },
+    { id: 'part', label: 'The size of the worst part' },
+  ]}
+  lines={[
+    { code: 'q = limit(loss, level)', term: 'edge' },
+    { code: 'over = np.maximum(loss - q, 0)', term: 'beyond' },
+    { code: 'es = q + over.mean() / (1 - level)', term: 'part' },
+  ]}
+/>
+
+<PythonCell cell={cells.measure} />
+
+The huts come out as by hand. A million simulated days are within about 1% of the exact values in the table above.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A theorem says "never", so we look for a counterexample. Each world has twenty days, many small losses and a few large ones, all in whole numbers.
+
+<PythonCell cell={cells.check} before={[cells.measure]} />
+
+The limit of the pair is larger than the two limits added in a quarter of these worlds. They were built to be nasty. For the shortfall it never happens. The last line lets an optimiser choose the weights $Z$, and it finds the shortfall.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How good are the three questions? We let four models run for 600 years each. A fair test gives an alarm for the right model in at most about 5% of the years. With so few breaks the question "when" almost never gives one.
+
+<PythonCell cell={cells.tests} before={[cells.measure]} />
+
+- **A spread that is 20% too small** brings three times as many breaks. Counting finds it in most years.
+- **Restless spells** have the right number of breaks on average. Counting misses most of them, and the question "when" finds more. It is not strong either, with two or three breaks a year.
+- **Deep breaks** have the right limit, but the tail of the model is too short. Only the third question sees them.
+
+**Counting does not see deep breaks, and "when" does not see a wrong spread.** Depth sees something of all three faults, but misses them in about two years out of three. One year is short for every question:
+
+<PythonCell cell={cells.sensitivity} before={[cells.measure, cells.tests]} />
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The <strong>synthetic</strong> record of lesson 18.9 has 2,000 days, quiet for the most part, with three restless spells of 60 days. Two models set a new limit every morning: one sorts the last 250 losses, one takes the spread of the last 20 days and a bell curve.
+
+<PythonCell cell={cells.fit} before={[cells.measure, cells.tests]} />
+
+- **Sorting 250 days fails all three questions.** 20 of its 31 breaks lie in 10% of the days. The blue line in the upper plot passes 30,000 only when a third to a half of a spell is over, and then stays high for most of a year.
+- **The last 20 days pass the question "when".** The limit goes up within days. But a spread from 20 days is itself uncertain, and so there are 26 breaks where 17.5 were promised.
+- **What the theory fails to explain:** the second model has the right shape and follows the weather, and its breaks are still too deep. On the first days of a spell it knows nothing yet. No limit made from past losses can know.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** expected shortfall as a ruler for adding up risks, and a count of breaks to find a limit that is far too small.
+
+**Do not trust** a green light after one year, and do not read a shortfall from 250 days as if it were exact. It rests on two and a half days.
+
+**What I would do differently because of this:** I would report the limit and the shortfall side by side, keep the date and the depth of every break, and add several years before I praise a model.
+
+<SaveModel id="18.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.10 Expected shortfall and backtesting" file="18-10-expected-shortfall" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What a coherent number still misses">
+
+<Look at="behind-the-limit" step={2}>
+
+**A small error in the chance.** If a rare loss has a chance of 0.5%, the shortfall gives it half of the weight. If you did not know about the loss, the shortfall does not know either. It averages the tail that you gave it.
+
+</Look>
+
+**The number is harder to measure.** The shortfall uses the few worst days, and with fat tails one of them can decide it. Lesson 18.11 puts a model on the tail for this reason.
+
+**Very fat tails.** If the average loss is infinite, there is no expected shortfall. Then the average of a longer and longer record never settles down.
+
+**Adding up is an upper bound, not an answer.** Subadditivity says that the sum of the parts is enough. It does not say how much less is enough. That depends on whether the worst days fall together.
+
+**Large positions.** Property 3 says that ten times the position has ten times the risk. A position that is too large to sell quickly has more. Lesson 19.9 is about that.
+
+**Tests on many desks.** With 100 desks and a test at 5%, up to five right models get a false alarm in an average year. Lesson 3.3 showed this trap.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Twenty days">
+
+The losses of 20 days, sorted from the worst, begin with 90, 60, 30, 20. What are the limit and the expected shortfall at 90%? And the shortfall at 87.5%?
+
+<Hint>
+
+The worst tenth of 20 days is two days. The worst eighth is two and a half days.
+
+</Hint>
+
+<Solution>
+
+At 90% the limit is the 18th smallest loss, so the third-largest: 30. The shortfall is $(90 + 60)/2 = 75$.
+
+At 87.5% the worst part has 2.5 days: $(90 + 60 + 0.5 \times 30)/2.5 = 66$.
+
+Check the first with the other form: $30 + \frac{(60 + 30)/20}{0.1} = 30 + 45 = 75$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The bets of lesson 18.9">
+
+One bet gains 5,000, or pays out 500,000 with a chance of 0.9%, so that the loss is 495,000. Its 99% limit is $-5{,}000$, and two independent bets have the limit 490,000. Compute the 99% expected shortfall for one bet and for the two together.
+
+<Hint>
+
+The worst 1% of one bet is made of 0.9% with the large loss and 0.1% with the gain. For two bets start with the chance that both lose.
+
+</Hint>
+
+<Solution>
+
+One bet: $0.9 \times 495{,}000 + 0.1 \times (-5{,}000) = 445{,}000$. The limit saw nothing of this.
+
+Two bets: both lose with the chance $0.009^2 = 0.0081\%$, and then the loss is 990,000. The rest of the worst 1% are cases with one large loss, 490,000. That is possible because their chance is 1.78%. So
+
+$$
+\begin{aligned}
+&0.0081 \times 990{,}000 \\
+&\quad + 0.9919 \times 490{,}000 = 494{,}050 .
+\end{aligned}
+$$
+
+This is far below $2 \times 445{,}000 = 890{,}000$. The shortfall rewards spreading the risk, where the limit punished it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `pairs_chance(n, breaks, pairs)`: if the breaks lie at random on $n$ days, how likely are at least so many pairs of breaks on days in a row? The hidden check compares you with a list of all placements.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Breaks with $j$ such pairs form $N - j$ blocks. There are $\binom{N-1}{j}$ ways to cut $N$ breaks into these blocks. The quiet days leave $n - N + 1$ gaps, and each block needs a gap of its own.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+For seven breaks in 250 days and two pairs it gives 0.96%. This is an exact test for the question "when", without any simulation.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A trader's record">
+
+A desk has had three breaks of its 99% limit in the last 250 days. The head of the desk says: "We expect 2.5, so our model is right." What do you answer, and what do you ask for?
+
+<Hint>
+
+What would the count look like if the true chance were 2%? What can a count not see at all?
+
+</Hint>
+
+<Solution>
+
+**Three breaks fit a right model.** They also fit a wrong one. With a true chance of 2% there are four breaks or fewer in 44% of all years. So the count does not tell the two apart.
+
+**I ask for the dates.** Three breaks in one week mean that the limit does not follow the weather, even if the number is right.
+
+**I ask for the depth.** Three losses of twice the limit are a different story from three that just passed it. I compare them with the promised shortfall.
+
+**I ask for more data without waiting:** breaks of a 95% limit from the same model, because there are five times as many. And several years, with the position of each day.
+
+**And I ask what is not in the record,** such as a sold bet that has not lost yet.
+
+A strong answer says that a test can reject a model and never prove one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The limit falls out for free">
+
+For a loss $L$ with a density that is positive everywhere, let
+
+$$
+F(x) = x + \frac{\mathbb E[(L - x)^+]}{1-\alpha}.
+$$
+
+Show that $F$ is smallest at $x = \mathrm{VaR}_\alpha(L)$, and that the smallest value is $\mathrm{ES}_\alpha(L)$. Why is this useful if you want the *portfolio* with the smallest shortfall?
+
+<Hint>
+
+The slope of $\mathbb E[(L-x)^+]$ in $x$ is $-\mathbb P(L > x)$.
+
+</Hint>
+
+<Solution>
+
+$F'(x) = 1 - \dfrac{\mathbb P(L > x)}{1-\alpha}$. This is negative as long as $\mathbb P(L > x) > 1 - \alpha$ and positive afterwards. So the bottom is where $\mathbb P(L > x) = 1-\alpha$, and that is the limit $q$. Putting it in gives $q + \mathbb E[(L-q)^+]/(1-\alpha) = \mathrm{ES}_\alpha$.
+
+**Why it is useful.** To find the shortfall you do not need to know the limit first. For a portfolio with weights $w$ and a list of $n$ days, the loss is linear in $w$, and $(L-x)^+$ is convex. So
+
+$$
+x + \frac1{(1-\alpha)n}\sum_{t=1}^n(L_t(w) - x)^+
+$$
+
+is convex in $w$ and $x$ together. One search finds the best weights and the limit at the same time, and it has no false bottoms. With one extra variable per day it even becomes a problem with straight lines only, for which there are fast programs. The limit itself is not convex in $w$, and a search for its smallest value can get stuck.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Expected shortfall** is the average of the worst part $1 - \alpha$. The limit is only the edge of that part.
+- **It is subadditive,** because a pair must choose one set of worst days. The limits of two risks added can be too small.
+- **Three questions to a model:** how many breaks, when, and how deep. No question alone finds every fault well.
+- **The Basel rules** take capital from the 97.5% shortfall and test the model by counting breaks of one-day limits.
+- **Counting is slow.** An error by a factor of two in a 99% limit is found with 90% only after about five years.
+
+This lesson keeps promises of 1.2 (a ruler that adds up), 2.4 (formal tests) and 18.9. Next, [lesson 18.11](/lesson/18-11/) asks for losses that no record holds.
+
+<FinishLesson id="18.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

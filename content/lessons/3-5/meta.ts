@@ -16,7 +16,7 @@ export const meta: LessonMeta = {
   ],
   formulas: [
     { name: "Least-squares line", tex: "\\hat b = \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sum (x_i-\\bar x)^2}, \\qquad \\hat a = \\bar y - \\hat b\\,\\bar x", says: "The line with the smallest total of squared vertical distances. It passes through the point of the averages." },
-    { name: "Least squares with several columns", tex: "\\hat\\beta = (X^{\\mathsf T}X)^{-1}X^{\\mathsf T}y", says: "What is left over is at right angles to every column. It needs columns of which none is a combination of the others." },
+    { name: "Least squares with several columns", tex: "\\hat\\beta = (X^{\\top}X)^{-1}X^{\\top}y", says: "What is left over is at right angles to every column. It needs columns of which none is a combination of the others." },
     { name: "Standard error of a slope", tex: "\\mathrm{SE}(\\hat b) = \\frac{s}{\\sqrt{\\sum (x_i-\\bar x)^2}}, \\qquad s^2 = \\frac{\\sum r_i^2}{n-2}", says: "Here r are the residuals. Less noise, more data and more variety in the input make the slope sharper. It assumes unlinked errors with equal variance." },
     { name: "Omitted variable bias", tex: "\\mathbb E[\\hat b] = b + c\\,\\delta", says: "Leave out a variable with effect c that rises by δ per unit of x, and the slope is wrong by c·δ, however much data you have." },
   ],

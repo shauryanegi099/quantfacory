@@ -65,6 +65,7 @@ export const facts: Fact[] = [
   ["formula for the lead changes", expectedChanges(1000), changesByCounting(1000), 1e-6],
   ["lead changes in 100 games", expectedChanges(100), 3.5, 0.05],
   ["one of two leads 85%", 100 * oneLeads(500, 0.85), 51, 0.2],
+  ["a given player leads 15% or less", (100 * 2 * Math.asin(Math.sqrt(0.15))) / Math.PI, 25, 0.5],
   ["the same in a long game", (100 * 4 * Math.asin(Math.sqrt(0.15))) / Math.PI, 51, 0.5],
   ["one of two leads 95%", 100 * oneLeads(500, 0.95), 29, 0.2],
   ["typical gap after 10 games", Math.sqrt(10), 3.2, 0.05],

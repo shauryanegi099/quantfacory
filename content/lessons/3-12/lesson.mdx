@@ -67,7 +67,7 @@ Take two shares with variance 1 and correlation 0.3. With 60 days the standard e
 
 ### On paper and in truth
 
-By Lagrange (lesson 0.5) the weights with the lowest variance that add up to 1 solve $\Sigma w = \lambda\mathbf 1$, where $\mathbf 1$ is a list of ones. So
+By Lagrange (lesson 0.5) the weights with the lowest variance that add up to 1 solve $\Sigma w = \lambda\mathbf 1$, where $\mathbf 1$ is a list of ones. (The gradient of the variance is $2\Sigma w$, as in lesson 3.8. The 2 has gone into $\lambda$.) Apply the inverse of lesson 3.5 to both sides: $w = \lambda\,\Sigma^{-1}\mathbf 1$. For the weights to add up to 1, $\lambda$ must be 1 divided by the sum of the list $\Sigma^{-1}\mathbf 1$. So
 
 $$
 w^* = \frac{\Sigma^{-1}\mathbf 1}{\mathbf 1^\top\Sigma^{-1}\mathbf 1}.
@@ -123,7 +123,7 @@ $$
 \frac{n-p}{n-1} \text{ on paper}, \qquad \frac{n-2}{n-p-1} \text{ in truth},
 $$
 
-both as multiples of the lowest possible variance. The first needs $n > p$, the second $n > p+1$. Both are for averages estimated from the same days, as in $S$. (The first comes from regression, lesson 3.5: to find the safest mix is to regress one share on its differences to the other $p-1$. An intercept and $p-1$ slopes are fitted, so $n-p$ degrees of freedom are left, and $S$ divides by $n-1$. We use the second without proof. The Python section checks both.) With $p = 50$ and $n = 60$ this is 0.17 and 6.4. In volatility, the root of the average variance, the truth is 6.2 times the promise. Notice what is missing in the formulas: the table itself. **Only the number of shares and the number of days count.**
+both as multiples of the lowest possible variance. The first needs $n > p$, the second $n > p+1$. Both are for averages estimated from the same days, as in $S$. (The first comes from regression, lesson 3.5: to find the safest mix is to regress one share on its differences to the other $p-1$. A constant and $p-1$ slopes are fitted, so $n-p$ degrees of freedom are left, and $S$ divides by $n-1$. We use the second without proof. The Python section checks both.) With $p = 50$ and $n = 60$ this is 0.169 and 6.44. In volatility, the root of the average variance, the truth is $\sqrt{6.44/0.169} = 6.2$ times the promise. Notice what is missing in the formulas: the table itself. **Only the number of shares and the number of days count.**
 
 ### The best share to replace
 
@@ -210,7 +210,7 @@ This is the formula of the cleaning teams, with 25 for the luck and 15 for the r
 
 ### A plain target
 
-The simplest target gives every share the same variance $m$, the average of the true ones, and sets every covariance to 0: $T = mI$. For independent normal days the luck follows from the proposition, by adding up all entries. For our 50 shares, $\delta^* = 30\%$.
+The simplest target gives every share the same variance $m$, the average of the true ones, and sets every covariance to 0: $T = mI$, where $I$ has ones on the diagonal and zeros elsewhere. For independent normal days the luck follows from the proposition, by adding up all entries. For our 50 shares, $\delta^* = 30\%$.
 
 The effect is easiest to see in the own directions (lesson 3.8). If $S v = \ell v$, then
 
@@ -218,7 +218,7 @@ $$
 \hat\Sigma\,v = \bigl((1-\delta)\,\ell + \delta\,m\bigr)\,v.
 $$
 
-The directions stay as they are, and each <Term id="eigenvalue">eigenvalue</Term> is pulled towards the average $m$. That repairs what lessons 0.7 and 3.8 found: the largest eigenvalue was too large on average, the smallest far too small. And for $\delta > 0$ and $m > 0$ no eigenvalue is zero any more, so the table can be inverted even with fewer days than shares.
+The directions stay as they are, and each <Term id="eigenvalue">eigenvalue</Term> is pulled towards the average $m$. That repairs what lessons 0.7 and 3.8 found: the largest eigenvalue was too large on average, the smallest far too small. And for $\delta > 0$ and $m > 0$ no eigenvalue is zero any more. Along an own direction the inverse divides by the eigenvalue, so now it exists, even with fewer days than shares.
 
 **In real work you know neither luck nor difference.** But both leave traces in the data. Their sum is the average of $\lVert S - T\rVert^2$, which you can measure. The luck shows in how much the tables of single days scatter around their average. With these two estimates in place, $m$ taken from $S$, and the share cut off at 100%, this is the method that Ledoit and Wolf published in 2004. It does not need normal returns. The Python section uses it.
 
@@ -230,7 +230,7 @@ The directions stay as they are, and each <Term id="eigenvalue">eigenvalue</Term
 
 </Maths>
 
-<Animation title="Own values on the way to the average">
+<Animation title="Eigenvalues on the way to the average">
 
 On the left you see the fifty eigenvalues of the estimated table. Their scale goes in factors of ten, so a dot one line lower is ten times smaller.
 
@@ -387,7 +387,7 @@ $$
   ]}
 />
 
-`np.linalg.solve(table, ones)` finds $x$ with table times $x$ equal to one everywhere. It is faster and more exact than computing the inverse.
+As in lesson 3.5, `np.linalg.solve` does the work of the inverse. It finds $x$ with table times $x$ equal to one everywhere.
 
 <PythonCell cell={cells.mix} />
 
@@ -416,7 +416,7 @@ $$
 
 <ModelStep step="fit">
 
-Now a test that could be run on real data. The returns are <strong>synthetic</strong> and not normal: all shares have wild days together, and the level of volatility changes from month to month. Every 21 days we choose new weights from the last 60 days, and then watch them on the next 21. The share to replace is learned from the data. We also try a finer target, with the same correlation for every pair.
+Now a test that could be run on real data. The returns are <strong>synthetic</strong> and not normal: all shares have wild days together, and the level of volatility changes from month to month. Every 21 days we choose new weights from the last 60 days, and then watch them on the next 21. The share to replace is learned from the data. We also try a finer target, with the same correlation for every pair. For the plot, `np.convolve(monthly, np.ones(6) / 6, "valid")` averages every six months in a row.
 
 <PythonCell cell={cells.fit} before={[cells.mix, cells.check, cells.sensitivity]} />
 
@@ -503,7 +503,7 @@ So 8% on paper means about 13% in truth. The factors hold for averages of the va
 
 <Problem level="Medium" title="3. Write it yourself">
 
-Write `shrunk_table(days, delta)`. It gets the returns, one row for each day, and gives back the covariance matrix with a share `delta` replaced by the plain target. The example has fewer days than shares, so look at the own values it prints. The hidden check tells you what is wrong.
+Write `shrunk_table(days, delta)`. It gets the returns, one row for each day, and gives back the covariance matrix with a share `delta` replaced by the plain target. The example has fewer days than shares, so look at the eigenvalues it prints. The hidden check tells you what is wrong.
 
 <PythonCell cell={cells.yours} />
 
@@ -517,7 +517,7 @@ Write `shrunk_table(days, delta)`. It gets the returns, one row for each day, an
 
 <CodeBlock code={cells.yours.solution} />
 
-With 8 days and 12 shares the raw table has at least five own values equal to zero. After the mix the smallest is `delta` times the average variance, 1.11. The table can be inverted again.
+With 8 days and 12 shares the raw table has at least five eigenvalues equal to zero. After the mix the smallest is `delta` times the average variance, 1.11. The table can be inverted again.
 
 </Solution>
 
@@ -595,10 +595,10 @@ The second term punishes large weights, long or short. Among weights that add up
 - **The number of pairs** grows with the square of the number of shares. The data do not.
 - **A search uses the errors.** The safest mix has too little risk on paper and too much in truth. For normal days the variances are $\frac{n-p}{n-1}$ and $\frac{n-2}{n-p-1}$ times the lowest possible one, on average.
 - **Shrinkage** mixes the estimate with a simple target. The best share to replace is luck divided by luck plus difference.
-- **The plain target** pulls all own values towards their average, so no direction looks free of risk.
+- **The plain target** pulls all eigenvalues towards their average, so no direction looks free of risk.
 - **Quote only the risk on new days.** Even a shrunk table promises too little for a mix that was chosen with it.
 
-This lesson builds on 0.7 and 3.8 (own values) and on 3.4 (weights for a prior and for data). Lesson 18.2 uses the table to build portfolios, and 18.5 adds the errors of expected returns.
+This lesson builds on 0.7 and 3.8 (eigenvalues) and on 3.4 (weights for a prior and for data). Lesson 18.2 uses the table to build portfolios, and 18.5 adds the errors of expected returns.
 
 <FinishLesson id="3.12" cardIds={data.cards.map((c) => c.id)} />
 

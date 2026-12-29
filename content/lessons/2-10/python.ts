@@ -17,7 +17,7 @@ def fair_prices(days=20, strike=100, move=1.0, up=0.5):
     for _ in range(days):
         # the day before: average over the two things that can happen next
         value = up * value[1:] + (1 - up) * value[:-1]
-        table.insert(0, value)
+        table.insert(0, value)                   # put it in front
     return table
 
 table = fair_prices()
@@ -121,7 +121,7 @@ else:
     print("SYNTHETIC moves. The best guess for the next one is always 0")
 
 five = pd.Series(r).rolling(5).sum().to_numpy()     # last five days, summed
-signal = np.sign(five)
+signal = np.sign(five)                              # +1 for up, -1 for down
 early = signal[5:] * r[5:]                          # already contains today
 honest = signal[4:-1] * r[5:]                       # stops at yesterday
 for name, gain in (("one day too early", early), ("honest", honest)):
@@ -131,10 +131,11 @@ for name, gain in (("one day too early", early), ("honest", honest)):
 
 # Average and size of the next move, given the size of the last five days
 past = pd.Series(np.abs(r)).rolling(5).mean().to_numpy()[4:-1]
+# np.digitize gives every day the number of its group, 0 (calmest) to 4
 group = np.digitize(past, np.quantile(past, [0.2, 0.4, 0.6, 0.8]))
 average = np.array([r[5:][group == g].mean() for g in range(5)])
 size = np.array([r[5:][group == g].std() for g in range(5)])
-error = size / np.sqrt(np.bincount(group))
+error = size / np.sqrt(np.bincount(group))          # bincount: days per group
 print(f"Size of a move after calm days {size[0]:.2%}, "
       f"after wild days {size[4]:.2%}")
 

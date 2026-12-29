@@ -74,13 +74,13 @@ $$
 
 ### How large is the error?
 
-The slope of $\ell$ is called the <Term id="score">score</Term>. The error comes from how fast the slope changes, which is the bend of $\ell$.
+The slope of $\ell$ is called the <Term id="score">score</Term>. The error comes from how fast the slope changes, which is the bend of $\ell$. The theorem below lists every condition. On a first reading, take only its two formulas with you.
 
 <Statement kind="Theorem" name="Error of a maximum likelihood estimate">
 
 Let the observations be independent draws from $f(x;\theta_0)$. So the model is right, and $\theta_0$ is the truth.
 
-**The estimate settles on the truth.** Let different $\theta$ give different distributions. Let the allowed range of $\theta$ be closed and bounded, and let $\log f(x;\theta)$ be continuous in $\theta$. For all $\theta$ at once, let its size stay below some $M(x)$ with a finite average. Then $\hat\theta$ is <Term id="consistent">consistent</Term>.
+**The estimate settles on the truth.** Let different $\theta$ give different distributions. Let the allowed range of $\theta$ be closed and bounded, and let $\log f(x;\theta)$ be continuous in $\theta$. For all $\theta$ at once, let $|\log f(x;\theta)|$ stay below some $M(x)$ with a finite average. Then $\hat\theta$ is <Term id="consistent">consistent</Term>.
 
 **Its error is close to normal.** In addition, let $\theta_0$ lie inside the allowed range and not at its edge. For all $\theta$ near $\theta_0$, let the set of possible $x$ be the same, let $f$ have two continuous derivatives in $\theta$ that may be swapped with the integral (or sum) over $x$, and let the size of the second derivative of $\log f$ stay below some $K(x)$ with a finite average. Let the information $I(\theta_0)$ below be finite and above zero. Then $\sqrt n\,(\hat\theta - \theta_0)$ tends to a normal distribution with mean 0 and variance $1/I(\theta_0)$. So for large $n$
 
@@ -99,21 +99,26 @@ $$
 
 </Statement>
 
+In words, $I$ says how sharply $\log f$ bends for one observation when $\theta$ moves. A sharp bend means much information and a small error.
+
 A rate has no largest possible value, so its range is not bounded. Then something else must show that the peak does not run away. For a share and for a rate, the formulas for $\hat p$ and $\hat\lambda$ show it: both settle by the law of large numbers. The derivation below is for the second part. What happens when a condition fails stands under "No failure yet".
 
 <Derivation>
 
 <Step>
 
-**At the truth, the slope is zero on average.** Write $f'$ for the slope of $f$ in $\theta$. Then
+**At the truth, the slope of $\log f$ is zero on average.** Write $f'$ for the slope of $f$ in $\theta$. The slope of $\log f$ is $f'/f$, and
 
 $$
-\mathbb E\Bigl[\frac{f'}{f}\Bigr] = \int \frac{f'}{f}\, f \,dx = \frac{d}{d\theta}\int f\,dx = 0 .
+\begin{aligned}
+\mathbb E\Bigl[\frac{f'}{f}\Bigr] &= \int \frac{f'}{f}\, f \,dx = \int f'\,dx \\
+&= \frac{d}{d\theta}\int f\,dx = 0 .
+\end{aligned}
 $$
 
 <Why>
 
-The slope of $\log f$ is $f'/f$. A density always adds up to 1, and the slope of the constant 1 is zero. The swap of slope and integral is one of the conditions. It fails if the set of possible $x$ moves with $\theta$.
+An average multiplies by the density $f$ and adds up, so $f$ cancels. A density always adds up to 1, and the slope of the constant 1 is zero. The swap of slope and integral is one of the conditions. It fails if the set of possible $x$ moves with $\theta$.
 
 </Why>
 
@@ -174,21 +179,21 @@ $$
 \operatorname{SE}(\hat\theta) \approx \frac{1}{\sqrt{-\ell''(\hat\theta)}} .
 $$
 
-For the rate, $\ell''(\lambda) = -n/\lambda^2$, so the error is $\hat\lambda/\sqrt n$. Only the *number of events* counts. With several unknowns, $-\ell''$ becomes a table of second derivatives. The variances stand on the diagonal of its inverse.
+For the rate, $\ell''(\lambda) = -n/\lambda^2$, so the error is $\hat\lambda/\sqrt n$. Only the *number of events* counts. With several unknowns, $-\ell''$ becomes a table of second derivatives. The variances stand on the diagonal of its inverse, which lesson 3.5 explains.
 
 Under the same conditions no <Term id="unbiased">unbiased</Term> estimator has a smaller variance than $1/(nI)$. This is the Cramér–Rao bound. So in large samples maximum likelihood wastes almost nothing, *if the model is right*.
 
 ### A range without the parabola
 
-The last two steps also say how far the truth lies below the peak:
+The same straight line for the slope says how far the truth lies below the peak. Near the peak, $\ell$ is almost a parabola with slope 0 at the top and a bend of about $-nI$:
 
 $$
 \ell(\hat\theta) - \ell(\theta_0) \approx \tfrac12\, nI\,(\hat\theta-\theta_0)^2 .
 $$
 
-The right side is half the square of a number that is close to standard normal. Such a number stays within ±1.96 in 95% of cases, and $1.96^2/2 = 1.92$. So the <Term id="likelihood-range">likelihood range</Term>, all $\theta$ with $\ell(\theta) \ge \ell(\hat\theta) - 1.92$, holds the truth in about 95% of large samples. For the lake it runs from 320 to 888. It is not symmetric, and that is right: a catch of 60 rules out small lakes better than large ones. The parabola was used only to find the number 1.92. The range follows the true shape of $\ell$, and it stays the same if you rename the unknown, for example from $N$ to $p$.
+The right side is half the square of $(\hat\theta-\theta_0)/\operatorname{SE}$, which is close to standard normal. Such a number stays within ±1.96 in 95% of cases, and $1.96^2/2 = 1.92$. So the <Term id="likelihood-range">likelihood range</Term>, all $\theta$ with $\ell(\theta) \ge \ell(\hat\theta) - 1.92$, holds the truth in about 95% of large samples. For the lake it runs from 320 to 888. It is not symmetric, and that is right: a catch of 60 rules out small lakes better than large ones. The parabola was used only to find the number 1.92. The range follows the true shape of $\ell$, and it stays the same if you rename the unknown, for example from $N$ to $p$.
 
-**What the 1.92 takes for granted.** It needs the conditions of the theorem: a right model, independent observations, enough of them, and a truth that is not at the edge. It is also a rule for *one* number. If the model has others, take their best values for each $\theta$, and the 1.92 stays. A region that holds *two* numbers together in 95% of samples needs a drop of 3.00.
+**What the 1.92 takes for granted.** It needs the conditions of the theorem: a right model, independent observations, enough of them, and a truth that is not at the edge. It is also a rule for *one* number. If the model has others, take their best values for each $\theta$, and the 1.92 stays. A region that holds *two* numbers together in 95% of samples needs a drop of 3.00, which you can take on trust.
 
 Lesson 2.7 used the rule for the tail of daily moves. Those days came in weeks with a shared volatility, so they were not independent, and the range was too narrow.
 
@@ -234,7 +239,7 @@ A lender has made 200 loans of a new kind. After one year not a single one has f
 
 <With>
 
-"Zero is only the peak. Rates up to 0.96% fit almost as well. Even at 1.5% a clean year happens once in 20 times. That is a loss of $1.5\% \times 0.6 = 0.9\%$ a year. We ask for 0.9% more until we have more loans."
+"Zero is only the peak, and higher rates fit almost as well. Even at 1.5% a clean year happens once in 20 times, because $0.985^{200} = 0.05$. That is a loss of $1.5\% \times 0.6 = 0.9\%$ a year. We ask for 0.9% more until we have more loans."
 
 </With>
 
@@ -246,7 +251,7 @@ A trader may lose 100,000 on a day that comes once in 1,000 days. There is one y
 
 <Without>
 
-"The best fit is $\nu = 4.2$. The rare loss is 5.4%. The position can be 1.85 million."
+"The best fit is $\nu = 4.2$. The rare loss is 5.4%. The position can be $100{,}000/0.054$, which is 1.85 million."
 
 </Without>
 
@@ -340,6 +345,7 @@ Some choices in the code need a word.
 - `gammaln` is the logarithm of $\Gamma$. $\Gamma$ itself is too large for the computer from about 172 on.
 - `np.log1p(u)` is $\log(1+u)$, and it stays exact when $u$ is tiny.
 - The search works with $\log s$ and $\log \nu$. Then it can go anywhere, and $s$ and $\nu$ stay positive.
+- `method="BFGS"` names the way to search: downhill along the slopes. It suits smooth functions like this one.
 - `bend` finds the second derivatives by small steps. `np.eye(k)[i]` is a list of zeros with a 1 in place `i`, so each step moves one unknown. `np.linalg.inv` inverts the table. An error of 0.1 in $\log s$ is an error of about 10% in $s$, by the delta method (3.1).
 
 <PythonCell cell={cells.engine} />
@@ -425,7 +431,7 @@ Now ten years. The data are <strong>synthetic</strong>. In every year $\nu$ is 8
 
 Try each problem in your notes before you open the hint.
 
-<Problem level="Easy" title="1. The help desk">
+<Problem level="Easy" title="1. Calls in one day">
 
 A help desk gets 24 calls in 8 hours. Assume that they come independently at a constant rate. Give the best rate, its standard error, and the range of ±1.96 errors. How many calls would halve the error in percent?
 
@@ -513,7 +519,7 @@ Which $\nu$ gives the normal distribution? Use $1/\nu$ as the unknown number, an
 
 **Neither.** The normal is $\nu = \infty$, or $1/\nu = 0$. That is the *edge* of the allowed range. Suppose that the truth is normal and the days are independent. Then in about half of all large samples the best $1/\nu$ is 0 and the gain is zero. In the other half the gain behaves like half the square of a standard normal number.
 
-So the border for a chance of 5% is not 1.92. It is $1.645^2/2 = 1.35$. A gain of 1.2 has a chance of about 6% if the tails are normal. That is weak evidence, not proof in either direction.
+So the gain passes $z^2/2$ only if a standard normal number lies above $z$, on that one side. For $z = 1.645$ this has a chance of 5%. The border is therefore not 1.92 but $1.645^2/2 = 1.35$. If the tails are normal, a gain of 1.2 or more comes in about 6% of samples. That is weak evidence, not proof in either direction.
 
 **Next steps.** Give a range for $1/\nu$, and turn it into a range for the rare loss, because that is what matters. Look at a QQ plot. Split the period, since changes of volatility can produce such a gain without any fat tail inside a period. Then ask what the fund holds. A fund that sells insurance against crashes can look normal for years.
 
@@ -595,7 +601,7 @@ The average needs $3/1.5 = 2$ times as many days for the same error. It treats a
 - **A ridge** means that the data know a mixture of two numbers, and not each of them. Move along it before you decide.
 - **The error assumes the model.** At an edge, with dependent days or with a wrong shape, neither the bend nor the 1.92 keeps its promise.
 
-This lesson builds on 1.7 (the likelihood of a line) and 3.1 (what an error is). Next, 3.3 turns the drop of 1.92 into a test, 3.4 adds what you knew before the data, and 3.7 finds errors when no formula holds. Lesson 3.11 fits changing volatility by the same method, and 15.9 shows ridges in the calibration of option models.
+This lesson builds on 1.7 (the likelihood of a line) and 3.1 (what an error is). Next, 3.3 turns errors into tests, 3.4 adds what you knew before the data, and 3.7 finds errors when no formula holds. Lesson 3.11 fits changing volatility by the same method, and 15.9 shows ridges in the calibration of option models.
 
 <FinishLesson id="3.2" cardIds={data.cards.map((c) => c.id)} />
 

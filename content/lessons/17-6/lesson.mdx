@@ -1,0 +1,586 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two banks look at the same contract with the same client. One borrows money cheaply, the other one does not. Is the contract worth more to the first bank? And who should pay for the difference?
+
+</Question>
+
+<Intuition title="Paid three months later">
+
+A caterer cooks for weddings. The food is bought today, and the guests pay three months later. Nobody cheats and nobody fails, and still something is missing: for three months the money must come from somewhere.
+
+<SceneBySlug slug="paid-three-months-later" />
+
+A bank with a client who gives no margin is in the same place. It pays today and is paid later. **The waiting costs interest, and the interest depends on who is waiting.**
+
+So may the caterer put it on the bill? The guests could say: "Your bank asks 8% because *you* may fail. What have we got to do with it?" The caterer could say: "If it is not on the bill, I lose money with every wedding." This lesson shows that both are right, and about what.
+
+</Intuition>
+
+<RealWorld title="One promise, one loan">
+
+A client promises to pay 102 in one year. The payment is certain. Money without risk earns 2%, so the promise is worth $102 / 1.02 = 100$.
+
+Your bank must borrow the money that it pays for the promise. It fails within the year with a chance of 2.5%, and its lenders then get 40% of their claim. For 100 they want an amount $x$ in one year that is worth 100 on average:
+
+$$
+\begin{aligned}
+\frac{0.975\,x + 0.025 \times 0.4\,x}{1.02} &= 100 \\
+x &= 103.55 .
+\end{aligned}
+$$
+
+They ask 3.55%, and this is a fair rate for them. **Now count for the shareholders.**
+
+- The bank pays 100 for the promise. In a year it gets 102 and owes 103.55. The shareholders lose 1.55.
+- It pays only 98.50. Then it owes $98.50 \times 1.0355 = 102$, and they come out even.
+
+For the shareholders the promise is worth 98.50 and not 100. Nothing about the client has changed.
+
+</RealWorld>
+
+<Maths title="What the waiting costs, and whom">
+
+### Why the hedge needs money
+
+In lesson 16.4 both sides gave full margin, and the overnight rate discounted everything. Now a client gives none. The bank hedges with a dealer, and that contract has <Term id="variation-margin">variation margin</Term>. Let $V(t)$ be the value of the client's contract to the bank, with overnight discounting.
+
+- **If $V > 0$,** the client owes the bank, and the hedge has lost the same amount. The bank has paid $V$ in cash to the dealer and earns the overnight rate $r$ on it. It borrowed this cash at $r + s$. It loses $s\,V$ a year.
+- **If $V < 0$,** the bank holds the dealer's cash, pays $r$ on it, and borrows less elsewhere. It saves $s\,\lvert V\rvert$ a year.
+
+$s$ is the <Term id="funding-spread">funding spread</Term>. In both cases the carry is $-s\,V$.
+
+<Statement kind="Proposition" name="Funding valuation adjustment">
+
+Assume that
+
+1. the hedge offsets the contract exactly, and its margin is paid in full at every moment,
+2. the bank borrows and saves at the same constant spread $s$, and nobody fails,
+3. the contract makes finitely many payments up to $T$, and all averages below are finite.
+
+Let $V^F$ be the average under $\mathbb Q$ of the payments, discounted at $r + s$ in place of $r$. Then
+
+$$
+V_0 - V_0^F = \int_0^T \mathbb E^{\mathbb Q}\bigl[D(t)\,s\,V^F(t)\bigr]\,dt ,
+$$
+
+where $D(t)$ is what 1 at time $t$ is worth today at the overnight rate.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Between two payments** $V^F$ grows on average at the rate $r + s$. So $D(t)\,V^F(t)$ grows on average by $D(t)\,s\,V^F(t)\,dt$.
+
+<Why>
+
+$V^F$ is a value that is discounted with $r + s$, and $D$ takes away only the part $r$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At a payment** the value falls by the amount paid. Add up from 0 to $T$, where $V^F = 0$:
+
+$$
+\begin{aligned}
+0 - V_0^F ={}& \int_0^T \mathbb E^{\mathbb Q}\bigl[D\,s\,V^F\bigr]\,dt \\
+&- \mathbb E^{\mathbb Q}\Bigl[\sum_i D(t_i)\,C_i\Bigr] .
+\end{aligned}
+$$
+
+<Why>
+
+$C_i$ are the payments. All changes together must lead from the first value to the last one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The last average is $V_0$.** Move the terms, and the claim is there.
+
+<Why>
+
+$V_0$ is the same sum of payments with overnight discounting.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So there are two ways to say the same: **discount at your own rate, or subtract the extra interest.** Never do both. In practice one takes the plain $V$ under the integral, which is nearly the same for small $s$:
+
+$$
+\begin{aligned}
+\mathrm{FVA} &\approx s\int_0^T \mathbb E^{\mathbb Q}\bigl[D\max(V, 0)\bigr]dt \\
+&\quad - s\int_0^T \mathbb E^{\mathbb Q}\bigl[D\max(-V, 0)\bigr]dt .
+\end{aligned}
+$$
+
+This is the <Term id="fva">funding valuation adjustment</Term>. The first part is a cost and the second a benefit. The first integral holds the <Term id="expected-exposure">expected exposure</Term> of lesson 17.5, times time in place of times the chance to fail.
+
+### The other letters
+
+Together they are called <Term id="xva">XVA</Term>.
+
+- **DVA,** the <Term id="dva">debit valuation adjustment</Term>, is the client's CVA against *you*. With it, both sides of lesson 17.5 agree on one price again: $V - \mathrm{CVA} + \mathrm{DVA}$. It is odd all the same: it rises when you get into trouble.
+- **MVA** is the interest on <Term id="margin">initial margin</Term>. This deposit protects against the days after a failure (lesson 17.5). It is locked away, so it brings no money to the side that gets it. $\mathrm{MVA} = s\int\mathbb E^{\mathbb Q}[D\cdot\text{margin}]\,dt$, and it has no benefit side.
+- **KVA** is the return that shareholders ask for the capital that the rules require: $h\int\mathbb E^{\mathbb Q}[D\cdot\text{capital}]\,dt$ with a yearly return $h$ above the overnight rate. This is not an expected loss. It is a wish about profit. Andrew Green and Chris Kenyon [wrote it into the pricing equation in 2014](https://arxiv.org/abs/1405.0515).
+
+**Careful with DVA and the funding benefit.** Together they count the same good thing twice. If you owe the client without margin, you have a loan. It is cheap for you because you may fail, and the saving $s$ is the market's price for just that.
+
+### Whose cost is it?
+
+Back to the promise of $X$ in one year. The bank fails with the chance $q$, independent of the client, and the client pays in any case. The bank buys the promise for $K$, and new lenders give this money.
+
+<Statement kind="Theorem" name="One price for the owners, one for all">
+
+Assume that the new lenders ask a fair rate $r + s$ and get back the share $R$ of their claim if the bank fails. In that case the owners get nothing, and the old creditors get the rest of $X$. Then, in today's money,
+
+1. the owners gain $\frac{1-q}{1+r}\bigl(X - K(1 + r + s)\bigr)$, which is zero at $K_S = \frac X{1 + r + s}$,
+2. owners and old creditors together gain $\frac X{1+r} - K$, which is zero at $K = \frac X{1+r}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The fair rate.** $(1 - q + qR)(1 + r + s) = 1 + r$.
+
+<Why>
+
+New lenders give 1 and get $1 + r + s$, or $R$ times that. On average, discounted at $r$, this is worth 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The owners** get $X - K(1 + r + s)$ if the bank lives, and nothing otherwise.
+
+<Why>
+
+This is what limited liability means.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The old creditors** get $X - R\,K(1 + r + s)$ more if the bank fails. Add both parts with their chances:
+
+$$
+\begin{aligned}
+&\frac{X - (1 - q + qR)\,K(1 + r + s)}{1 + r} \\
+&\qquad = \frac X{1+r} - K .
+\end{aligned}
+$$
+
+<Why>
+
+$X$ arrives in both cases. The last equality uses the fair rate.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**So the funding cost is real for the owners, and it is not a loss for all together.** It moves money to the old creditors, because a sure claim makes a shaky bank a little safer. This effect is called <Term id="debt-overhang">debt overhang</Term>.
+
+</Maths>
+
+<Animation title="Follow the 1.50">
+
+<SceneBySlug slug="one-price-two-answers" />
+
+A fair market price for the promise is 100. A bank whose owners decide will pay at most 98.50. Whether you call the gap a cost depends on the line you look at.
+
+</Animation>
+
+<QuantUse title="A dispute, and what each side says">
+
+**What banks did.** In the last quarter of 2013 JPMorgan Chase [reported a loss of 1.5 billion dollars](https://www.sec.gov/Archives/edgar/data/0000019617/000001961714000025/a4q13erfexhibit991narrative.htm) when it began to include funding in the value of its derivatives. It said that the industry was moving this way, and that most of the amount came from contracts without collateral.
+
+**Against it: John Hull and Alan White.** Their case, from [Hull's slides of October 2013](https://www.stern.nyu.edu/sites/default/files/assets/documents/con_044636.pdf):
+
+- The discount rate belongs to the risk of the project, not to the average borrowing cost of the firm. A firm that forgets this finds risky projects too attractive and safe ones not attractive enough.
+- What the bank pays above the safe rate equals the benefit of being able to fail on that debt. For the bank as a whole the two cancel. So the desk should not be charged. It should count DVA.
+- With FVA each bank has its own price, and clients can trade against the differences.
+
+In [a paper of 2014](https://econpapers.repec.org/RePEc:taf:ufajxx:v:70:y:2014:i:3:p:46-56) they allow an FVA for one part: the part of the spread that does *not* come from the danger of failing.
+
+**For it: the desks.**
+
+- The interest is paid, every day, in cash. Hull's slides put the argument like this: a trader who prices with FVA and hedges breaks even if the bank charges its average funding cost. One who leaves it out does not.
+- Damiano Brigo and Andrea Pallavicini, in [questions and answers of 2013](https://arxiv.org/abs/1312.0128), show that with real funding rules the value depends on who trades and how the trade is funded. They also warn that the letters cannot be separated cleanly, and that the result may be more a *value* for one side than a *price* for both.
+
+**A third answer.** Leif Andersen, Darrell Duffie and Yang Song [argued in 2019](https://econpapers.repec.org/RePEc:bla:jfinan:v:74:y:2019:i:1:p:145-192) that the FVA is a cost of debt overhang for the shareholders. So dealers who work for their shareholders quote prices with it. And still it is not part of the market value of the position. Our theorem is the smallest version of this thought.
+
+**What a risk manager takes from it:** ask of each number whether it is a price at which others would trade, or a cost to somebody. Both may be on the page, but not in the same line.
+
+<SceneBySlug slug="money-for-a-swap" />
+
+**Initial margin** is no longer a choice for large firms. The [Basel standard](https://www.bis.org/committees/bcbs/basel-framework/MGN/standard-no-footnotes.pdf) asks financial firms and large others that trade without a clearing house to exchange it in both directions. It must cover 99% of the moves over ten days, measured with a period of stress, and up to 50 million euros per group may be left out.
+
+<InYourPapers>
+
+Your option prices come from an exchange. Who deposits margin there, and who earns the interest on it? Does any step in your plan assume that all traders borrow at the same rate?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Price or cost?">
+
+<Compare title="A client wants a swap at 2%">
+
+<Without>
+
+"The swap is worth 8.10 to us, so we pay the client 8.10. The rest is the business of the treasury."
+
+</Without>
+
+<With>
+
+"8.10 is the value with full margin. The client may fail, which is worth 0.458. We borrow the money for the hedge, which costs our owners 0.37. We offer less, or we ask for margin. And we expect that a bank with cheaper money can offer more."
+
+</With>
+
+</Compare>
+
+<Compare title="Good news in a bad quarter">
+
+<Without>
+
+"Our spread has risen, so we count more DVA and more funding benefit. The profit is up."
+
+</Without>
+
+<With>
+
+"Both rise because lenders trust us less, and they are largely the same effect. We count one of them. And we say in the report that this profit can only be collected by failing."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the price list of a ten year swap">
+
+<ModelStep step="modelling">
+
+<Look at="money-for-a-swap" step={0} />
+
+We are modelling the extra costs of a swap whose client gives no margin. The decision is which fixed rate to offer, and whether to ask for margin.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The hedge offsets the client's swap, and its margin follows the value every day.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The bank borrows and saves at the same spread, 1%, for ten years.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Failures of the client and of the bank are independent of interest rates and of each other.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One contract can be looked at alone. Funding, margin and capital are computed for whole portfolios.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{cost} &= s\sum_i \tau\,\mathbb E^{\mathbb Q}\bigl[D_i\max(V_i, 0)\bigr] \\
+\text{benefit} &= s\sum_i \tau\,\mathbb E^{\mathbb Q}\bigl[D_i\max(-V_i, 0)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V_i$ | Value of the client's swap to the bank at date $t_i$ | of 100 | simulated |
+| $D_i$ | Value today of 1 paid at $t_i$ | none | simulated |
+| $s$ | Funding spread of the bank | per year | 1% |
+| $\tau$ | Length of a period | years | 0.5 |
+| $h$ | Return asked on capital | per year | 10% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{cost} = \htmlData{term=spread}{s}\,\htmlData{term=length}{\tau}`,
+    String.raw`\quad\times\,\sum_i \mathbb E^{\mathbb Q}\bigl[\,\htmlData{term=today}{D_i}\,\htmlData{term=need}{\max(V_i, 0)}\,\bigr]`,
+  ]}
+  terms={[
+    { id: 'need', label: 'Money to borrow' },
+    { id: 'today', label: 'In money of today' },
+    { id: 'spread', label: 'Extra interest' },
+    { id: 'length', label: 'Half a year' },
+  ]}
+  lines={[
+    { code: 'need = np.maximum(V, 0)', term: 'need' },
+    { code: 'each = today * need', term: 'today' },
+    { code: 'cost = spread * each.sum(axis=0)', term: 'spread' },
+    { code: 'cost = cost * step', term: 'length' },
+  ]}
+/>
+
+The model of the interest rate is the one of lesson 17.5, and all numbers are made up.
+
+<PythonCell cell={cells.needs} />
+
+<PythonCell cell={cells.adjust} before={[cells.needs]} />
+
+- **For a swap at the fair rate** the cost and the benefit of funding nearly cancel. The sum is $+0.014 \pm 0.005$.
+- **The margin of the hedge has no benefit side.** 0.143 is not much less than the CVA of 0.183, although nobody has failed.
+- **Capital** costs 0.198 with our made-up rule. This line depends on a wish, the 10%.
+- One basis point a year on the swap is worth 0.086. So each line is 1.5 to 2.3 basis points a year. Lesson 17.5 had 2.4 for the CVA and not 2.1, because there the payments stop when the client fails.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.needs, cells.adjust]} />
+
+**Both roads agree:** the difference of the two values is 0.378, and the added interest is $0.379 \pm 0.005$. The short cut with the plain value gives 0.371.
+
+Now the theorem about owners and creditors.
+
+<PythonCell cell={cells.whose} />
+
+New lenders gain nothing at any price, since their rate is fair. At 98.50 the owners are even, and the old creditors have the 1.50. **A bank that cannot fail borrows at 2%, and the dispute disappears.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.needs, cells.adjust]} />
+
+**The value at the start decides.** At a fixed rate of 2% the client owes from the first day, and the funding sum is −0.371. At 4% it is +0.447, a loan from the client.
+
+**DVA and funding benefit move together.** At 4% they are 0.336 and 0.490. Whoever adds both counts the danger of the own failure twice.
+
+**Two banks, two prices.** The client sells a promise to one bank and buys the same one from the other, and keeps 4.52. Hull and White call such prices open to arbitrage. A defender of FVA points to the last words of the output: the client now holds a claim on the weak bank, and this claim may fail.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+If only the part of the spread that is not default may enter a price, one has to split the spread. Default swaps (lesson 17.2) price the danger of failing. The quotes here are <strong>synthetic</strong>.
+
+<PythonCell cell={cells.fit} before={[cells.needs, cells.adjust]} />
+
+**The dispute has a size.** For the swap at 2% the adjustment is 0.371 with the whole spread, $0.101 \pm 0.023$ with the rest only, and zero without FVA. The error comes from twelve bonds. In a real market the split is less clear, because default swaps have frictions of their own.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the size of the cash flows.** Money that must be deposited has to be borrowed, and its interest can be computed and checked.
+
+**Do not trust a single number called "value"** if it holds DVA, funding benefit and capital together. Ask who gets each part.
+
+**What I would do differently because of this:** I write three lines: the price with full margin, what I may lose if the client fails, and what the waiting costs *us*. The first two are about the contract, the third is about the bank.
+
+<SaveModel id="17.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.6 Funding, margin and the other valuation adjustments" file="17-6-funding" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the simple sum fails">
+
+<Look at="money-for-a-swap" step={1}>
+
+**Contracts are not alone.** A new swap that brings money in lowers the need of the others. The right number is the change of the whole portfolio, and it depends on what is already there.
+
+</Look>
+
+**Two rates.** If saving earns less than borrowing costs, cost and benefit have different spreads. Then the value of two contracts together is not the sum of their values, and the formula with one discount rate is gone.
+
+**The spread is not a constant.** It jumps in a crisis, just when margin calls are large. In our formula the need for money and its price are independent.
+
+**Margin can be larger than the value.** In a week of large moves the initial margin rises for all contracts at once. The formula has the average of ten years, and a bank must have the cash on the worst day.
+
+**Rules change.** Capital and margin follow regulations, and those of the next ten years are not written yet.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two deposits">
+
+For three years a client owes you 12 on average, without margin. Your hedge also needs an initial margin of 5. Your funding spread is 0.8%. Ignore discounting. What do the two cost? And what changes if the client gives you full variation margin?
+
+<Hint>
+
+Spread times amount times years. Which of the two amounts can the client's money pay for?
+
+</Hint>
+
+<Solution>
+
+$0.008 \times 12 \times 3 = 0.288$ for the variation margin, and $0.008 \times 5 \times 3 = 0.12$ for the initial margin.
+
+With full margin from the client you pass the 12 on to the dealer, and the first cost disappears. The initial margin of the hedge stays: 0.12.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The break-even price of the owners">
+
+A client will pay 103 in one year for certain. The safe rate is 3%. The bank fails with a chance of 4%, and lenders then get half. Find the fair borrowing rate, the highest price that the owners would pay, and what the old creditors gain at this price.
+
+<Hint>
+
+$1 + r + s = \frac{1 + r}{1 - q(1 - R)}$.
+
+</Hint>
+
+<Solution>
+
+$1.03 / (1 - 0.04 \times 0.5) = 1.0510$, so the bank borrows at 5.10%. The owners pay at most $103 / 1.0510 = 98.00$.
+
+The new debt is then 103. If the bank fails, 103 arrive and the new lenders get half of it, so 51.50 are left for the old creditors. Today that is $0.04 \times 51.50 / 1.03 = 2.00$, just the gap between 100 and 98.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `funding`: the cost and the benefit, with two different spreads. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+First cut each future into the part above zero and the part below. Then discount, average, add over the dates from 1 on, and multiply with the spread and the length of a period.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+If you average first and cut off at zero afterwards, a swap at the fair rate seems to need no money at all.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Does it belong in the price?">
+
+"Our funding spread is 120 basis points. A client asks for a swap without collateral. Should our quote contain the funding cost? Give me your view, not a history lesson."
+
+<Hint>
+
+Separate three things: what the contract is worth to others, what it costs our owners, and what the client can get elsewhere.
+
+</Hint>
+
+<Solution>
+
+A good answer takes a position and names its limits.
+
+**My quote contains it, and my valuation shows it on its own line.** If we decide for the shareholders, a trade that does not earn our extra interest makes them poorer. That is a reason not to do the trade. It is not a reason to say that the contract is worth less.
+
+**I check for double counting.** Our 120 basis points contain the danger that we fail. If the quote also has a DVA, I take the funding benefit out.
+
+**I look at the change of the portfolio.** If this client's swap brings cash when our others need it, the funding cost may be negative.
+
+**I expect to lose some trades.** A bank with a spread of 40 can offer more to clients who owe money. If that happens each time, our disadvantage is our funding, and no formula repairs it.
+
+**I ask for margin first.** It removes the largest part of both the CVA and the funding cost.
+
+Someone who follows Hull and White would leave the cost out and count only the part of the 120 that is not default. I would say so, and show both numbers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A loan with a pledge">
+
+In the theorem the new lenders share the fate of all creditors. Now let the bank give them the client's promise as a pledge: if the bank fails, they are paid from $X$ first. Which rate do they ask, for $K \le \frac{X}{1+r}$? At which price do the owners break even? Who gains 1.50 now? What does this say about the dispute?
+
+<Hint>
+
+If $K(1 + r) \le X$, the pledge covers the whole debt.
+
+</Hint>
+
+<Solution>
+
+$X$ is certain and covers $K(1 + r)$. So these lenders cannot lose and ask only $r$.
+
+The owners get $X - K(1 + r)$ if the bank lives, and break even at $K = \frac X{1+r} = 100$. The old creditors gain $\frac q{1+r}\bigl(X - K(1 + r)\bigr)$, and that is zero at the same price. **The gap of 1.50 is gone.**
+
+So the borrowing rate of a project depends on what lenders can take if things go wrong. This supports Hull and White: a safe project deserves a safe rate. It also supports the desks: as long as the promise of a client cannot be pledged easily, the bank does pay the higher rate. Margin is just such a pledge, in cash.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **No margin from the client, margin for the hedge:** the bank borrows what the client owes. The extra interest is the FVA.
+- **Two ways, one number:** discount at your own rate, or subtract the interest. Never both.
+- **Cost and benefit** cancel for a swap at the fair rate, and not for one that starts with a value.
+- **Initial margin and capital** cost interest and return, and have no benefit side.
+- **Whose cost?** The owners pay it, and the old creditors gain it. For all together the contract is worth its price at the safe rate.
+- **DVA and funding benefit** are mostly the same thing. Count one.
+
+This lesson builds on 16.4 (margin and discounting) and 17.5 (exposure and CVA). It closes the part on credit.
+
+<FinishLesson id="17.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

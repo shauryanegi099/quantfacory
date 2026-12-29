@@ -44,6 +44,8 @@ The average profit is $0.2\times65 + 0.3\times95 + 0.5\times110 = 96.5$, not 110
 
 **Average first and then calculate** gives 110. **Calculate first and then average** gives 96.5. Only the second is the money in the till.
 
+How much to stock when nobody knows the demand is called the <Term id="newsvendor">newsvendor problem</Term>, after the newspaper seller who has to buy the papers in the morning.
+
 Baking 55 is not even the best choice. The same table for 60 cakes gives 99 a day, and for 70 it gives 95. An unsold cake loses 1, a missed customer loses 2, so it pays to bake a little more than the average.
 
 </RealWorld>
@@ -62,7 +64,11 @@ for a mass function $p$ or a density $f$ (lesson 2.3). The integral runs over th
 
 </Statement>
 
-Every value is weighted with its probability. We write $\mu$ for it. For a function of $X$, such as the profit, work out the function first and use the same weights:
+Every value is weighted with its probability. We write $\mu$ (the Greek letter mu) for the result.
+
+The name is misleading. In everyday language, what you expect is what will probably happen. Here it is an average, and it may be a value that never occurs. With two people at the hat, either both draw their own name or neither does. The expected number is 1, and exactly 1 is impossible.
+
+For a function of $X$, such as the profit, work out the function first and use the same weights:
 
 $$
 \mathbb E[g(X)] = \sum_x g(x)\,p(x).
@@ -88,7 +94,7 @@ $X$ and $Y$ do **not** have to be independent.
 
 <Step>
 
-**Average over outcomes instead of values.** With a list of outcomes $\omega$ (omega),
+**Average over outcomes instead of values.** Write $\omega$ (a small omega) for one outcome and $X(\omega)$ for the number that $X$ attaches to it. With a list of outcomes,
 
 $$
 \mathbb E[X] = \sum_\omega X(\omega)\,\mathbb P(\omega).
@@ -182,6 +188,8 @@ $$
 
 </Statement>
 
+Lesson 2.2 defined independent *events*. Two random variables are independent if every event about $X$ is independent of every event about $Y$: knowing one number changes no probability of the other.
+
 <Derivation>
 
 <Step>
@@ -213,7 +221,7 @@ $$
 
 <Why>
 
-For independent variables, the probability of a pair of values is the product of their probabilities, so the double sum of $u\,v\,p(u)\,p(v)$ splits into two factors. Each factor is the average distance from an average, which is zero. **This is the only place where independence is used.**
+For independent variables, the probability of a pair of values is the product of their probabilities, so the double sum of $u\,v\,p_U(u)\,p_V(v)$ splits into two factors. (Here $p_U$ and $p_V$ are the mass functions of $U$ and $V$.) Each factor is the average distance from an average, which is zero. **This is the only place where independence is used.**
 
 </Why>
 
@@ -231,7 +239,7 @@ The average has a mechanical meaning. Put blocks on a beam, one for each value, 
 
 <SceneBySlug slug="balance-point" />
 
-The curve in the second chart is the average squared distance from the support at $c$. It splits into two parts:
+The curve in the second chart is the average squared distance from the support at $c$. Write $X - c$ as $(X - \mu) + (\mu - c)$ and square it. The middle term is zero on average, as in the last proof, and two parts are left:
 
 $$
 \mathbb E\bigl[(X-c)^2\bigr] = \operatorname{Var}(X) + (\mu - c)^2.
@@ -491,7 +499,7 @@ The payment is $200\times1.2 + 500 = 740$ on average, with a standard deviation 
 
 <Problem level="Medium" title="2. How many different ones?">
 
-You roll a die six times. How many *different* faces do you see on average? Then a question from statistics. The bootstrap draws 250 days at random from a record of 250 days, and the same day may be drawn again. How many different days are in such a sample, on average?
+You roll a die six times. How many *different* faces do you see on average? Then a question from statistics. A method called the bootstrap draws 250 days at random from a record of 250 days, and the same day may be drawn again. How many different days are in such a sample, on average?
 
 <Hint>
 
@@ -510,6 +518,24 @@ $$
 The same with 250 days gives $250\,\bigl(1 - (249/250)^{250}\bigr) = 158.2$ days, or 63.3% of the record. The indicators are linked, since a face that comes up takes a roll away from the others. The average does not mind.
 
 On average, more than a third of the days are missing from a bootstrap sample. Lesson 3.7 uses this.
+
+</Solution>
+
+Now let the computer play, your first simulation. Write `different_faces(rolls, games, rng)`. It rolls the die `rolls` times, counts the different faces, does this `games` times and returns the average. `rng.integers(1, 7, size=6)` gives six rolls, numbers from 1 to 6, because the end 7 is left out. `np.unique(x)` gives the different values in `x`.
+
+<PythonCell cell={cells.faces} />
+
+<Hint>
+
+Start with `total = 0`. In a loop over the games, roll, count with `len(np.unique(...))` and add the count to the total. Divide at the end.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.faces.solution} />
+
+With 5,000 games the average is off by about 0.01, so it lands near 3.99. This is a good habit. Work something out by hand, then let the computer play, and see whether the two agree.
 
 </Solution>
 

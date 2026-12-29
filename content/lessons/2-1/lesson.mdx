@@ -33,7 +33,7 @@ $$
 \frac{220 - 120}{220} = \frac{100}{220} = 45.5\%.
 $$
 
-The quick answer counted some inspections twice: those that find *both* broken fridges. There are 10 of them, and $10/220 = 4.5\%$ is exactly the gap between 50% and 45.5%.
+The quick answer counted some inspections twice: those that find *both* broken fridges. There are 10 of them, because the third stall can be any of the 10 good ones. And $10/220 = 4.5\%$ is exactly the gap between 50% and 45.5%.
 
 | Stalls checked | Ways to pick them | Ways that miss both | Chance to find a fault |
 |---:|---:|---:|---:|
@@ -51,7 +51,7 @@ Twice the work does not give twice the chance. The market can now decide somethi
 
 The list of everything that could happen is the <Term id="sample-space">sample space</Term>, written $\Omega$ (the Greek letter omega). Its entries are *outcomes*. Exactly one of them happens. For the inspector, $\Omega$ holds the 220 groups of three stalls.
 
-An <Term id="event">event</Term> is a set of outcomes, such as $A$ = "at least one fault is found". It happens when the actual outcome lies in $A$. The language of sets does the rest:
+An <Term id="event">event</Term> is a set of outcomes, such as $A$ = "at least one fault is found". It happens when the actual outcome lies in $A$. In everyday language an event is something that took place. Here it is a possibility with a name, and it may well not happen. The language of sets does the rest:
 
 | In words | In symbols |
 |---|---|
@@ -66,7 +66,7 @@ A probability $\mathbb P$ gives every event $A$ a number, with three rules:
 
 1. $\mathbb P(A) \ge 0$.
 2. $\mathbb P(\Omega) = 1$: something on the list happens.
-3. If $A_1, A_2, \dots$ are pairwise disjoint, then $\mathbb P(A_1 \cup A_2 \cup \cdots) = \mathbb P(A_1) + \mathbb P(A_2) + \cdots$
+3. If $A_1, A_2, \dots$ are pairwise disjoint (no two of them can happen together), then $\mathbb P(A_1 \cup A_2 \cup \cdots) = \mathbb P(A_1) + \mathbb P(A_2) + \cdots$
 
 </Statement>
 
@@ -213,7 +213,7 @@ $$
 
 <Why>
 
-The curve $e^{-x}$ never lies below the straight line $1-x$ that touches it at 0. It is the cap on the logarithm from lesson 0.1, used for a number below zero. All factors are positive as long as $n \le 365$, so the caps may be multiplied. Multiplying adds the exponents, and $0+1+\cdots+(n-1) = n(n-1)/2$ is the number of pairs.
+The curve $e^{-x}$ never lies below the straight line $1-x$ that touches it at 0. It is the cap on the logarithm from lesson 0.1, used for a number below zero. All factors are positive as long as $n \le 365$, so the caps may be multiplied. Multiplying adds the exponents, and $0+1+\cdots+(n-1) = n(n-1)/2$ is the number of pairs. The product is at most this, so 1 minus the product is at least 1 minus this.
 
 </Why>
 
@@ -221,7 +221,7 @@ The curve $e^{-x}$ never lies below the straight line $1-x$ that touches it at 0
 
 </Derivation>
 
-So the chance of a match depends on the number of *pairs*, $n(n-1)/2$, which grows like the square of the number of people. In words: **if there are $N$ equally likely labels, matches become likely once you have handed out about $1.2\sqrt N$ of them.** For 365 days that is 23.
+So the chance of a match depends on the number of *pairs*, $n(n-1)/2$, which grows like the square of the number of people. In words: **if there are $N$ equally likely labels, matches become likely once you have handed out about $1.2\sqrt N$ of them.** The number 1.2 comes from the formula: the chance is one half when the exponent $n^2/(2N)$ is $\log 2 = 0.693$, so $n = \sqrt{2 \times 0.693}\,\sqrt N$. For 365 days that is 23.
 
 </Maths>
 
@@ -274,7 +274,7 @@ Paper 1 looks at three measures of the smile, on two indices, and compares the r
 
 <With>
 
-"There are 1,000 managers in this field. Luck alone produces a perfect record somewhere in 62% of such fields. Do not pay for this record. Watch the next years instead, which nobody has been able to pick from."
+"There are 1,000 managers in this field. Luck alone produces a perfect record somewhere in 62% of such fields. Do not pay for this record. Watch the next years instead. Nobody has chosen this manager for those."
 
 </With>
 
@@ -542,9 +542,9 @@ $$
 \end{aligned}
 $$
 
-At even odds, A makes money on average and B loses it. The friend's rule compares the *expected number* of successes, $4/6$ and $24/36$, and those are equal. But the chance of at least one is something else: a lucky run that has two or more successes uses them up in one bet.
+If you win or lose the same amount, A makes money on average and B loses it. The friend's rule compares the *average number* of successes, $4/6$ and $24/36$, and those are equal. But the chance of at least one is something else: a lucky run that has two or more successes uses them up in one bet.
 
-A strong answer adds how many rolls B needs: 25 rolls give 50.6%. And it names the check: for a rare event with chance $p$, you need about $0.693/p$ tries to reach one half. That is 24.95 for $p = 1/36$.
+A strong answer adds how many rolls B needs: 25 rolls give 50.6%. And it names the check: for a rare event with chance $p$, you need about $0.693/p$ tries to reach one half, with $0.693 = \log 2$ as before. That is 24.95 for $p = 1/36$.
 
 </Solution>
 
@@ -588,7 +588,7 @@ $$
 \end{aligned}
 $$
 
-For $n = 3, 4, 5$ this is 33.3%, 37.5% and 36.7%. After that it hardly moves, and it settles on $e^{-1} = 36.8\%$, since this sum is the series for $e^{x}$ at $x = -1$ (lesson 0.3).
+The first term of the union is $1/1! = 1$, and it cancels the 1 in front. For $n = 3, 4, 5$ this is 33.3%, 37.5% and 36.7%. After that it hardly moves, and it settles on $e^{-1} = 36.8\%$, since this sum is the series for $e^{x}$ at $x = -1$ (lesson 0.3).
 
 So with 10 people or with 10,000, the chance is the same 37%. Lesson 2.4 asks how many people draw their own name *on average*, and gets the answer without any of this work.
 

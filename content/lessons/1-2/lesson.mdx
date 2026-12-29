@@ -80,7 +80,7 @@ How large is a typical day? You could compute all the profits and take their sta
 Let $C$ be the sample covariance matrix of the columns of $R$, and let the holdings $v$ be the same on every day. Then the sample variance of the profits $P = Rv$ is exactly
 
 $$
-\operatorname{Var}(P) = v^{\mathsf T} C\, v = \sum_i \sum_j v_i\,C_{ij}\,v_j .
+\operatorname{Var}(P) = v^{\top} C\, v = \sum_i \sum_j v_i\,C_{ij}\,v_j .
 $$
 
 </Statement>
@@ -284,7 +284,7 @@ Everything we might hold moves in a straight line with the share. Options do not
 <ModelStep step="equations">
 
 $$
-P = R\,v, \qquad \operatorname{sd}(P) = \sqrt{v^{\mathsf T} C\,v}
+P = R\,v, \qquad \operatorname{sd}(P) = \sqrt{v^{\top} C\,v}
 $$
 
 | Symbol | Meaning | Unit | Shape |
@@ -304,7 +304,7 @@ The formula and the code look almost the same. That is the point of writing it t
   tex={[
     String.raw`P = \htmlData{term=product}{R\,v}`,
     String.raw`C = \htmlData{term=cov}{\operatorname{Cov}(R)}`,
-    String.raw`\operatorname{sd}(P) = \htmlData{term=root}{\sqrt{\htmlData{term=form}{v^{\mathsf T} C\,v}}}`,
+    String.raw`\operatorname{sd}(P) = \htmlData{term=root}{\sqrt{\htmlData{term=form}{v^{\top} C\,v}}}`,
   ]}
   terms={[
     { id: 'product', label: 'Every row meets the holdings' },
@@ -342,7 +342,7 @@ The loop and the one line agree. The typical day comes out the same from the pro
 
 <ModelStep step="sensitivity">
 
-Now 151 hedges at once. `np.linspace` gives 151 numbers at equal distances, `np.full` repeats one number 151 times, and `np.column_stack` puts the three side by side as columns. So `V` has one portfolio in each row. The line `((V @ C_rho) * V).sum(axis=1)` works out $v^{\mathsf T}Cv$ for every row: first the matrix product, then cell by cell, then add along the row.
+Now 151 hedges at once. `np.linspace` gives 151 numbers at equal distances, `np.full` repeats one number 151 times, and `np.column_stack` puts the three side by side as columns. So `V` has one portfolio in each row. The line `((V @ C_rho) * V).sum(axis=1)` works out $v^{\top}Cv$ for every row: first the matrix product, then cell by cell, then add along the row.
 
 <PythonCell cell={cells.sensitivity} before={[cells.harbour, cells.pnl, cells.check]} />
 
@@ -459,7 +459,7 @@ Share X has a typical day of 2%, share Y one of 1%, and their correlation is 0.5
 
 <Hint>
 
-Write out $v^{\mathsf T}Cv$ for two shares. There are two squares and twice the product. The covariance is $0.5 \times 0.02 \times 0.01$.
+Write out $v^{\top}Cv$ for two shares. There are two squares and twice the product. The covariance is $0.5 \times 0.02 \times 0.01$.
 
 </Hint>
 
@@ -563,7 +563,7 @@ The correlation of the *portfolio* with H is 0.841. That is more than 0.8, becau
 - **`R @ v`** multiplies each row of $R$ by $v$ and adds up: one profit per day.
 - **Shapes:** for `@` the inner numbers must agree. For `*` compare from the right, and only a 1 is copied.
 - **Linear P&L** is exact for shares and only the first term for options.
-- **Risk** is $\sqrt{v^{\mathsf T}Cv}$ for fixed holdings, whatever the distribution.
+- **Risk** is $\sqrt{v^{\top}Cv}$ for fixed holdings, whatever the distribution.
 - **Profits add up day by day.** Worst days do not.
 
 This lesson builds on 1.1 (loops and functions) and 0.6 (the dot product). Lesson 1.3 asks what happens to the last digits, 1.4 puts dates on the rows, 1.7 explains the fit, and 12.1 adds the curve.

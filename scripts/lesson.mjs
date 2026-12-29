@@ -42,7 +42,7 @@ async function mentions() {
   for (const [i, slug] of slugs.entries()) {
     console.log(`      lessons that ${ids[i]} names:`);
     for (const file of ["lesson.mdx", "data.ts", "scenes.ts", "python.ts"]) {
-      const text = (await readFile(path.join(root, "content/lessons", slug, file), "utf8")).replace(/\s+/g, " ");
+      const text = (await readFile(path.join(root, "content/lessons", slug, file), "utf8").catch(() => "")).replace(/\s+/g, " ");
       for (const m of text.matchAll(/\blessons? (\d+\.\d+(?:(?:, | and | to )\d+\.\d+)*)/gi))
         for (const id of m[1].match(/\d+\.\d+/g))
           if (id !== ids[i]) console.log(`        ${titles[id] ? `${id} ${titles[id]}` : `${id} DOES NOT EXIST`}  <-  …${text.slice(Math.max(m.index - 70, 0), m.index + m[0].length + 50)}…`);

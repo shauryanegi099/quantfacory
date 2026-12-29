@@ -52,7 +52,7 @@ A series $X_t$ is (weakly) <Term id="stationary">stationary</Term> if
 2. $\operatorname{Var}(X_t) = \sigma^2 < \infty$ for every $t$,
 3. $\operatorname{Cov}(X_t, X_{t+\ell})$ depends only on the distance $\ell$, not on $t$.
 
-The <Term id="autocorrelation">autocorrelation</Term> at distance $\ell$ is $\rho_\ell = \operatorname{Cov}(X_t, X_{t+\ell})/\sigma^2$. If $\mu = 0$ and $\rho_\ell = 0$ for all $\ell \ge 1$, the series is <Term id="white-noise">white noise</Term>.
+The <Term id="autocorrelation">autocorrelation</Term> at distance $\ell$ is $\rho_\ell = \operatorname{Cov}(X_t, X_{t+\ell})/\sigma^2$. Books call this distance the *lag*. If $\mu = 0$ and $\rho_\ell = 0$ for all $\ell \ge 1$, the series is <Term id="white-noise">white noise</Term>.
 
 </Statement>
 
@@ -72,7 +72,7 @@ where $|\varphi| < 1$, and the shocks $\varepsilon_t$ are white noise with varia
 
 </Statement>
 
-"AR" stands for autoregression, a regression of the series on itself. The 1 says that it looks back one day. This is the <Term id="ar-model">AR(1) model</Term>.
+$\varphi$, read "phi", is the share of the distance that each day keeps. "AR" stands for autoregression, a regression of the series on itself. The 1 says that it looks back one day. This is the <Term id="ar-model">AR(1) model</Term>.
 
 <Statement kind="Proposition" name="Spread and memory">
 
@@ -101,7 +101,7 @@ The shock of today is uncorrelated with yesterday's level, so the variances add 
 
 <Step>
 
-**Multiply both sides by $X_{t-\ell} - \mu$ and take the expectation.** This gives $\operatorname{Cov}_\ell = \varphi\operatorname{Cov}_{\ell-1}$.
+**Multiply both sides by $X_{t-\ell} - \mu$ and take the expectation.** Write $\operatorname{Cov}_\ell$ for the covariance of two days at distance $\ell$. This gives $\operatorname{Cov}_\ell = \varphi\operatorname{Cov}_{\ell-1}$.
 
 <Why>
 
@@ -136,7 +136,9 @@ $$
 \end{aligned}
 $$
 
-The error grows at first and then settles at $\sigma$. For $0 < \varphi < 1$ the distance halves when $\varphi^h = \tfrac12$, so the <Term id="half-life">half-life</Term> is $\ln 2/(-\ln\varphi)$.
+The error collects the shocks of the $h$ days in between, and each has faded since its own day. Their variances add up to the second line. The error grows at first and then settles at $\sigma$.
+
+For $0 < \varphi < 1$ the distance halves when $\varphi^h = \tfrac12$. Take logarithms, $h\ln\varphi = -\ln 2$, and the <Term id="half-life">half-life</Term> is $\ln 2/(-\ln\varphi)$.
 
 ### What a linked record is worth
 
@@ -182,7 +184,7 @@ $$
 
 <Why>
 
-The sum converges because $|\varphi| < 1$.
+Call the sum $G$. Multiplying it by $\varphi$ removes its first term, so $\varphi G = G - \varphi$. Solve for $G$. The sum is finite because $|\varphi| < 1$.
 
 </Why>
 
@@ -190,27 +192,38 @@ The sum converges because $|\varphi| < 1$.
 
 </Derivation>
 
-For $\varphi = 0.8$ this is the 9 of lesson 3.6, and for 0.9 it is 19. For a finite record the exact bracket is a little smaller,
+For $\varphi = 0.8$ this is the 9 of lesson 3.6, and for 0.9 it is 19. The bracket works for other memories too. For five-day returns computed on every day it is 5 (problem 5 of lesson 3.6), so $n$ of them are worth $n/5$ independent ones.
+
+In a finite record the terms $\ell/n$ count as well. For an AR(1) the exact bracket is then
 
 $$
-\frac{1+\varphi}{1-\varphi} - \frac{2\varphi\,(1-\varphi^n)}{n\,(1-\varphi)^2},
+\frac{1+\varphi}{1-\varphi} - \frac{2\varphi\,(1-\varphi^n)}{n\,(1-\varphi)^2}.
 $$
 
-which gives 17.2 for the 100 days of the pond, and an <Term id="effective-days">effective number</Term> of 5.8.
+It gives 17.2 for the 100 days of the pond, and an <Term id="effective-days">effective number</Term> of 5.8.
 
 This needs one assumption: that the memory fades like $\varphi^\ell$. The <Term id="newey-west">Newey-West</Term> error does without it. It estimates the first few correlations from the data and lets their weights fall. You write that one in [the workshop](/research/workshop/). A rough count with $(1-\varphi)/(1+\varphi)$ is a good way to know beforehand what size of answer to expect.
 
 ### MA(1) and ARMA(1,1): shared shocks
 
-In the <Term id="ma-model">MA(1) model</Term>, today shares a shock with yesterday:
+"MA" stands for moving average. In the <Term id="ma-model">MA(1) model</Term>, today shares a shock with yesterday, with the weight $\theta$ (theta):
 
 $$
 X_t = \mu + \varepsilon_t + \theta\,\varepsilon_{t-1}.
 $$
 
-Then $\rho_1 = \theta/(1+\theta^2)$, which never lies beyond ±½, and $\rho_\ell = 0$ from two days on. This series is stationary for every $\theta$. But $\theta$ and $1/\theta$ give the same correlations, so these cannot tell the two apart. The usual choice is $|\theta| < 1$. The model is then called *invertible*: the shocks can be worked out from the past of the series. The average of two neighbouring days has $\theta = 1$ and lies on the edge.
+The variance is $(1+\theta^2)s^2$. Neighbouring days have only the shock $\varepsilon_{t-1}$ in common, so their covariance is $\theta s^2$. Hence $\rho_1 = \theta/(1+\theta^2)$, which never lies beyond ±½, and $\rho_\ell = 0$ from two days on. This series is stationary for every $\theta$. But $\theta$ and $1/\theta$ give the same correlations, so these cannot tell the two apart. The usual choice is $|\theta| < 1$. The model is then called *invertible*: the shocks can be worked out from the past of the series. The average of two neighbouring days has $\theta = 1$ and lies on the edge.
 
-The <Term id="arma-model">ARMA(1,1) model</Term> has both parts, $\varphi$ and $\theta$. It is stationary for $|\varphi| < 1$ and invertible for $|\theta| < 1$. Its first correlation is not tied to $\varphi$, and each later one is $\varphi$ times the one before.
+The <Term id="arma-model">ARMA(1,1) model</Term> has both parts:
+
+$$
+\begin{aligned}
+X_t - \mu = {}& \varphi\,(X_{t-1} - \mu) \\
+&+ \varepsilon_t + \theta\,\varepsilon_{t-1}.
+\end{aligned}
+$$
+
+It is stationary for $|\varphi| < 1$ and invertible for $|\theta| < 1$. The shared shock changes the first correlation, which is no longer tied to $\varphi$. It reaches only one day back, so each later correlation is $\varphi$ times the one before.
 
 | Model | Correlations | Example |
 |---|---|---|
@@ -221,7 +234,7 @@ The <Term id="arma-model">ARMA(1,1) model</Term> has both parts, $\varphi$ and $
 
 ### Finding the share from data
 
-Regress today on yesterday, as in lesson 3.5. The slope is $\hat\varphi$, with a standard error of about $\sqrt{(1-\varphi^2)/n}$. There is one trap. In short records the slope comes out too small on average, by about $(1+3\varphi)/n$. With a share near 1, about half of this comes from estimating the average level from the same days, because it follows the waves. The rest is there even if the level is known. With 100 days and a true 0.9, expect 0.863, and a half-life of 4.7 days in place of 6.6.
+Regress today on yesterday, as in lesson 3.5. The slope is $\hat\varphi$. By lesson 3.5 its squared standard error is about $s^2/(n\sigma^2)$, and that equals $(1-\varphi^2)/n$. There is one trap. In short records the slope comes out too small on average, by about $(1+3\varphi)/n$. With a share near 1, about half of this comes from estimating the usual level from the same days, because their average follows the waves. The rest is there even if the level is known. With 100 days and a true 0.9, expect 0.863, and a half-life of 4.7 days in place of 6.6.
 
 </Maths>
 
@@ -371,7 +384,7 @@ $$
   ]}
 />
 
-New to Python? `x[:-1]` is the series without its last day, and `x[1:]` the series without its first. Side by side they pair each day with the next. `np.polyfit(a, b, 1)` fits a line and returns the slope first, then the starting value.
+New to Python? `x[:-1]` is the series without its last day, and `x[1:]` the series without its first. Side by side they pair each day with the next. `np.polyfit(a, b, 1)` fits a line and returns the slope first, then the starting value. In a plot, `ls` is short for `linestyle`.
 
 <PythonCell cell={cells.pond} />
 
@@ -512,27 +525,23 @@ The closed formula $s\sqrt{(1-\varphi^{2h})/(1-\varphi^2)}$ is shorter, but it d
 
 <Look at="notebook" />
 
-<Problem level="Interview" title="4. A weekly return every day">
+<Problem level="Interview" title="4. More than 100 days out of 100">
 
-A colleague computes the return over the last five days, and does so every day. "Now I have five times as many weekly returns." Daily returns are independent and have the same spread. How many independent weekly returns are $n$ of these numbers worth?
+Can 100 linked days tell you *more* about the average than 100 independent ones? Give an example, or explain why not.
 
 <Hint>
 
-Two windows that are $\ell$ days apart share $5-\ell$ days.
+What would have to be true of the correlations to make the bracket smaller than 1?
 
 </Hint>
 
 <Solution>
 
-Windows that are $\ell$ days apart share $5-\ell$ of 5 days, so $\rho_\ell = 1 - \ell/5$ for $\ell < 5$ and zero beyond. The bracket is, for large $n$,
+Yes, if the correlations are mostly negative. Take an AR(1) with $\varphi = -0.5$. The bracket is about $0.5/1.5 = 1/3$, so 100 days are worth about 300 independent ones.
 
-$$
-1 + 2\,(0.8 + 0.6 + 0.4 + 0.2) = 5.
-$$
+The reason: a day above the average is mostly followed by one below it, and in the average the two cancel. Somebody who takes the days for independent gets an error bar that is too long by $\sqrt3$, and may miss an effect that is there.
 
-So $n$ overlapping weeks are worth $n/5$ independent ones, exactly as many as there are weeks that do not overlap. For the average return nothing is gained. The danger is to use $\sqrt n$ and get an error bar that is too short by $\sqrt5$.
-
-A strong answer adds that overlapping can help a little for other quantities, such as the variance, and that it does no harm if the error bar allows for it.
+A strong answer names a case from markets. If trades jump between the bid and the ask, a rise of the price is mostly followed by a fall.
 
 </Solution>
 

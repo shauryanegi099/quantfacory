@@ -41,12 +41,14 @@ const check: Cell = {
 # Check 1: does our list agree with the formula, for every number of wins?
 listed = np.array([(good == k).sum() for k in range(years + 1)])
 formula = np.array([comb(years, k) for k in range(years + 1)])
+# A star in front of a list hands its entries to print one by one
 print("Good years:", *range(years + 1))
 print("Records:   ", *listed)
 print("Check 1. Largest gap to C(10, k):", np.abs(listed - formula).max())
 
 # Check 2: play the whole thing 4,000 times. Each manager is handed one of
-# the 1,024 records at random. Record number 1023 is the perfect one.
+# the 1,024 records at random: rng.integers(0, 1024) draws a whole number
+# from 0 to 1023. Record number 1023 is the perfect one.
 rng = np.random.default_rng(seed=4)
 worlds = 4000
 handed = rng.integers(0, 2**years, size=(worlds, managers))

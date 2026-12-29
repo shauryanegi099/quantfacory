@@ -30,7 +30,7 @@ Two children are both 117.5 cm tall, 1.5 standard deviations above average.
 | Weight | 22.75 kg | 15.25 kg |
 | In standard deviations | $+1.5$ | $-1.5$ |
 
-Read alone, the two weights are equally unusual. Now use the height. For a child of 117.5 cm, the expected weight is
+Read alone, the two weights are equally unusual. Now use the height. For a child of 117.5 cm, the expected weight is as follows. (The maths part shows where this formula and the next one come from.)
 
 $$
 19 + 0.8 \times \frac{2.5}{5} \times 7.5 = 22 \text{ kg}.
@@ -68,7 +68,7 @@ $$
 r^2 = Z_1^2 + \cdots + Z_n^2.
 $$
 
-It is called the <Term id="mahalanobis">Mahalanobis distance</Term>. For a pair, counted in standard deviations $z_1$ and $z_2$, Cholesky gives $Z_1 = z_1$ and $Z_2 = (z_2 - \rho z_1)/\sqrt{1-\rho^2}$. Square, add and tidy up:
+It is called the <Term id="mahalanobis">Mahalanobis distance</Term>. Take a pair and count both in standard deviations from the mean, $z_1$ and $z_2$. The recipe of lesson 2.8 says $z_1 = Z_1$ and $z_2 = \rho Z_1 + \sqrt{1-\rho^2}\,Z_2$. Solve it for the draws: $Z_1 = z_1$ and $Z_2 = (z_2 - \rho z_1)/\sqrt{1-\rho^2}$. Square, add and tidy up:
 
 $$
 r^2 = \frac{z_1^2 - 2\rho\,z_1z_2 + z_2^2}{1-\rho^2}.
@@ -207,7 +207,7 @@ Independence means that knowing $X$ changes nothing about $W$. For the variance:
 
 </Derivation>
 
-With one known quantity, $b = \rho\,\sigma_Y/\sigma_X$, and the leftover standard deviation is $\sigma_Y\sqrt{1-\rho^2}$. Those are the two numbers the doctor used.
+With one known quantity, $\Sigma_K = \sigma_X^2$ and $c = \rho\,\sigma_X\sigma_Y$. So $b = \rho\,\sigma_Y/\sigma_X$, and the leftover standard deviation is $\sigma_Y\sqrt{1-\rho^2}$. Those are the two numbers the doctor used.
 
 </Maths>
 
@@ -420,7 +420,7 @@ The crash corner is what risk managers fear. Every report that shows only volati
 
 **In many dimensions everyone is strange.** With one quantity, a distance beyond 3 has a chance of 0.27%. With two it is 1.1%, and with ten it is 53%. A limit of 3 on the total distance would then flag every second day.
 
-**Nearly the same asset twice.** If A and B have a correlation close to 1, $\Sigma_K$ is almost impossible to solve. The weights can become huge with opposite signs, and a tiny error in the table can change them completely.
+**Nearly the same asset twice.** If A and B have a correlation close to 1, the equation $\Sigma_K\,b = c$ is almost impossible to solve. The weights can become huge with opposite signs, and a tiny error in the table can change them completely.
 
 </WhenItBreaks>
 
@@ -512,7 +512,7 @@ Write $Y = \rho Z_1 + \sqrt{1-\rho^2}\,Z_2$. The point $(Z_1, Z_2)$ has a direct
 
 <Solution>
 
-With $\rho = \sin\theta$ we have $\sqrt{1-\rho^2} = \cos\theta$, for $\theta$ between $-90°$ and $90°$. A point in direction $\varphi$ gives $X > 0$ when $\varphi$ is between $-90°$ and $90°$. It gives $Y > 0$ when $\sin(\varphi + \theta) > 0$, so when $\varphi$ is between $-\theta$ and $180° - \theta$.
+With $\rho = \sin\theta$ we have $\sqrt{1-\rho^2} = \cos\theta$, for $\theta$ between $-90°$ and $90°$. A point in direction $\varphi$ at distance $r$ has $Z_1 = r\cos\varphi$ and $Z_2 = r\sin\varphi$. So $X = r\cos\varphi$ and $Y = r(\sin\theta\cos\varphi + \cos\theta\sin\varphi) = r\sin(\varphi + \theta)$. This gives $X > 0$ when $\varphi$ is between $-90°$ and $90°$. It gives $Y > 0$ when $\sin(\varphi + \theta) > 0$, so when $\varphi$ is between $-\theta$ and $180° - \theta$.
 
 Both hold from $-\theta$ to $90°$, an angle of $90° + \theta$ out of $360°$:
 

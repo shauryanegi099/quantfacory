@@ -55,7 +55,7 @@ se = np.sqrt(closed[1000] * (1 - closed[1000]) / desks)
 z = (down.mean() - closed[1000]) / se
 print(f"Simulated by trade 1,000: {down.mean():.1%}, {z:+.1f} standard errors")
 
-# 3. A case for the head: down 1 at once has a chance of 49%
+# 3. Without a computer: down 1 at once has a chance of 49%
 first = closed_by(0.51, stop=1, trades=1)[1]
 print("All passed:", rising and abs(z) < 3 and abs(first - 0.49) < 1e-12)`,
 };

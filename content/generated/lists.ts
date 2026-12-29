@@ -111,6 +111,7 @@ export const WRITTEN: Record<string, Status> = {
  "11.5": "ready",
  "11.6": "ready",
  "11.7": "ready",
+ "11.8": "ready",
  "12.1": "ready",
  "12.2": "ready",
  "12.3": "ready",
@@ -151,18 +152,26 @@ export const WRITTEN: Record<string, Status> = {
  "16.4": "ready",
  "16.5": "ready",
  "16.6": "ready",
+ "16.7": "ready",
+ "16.8": "ready",
+ "16.9": "ready",
  "17.1": "ready",
  "17.2": "ready",
  "17.3": "ready",
  "17.4": "ready",
  "17.5": "ready",
+ "17.6": "ready",
  "18.1": "ready",
  "18.2": "ready",
  "18.3": "ready",
  "18.4": "ready",
  "18.5": "ready",
  "18.6": "ready",
+ "18.7": "ready",
+ "18.8": "ready",
  "18.9": "ready",
+ "18.10": "ready",
+ "18.11": "ready",
  "19.1": "ready",
  "19.2": "ready",
  "19.3": "ready",
@@ -171,16 +180,24 @@ export const WRITTEN: Record<string, Status> = {
  "19.6": "ready",
  "19.7": "ready",
  "19.8": "ready",
+ "19.9": "ready",
+ "19.10": "ready",
  "20.1": "ready",
  "20.2": "ready",
  "20.3": "ready",
  "20.4": "ready",
  "20.5": "ready",
+ "20.6": "ready",
+ "20.7": "ready",
+ "20.8": "ready",
  "21.1": "ready",
  "21.2": "ready",
  "21.3": "ready",
  "21.4": "ready",
- "21.5": "ready"
+ "21.5": "ready",
+ "21.6": "ready",
+ "21.7": "ready",
+ "21.8": "ready"
 };
 export const NEW_SCENES: { slug: string; title: string; line: string; lesson: string }[] = [
  {
@@ -528,7 +545,7 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
  {
   "slug": "uniform-to-loss",
   "title": "A machine for making random months",
-  "line": "Even random numbers go in on one side, and option payouts come out on the other.",
+  "line": "Evenly spread random numbers go in on one side, and option payouts come out on the other.",
   "lesson": "2.3"
  },
  {
@@ -930,7 +947,7 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
  {
   "slug": "pulled-towards-the-average",
   "title": "Pulled towards the average",
-  "line": "Fifty own values are pulled together, and the error of the table falls before it rises.",
+  "line": "Fifty eigenvalues are pulled together, and the error of the table falls before it rises.",
   "lesson": "3.12"
  },
  {
@@ -2050,6 +2067,24 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "lesson": "11.7"
  },
  {
+  "slug": "one-formula-two-planes",
+  "title": "Two planes, one wrong formula",
+  "line": "Both instruments are wrong by more than 400 metres. The planes are safe from each other, and not from the mountain.",
+  "lesson": "11.8"
+ },
+ {
+  "slug": "ledger-of-a-seller",
+  "title": "The seller's ledger",
+  "line": "A share breaks three rules of the formula. Watch each broken rule write its own line into the account.",
+  "lesson": "11.8"
+ },
+ {
+  "slug": "wrong-formula-right-price",
+  "title": "One number for each strike",
+  "line": "Give every strike its own volatility, and the wrong formula reproduces every price. What is left over is a curve.",
+  "lesson": "11.8"
+ },
+ {
   "slug": "next-hundred",
   "title": "How much of the next hundred is yours?",
   "line": "The amount to put aside for tax changes gently in January and jumps in December, if the year is still open.",
@@ -2776,6 +2811,60 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "lesson": "16.6"
  },
  {
+  "slug": "full-tank-on-average",
+  "title": "A full tank, and an average",
+  "line": "The consumption is uncertain, up or down by the same amount. The range of a full tank is not: on average it grows.",
+  "lesson": "16.7"
+ },
+ {
+  "slug": "bonds-stop-being-fair",
+  "title": "Bonds that stop being fair",
+  "line": "Shake a whole forward curve and give it no direction. Within five years the long bonds give away a fifth of their price.",
+  "lesson": "16.7"
+ },
+ {
+  "slug": "one-hand-or-two",
+  "title": "One hand or two",
+  "line": "Two models give every single rate the same luck. In one the curve can tilt, in the other it cannot.",
+  "lesson": "16.7"
+ },
+ {
+  "slug": "per-day-or-per-skier",
+  "title": "Per day or per skier",
+  "line": "The average price on the board is 40, and the average skier pays 44. No price has been changed.",
+  "lesson": "16.8"
+ },
+ {
+  "slug": "ten-rates-one-at-home",
+  "title": "Ten rates, one of them at home",
+  "line": "Ten rates stand at 5%. Choose the bond in which you count, and see which one keeps its average.",
+  "lesson": "16.8"
+ },
+ {
+  "slug": "known-first-or-last-day",
+  "title": "Known on the first day, known on the last",
+  "line": "One rate is fixed when the year begins. The other goes on moving until the year is over, a little less every day.",
+  "lesson": "16.8"
+ },
+ {
+  "slug": "coupons-or-a-pass",
+  "title": "Five coupons or one pass",
+  "line": "Five coupons save 20 on average. One pass for the same five trips saves less than half of that, until the prices move together.",
+  "lesson": "16.9"
+ },
+ {
+  "slug": "where-cap-meets-floor",
+  "title": "Where the cap meets the floor",
+  "line": "Slide the limit until protection for the borrower and protection for the lender cost the same. No volatility is needed to find it.",
+  "lesson": "16.9"
+ },
+ {
+  "slug": "rates-near-zero",
+  "title": "When the rate comes near zero",
+  "line": "A forward rate sinks from 3% to below zero. One model gives a floor away, another prices it, and one falls silent.",
+  "lesson": "16.9"
+ },
+ {
   "slug": "mugs-in-the-kitchen",
   "title": "A hundred mugs in the office kitchen",
   "line": "A tenth of what is left goes missing each month. What is left after a year depends only on the area under the hazard rate.",
@@ -2864,6 +2953,24 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "title": "When trouble comes at the worst time",
   "line": "The same number of failures costs more when they come while much is owed to you. With the link of this example, more than twice as much.",
   "lesson": "17.5"
+ },
+ {
+  "slug": "paid-three-months-later",
+  "title": "Paid three months later",
+  "line": "A caterer spends today and is paid later. The gap never closes, and somebody has to lend it.",
+  "lesson": "17.6"
+ },
+ {
+  "slug": "one-price-two-answers",
+  "title": "One price, two answers",
+  "line": "A bank buys a sure promise with borrowed money. Its owners and all its claimants together do not agree on the price.",
+  "lesson": "17.6"
+ },
+ {
+  "slug": "money-for-a-swap",
+  "title": "Money for a swap",
+  "line": "A client without margin, a hedge with margin, and the interest on the money in between.",
+  "lesson": "17.6"
  },
  {
   "slug": "sure-price",
@@ -2974,6 +3081,42 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "lesson": "18.6"
  },
  {
+  "slug": "jar-and-field",
+  "title": "The jar and the field",
+  "line": "Every spring a share of the beans goes into the ground. The bet is good, and too much of it empties the jar.",
+  "lesson": "18.7"
+ },
+ {
+  "slug": "hill-of-growth",
+  "title": "The hill of growth",
+  "line": "Growth rises with the share, turns round and falls below zero. One weather record finds the top very slowly.",
+  "lesson": "18.7"
+ },
+ {
+  "slug": "how-long-is-the-long-run",
+  "title": "How long is the long run?",
+  "line": "The rule with the fastest growth is ahead in the end. After 25 years it is behind in almost one history of three.",
+  "lesson": "18.7"
+ },
+ {
+  "slug": "ten-seasons-to-go",
+  "title": "Ten seasons to go",
+  "line": "Solve the last season first, then the last two. The curves grow, and their tops stay above the same share.",
+  "lesson": "18.8"
+ },
+ {
+  "slug": "one-half-means-trading",
+  "title": "One half means trading all the time",
+  "line": "A constant share buys after falls and sells after rises. With borrowed money it is the other way round.",
+  "lesson": "18.8"
+ },
+ {
+  "slug": "share-from-a-short-history",
+  "title": "The best share, from a short history",
+  "line": "The formula is exact and the average return is a guess. Twenty-five years of data waste most of the gain.",
+  "lesson": "18.8"
+ },
+ {
   "slug": "sea-wall",
   "title": "A wall for 99 days out of 100",
   "line": "The wall is right on 99 days out of 100. That it gets passed at least once a year has a chance of 92%.",
@@ -2990,6 +3133,42 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "title": "Two years, two limits",
   "line": "The same position and the same risk in two years. The two limits differ by 11%, from luck alone.",
   "lesson": "18.9"
+ },
+ {
+  "slug": "behind-the-limit",
+  "title": "The loss behind the limit",
+  "line": "A rare loss grows four times as large, and the 99% limit does not move. The average of the worst days does.",
+  "lesson": "18.10"
+ },
+ {
+  "slug": "same-days",
+  "title": "Together they must choose the same days",
+  "line": "Each desk has its own worst days. The pair must agree on them, and so its average is never larger than the two added.",
+  "lesson": "18.10"
+ },
+ {
+  "slug": "wrong-limit-found-out",
+  "title": "How long until a wrong limit is found out?",
+  "line": "Breaks come twice as often as promised. Counting them finds the error after about five years.",
+  "lesson": "18.10"
+ },
+ {
+  "slug": "how-much-worse",
+  "title": "Once it is bad, how much worse?",
+  "line": "A threshold moves out into the tail. The losses beyond it settle on one family of curves.",
+  "lesson": "18.11"
+ },
+ {
+  "slug": "three-hundred-answers",
+  "title": "Three hundred honest answers",
+  "line": "Everybody uses the right method on ten years of data. The answers for one day in forty years are far apart.",
+  "lesson": "18.11"
+ },
+ {
+  "slug": "which-move-breaks-us",
+  "title": "Which move breaks us?",
+  "line": "The set of equally likely moves grows until it touches the loss that ends the desk.",
+  "lesson": "18.11"
  },
  {
   "slug": "known-at-six",
@@ -3136,6 +3315,42 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "lesson": "19.8"
  },
  {
+  "slug": "fast-or-slow",
+  "title": "Fast is dear, slow is dangerous",
+  "line": "The same shares, sold in one day and in five. The bills of many weeks pile up in two heaps.",
+  "lesson": "19.9"
+ },
+ {
+  "slug": "patience-to-hurry",
+  "title": "From patience to hurry",
+  "line": "The straight plan bends, and its average bill and risk trace the curve of the best plans.",
+  "lesson": "19.9"
+ },
+ {
+  "slug": "two-rules-of-impact",
+  "title": "Nine times as large, three times as dear",
+  "line": "Two rules agree for a small order. For a large one they disagree about the cost and about the plan.",
+  "lesson": "19.9"
+ },
+ {
+  "slug": "close-part-of-the-gap",
+  "title": "Close a part of the gap",
+  "line": "A roster follows a target that wanders. Every part of the gap is tried at once, and one of them is cheapest.",
+  "lesson": "19.10"
+ },
+ {
+  "slug": "aim-ahead",
+  "title": "Aim at where the target will be",
+  "line": "Two signals ask for 100 today. One fades quickly, and the aim for it is only 32.",
+  "lesson": "19.10"
+ },
+ {
+  "slug": "what-costs-leave",
+  "title": "What the costs leave",
+  "line": "Three rules with the same forecasts. After costs, one keeps 83 of each 100 earned and one keeps 30.",
+  "lesson": "19.10"
+ },
+ {
   "slug": "greenhouse-worlds",
   "title": "The same afternoon, sixty times",
   "line": "A straight line misses in the same way every time. A curve through every point misses in a new way every time.",
@@ -3226,6 +3441,60 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "lesson": "20.5"
  },
  {
+  "slug": "groups-in-one-hill",
+  "title": "Two groups in one hill",
+  "line": "k-means looks for groups and always finds them, also in numbers that have none.",
+  "lesson": "20.6"
+ },
+ {
+  "slug": "belief-and-hindsight",
+  "title": "Belief and hindsight",
+  "line": "A storm begins. The belief of the day needs time to see it. The later one knew it all along.",
+  "lesson": "20.6"
+ },
+ {
+  "slug": "moods-in-noise",
+  "title": "Moods in pure noise",
+  "line": "Returns without any pattern, cut into good and bad spells with hindsight. The backtest looks wonderful.",
+  "lesson": "20.6"
+ },
+ {
+  "slug": "straight-panels",
+  "title": "Straight panels, curved path",
+  "line": "A fence of straight panels follows a curved path. Ten times the panels leave a hundredth of the gap.",
+  "lesson": "20.7"
+ },
+ {
+  "slug": "outside-the-box",
+  "title": "Outside the box",
+  "line": "Four networks learn the same prices. Where they had examples they agree, and beyond that they invent.",
+  "lesson": "20.7"
+ },
+ {
+  "slug": "hedge-learns-to-wait",
+  "title": "A hedge learns to wait",
+  "line": "A policy that has only seen made-up months and their bills finds out by itself that small trades are not worth their fee.",
+  "lesson": "20.7"
+ },
+ {
+  "slug": "place-before-the-theatre",
+  "title": "A place before the theatre",
+  "line": "Take this free parking place, or drive on? The answer comes from the end, or from many evenings.",
+  "lesson": "20.8"
+ },
+ {
+  "slug": "sixty-years-of-practice",
+  "title": "Sixty years of practice",
+  "line": "Four learners sell the same position thousands of times. Whether they learn depends on what they are shown.",
+  "lesson": "20.8"
+ },
+ {
+  "slug": "wrong-teacher",
+  "title": "The best pupil of a wrong teacher",
+  "line": "A perfect rule for a simulator meets the real market. One error in the simulator is harmless, another is not.",
+  "lesson": "20.8"
+ },
+ {
   "slug": "rows-or-columns",
   "title": "Rows or columns",
   "line": "The same 384 numbers and the same sum. One order needs 48 trips to memory, the other 384.",
@@ -3314,6 +3583,60 @@ export const NEW_SCENES: { slug: string; title: string; line: string; lesson: st
   "title": "HTH against HTT",
   "line": "Two patterns of the same length. One takes two tosses longer, and still wins half of the races.",
   "lesson": "21.5"
+ },
+ {
+  "slug": "half-a-share",
+  "title": "Half a share",
+  "line": "A contract pays 1 when a share at 100 first stands at 200. Change the volatility, and the price of the contract does not move.",
+  "lesson": "21.6"
+ },
+ {
+  "slug": "average-that-fools",
+  "title": "The average that fools you",
+  "line": "The third power of a Brownian path is zero on average, always. Stand at 1, and the forecast climbs to 4.",
+  "lesson": "21.6"
+ },
+ {
+  "slug": "volatility-without-limit",
+  "title": "Volatility without limit",
+  "line": "Turn the volatility up to 500%. The call stops below the price of the share, and the digital dies.",
+  "lesson": "21.6"
+ },
+ {
+  "slug": "corner-you-forget",
+  "title": "The corner you forget",
+  "line": "Add two percentages and you count one corner of a square wrongly. Watch how fast it grows.",
+  "lesson": "21.7"
+ },
+ {
+  "slug": "how-far-a-shortcut-carries",
+  "title": "How far a shortcut carries",
+  "line": "Three rules for the head beside the true curves, and the point at which each of them lets go.",
+  "lesson": "21.7"
+ },
+ {
+  "slug": "a-market-in-sweets",
+  "title": "A market in sweets",
+  "line": "Twelve visitors, two prices and a number that you do not know. Watch three rules play, then play yourself.",
+  "lesson": "21.7"
+ },
+ {
+  "slug": "wind-at-the-cable-car",
+  "title": "Wind at the cable car",
+  "line": "One number on a screen, and four people who each ask it something else.",
+  "lesson": "21.8"
+ },
+ {
+  "slug": "one-trade-four-people",
+  "title": "One trade, four people",
+  "line": "The same sale of options in 400 quarters. Let one of the four be wrong, and see what is left of the money.",
+  "lesson": "21.8"
+ },
+ {
+  "slug": "how-many-may-we-sell",
+  "title": "How many may we sell?",
+  "line": "The profit grows with the size of the position. So does the worst day, and the limit decides.",
+  "lesson": "21.8"
  }
 ];
 export const NEW_TERMS: Term[] = [
@@ -3998,7 +4321,7 @@ export const NEW_TERMS: Term[] = [
  {
   "id": "inverse-transform",
   "term": "Inverse transform sampling",
-  "meaning": "Making draws from a distribution by feeding even random numbers between 0 and 1 into its quantile function.",
+  "meaning": "Making draws from a distribution by feeding evenly spread random numbers between 0 and 1 into its quantile function.",
   "lesson": "2.3"
  },
  {
@@ -4056,6 +4379,12 @@ export const NEW_TERMS: Term[] = [
   "lesson": "2.5"
  },
  {
+  "id": "memoryless",
+  "term": "Memoryless",
+  "meaning": "Having waited already tells you nothing about how much longer it will take. Counted in tries, only the geometric distribution is like this, and in continuous time only the exponential.",
+  "lesson": "2.5"
+ },
+ {
   "id": "rate",
   "term": "Rate",
   "meaning": "The expected number of events per unit of time, such as 3 orders a minute.",
@@ -4086,12 +4415,6 @@ export const NEW_TERMS: Term[] = [
   "lesson": "2.6"
  },
  {
-  "id": "memoryless",
-  "term": "Memoryless",
-  "meaning": "Having waited already tells you nothing about how much longer it will take. Among continuous waiting times, only the exponential has this property.",
-  "lesson": "2.6"
- },
- {
   "id": "median",
   "term": "Median",
   "meaning": "The middle outcome: half of the outcomes lie below it and half above.",
@@ -4099,7 +4422,7 @@ export const NEW_TERMS: Term[] = [
  },
  {
   "id": "arrival-rate",
-  "term": "Rate",
+  "term": "Arrival rate",
   "meaning": "How many events happen per unit of time on average. One bus every 10 minutes is a rate of 0.1 per minute.",
   "lesson": "2.6"
  },
@@ -6570,6 +6893,24 @@ export const NEW_TERMS: Term[] = [
   "lesson": "11.7"
  },
  {
+  "id": "hedge-ledger",
+  "term": "Hedge ledger",
+  "meaning": "The account of somebody who has sold an option and holds its delta, split into one line for each assumption that failed: volatility, jumps, interest, dividends.",
+  "lesson": "11.8"
+ },
+ {
+  "id": "jump-loss",
+  "term": "Gap at a jump",
+  "meaning": "The distance between the curve of option values and the straight line of the shares held against it, measured at the price after a jump.",
+  "lesson": "11.8"
+ },
+ {
+  "id": "break-even-volatility",
+  "term": "Break-even volatility",
+  "meaning": "The volatility in the price at which a hedged option neither gains nor loses. It is an average of the variances that come, weighted with the gamma.",
+  "lesson": "11.8"
+ },
+ {
   "id": "position-greek",
   "term": "Position Greek",
   "meaning": "The Greek of a whole book: the number of each contract times its Greek, added up. Sold contracts count as negative.",
@@ -7506,6 +7847,84 @@ export const NEW_TERMS: Term[] = [
   "lesson": "16.6"
  },
  {
+  "id": "hjm-framework",
+  "term": "HJM framework",
+  "meaning": "Modelling the whole curve of forward rates at once, starting from today's curve. Named after Heath, Jarrow and Morton.",
+  "lesson": "16.7"
+ },
+ {
+  "id": "hjm-drift-condition",
+  "term": "HJM drift condition",
+  "meaning": "The only drift of the forward rates that keeps every bond fair under Q: the volatility of the rate times the volatility of the bond that ends at its date.",
+  "lesson": "16.7"
+ },
+ {
+  "id": "bond-price-volatility",
+  "term": "Volatility of a bond price",
+  "meaning": "How strongly a bond price reacts to a shock, in percent: the volatilities of all forward rates up to its end, added up.",
+  "lesson": "16.7"
+ },
+ {
+  "id": "forward-volatility-shape",
+  "term": "Volatility structure of forward rates",
+  "meaning": "The function that says how strongly each source of chance moves the forward rate of each date. In the HJM framework it is the only thing that is chosen.",
+  "lesson": "16.7"
+ },
+ {
+  "id": "forward-market-model",
+  "term": "Market model of forward rates",
+  "meaning": "A model of a row of simple forward rates, each lognormal in the unit of the bond that ends with it. Also called the LIBOR market model or BGM model.",
+  "lesson": "16.8"
+ },
+ {
+  "id": "terminal-measure",
+  "term": "Terminal measure",
+  "meaning": "The forward measure of the last date in a row. Under it only the last forward rate has no drift.",
+  "lesson": "16.8"
+ },
+ {
+  "id": "backward-looking-rate",
+  "term": "Backward-looking rate",
+  "meaning": "A rate for a period that is compounded from overnight rates and known on the last day of the period.",
+  "lesson": "16.8"
+ },
+ {
+  "id": "forward-looking-rate",
+  "term": "Forward-looking rate",
+  "meaning": "A rate for a period that is fixed on its first day.",
+  "lesson": "16.8"
+ },
+ {
+  "id": "caplet",
+  "term": "Caplet and floorlet",
+  "meaning": "Options on the interest rate of one period. The caplet pays what the rate exceeds the strike, the floorlet what it falls short of it, both at the end of the period.",
+  "lesson": "16.9"
+ },
+ {
+  "id": "interest-rate-cap",
+  "term": "Cap and floor on a rate",
+  "meaning": "A row of caplets, or of floorlets, with one strike. The cap limits what a borrower pays, the floor secures what a lender gets.",
+  "lesson": "16.9"
+ },
+ {
+  "id": "swaption",
+  "term": "Swaption",
+  "meaning": "The right, without a duty, to enter a swap on a fixed date at a fixed rate. The payer swaption lets you pay that rate, the receiver swaption lets you receive it.",
+  "lesson": "16.9"
+ },
+ {
+  "id": "annuity-measure",
+  "term": "Annuity measure",
+  "meaning": "The weights for futures that belong to the annuity as unit. Under them the swap rate has no drift. Also called the swap measure.",
+  "lesson": "16.9"
+ },
+ {
+  "id": "shifted-lognormal",
+  "term": "Shifted lognormal model",
+  "meaning": "A model in which the rate plus a fixed shift moves in percent. The rate can fall below zero, but not below minus the shift.",
+  "lesson": "16.9"
+ },
+ {
   "id": "default",
   "term": "Default",
   "meaning": "The failure of a borrower to pay what was agreed, when it was agreed.",
@@ -7692,6 +8111,48 @@ export const NEW_TERMS: Term[] = [
   "lesson": "17.5"
  },
  {
+  "id": "xva",
+  "term": "Valuation adjustments (XVA)",
+  "meaning": "Amounts that are added to the plain value of a contract, for default, funding, margin and capital.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "fva",
+  "term": "Funding valuation adjustment",
+  "meaning": "The value today of the extra interest that a bank pays or saves, against the overnight rate, because a contract is not margined. Called FVA.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "funding-spread",
+  "term": "Funding spread",
+  "meaning": "What a bank pays above the overnight rate when it borrows without security.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "dva",
+  "term": "Debit valuation adjustment",
+  "meaning": "The CVA seen from the other side: the value to you of what you will not pay if you fail. Called DVA.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "mva",
+  "term": "Margin valuation adjustment",
+  "meaning": "The value today of the extra interest on the initial margin that must be deposited over the life of a contract. Called MVA.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "kva",
+  "term": "Capital valuation adjustment",
+  "meaning": "The value today of the return that shareholders ask for the capital that rules require for a contract. Called KVA.",
+  "lesson": "17.6"
+ },
+ {
+  "id": "debt-overhang",
+  "term": "Debt overhang",
+  "meaning": "New business of a firm in debt also makes the old debt safer. That part of its gain goes to the creditors, not to the owners who pay for it.",
+  "lesson": "17.6"
+ },
+ {
   "id": "utility",
   "term": "Utility",
   "meaning": "A number for how good an amount of wealth is for one person. Only which average is larger matters, not the number itself.",
@@ -7866,6 +8327,42 @@ export const NEW_TERMS: Term[] = [
   "lesson": "18.6"
  },
  {
+  "id": "growth-rate",
+  "term": "Growth rate",
+  "meaning": "The average log growth of wealth per round. In the long run almost every single history grows at this rate.",
+  "lesson": "18.7"
+ },
+ {
+  "id": "kelly-criterion",
+  "term": "Kelly criterion",
+  "meaning": "The rule to stake the share of wealth that makes the average logarithm of wealth largest. For repeated independent bets with known chances no rule grows faster in the long run.",
+  "lesson": "18.7"
+ },
+ {
+  "id": "fractional-kelly",
+  "term": "Fractional Kelly",
+  "meaning": "Staking a fixed part, such as half, of the Kelly share. It gives up some growth and has much smaller swings.",
+  "lesson": "18.7"
+ },
+ {
+  "id": "merton-problem",
+  "term": "Merton's portfolio problem",
+  "meaning": "How much of a fortune to hold in a risky fund, and how much to spend, at every moment, so that expected utility is largest.",
+  "lesson": "18.8"
+ },
+ {
+  "id": "merton-share",
+  "term": "Merton share",
+  "meaning": "The answer for constant parameters and power utility: average return above cash, divided by relative risk aversion times variance. It depends neither on wealth nor on the time left.",
+  "lesson": "18.8"
+ },
+ {
+  "id": "sure-rate",
+  "term": "Sure rate",
+  "meaning": "The interest rate without risk that is as good for an investor as a given strategy, over the whole horizon.",
+  "lesson": "18.8"
+ },
+ {
   "id": "historical-simulation",
   "term": "Historical simulation",
   "meaning": "Value at Risk read from the sorted losses that today's position would have made on past days.",
@@ -7876,6 +8373,60 @@ export const NEW_TERMS: Term[] = [
   "term": "Exception",
   "meaning": "A day on which the loss is larger than the Value at Risk that was stated before the day.",
   "lesson": "18.9"
+ },
+ {
+  "id": "coherent-measure",
+  "term": "Coherent risk measure",
+  "meaning": "A rule that turns a loss into one number and has four properties: a loss that is larger on every path never gets a smaller number, two risks together never get more than the two numbers added, twice the position gets twice the number, and sure cash lowers it by its amount.",
+  "lesson": "18.10"
+ },
+ {
+  "id": "subadditive",
+  "term": "Subadditive",
+  "meaning": "The number for two risks together is never larger than the two numbers added. Expected shortfall has this property, Value at Risk does not.",
+  "lesson": "18.10"
+ },
+ {
+  "id": "backtest-of-a-limit",
+  "term": "Backtest of a limit",
+  "meaning": "Comparing daily limits with the losses that followed: how many breaks there were, whether they came close together, and how deep they were.",
+  "lesson": "18.10"
+ },
+ {
+  "id": "zones",
+  "term": "Traffic-light zones",
+  "meaning": "The green, amber and red ranges for the number of breaks of a 99% limit in 250 days, in the rules of the Basel Committee.",
+  "lesson": "18.10"
+ },
+ {
+  "id": "excess",
+  "term": "Excess over a threshold",
+  "meaning": "How far a loss goes beyond a chosen threshold, counted only on the days that pass it.",
+  "lesson": "18.11"
+ },
+ {
+  "id": "generalised-pareto",
+  "term": "Generalised Pareto distribution",
+  "meaning": "The family of curves that excesses over a high threshold settle on. It has a scale β and a shape ξ.",
+  "lesson": "18.11"
+ },
+ {
+  "id": "tail-shape",
+  "term": "Shape of a tail",
+  "meaning": "The number ξ. Above 0 the tail is a power law with exponent 1/ξ, at 0 it falls like an exponential, and below 0 there is a largest possible loss.",
+  "lesson": "18.11"
+ },
+ {
+  "id": "stress-test",
+  "term": "Stress test",
+  "meaning": "Computing the loss of today's book for a bad day that somebody has written down, whatever its chance.",
+  "lesson": "18.11"
+ },
+ {
+  "id": "reverse-stress-test",
+  "term": "Reverse stress test",
+  "meaning": "Starting from the loss that would end the firm, and searching for the most likely move that causes it.",
+  "lesson": "18.11"
  },
  {
   "id": "signal",
@@ -8070,6 +8621,60 @@ export const NEW_TERMS: Term[] = [
   "lesson": "19.8"
  },
  {
+  "id": "implementation-shortfall",
+  "term": "Implementation shortfall",
+  "meaning": "The value of a trade on paper at the moment of the decision, minus what it really brought. It holds fees, impact, the market's moves and what was never traded.",
+  "lesson": "19.9"
+ },
+ {
+  "id": "permanent-impact",
+  "term": "Permanent impact",
+  "meaning": "The part of a price move by your own order that stays after you have finished.",
+  "lesson": "19.9"
+ },
+ {
+  "id": "temporary-impact",
+  "term": "Temporary impact",
+  "meaning": "The worse price that you accept for trading fast. It is gone when you stop.",
+  "lesson": "19.9"
+ },
+ {
+  "id": "square-root-law",
+  "term": "Square root law of impact",
+  "meaning": "The finding that a whole order moves the price in proportion to the square root of its size, over a middle range of sizes.",
+  "lesson": "19.9"
+ },
+ {
+  "id": "almgren-chriss",
+  "term": "Almgren-Chriss schedule",
+  "meaning": "The plan for selling a large position with the smallest sum of average cost and risk aversion times variance.",
+  "lesson": "19.9"
+ },
+ {
+  "id": "target-holding",
+  "term": "Target portfolio",
+  "meaning": "What you would hold today if trading cost nothing: the best mix for today's forecasts.",
+  "lesson": "19.10"
+ },
+ {
+  "id": "trading-rate",
+  "term": "Trading rate",
+  "meaning": "The part of the gap between your holding and your aim that you trade each day.",
+  "lesson": "19.10"
+ },
+ {
+  "id": "aim-portfolio",
+  "term": "Aim portfolio",
+  "meaning": "A weighted average of today's target and the targets expected for later days. With trading costs you move towards it and not towards today's target.",
+  "lesson": "19.10"
+ },
+ {
+  "id": "signal-decay",
+  "term": "Signal decay",
+  "meaning": "How quickly a forecast loses its strength from one day to the next. Also called alpha decay.",
+  "lesson": "19.10"
+ },
+ {
   "id": "training-data",
   "term": "Training data",
   "meaning": "The rows from which a model learns its numbers. How well it fits them says little about new rows.",
@@ -8212,6 +8817,120 @@ export const NEW_TERMS: Term[] = [
   "term": "Triple-barrier label",
   "meaning": "A label that says which came first: a gain of a set size, a loss of a set size, or the end of a time limit.",
   "lesson": "20.5"
+ },
+ {
+  "id": "k-means",
+  "term": "k-means",
+  "meaning": "A way to cut data into k groups: give each point to its nearest centre, move each centre to the average of its points, repeat.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "hidden-markov-model",
+  "term": "Hidden Markov model",
+  "meaning": "A Markov chain that nobody sees, and a reading on each day whose chances depend on the state of that day.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "filtered-probability",
+  "term": "Filtered probability",
+  "meaning": "The chance of a hidden state on day t, given the readings up to day t. It can be known on day t.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "smoothed-probability",
+  "term": "Smoothed probability",
+  "meaning": "The chance of a hidden state on day t, given all readings, also the later ones. It cannot be known on day t.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "forward-backward",
+  "term": "Forward and backward pass",
+  "meaning": "Two walks through the data. The first collects what the past says about each day, the second what the future says.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "baum-welch",
+  "term": "Baum-Welch",
+  "meaning": "Fits a hidden Markov model: compute the smoothed probabilities, use them as weights to estimate all numbers again, repeat. The likelihood never falls.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "regime",
+  "term": "Regime",
+  "meaning": "A spell of time in which a market follows the same rules, such as a calm or a stormy one. It is usually not visible, only guessed.",
+  "lesson": "20.6"
+ },
+ {
+  "id": "neural-network",
+  "term": "Neural network",
+  "meaning": "A function built from many simple pieces: weighted sums, each bent by a fixed curve, added up again. The weights are found from examples.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "hidden-layer",
+  "term": "Hidden layer",
+  "meaning": "The bent sums between the inputs and the output of a network. Each one is called a unit.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "hinge",
+  "term": "Hinge",
+  "meaning": "The function $\\max(0, x)$: flat, then a straight slope. Networks with hinges are made of straight pieces. Also called ReLU.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "backpropagation",
+  "term": "Backpropagation",
+  "meaning": "Reverse mode for a network: one walk back from the loss gives the slopes in all weights.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "deep-hedging",
+  "term": "Deep hedging",
+  "meaning": "Finding a hedge by training a network on simulated markets with costs, so that a chosen measure of the final loss is small.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "policy",
+  "term": "Policy",
+  "meaning": "A rule that says what to do in each state, such as how many shares to hold, given the price, the time left and the shares held now.",
+  "lesson": "20.7"
+ },
+ {
+  "id": "decision-problem",
+  "term": "Decision problem",
+  "meaning": "States, actions, costs, and the chance of each next state. The next state may depend on the past only through the present state and action. Also called Markov decision process.",
+  "lesson": "20.8"
+ },
+ {
+  "id": "bellman-equation",
+  "term": "Bellman equation",
+  "meaning": "The value of a state is the smallest sum of the cost now and the average value of the next state.",
+  "lesson": "20.8"
+ },
+ {
+  "id": "action-value",
+  "term": "Action value (Q)",
+  "meaning": "Average cost of taking one action now and acting in the best way afterwards. The best action has the smallest one.",
+  "lesson": "20.8"
+ },
+ {
+  "id": "q-learning",
+  "term": "Q-learning",
+  "meaning": "Learning action values from tries: after each step the old note moves a little towards the cost just seen plus the best note of the next state.",
+  "lesson": "20.8"
+ },
+ {
+  "id": "exploration",
+  "term": "Exploration",
+  "meaning": "Sometimes taking an action that does not look best, in order to learn what it brings.",
+  "lesson": "20.8"
+ },
+ {
+  "id": "reinforcement-learning",
+  "term": "Reinforcement learning",
+  "meaning": "Finding a good policy from the costs or rewards of tried actions, without knowing the chances in advance.",
+  "lesson": "20.8"
  },
  {
   "id": "compiler",
@@ -8410,6 +9129,60 @@ export const NEW_TERMS: Term[] = [
   "term": "Symmetry argument",
   "meaning": "If two cases differ only by their names, they have the same probability. It often replaces a long calculation.",
   "lesson": "21.5"
+ },
+ {
+  "id": "touch-contract",
+  "term": "Touch contract",
+  "meaning": "It pays a fixed amount at the first moment at which a price reaches a given level. Also called a one-touch or American digital.",
+  "lesson": "21.6"
+ },
+ {
+  "id": "power-contract",
+  "term": "Power contract",
+  "meaning": "It pays a power of the share price at expiry, such as the square or the root.",
+  "lesson": "21.6"
+ },
+ {
+  "id": "limit-check",
+  "term": "Limit check",
+  "meaning": "Testing an answer at the ends: volatility zero or without limit, no time left, a strike of zero. A formula that fails there is wrong.",
+  "lesson": "21.6"
+ },
+ {
+  "id": "two-sided-quote",
+  "term": "Two-sided quote",
+  "meaning": "A bid and an ask from the same person at the same time. The other side chooses whether to sell, to buy or to walk on.",
+  "lesson": "21.7"
+ },
+ {
+  "id": "rule-of-70",
+  "term": "Rule of 70",
+  "meaning": "Money that grows by p percent a year doubles in about 70/p years. It is exact near 2%, and too short above that.",
+  "lesson": "21.7"
+ },
+ {
+  "id": "break-even-quote",
+  "term": "Break-even quote",
+  "meaning": "The price at which an average trade earns nothing, once you have counted what the trade itself tells you.",
+  "lesson": "21.7"
+ },
+ {
+  "id": "effective-challenge",
+  "term": "Effective challenge",
+  "meaning": "Critical questions about a model from people who know the subject, are independent, and have enough weight to change something.",
+  "lesson": "21.8"
+ },
+ {
+  "id": "model-validation",
+  "term": "Model validation",
+  "meaning": "Checking whether a model does what it is used for: its ideas, its results against what happened, and its behaviour over time.",
+  "lesson": "21.8"
+ },
+ {
+  "id": "outcomes-analysis",
+  "term": "Outcomes analysis",
+  "meaning": "Comparing what a model said with what happened afterwards. A backtest is one example.",
+  "lesson": "21.8"
  }
 ];
 export const NEW_FORMULAS: Formula[] = [
@@ -8553,7 +9326,7 @@ export const NEW_FORMULAS: Formula[] = [
  },
  {
   "name": "Portfolio variance",
-  "tex": "\\sigma_p^2 = w^{\\mathsf T}\\Sigma\\,w = \\sum_i\\sum_j w_i w_j\\,\\sigma_i\\sigma_j\\rho_{ij}",
+  "tex": "\\sigma_p^2 = w^{\\top}\\Sigma\\,w = \\sum_i\\sum_j w_i w_j\\,\\sigma_i\\sigma_j\\rho_{ij}",
   "says": "Every investment meets every other one, and itself. Σ is the covariance matrix.",
   "lesson": "0.6"
  },
@@ -8649,7 +9422,7 @@ export const NEW_FORMULAS: Formula[] = [
  },
  {
   "name": "Risk from the covariance matrix",
-  "tex": "\\operatorname{sd}(Rv) = \\sqrt{v^{\\mathsf T} C\\, v}",
+  "tex": "\\operatorname{sd}(Rv) = \\sqrt{v^{\\top} C\\, v}",
   "says": "Exact for the sample covariance matrix C of the same rows, if the holdings v are the same every day.",
   "lesson": "1.2"
  },
@@ -8884,7 +9657,7 @@ export const NEW_FORMULAS: Formula[] = [
  {
   "name": "Inverse transform",
   "tex": "U \\sim \\text{uniform}(0,1) \\;\\Rightarrow\\; q(U) \\text{ has distribution function } F",
-  "says": "Here q is the quantile function of F. It turns even random numbers into draws from F.",
+  "says": "Here q is the quantile function of F. It turns evenly spread random numbers into draws from F.",
   "lesson": "2.3"
  },
  {
@@ -9285,7 +10058,7 @@ export const NEW_FORMULAS: Formula[] = [
  },
  {
   "name": "Least squares with several columns",
-  "tex": "\\hat\\beta = (X^{\\mathsf T}X)^{-1}X^{\\mathsf T}y",
+  "tex": "\\hat\\beta = (X^{\\top}X)^{-1}X^{\\top}y",
   "says": "What is left over is at right angles to every column. It needs columns of which none is a combination of the others.",
   "lesson": "3.5"
  },
@@ -11060,6 +11833,24 @@ export const NEW_FORMULAS: Formula[] = [
   "lesson": "11.7"
  },
  {
+  "name": "The seller's ledger",
+  "tex": "\\frac{E_T}{M_T} = \\int_0^T\\!\\frac{1}{M_t}\\Bigl[\\tfrac12S^2\\Gamma(\\sigma^2-\\sigma_t^2) + (r_t-r)(V-S\\Delta)\\Bigr]dt - \\sum_{\\text{jumps}}\\frac{G}{M}",
+  "says": "What is left in the account of a hedged seller, path by path. The growth of the share is not in it.",
+  "lesson": "11.8"
+ },
+ {
+  "name": "Gap at a jump from S to S'",
+  "tex": "G = V(S') - V(S) - \\Delta(S)\\,(S'-S)",
+  "says": "Never negative for a call or a put. A hedged seller loses at every jump, up or down.",
+  "lesson": "11.8"
+ },
+ {
+  "name": "Break-even volatility",
+  "tex": "\\sigma_{\\text{imp}}^2 = \\frac{\\mathbb E^{\\mathbb Q}\\int_0^T e^{-rt}S_t^2\\Gamma_t\\,\\sigma_t^2\\,dt}{\\mathbb E^{\\mathbb Q}\\int_0^T e^{-rt}S_t^2\\Gamma_t\\,dt}",
+  "says": "Without jumps, the quoted variance is an average of the variances to come. The gamma sets the weights.",
+  "lesson": "11.8"
+ },
+ {
   "name": "Delta",
   "tex": "\\Delta_{\\text{call}} = N(d_1), \\qquad \\Delta_{\\text{put}} = N(d_1) - 1",
   "says": "The slope of the value in the share price, and the shares in the copy. Black-Scholes, no dividends.",
@@ -12038,6 +12829,90 @@ export const NEW_FORMULAS: Formula[] = [
   "lesson": "16.6"
  },
  {
+  "name": "Forward rates move",
+  "tex": "df(t,T) = \\alpha(t,T)\\,dt + \\sum_i \\sigma_i(t,T)\\,dB_i",
+  "says": "One equation for each date T. All dates share the same few Brownian motions.",
+  "lesson": "16.7"
+ },
+ {
+  "name": "HJM drift condition",
+  "tex": "\\alpha(t,T) = \\sum_i \\sigma_i(t,T)\\int_t^T\\!\\sigma_i(t,u)\\,du",
+  "says": "Under Q, and for all dates T. With this drift, and with no other, all discounted bonds are martingales.",
+  "lesson": "16.7"
+ },
+ {
+  "name": "Bond price in the HJM framework",
+  "tex": "\\frac{dP(t,T)}{P(t,T)} = r_t\\,dt - \\sum_i S_i(t,T)\\,dB_i, \\quad S_i = \\int_t^T\\!\\sigma_i(t,u)\\,du",
+  "says": "Under Q every bond grows at the short rate on average. S is its volatility.",
+  "lesson": "16.7"
+ },
+ {
+  "name": "Hull-White as a case",
+  "tex": "\\begin{aligned} \\sigma(t,T) &= \\sigma e^{-\\kappa(T-t)}, \\\\ f(t,T) &= f(0,T) + \\tfrac12\\sigma^2\\bigl[B(T)^2 - B(T-t)^2\\bigr] + e^{-\\kappa(T-t)}x_t \\end{aligned}",
+  "says": "One number x describes the whole later curve. B(τ) = (1 − e^(−κτ))/κ.",
+  "lesson": "16.7"
+ },
+ {
+  "name": "Simple forward rate",
+  "tex": "1 + \\tau_iF_i(t) = \\frac{P(t,T_{i-1})}{P(t,T_i)}",
+  "says": "Period i runs from T(i−1) to T(i) and is τ(i) years long. Two bonds decide about the rate.",
+  "lesson": "16.8"
+ },
+ {
+  "name": "A rate at home",
+  "tex": "dF_i = \\sigma_i(t)\\,F_i\\,dW_i \\ \\text{ under } \\mathbb Q^{T_i}",
+  "says": "No drift, if you count in the bond that ends with the period.",
+  "lesson": "16.8"
+ },
+ {
+  "name": "Drift counted in a later bond T(k), i < k",
+  "tex": "\\frac{dF_i}{F_i} = -\\sum_{j=i+1}^{k}\\rho_{ij}\\,\\sigma_i\\sigma_j\\,\\frac{\\tau_jF_j}{1+\\tau_jF_j}\\,dt + \\sigma_i\\,dW_i",
+  "says": "Counted in an earlier bond (i > k) the sign is plus, and j runs from k + 1 to i.",
+  "lesson": "16.8"
+ },
+ {
+  "name": "Compounded rate",
+  "tex": "1 + \\tau_iR_i = \\frac{M_{T_i}}{M_{T_{i-1}}}",
+  "says": "What the bank account earns in the period. Before the period begins, its forward rate is F(i).",
+  "lesson": "16.8"
+ },
+ {
+  "name": "Variance of the two kinds of rate",
+  "tex": "s^2\\,T_{i-1} \\ \\text{ fixed at the start}, \\qquad s^2\\bigl(T_{i-1} + \\tfrac13\\tau_i\\bigr) \\ \\text{ compounded}",
+  "says": "All rates move together by s a year, normal moves. Exact for continuously compounded rates.",
+  "lesson": "16.8"
+ },
+ {
+  "name": "Caplet",
+  "tex": "V = \\tau_i\\,P(0,T_i)\\;\\mathbb E^{T_i}\\bigl[\\max(F_i(T_{i-1})-K,\\,0)\\bigr]",
+  "says": "For a loan of 1. The rate is known at the start of the period and paid for at its end.",
+  "lesson": "16.9"
+ },
+ {
+  "name": "Cap less floor",
+  "tex": "\\text{cap} - \\text{floor} = \\sum_i\\tau_iP(0,T_i)\\,(F_i-K) = A\\,(S-K)",
+  "says": "With the same strike and dates. It holds without any model for the rates.",
+  "lesson": "16.9"
+ },
+ {
+  "name": "Swap rate and annuity",
+  "tex": "S(t) = \\frac{P(t,T_0)-P(t,T_n)}{A(t)}, \\qquad A(t) = \\sum_{i=1}^n\\tau_iP(t,T_i)",
+  "says": "One curve. S has no drift if you count in A.",
+  "lesson": "16.9"
+ },
+ {
+  "name": "Payer swaption",
+  "tex": "V = A(0)\\;\\mathbb E^{A}\\bigl[\\max(S(T_0)-K,\\,0)\\bigr]",
+  "says": "For a loan of 1. Payer less receiver is A(0)(S(0) − K).",
+  "lesson": "16.9"
+ },
+ {
+  "name": "At the money, moves in points",
+  "tex": "V = \\text{factor}\\times\\sigma_N\\sqrt{\\frac{T}{2\\pi}} \\approx 0.4\\times\\text{factor}\\times\\sigma_N\\sqrt T",
+  "says": "The factor is τP(0, T(i)) for a caplet and A(0) for a swaption.",
+  "lesson": "16.9"
+ },
+ {
   "name": "Hazard rate",
   "tex": "\\lambda(t) = \\lim_{h \\to 0}\\frac{\\mathbb P(\\tau \\le t + h \\mid \\tau > t)}{h}",
   "says": "τ is the time of default. The chance per year of failing now, given survival until now.",
@@ -12168,6 +13043,30 @@ export const NEW_FORMULAS: Formula[] = [
   "tex": "\\mathbb E[E] \\approx \\sigma_V\\sqrt{\\frac{\\delta}{2\\pi}}",
   "says": "Both sides deposit in full, the last deposit covers the value of δ years ago, and the value moves like a normal number without drift.",
   "lesson": "17.5"
+ },
+ {
+  "name": "Funding valuation adjustment",
+  "tex": "\\mathrm{FVA} \\approx s\\int_0^T \\mathbb E^{\\mathbb Q}\\bigl[D(t)\\,V(t)\\bigr]\\,dt",
+  "says": "Extra interest at the spread s on the value V of a contract without margin, hedged with margin. Borrowing and lending at the same spread, and nobody fails.",
+  "lesson": "17.6"
+ },
+ {
+  "name": "Exact form",
+  "tex": "V_0 - V_0^F = \\int_0^T \\mathbb E^{\\mathbb Q}\\bigl[D(t)\\,s\\,V^F(t)\\bigr]\\,dt",
+  "says": "Vᶠ discounts at the overnight rate plus s. Never subtract the FVA and discount at your own rate as well.",
+  "lesson": "17.6"
+ },
+ {
+  "name": "Fair borrowing rate",
+  "tex": "1 + r + s = \\frac{1+r}{1 - q(1-R)}",
+  "says": "For one year, a chance q to fail and a recovery R. This s holds only the danger of failing.",
+  "lesson": "17.6"
+ },
+ {
+  "name": "Price at which shareholders break even",
+  "tex": "K_S = \\frac{X}{1+r+s}, \\qquad K_{\\text{all}} = \\frac{X}{1+r}",
+  "says": "For a sure payment X in one year, bought with borrowed money. The difference goes to the old creditors.",
+  "lesson": "17.6"
  },
  {
   "name": "Certainty equivalent",
@@ -12344,6 +13243,72 @@ export const NEW_FORMULAS: Formula[] = [
   "lesson": "18.6"
  },
  {
+  "name": "Growth rate of a repeated bet",
+  "tex": "G(f) = \\mathbb E[\\ln(1 + fX)], \\qquad \\tfrac1n\\ln\\frac{W_n}{W_0} \\to G(f)",
+  "says": "f is the share of wealth at stake, X the gain per unit. Almost surely, for independent rounds with the same known chances and a finite average.",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Kelly share of a bet",
+  "tex": "f^* = \\frac pa - \\frac qb",
+  "says": "Win b with chance p or lose a with chance q = 1 − p, per unit at stake. Nothing if this is not positive.",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Kelly share of a fund",
+  "tex": "x^* = \\frac{\\mu}{\\sigma^2}, \\qquad g^* = r + \\tfrac12\\Bigl(\\frac\\mu\\sigma\\Bigr)^2",
+  "says": "μ is the average return above cash. For constant μ and σ, no jumps and steady rebalancing. It is the case γ = 1 of μ/(γσ²).",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Growth at k times Kelly",
+  "tex": "g = r + S^2\\Bigl(k - \\frac{k^2}2\\Bigr), \\qquad S = \\frac\\mu\\sigma",
+  "says": "Half of Kelly keeps three quarters of the extra growth. Twice Kelly keeps nothing.",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Ever down to the part y",
+  "tex": "\\mathbb P(\\text{ever below } y) = y^{\\,2/k-1}, \\qquad 0 < k < 2",
+  "says": "For wealth measured against cash, with 0 < y < 1, constant μ and σ and no jumps. With full Kelly the chance to halve one day is one half.",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Kelly with an estimated average",
+  "tex": "\\mathbb E[g] = r + S^2\\Bigl(k - \\frac{k^2}2\\Bigr) - \\frac{k^2}{2T}",
+  "says": "The share is k times the estimate from T earlier years, the volatility is known. The best k is S²/(S² + 1/T).",
+  "lesson": "18.7"
+ },
+ {
+  "name": "Merton share",
+  "tex": "x^* = \\frac{\\mu}{\\gamma\\sigma^2}",
+  "says": "Share of wealth in the fund at every moment. μ is the average above cash. For constant μ, σ and r, power utility, trading at every moment without costs.",
+  "lesson": "18.8"
+ },
+ {
+  "name": "HJB equation of the portfolio problem",
+  "tex": "v_t + \\max_x\\bigl\\{(r + x\\mu)\\,w\\,v_w + \\tfrac12x^2\\sigma^2w^2\\,v_{ww}\\bigr\\} = 0",
+  "says": "v is the best expected utility from wealth w at time t, with v = u on the last day.",
+  "lesson": "18.8"
+ },
+ {
+  "name": "Sure rate of a constant share",
+  "tex": "c(x) = r + x\\mu - \\tfrac12\\gamma x^2\\sigma^2",
+  "says": "Exact for power utility and a share that is kept at every moment. The best value is r + μ²/(2γσ²).",
+  "lesson": "18.8"
+ },
+ {
+  "name": "Trade that brings the share back",
+  "tex": "\\text{bought} = -x(1 - x)\\,R\\;W",
+  "says": "R is the return of the fund minus that of cash over the period, W the wealth at its start. Below 100% it buys after falls, above 100% it sells.",
+  "lesson": "18.8"
+ },
+ {
+  "name": "Worth of an estimated share",
+  "tex": "\\mathbb E[c] - r = \\frac{1}{2\\gamma}\\Bigl(S^2 - \\frac1T\\Bigr), \\qquad S = \\frac\\mu\\sigma",
+  "says": "The share comes from T earlier years, and the volatility is known. Below 1/S² years it is worse than cash.",
+  "lesson": "18.8"
+ },
+ {
   "name": "Value at Risk",
   "tex": "\\mathrm{VaR}_\\alpha(L) = \\inf\\{x : \\mathbb P(L \\le x) \\ge \\alpha\\}",
   "says": "The smallest loss level that is not passed with probability α or more. L is a loss, so a positive number is bad.",
@@ -12366,6 +13331,72 @@ export const NEW_FORMULAS: Formula[] = [
   "tex": "\\mathrm{VaR}(h) = \\sqrt h\\;\\mathrm{VaR}(1)",
   "says": "Exact for independent normal days with the same spread and average zero. Otherwise a rough guide.",
   "lesson": "18.9"
+ },
+ {
+  "name": "Expected shortfall",
+  "tex": "\\mathrm{ES}_\\alpha(L) = \\frac{1}{1-\\alpha}\\int_\\alpha^1 \\mathrm{VaR}_u(L)\\,du",
+  "says": "Average of the worst part 1 − α of the outcomes. L is the loss, and its average loss must be finite.",
+  "lesson": "18.10"
+ },
+ {
+  "name": "Expected shortfall from the limit",
+  "tex": "\\mathrm{ES}_\\alpha = q + \\frac{\\mathbb E[(L-q)^+]}{1-\\alpha}, \\qquad q = \\mathrm{VaR}_\\alpha",
+  "says": "Also right for lists and for losses with few values.",
+  "lesson": "18.10"
+ },
+ {
+  "name": "Expected shortfall of a normal loss",
+  "tex": "\\mathrm{ES}_\\alpha = -\\mu + \\sigma\\,\\frac{\\varphi(z_\\alpha)}{1-\\alpha}",
+  "says": "μ is the average profit, σ the standard deviation, z the normal quantile. The factor is 2.665 for 99% and 2.338 for 97.5%.",
+  "lesson": "18.10"
+ },
+ {
+  "name": "Expected shortfall as a search over weights",
+  "tex": "\\mathrm{ES}_\\alpha(L) = \\max\\Bigl\\{\\mathbb E[LZ] : 0 \\le Z \\le \\tfrac{1}{1-\\alpha},\\ \\mathbb E[Z] = 1\\Bigr\\}",
+  "says": "This form shows at once that expected shortfall is subadditive.",
+  "lesson": "18.10"
+ },
+ {
+  "name": "Breaks in a year",
+  "tex": "\\mathbb P(N \\ge k) = \\sum_{j \\ge k}\\binom nj(1-\\alpha)^j\\alpha^{n-j}",
+  "says": "For n independent days and a right limit at the level α.",
+  "lesson": "18.10"
+ },
+ {
+  "name": "Generalised Pareto tail",
+  "tex": "\\mathbb P(L - u > y \\mid L > u) \\approx \\Bigl(1 + \\frac{\\xi y}{\\beta}\\Bigr)^{-1/\\xi}",
+  "says": "For a high threshold u. With ξ = 0 read it as e^(−y/β).",
+  "lesson": "18.11"
+ },
+ {
+  "name": "Loss that is passed with the chance p",
+  "tex": "x_p = u + \\frac\\beta\\xi\\Bigl[\\Bigl(\\frac p{p_u}\\Bigr)^{-\\xi} - 1\\Bigr]",
+  "says": "p_u is the share of the days beyond the threshold, and p is smaller than p_u.",
+  "lesson": "18.11"
+ },
+ {
+  "name": "Expected shortfall in the tail",
+  "tex": "\\mathrm{ES} = \\frac{x_p + \\beta - \\xi u}{1 - \\xi}",
+  "says": "At the level 1 − p, for ξ below 1.",
+  "lesson": "18.11"
+ },
+ {
+  "name": "Error of the shape",
+  "tex": "\\mathrm{se}(\\hat\\xi) \\approx \\frac{1 + \\xi}{\\sqrt m}",
+  "says": "m is the number of excesses. For independent days, a high threshold and ξ above −1/2.",
+  "lesson": "18.11"
+ },
+ {
+  "name": "Record beaten",
+  "tex": "\\mathbb P(\\text{worst of the next } m > \\text{worst of the last } n) = \\frac m{n + m}",
+  "says": "For independent days from one distribution without ties.",
+  "lesson": "18.11"
+ },
+ {
+  "name": "Reverse stress test",
+  "tex": "x^* = -K\\,\\frac{\\Sigma w}{w^\\top\\Sigma w}, \\qquad d = \\frac K{\\sqrt{w^\\top\\Sigma w}}",
+  "says": "Most likely move with loss K for a book with weights w and normal moves with covariance Σ, and its distance in standard deviations.",
+  "lesson": "18.11"
  },
  {
   "name": "Standardised signal",
@@ -12578,6 +13609,66 @@ export const NEW_FORMULAS: Formula[] = [
   "lesson": "19.8"
  },
  {
+  "name": "Bill of a plan",
+  "tex": "C = cX + \\tfrac12gX^2 + \\eta\\int_0^T v_t^2\\,dt - \\sigma\\int_0^T x_t\\,dB_t",
+  "says": "x is what is left, v the speed, c half the spread plus fees, g the permanent and η the temporary impact.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Best plan (Almgren and Chriss)",
+  "tex": "x_t = X\\,\\frac{\\sinh(\\kappa(T-t))}{\\sinh(\\kappa T)}, \\qquad \\kappa = \\sqrt{\\frac{\\lambda\\sigma^2}{\\eta}}",
+  "says": "For impact in proportion to the speed and a price without drift. 1/κ is the time scale of the sale.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Best speed at every moment",
+  "tex": "v = \\kappa\\coth(\\kappa(T-t))\\,x",
+  "says": "Without risk aversion it is x/(T − t), and without a deadline κx.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Best speed without a deadline",
+  "tex": "\\min_v\\Bigl(f(v) + \\frac{\\lambda\\sigma^2x^2}{v}\\Bigr)",
+  "says": "f(v) is the price given up at the speed v. It works for every shape of the impact.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Square root law",
+  "tex": "\\Delta = Y\\sigma\\sqrt{\\frac QV}",
+  "says": "Price move of an order of Q shares, with the day's volatility σ and volume V. Y is of order one. For orders between about 0.1% and 10% of the volume.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Best size of an idea",
+  "tex": "Q^* = V\\Bigl(\\frac{e}{Y\\sigma}\\Bigr)^2",
+  "says": "e is the expected gain per share before costs. At this size the impact takes two thirds of it.",
+  "lesson": "19.9"
+ },
+ {
+  "name": "Best mix of signals",
+  "tex": "m = \\sigma\\,\\rho^\\top C^{-1} z, \\qquad \\text{IC} = \\sqrt{\\rho^\\top C^{-1}\\rho}",
+  "says": "The signals z have average 0, spread 1 and correlations C. ρ holds their correlations with the next return, σ is its spread. It is the best forecast among all weighted sums.",
+  "lesson": "19.10"
+ },
+ {
+  "name": "Trading rate",
+  "tex": "k\\,a^2 + a = 1, \\qquad k = \\lambda/\\gamma",
+  "says": "For costs that grow with the square of a trade, in proportion to risk, and hardly any discounting. λ is the cost of trading and γ the price of risk.",
+  "lesson": "19.10"
+ },
+ {
+  "name": "Aim",
+  "tex": "J_t = \\sum_{j\\ge0} a(1-a)^j\\,\\mathbb E[M_{t+j}\\mid\\mathcal F_t]",
+  "says": "Average of the targets to come. Trade the part a of the gap between the aim and what you hold.",
+  "lesson": "19.10"
+ },
+ {
+  "name": "Aim of a fading signal",
+  "tex": "J_t = \\frac{a}{1-(1-a)\\varphi}\\,M_t",
+  "says": "If on average the share φ of the target is left after each day.",
+  "lesson": "19.10"
+ },
+ {
   "name": "Two errors of a regression",
   "tex": "\\begin{aligned} \\text{own rows:}&\\quad B + \\sigma^2\\bigl(1 - \\tfrac pn\\bigr) \\\\ \\text{new rows:}&\\quad B + \\sigma^2\\bigl(1 + \\tfrac pn\\bigr) \\end{aligned}",
   "says": "Average squared miss of a least-squares fit with p columns on n rows. B is what the columns cannot follow. New results at the same inputs, unlinked errors with equal variance σ².",
@@ -12692,6 +13783,84 @@ export const NEW_FORMULAS: Formula[] = [
   "lesson": "20.5"
  },
  {
+  "name": "k-means",
+  "tex": "\\min_{c_1,\\dots,c_k}\\ \\sum_i \\min_j\\, (x_i - c_j)^2",
+  "says": "Give each point to its nearest centre, then move each centre to the average of its points. Neither step raises the sum.",
+  "lesson": "20.6"
+ },
+ {
+  "name": "Forward pass",
+  "tex": "\\alpha_t(j) = \\frac{f_j(y_t)\\sum_i \\alpha_{t-1}(i)\\,p_{ij}}{L_t}",
+  "says": "Filtered probability of state j. Lₜ is the sum of the top over j. The sum of log Lₜ over all days is the log-likelihood.",
+  "lesson": "20.6"
+ },
+ {
+  "name": "Backward pass",
+  "tex": "\\beta_t(i) = \\frac{1}{L_{t+1}}\\sum_j p_{ij}\\,f_j(y_{t+1})\\,\\beta_{t+1}(j), \\qquad \\beta_T = 1",
+  "says": "How much better the future readings fit if day t was in state i.",
+  "lesson": "20.6"
+ },
+ {
+  "name": "Smoothed probability",
+  "tex": "\\gamma_t(i) = \\alpha_t(i)\\,\\beta_t(i)",
+  "says": "Uses all readings, also those after day t.",
+  "lesson": "20.6"
+ },
+ {
+  "name": "One step of Baum-Welch",
+  "tex": "p_{ij}^{\\text{new}} = \\frac{\\sum_t \\xi_t(i,j)}{\\sum_{t<T}\\gamma_t(i)}, \\qquad \\mu_j^{\\text{new}} = \\frac{\\sum_t \\gamma_t(j)\\,y_t}{\\sum_t\\gamma_t(j)}",
+  "says": "ξₜ(i, j) is the smoothed chance of i on day t and j on day t+1. The new variance of state j is the weighted average of the squared distances from its new mean.",
+  "lesson": "20.6"
+ },
+ {
+  "name": "Network with one hidden layer",
+  "tex": "y = \\sum_{u=1}^m v_u\\,h\\Bigl(\\sum_d x_d W_{du} + b_u\\Bigr) + c",
+  "says": "h is a fixed bend such as tanh. With d inputs and m units there are (d + 2)m + 1 numbers.",
+  "lesson": "20.7"
+ },
+ {
+  "name": "Error of straight panels",
+  "tex": "\\max\\,\\lvert f - g\\rvert \\le \\tfrac18\\,h^2\\max\\,\\lvert f''\\rvert",
+  "says": "For a function with a continuous second derivative and panels of length h. A network with one hinge per panel can do this.",
+  "lesson": "20.7"
+ },
+ {
+  "name": "Backpropagation",
+  "tex": "\\bar Z = (\\bar y\\,v^\\top)\\circ(1 - A^2), \\quad \\bar W = X^\\top\\bar Z",
+  "says": "For tanh units. A bar means: slope of the loss in this quantity. The circle multiplies entry by entry.",
+  "lesson": "20.7"
+ },
+ {
+  "name": "One trade with a proportional fee",
+  "tex": "H = \\min\\bigl(\\max(H_0,\\ D - \\tfrac{cS}{\\kappa}),\\ D + \\tfrac{cS}{\\kappa}\\bigr)",
+  "says": "Best holding if a distance from D costs κ/2 times its square and each traded share costs cS. Near D you do nothing.",
+  "lesson": "20.7"
+ },
+ {
+  "name": "Bellman equation",
+  "tex": "V_i(s) = \\min_a\\Bigl\\{c_i(s,a) + \\mathbb E\\bigl[V_{i+1}(s')\\mid s,a\\bigr]\\Bigr\\}",
+  "says": "For finitely many days, states and actions. Start with the last day and go back. The action that gives the minimum is best.",
+  "lesson": "20.8"
+ },
+ {
+  "name": "Q-learning",
+  "tex": "Q(s,a) \\leftarrow (1-\\alpha)\\,Q(s,a) + \\alpha\\Bigl[C + \\min_{a'}Q(s',a')\\Bigr]",
+  "says": "C is the cost just seen, s′ the next state and α a weight that falls with the number of tries.",
+  "lesson": "20.8"
+ },
+ {
+  "name": "Tries for one decision",
+  "tex": "n \\approx \\Bigl(\\frac{s}{\\Delta}\\Bigr)^2",
+  "says": "So many tries make the error of an average as small as the gap Δ. s is the spread of one bill.",
+  "lesson": "20.8"
+ },
+ {
+  "name": "Best sale if every day is alike",
+  "tex": "a = \\frac{r+p}{\\eta+r+p}\\,x, \\qquad p' = \\frac{\\eta\\,(r+p)}{\\eta+r+p}",
+  "says": "Impact η a², overnight risk r(x − a)², and p x² is the value one day later. On the last day p = η. Parts of lots are allowed.",
+  "lesson": "20.8"
+ },
+ {
   "name": "What a type can hold",
   "tex": "\\text{signed: } -2^{n-1} \\text{ to } 2^{n-1}-1, \\qquad \\text{unsigned: } 0 \\text{ to } 2^{n}-1",
   "says": "For a whole number in n bits. With 32 bits and a sign, the largest one is 2,147,483,647.",
@@ -12780,5 +13949,95 @@ export const NEW_FORMULAS: Formula[] = [
   "tex": "m_j = 1 + \\tfrac12\\, m_{H(j)} + \\tfrac12\\, m_{T(j)}, \\qquad m_{\\text{done}} = 0",
   "says": "The state j says how much of the pattern is already there. H(j) and T(j) are the states after the next toss.",
   "lesson": "21.5"
+ },
+ {
+  "name": "One at the first touch of H",
+  "tex": "V = \\frac SH \\qquad (S \\le H)",
+  "says": "For ever, no dividends, no jumps. Neither the volatility nor the interest rate matters.",
+  "lesson": "21.6"
+ },
+ {
+  "name": "Is f(t, B) fair?",
+  "tex": "f_t + \\tfrac12 f_{xx} = 0",
+  "says": "For all t and x, and if f does not grow too fast. A flat average alone is not enough.",
+  "lesson": "21.6"
+ },
+ {
+  "name": "Average time to grow by the factor c",
+  "tex": "\\mathbb E[T] = \\frac{\\ln c}{\\nu}, \\qquad \\nu = \\mu - \\tfrac12\\sigma^2 > 0",
+  "says": "ν is the typical growth, not the average growth μ.",
+  "lesson": "21.6"
+ },
+ {
+  "name": "Contract that pays the power p of the price",
+  "tex": "V = S^p\\,e^{(p-1)(r+\\frac12p\\sigma^2)T}",
+  "says": "Black-Scholes model, no dividends. For p = 0 it is a bond and for p = 1 the share.",
+  "lesson": "21.6"
+ },
+ {
+  "name": "With a dividend yield q",
+  "tex": "V = \\Bigl(\\frac SH\\Bigr)^{\\gamma}, \\qquad \\tfrac12\\sigma^2\\gamma(\\gamma-1)+(r-q)\\gamma = r",
+  "says": "One at the first touch, for ever. γ is the positive solution, and it is 1 for q = 0.",
+  "lesson": "21.6"
+ },
+ {
+  "name": "Two changes one after the other",
+  "tex": "(1+a)(1+b) = 1 + a + b + ab",
+  "says": "Adding two percentages is wrong by their product. Exact.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Products near 100",
+  "tex": "(100+a)(100+b) = 100\\,(100+a+b) + ab",
+  "says": "Exact for all a and b, also negative ones.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Division in the head",
+  "tex": "\\frac1{1+x} \\approx 1-x",
+  "says": "The result is too small by the share x² of the true value, exactly.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Doubling time",
+  "tex": "T = \\frac{\\ln 2}{\\ln(1+R)} \\approx \\frac{69.3 + 0.35\\,p}{p}",
+  "says": "Growth R = p percent a year. The top is 70 at 2% and 72 at 8%.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Option at the forward, in the head",
+  "tex": "C \\approx 0.4\\,S\\,\\sigma\\sqrt T",
+  "says": "Strike at the forward price, no interest or dividends before expiry, Black-Scholes. Too large by about 0.27% + σ²T/24.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Break-even ask for a first visitor",
+  "tex": "a_0 = \\frac{100}{2-\\pi}, \\qquad a^\\ast = \\frac{100 + a_0}2",
+  "says": "Number uniform on 0 to 100. A share π of the visitors knows it, and the others go by a uniform guess of their own. Neutral to risk, one visitor, no rival.",
+  "lesson": "21.7"
+ },
+ {
+  "name": "Average of a sold option, with any hedge",
+  "tex": "\\mathbb{E}[\\text{money}] = n\\,\\bigl(C(\\sigma_{\\text{sold}}) - C(\\sigma_{\\text{real}})\\bigr)",
+  "says": "No interest, a Black-Scholes share without drift and with the constant volatility σ_real, no costs, and a hedge of limited size that uses only what is known before each move.",
+  "lesson": "21.8"
+ },
+ {
+  "name": "The same for the head",
+  "tex": "\\mathbb{E}[\\text{money}] \\approx n \\cdot 0.4\\,S\\sqrt T\\,(\\sigma_{\\text{sold}} - \\sigma_{\\text{real}})",
+  "says": "Strike at the forward price. Within 1.5% while σ√T stays below 0.3.",
+  "lesson": "21.8"
+ },
+ {
+  "name": "How long until a gap shows",
+  "tex": "m = \\Bigl(\\frac{1.96\\,s}{g}\\Bigr)^2",
+  "says": "Independent periods with standard deviation s. After m of them an average of g lies 1.96 standard errors from zero.",
+  "lesson": "21.8"
+ },
+ {
+  "name": "Largest position under a limit",
+  "tex": "n_{\\max} = \\frac{\\text{limit}}{\\text{loss of one option in the worst scenario}}",
+  "says": "For options hedged in the share. The scenario is a choice, and the limit is a choice.",
+  "lesson": "21.8"
  }
 ];

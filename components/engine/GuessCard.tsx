@@ -49,7 +49,7 @@ export function GuessResult({ guess, value }: { guess: Guess; value: number }) {
   return (
     <div className="w-full max-w-[40rem]" data-guess-result>
       <p className="text-[1.04rem] leading-relaxed">
-        <strong>{judge(value, guess.truth, guess.start)}</strong> You said {guess.format(value)}. It is {guess.format(guess.truth)}. <Rich>{guess.why}</Rich>
+        <strong>{judge(value, guess.truth, guess.start, guess.format)}</strong> You said {guess.format(value)}. It is {guess.format(guess.truth)}. <Rich>{guess.why}</Rich>
       </p>
       <div aria-hidden className="relative mx-2 mb-1 mt-4 h-1 rounded bg-line">
         <i className="absolute -top-1.5 h-4 w-1 -translate-x-1/2 rounded-sm bg-theory" style={{ left: at(guess.truth) }} />

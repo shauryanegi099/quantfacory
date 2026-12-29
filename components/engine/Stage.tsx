@@ -266,7 +266,13 @@ export function Stage<P extends object>(props: StageProps<P>) {
               </div>
             </div>
           ) : answered !== undefined && current.guess && finished ? (
-            <GuessResult guess={current.guess} value={answered} />
+            <>
+              <GuessResult guess={current.guess} value={answered} />
+              <details className="mt-2 max-w-[46rem] text-[0.98rem] leading-relaxed">
+                <summary className="w-fit py-1 text-link">What the picture showed</summary>
+                <p className="mt-1.5 text-ink-2">{current.caption}</p>
+              </details>
+            </>
           ) : (
             <div className="max-w-[46rem] text-[1.04rem] leading-relaxed text-ink">
               {choice !== undefined && current.predict && (

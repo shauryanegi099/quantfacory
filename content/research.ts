@@ -78,6 +78,8 @@ export interface Task {
   text: string;
   /** file in the research project, not on this site */
   file?: string;
+  /** what the step needs beyond its one sentence, with the official page that says so */
+  note?: { text: string; href: string; page: string };
 }
 
 export interface Stage {
@@ -207,7 +209,7 @@ export const STAGES: Stage[] = [
       { id: "lags", who: "you", text: "Decide what “lag 1” means when your dates are unevenly spaced, and how many lags to use." },
       { id: "fn-gap-shift", who: "you", text: "Write the main test and pass the project's tests.", file: "src/significance.py" },
       { id: "fake-dates", who: "you", text: "Choose the fake dates now, and say how many of them do not overlap." },
-      { id: "timestamp", who: "you", text: "Post the frozen plan on OSF, so that its date can be checked." },
+      { id: "timestamp", who: "you", text: "Register the frozen plan on OSF, so that its date can be checked.", note: { text: "Choose “Add a Registration” and answer No when it asks for an existing project. Since 16 November 2026 OSF takes no new projects, but registrations go on. You can keep yours closed to others for up to four years. OSF calls this an embargo.", href: "https://help.osf.io/article/330-welcome-to-registrations", page: "OSF's guide to registrations" } },
       { id: "rest-of-data", who: "you", text: "Collect the rest of the files by hand." },
       { id: "gate-3", who: "both", text: "Take the Gate 3 quiz. After this, no change goes unlogged." },
     ],

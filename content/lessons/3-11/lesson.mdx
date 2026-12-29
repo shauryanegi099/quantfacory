@@ -63,10 +63,12 @@ $$
 
 </Statement>
 
+$\omega$ (omega) is the fixed base, $\alpha$ the weight of the last square and $\beta$ the weight of the last variance. In the call centre they were 40, 0.1 and 0.8. They are not the alpha and beta of a share in lesson 3.6.
+
 This is the <Term id="garch-model">GARCH model</Term>. The name stands for *generalised autoregressive conditional heteroskedasticity*, a long way to say "a variance that depends on the past". Two rules are close relatives:
 
 - **ARCH(1)** has $\beta = 0$. Only the last day counts. The <Term id="arch-model">ARCH model</Term> came first, and needs many past days to give a long memory.
-- **EWMA** has $\omega = 0$, $\beta = \lambda$ and $\alpha = 1-\lambda$, so its weights add up to 1:
+- **EWMA**, the exponentially weighted moving average, has $\omega = 0$, $\beta = \lambda$ and $\alpha = 1-\lambda$, so its weights add up to 1:
 
 $$
 \sigma_{t+1}^2 = \lambda\,\sigma_t^2 + (1-\lambda)\,r_t^2 .
@@ -85,6 +87,8 @@ $$
 $$
 
 </Statement>
+
+"Has a stationary version" means: if the variance of the first day is drawn in the right way, the whole series is stationary.
 
 <Derivation>
 
@@ -130,11 +134,11 @@ The distance to the level is multiplied by $\alpha+\beta$ each day. If the sum i
 
 </Derivation>
 
-The sum $\alpha+\beta$ is the <Term id="persistence">persistence</Term>. In our example $\omega = 0.02$, $\alpha = 0.08$ and $\beta = 0.90$, for returns in percent. So the long-run variance is $0.02/0.02 = 1$, a spread of 1% a day.
+The sum $\alpha+\beta$ is the <Term id="persistence">persistence</Term>. In our example $\omega = 0.02$, $\alpha = 0.08$ and $\beta = 0.90$, for returns in percent. So the long-run variance is $0.02/0.02 = 1$, a spread of 1% a day. (Texts on error bars use the same words for something else: the variance times the bracket of lesson 3.9.)
 
 ### Stationary, although the variance is infinite
 
-A finite variance is more than you need for a series that does not run away.
+A finite variance is more than you need for a series that does not run away. You can skip this part on a first reading.
 
 <Statement kind="Theorem" name="Strict stationarity">
 
@@ -153,19 +157,19 @@ By Jensen's inequality (2.12), $\mathbb E[\ln A] \le \ln\mathbb E[A] = \ln(\alph
 - With $\alpha + \beta = 1$ and all three numbers above 0, the series is strictly stationary, and its variance is infinite. (Only shocks that always have the size 1 are an exception.)
 - An ARCH(1) with normal shocks is strictly stationary up to $\alpha = 3.56$, and has a finite variance only for $\alpha < 1$.
 
-**EWMA is a special case with a surprise.** Without $\omega$, $\ln\sigma_t^2$ is a random walk with the step $\ln A_t$, and for $\lambda = 0.94$ and normal shocks its average step is $-0.0032$ a day. If returns really followed this rule, the variance would shrink to a typical 4% of its start within 1,000 days, and in the end to nothing. The *average* variance would stay where it started, carried by fewer and fewer very wild paths. So use EWMA as a rule for tomorrow, and not as a model of a market.
+**EWMA is a special case with a surprise.** Without $\omega$, $\ln\sigma_t^2$ is a random walk with the step $\ln A_t$, and for $\lambda = 0.94$ and normal shocks its average step is $-0.0032$ a day. If returns really followed this rule, the variance would shrink to a typical $e^{-3.2} = 4\%$ of its start within 1,000 days, and in the end to nothing. The *average* variance would stay where it started, carried by fewer and fewer very wild paths. So use EWMA as a rule for tomorrow, and not as a model of a market.
 
 ### What the returns look like
 
-**The returns are uncorrelated.** For $\ell \ge 1$, $\mathbb E[r_t\,r_{t-\ell}] = 0$, because the average of $r_t$ given the past is 0. (For a correlation the variance must be finite.) The past does not tell you the direction.
+**The returns are uncorrelated.** For $k \ge 1$, $\mathbb E[r_t\,r_{t-k}] = 0$, because the average of $r_t$ given the past is 0. (For a correlation the variance must be finite.) The past does not tell you the direction.
 
-**The squares are an ARMA(1,1).** Let $\nu_t = r_t^2 - \sigma_t^2$, the surprise in the square. Replace each $\sigma^2$ in the rule by $r^2 - \nu$:
+**The squares are an ARMA(1,1).** Let $\nu_t = r_t^2 - \sigma_t^2$ (nu), the surprise in the square. Replace each $\sigma^2$ in the rule by $r^2 - \nu$:
 
 $$
 r_{t+1}^2 = \omega + (\alpha+\beta)\,r_t^2 + \nu_{t+1} - \beta\,\nu_t .
 $$
 
-This is the <Term id="arma-model">ARMA model</Term> of lesson 3.9. So, if the fourth moment is finite, the correlations of the squares fall by the factor $\alpha+\beta$ from day to day. In our example the first one is only 0.205, but it fades by just 2% a day.
+This is the <Term id="arma-model">ARMA model</Term> of lesson 3.9, with $\varphi = \alpha+\beta$ and $\theta = -\beta$. So, if the fourth moment is finite, the correlations of the squares fall by the factor $\alpha+\beta$ from day to day. In our example the first one is only 0.205, but it fades by just 2% a day.
 
 **The tails are fat, even with normal shocks.** Wild and calm days are mixed, and a mix of normals has fat tails. For normal shocks the <Term id="kurtosis">kurtosis</Term> is
 
@@ -183,7 +187,7 @@ $$
 \mathbb E_t[\sigma_{t+h}^2] = \bar\sigma^2 + (\alpha+\beta)^{h-1}\bigl(\sigma_{t+1}^2-\bar\sigma^2\bigr).
 $$
 
-A jump fades by the factor $\alpha+\beta$, so its <Term id="half-life">half-life</Term> is $\ln 2/(-\ln(\alpha+\beta))$. For 0.98 that is 34 days. For the volatility over the next $H$ days, average these *variances* and take the root at the end. For EWMA the factor is 1, and the forecast is flat.
+$\mathbb E_t$ is the average given everything up to day $t$. A jump fades by the factor $\alpha+\beta$, so its <Term id="half-life">half-life</Term> is $\ln 2/(-\ln(\alpha+\beta))$. For 0.98 that is 34 days. For the volatility over the next $H$ days, average these *variances* and take the root at the end. For EWMA the factor is 1, and the forecast is flat.
 
 ### Fitting
 
@@ -229,7 +233,7 @@ so $\sigma = 1.48\%$, and the limit is 345,000. To stay within the old limit, th
 
 For a month the two rules agree. For a year only GARCH knows that wild times end.
 
-**A researcher** who averages squared returns has linked data (lesson 3.6). In our example the variance of such an average is, in long samples, $1 + 2 \times 0.205/0.02 = 21.5$ times what independent days would give. Ten years of 2,520 days are worth 117. An error bar must allow for that: with blocks as in lesson 3.7, or with the <Term id="newey-west">Newey-West</Term> error that you write in [the workshop](/research/workshop/).
+**A researcher** who averages squared returns has linked data (lesson 3.6). In our example the correlations of the squares start at 0.205 and lose 2% a day, so they add up to $0.205/0.02$. In long samples the bracket of lesson 3.9 is then $1 + 2 \times 0.205/0.02 = 21.5$. The variance of such an average is 21.5 times what independent days would give. Ten years of 2,520 days are worth 117. An error bar must allow for that: with blocks as in lesson 3.7, or with the <Term id="newey-west">Newey-West</Term> error that you write in [the workshop](/research/workshop/).
 
 <InYourPapers>
 

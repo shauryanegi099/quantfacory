@@ -21,7 +21,7 @@ This lesson gives a name to "what is known, and when". It is short, and it carri
 
 <RealWorld title="A night of counting">
 
-The made-up town has four polling stations. Each decides by a fixed number of votes: A by 400, B by 300, C and D by 200 each. Yes and no are equally likely everywhere. That makes 16 worlds, all with the same chance, and 8 of them end with a yes.
+The made-up town has four polling stations. The size of each lead is known in advance: 400 votes at A, 300 at B, 200 at C and at D. Only the side is open, and yes and no are equally likely everywhere. That makes 16 worlds, all with the same chance, and 8 of them end with a yes.
 
 | What has been reported | Worlds left | Of these, approved | Chance |
 |---|---:|---:|---:|
@@ -55,13 +55,15 @@ is a <Term id="filtration">filtration</Term>.
 
 </Statement>
 
-The sign $\subseteq$ says that nothing is forgotten. A question that can be answered on Monday can be answered on Tuesday.
+Read $\subseteq$ as "is contained in". A question that can be answered on Monday can still be answered on Tuesday, so nothing is forgotten. The name misleads a little: nothing is filtered out, and the list only grows.
 
 If you can answer two questions, you can also answer "not", "and" and "or" of them. So $\mathcal F_t$ is closed under these three. For infinitely many questions this needs more care, and lesson 5.1 gives it.
 
 ### Blocks
 
 With finitely many worlds there is a picture for $\mathcal F_t$. Put two worlds into one block if nothing you know at time $t$ tells them apart. The events in $\mathcal F_t$ are the ones that are **made of whole blocks**. An event that cuts through a block has no answer yet, because the true world may lie on either side of the cut.
+
+Take the time after two reports. "A said yes" is made of two whole blocks: A yes and B yes, A yes and B no. "It is approved" cuts through the second of them, because three of its four worlds end with a yes and one with a no.
 
 After two reports there are 4 blocks. Each can be inside an event or outside it, so there are $2^4 = 16$ questions you can answer. At the end there are 16 blocks and $2^{16} = 65{,}536$ questions.
 
@@ -73,7 +75,7 @@ A process $X_0, X_1, X_2, \dots$ is <Term id="adapted">adapted</Term> to the fil
 
 </Statement>
 
-If you know a price only by watching it, then $\mathcal F_t$ holds all questions about $S_0, \dots, S_t$. This is the <Term id="natural-filtration">natural filtration</Term> of $S$. Which of these processes are adapted to it?
+If you know a price $S_t$ only by watching it, then $\mathcal F_t$ holds all questions about $S_0, \dots, S_t$. This is the <Term id="natural-filtration">natural filtration</Term> of $S$. Which of these processes are adapted to it?
 
 | Process | Adapted? | Why |
 |---|---|---|
@@ -95,6 +97,8 @@ $$
 $$
 
 </Statement>
+
+Here $\omega'$ runs through the worlds of the block. Take the block "A yes, B no", and let $X$ be 1 if the plan is approved and 0 if not. The block has four worlds with a chance of $\frac1{16}$ each, and $X = 1$ in three of them. So the value is $\frac{3/16}{4/16} = 75\%$, as in the table.
 
 This is the <Term id="conditional-expectation">conditional expectation</Term> of lesson 2.10 with a clock. It has one value on each block, so it is known at time $t$. Followed over time, it is an adapted process: the number on the screen.
 
@@ -171,7 +175,7 @@ $$
 
 <Why>
 
-$H_t$ can be taken out of the average, and the next step has mean 0 whatever has happened before. This covers $M_t - S_t$, and it also covers the part $-S_t$ of the other stake.
+$H_t$ can be taken out of the average, and the next step has mean 0 whatever has happened before. If the average is 0 whatever is known on day $t$, it is 0 altogether (tower property). This covers $M_t - S_t$, and it also covers the part $-S_t$ of the other stake.
 
 </Why>
 
@@ -373,6 +377,8 @@ $H$ is adapted only for $k = 0$.
   ]}
 />
 
+For each day, `last` is the place of the last price in the average. `S.cumsum(axis=1)[:, last]` takes the running total up to that place, and `last + 1` is how many prices are in it.
+
 <PythonCell cell={cells.backtest} />
 
 One number in one line separates the two results. No error message appears for either.
@@ -403,7 +409,7 @@ The last column is the uncomfortable one. It says how many years of backtest are
 
 So we need a test that does not look at the profit. Here it is: replace every price after day $t$ by something else, and compute the signal again. Up to day $t$, an adapted signal cannot change.
 
-The prices are <strong>synthetic</strong> and have no pattern. You can load your own instead. Each signal then says which days it has used.
+The prices are <strong>synthetic</strong> and have no pattern. You can load your own instead. Each signal then says which days it has used. In the code, `center=True` puts the day in the middle of its window, so half of the window lies in the future. `np.nan_to_num` turns a missing signal into 0.
 
 <UploadPrices />
 

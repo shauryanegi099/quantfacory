@@ -18,6 +18,14 @@ export function StageTasks({ stage }: { stage: Stage }) {
               {t.file && <span className="mt-0.5 block font-mono text-[0.88rem] text-ink-2">{t.file}</span>}
             </span>
           </label>
+          {t.note && (
+            <p className="pb-4 pl-10 text-[0.94rem] leading-relaxed text-ink-2 sm:pl-[9rem]">
+              {t.note.text}{" "}
+              <a className="underline" href={t.note.href}>
+                {t.note.page}
+              </a>
+            </p>
+          )}
         </li>
       ))}
     </ul>

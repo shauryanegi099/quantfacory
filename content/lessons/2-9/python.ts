@@ -133,7 +133,8 @@ else:
     X = maker.standard_normal((n_days, 3)) @ np.linalg.cholesky(cov).T
     X = X * np.sqrt(4 / maker.chisquare(6, n_days))[:, None]
     true_C = X[:, 2].copy()
-    stale = np.zeros(n_days, bool)
+    stale = np.zeros(n_days, bool)             # False for every day
+    # choice(..., replace=False) picks 30 different days by chance
     stale[maker.choice(n_days, 30, replace=False)] = True
     X[stale, 2] = 0.0
     print(f"SYNTHETIC history: {n_days:,} days, 30 stale quotes in C")

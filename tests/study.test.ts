@@ -60,6 +60,11 @@ describe("guesses", () => {
     expect(judge(40, 40, 40)).toBe("Exactly right.");
     expect(judge(40, 25, 40)).toBe("Too high, by 60%.");
     expect(judge(14, 25, 60)).toMatch(/right size, but low/);
+    // Percentages are compared in points, whether the number behind them is 60 or 0.6.
+    expect(judge(60, 87.5, 50, (v) => `${v}%`)).toBe("Too low, by 27.5 percentage points.");
+    expect(judge(0.6, 0.875, 0.5, (v) => `${100 * v}%`)).toBe("Too low, by 27.5 percentage points.");
+    expect(judge(-4, -3, -4, (v) => `−${Math.abs(v)}%`)).toBe("Too low, by 1 percentage point.");
+    expect(judge(512, 704, 512, (v) => `${v} m`)).toBe("Too low, by 27%.");
   });
   it("the slider and the value agree", () => {
     const g: Guess = { question: "", min: 1, max: 5000, log: true, start: 100, truth: 40, format: String, why: "" };

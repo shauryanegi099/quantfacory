@@ -25,7 +25,7 @@ One yes or no question, asked again and again, gives all of them. The surprise i
 
 <RealWorld title="Pilots for the harbour">
 
-With 3 ships expected, the Poisson distribution gives the chance of each number. The first ones, with the formula we derive below:
+With 3 ships expected, the Poisson distribution gives the chance of each number. Write $\mathbb P(k)$ for the chance of exactly $k$ ships. The first ones, with the formula we derive below:
 
 $$
 \begin{aligned}
@@ -53,7 +53,7 @@ A harbour that staffs for the average keeps ships waiting on more than one night
 
 ### One try, and n tries
 
-A <Term id="bernoulli">Bernoulli variable</Term> is 1 with probability $p$ and 0 otherwise. It is an indicator (lesson 2.4), with average $p$ and variance $p(1-p)$.
+A <Term id="bernoulli">Bernoulli variable</Term> is 1 with probability $p$ and 0 otherwise. It is an indicator (lesson 2.4), with average $p$ and variance $p(1-p)$. The 1 is called a *success*. In everyday language a success is something good. Here it is whatever you count, and that may be a crash or a faulty part.
 
 <Statement kind="Definition" name="Binomial distribution">
 
@@ -193,9 +193,9 @@ Then $\mathbb E[N] = \lambda$ and $\operatorname{Var}(N) = \lambda$.
 
 </Statement>
 
-The average is no surprise, and the variance is the limit of $np(1-p) = \lambda(1 - \lambda/n)$. (Exact, and quick to check from the formula with $\mathbb E[N(N-1)] = \lambda^2$.)
+The average is no surprise, and the variance is the limit of $np(1-p) = \lambda(1 - \lambda/n)$. (To check it without a limit, find $\mathbb E[N(N-1)] = \lambda^2$ from the formula. Then $\mathbb E[N^2] = \lambda^2 + \lambda$, and taking away $\lambda^2$ leaves $\lambda$.)
 
-**Time and rate.** If events come at a steady <Term id="rate">rate</Term> of 3 a minute, then 10 seconds have $\lambda = 0.5$ and an hour has $\lambda = 180$. The parameter always belongs to a stretch of time. And two independent Poisson counts with $\lambda$ and $\mu$ add up to a Poisson count with $\lambda + \mu$, like two neighbouring stretches.
+**Time and rate.** If events come at a steady <Term id="rate">rate</Term> of 3 a minute, then 10 seconds have $\lambda = 0.5$ and an hour has $\lambda = 180$. The parameter always belongs to a stretch of time. And two independent Poisson counts with $\lambda_1$ and $\lambda_2$ add up to a Poisson count with $\lambda_1 + \lambda_2$, like two neighbouring stretches.
 
 | You count | Distribution | Average | Variance |
 |---|---|---:|---:|
@@ -203,6 +203,8 @@ The average is no surprise, and the variance is the limit of $np(1-p) = \lambda(
 | successes in $n$ tries | binomial | $np$ | $np(1-p)$ |
 | tries until the first success | geometric | $\frac1p$ | $\frac{1-p}{p^2}$ |
 | events in a stretch of time | Poisson | $\lambda$ | $\lambda$ |
+
+The variance of the geometric distribution is the one entry we have not derived. It comes out in the same way as its average, by looking at the first try.
 
 </Maths>
 
@@ -232,7 +234,7 @@ In a trading day of 390 minutes, about 13 are overloaded on average. In this mod
 
 The last step shows the usual way in which such a calculation fails. The average of the day was right, but a day has no steady rate.
 
-**A trader of options** meets the same distribution in jumps. A model in which a price jumps once a year on average gives a chance of $1 - e^{-7/365} = 1.9\%$ for at least one jump in the next seven days. Lesson 14.9 prices options under such jumps.
+**A trader of options** meets the same distribution in jumps. A model in which a price jumps once a year on average has $\lambda = 7/365$ for the next seven days. The chance of at least one jump in that time is $1 - e^{-7/365} = 1.9\%$. Lesson 14.9 prices options under such jumps.
 
 **A risk manager** uses the empty record. A strategy has had no crash in 5 years. If crashes came at 0.6 a year, a quiet record would have a chance of $e^{-3} = 5\%$. So a rate of up to about 0.6 still fits the record. "Never happened" and "cannot happen" are far apart.
 
@@ -272,7 +274,7 @@ Paper 2 has a jump rate in it. Three questions to settle before you look at any 
 
 <With>
 
-"If nothing changed, both counts are Poisson with a rate of about 6. The difference has a standard deviation of $\sqrt{6+6} = 3.5$, and we saw 4. That is an ordinary pair of months. I would look at the year."
+"If nothing changed, both counts are Poisson with a rate of about 6. The variances add for a difference too, because the square removes the minus sign. So the difference has a standard deviation of $\sqrt{6+6} = 3.5$, and we saw 4. That is an ordinary pair of months. I would look at the year."
 
 </With>
 

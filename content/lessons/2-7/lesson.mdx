@@ -17,7 +17,7 @@ Now add up the damage of a hundred floods. The largest one typically does 10% of
 
 These are two worlds. In the first, extremes are a little larger than usual, and the average tells you most of what you need. In the second, one event can outweigh all the others. An average computed before the big one arrives is wrong, and nothing in the data warns you.
 
-The second kind has a <Term id="heavy-tail">heavy tail</Term>. Weights, heights and measurement errors live in the first world. Floods, city sizes, insurance claims and market crashes are closer to the second.
+The second kind has a <Term id="heavy-tail">heavy tail</Term>, or fat tails as lesson 1.5 called them. Weights, heights and measurement errors live in the first world. Floods, city sizes, insurance claims and market crashes are closer to the second.
 
 </Intuition>
 
@@ -25,7 +25,7 @@ The second kind has a <Term id="heavy-tail">heavy tail</Term>. Weights, heights 
 
 A town on a made-up river counts every flood that does at least 1 million of damage. Its records suggest a simple rule: floods over $x$ million happen in a share $x^{-1.5}$ of the cases. This is a <Term id="pareto">Pareto distribution</Term>, and 1.5 is its <Term id="tail-exponent">tail exponent</Term>. The average flood costs 3 million.
 
-Compare it with a thin tail, an exponential that also starts at 1 million and also averages 3.
+Compare it with a thin tail, an exponential that also starts at 1 million and also averages 3. There a flood of more than $x$ million has the chance $e^{-(x-1)/2}$.
 
 | Damage over | Heavy tail | Thin tail |
 |---:|---:|---:|
@@ -55,7 +55,7 @@ $$
 
 Its density is the slope with the sign turned: $f(x) = \alpha\, x_m^{\alpha}\, x^{-\alpha-1}$ for $x \ge x_m$, and 0 below. The *smaller* $\alpha$ is, the heavier the tail.
 
-The average of a power, $\mathbb E[X^k]$, is called the $k$-th <Term id="moment">moment</Term>. The first gives the mean, the second the variance. We are used to these numbers being there. They do not have to be.
+The average of a power, $\mathbb E[X^k]$, is called the $k$-th <Term id="moment">moment</Term>. The word has nothing to do with time. The first moment gives the mean, the second the variance. We are used to these numbers being there. They do not have to be.
 
 <Statement kind="Theorem" name="Which moments exist">
 
@@ -144,6 +144,8 @@ $$
 
 </Statement>
 
+The left side is the average of $X$ over those cases only in which $X$ is above $u$.
+
 The proof is one line, for $x \ge u$:
 
 $$
@@ -181,7 +183,9 @@ Its density is a constant times $\bigl(1 + x^2/\nu\bigr)^{-(\nu+1)/2}$. This for
 | $2 < \nu \le 4$ | Also the variance, $\nu/(\nu-2)$ |
 | $\nu > 4$ | Also the <Term id="kurtosis">kurtosis</Term>, $3 + 6/(\nu-4)$ |
 
-As $\nu$ grows, $V/\nu$ settles at 1 and the Student t becomes the normal.
+The kurtosis is the average fourth power of a move, counted in standard deviations. It is 3 for a normal, and larger when tails are heavy.
+
+$V/\nu$ is an average of $\nu$ squares, and each square averages 1. As $\nu$ grows, $V/\nu$ settles at 1 and the Student t becomes the normal.
 
 One word on "infinite". A Pareto with $\alpha \le 1$ has a mean that is plus infinity. A Cauchy has no mean at all: its right half gives plus infinity and its left half minus infinity, and the two do not cancel into anything.
 
@@ -261,7 +265,7 @@ Suppose you also fit daily returns for Paper 2, with two rivals: a volatility mo
 
 <With>
 
-"Among the next 50 floods, one beats the record with probability one half. A flood that beats it costs $3 \times 40 = 120$ million on average. Keep 40, and buy insurance for what lies above."
+"Take the last 50 floods and the next 50 together. The largest of the 100 is as likely to come in one half as in the other. So the record falls with probability one half. A flood that beats it costs $3 \times 40 = 120$ million on average. Keep 40, and buy insurance for what lies above."
 
 </With>
 

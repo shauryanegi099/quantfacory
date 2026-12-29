@@ -8,14 +8,14 @@ export const data: LessonData = {
       question: "What does the first principal component maximise?",
       options: [
         { text: "The variance of $v^\\top X$ over all lists of weights $v$", why: "Without a limit there is no largest value: weights ten times as large give 100 times the variance. The length of $v$ must be fixed." },
-        { text: "The variance of $v^\\top X$ over all $v$ of length 1", correct: true, why: "The Lagrange condition then gives $\\Sigma v = \\lambda v$, and the variance is $\\lambda$. So the largest own value wins." },
+        { text: "The variance of $v^\\top X$ over all $v$ of length 1", correct: true, why: "The Lagrange condition then gives $\\Sigma v = \\lambda v$, and the variance is $\\lambda$. So the largest eigenvalue wins." },
         { text: "The correlation between the first two quantities", why: "It changes nothing in the data. It only chooses the line on which the data spread out the most." },
       ],
     },
     {
-      question: "A covariance matrix of four rates has the own values 40, 6, 3 and 1. What share of the variance do the first two directions explain?",
+      question: "A covariance matrix of four rates has the eigenvalues 40, 6, 3 and 1. What share of the variance do the first two directions explain?",
       options: [
-        { text: "92%", correct: true, why: "46 of 50. The sum of all own values is the total variance." },
+        { text: "92%", correct: true, why: "46 of 50. The sum of all eigenvalues is the total variance." },
         { text: "80%", why: "That is the first direction alone, 40 of 50." },
         { text: "50%", why: "Two of four directions is half of the directions. They carry far more than half of the variance." },
       ],
@@ -40,7 +40,7 @@ export const data: LessonData = {
       question: "20 shares are independent and equally volatile. In a table estimated from 60 days, the first direction explains about 12%. What do you conclude?",
       options: [
         { text: "That there is a common factor, because 12% is more than 5%", why: "Independent shares give about 12% with 60 days. The first direction picks whatever moved together by luck." },
-        { text: "Nothing yet, since luck alone gives about as much", correct: true, why: "The first own value of an estimated table is too large on average. Compare it with what unrelated data would give." },
+        { text: "Nothing yet, since luck alone gives about as much", correct: true, why: "The first eigenvalue of an estimated table is too large on average. Compare it with what unrelated data would give." },
         { text: "That the estimate has an error in the code", why: "This is what a correct estimate looks like. The largest of many noisy numbers is too large on average." },
       ],
     },
@@ -49,7 +49,7 @@ export const data: LessonData = {
       options: [
         { text: "Nothing: $v$ and $-v$ are the same direction", correct: true, why: "Both solve $\\Sigma v = \\lambda v$ with the same variance. Fix a rule for the sign, for example that the last entry is positive." },
         { text: "Rates now fall where they rose before", why: "The direction describes a line and not a way along it. The scores change their sign as well, so the product stays." },
-        { text: "The correlations became negative", why: "That would change the shape of the direction and its own value. A turned sign alone says nothing." },
+        { text: "The correlations became negative", why: "That would change the shape of the direction and its eigenvalue. A turned sign alone says nothing." },
       ],
     },
   ],

@@ -1,0 +1,632 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You pay a floating rate on a loan. One bank sells you a limit of 3.5% for each of five years. Another sells one right for all five years together, a third cheaper. Is it the same protection?
+
+</Question>
+
+<Intuition title="Many small choices or one big one">
+
+Suppose a train ticket costs something else every day. You have five trips ahead of you. You can buy five coupons: each lets you pay 40 for one trip, if you like. Or you can buy a pass: 40 for each of the five trips, take it or leave it as a whole.
+
+<SceneBySlug slug="coupons-or-a-pass" />
+
+The coupons are never worth less than the pass. With coupons you use the fixed price on the dear days and the market price on the cheap ones. The pass makes you take both.
+
+Interest rates have the same two contracts. A **cap** is a row of coupons, one for each period of a loan. A **swaption** is the pass: one right to enter a whole swap. This lesson prices both. You know the tool already. It is the average of lesson 11.6, and the work is to find out what goes into it.
+
+</Intuition>
+
+<RealWorld title="Two seasons">
+
+The prices are made up. In the first season they are 55, 30, 45, 25 and 50. In the second they are 45, 20, 35, 45 and 30.
+
+| | At the market | Five coupons | One pass |
+|---|---:|---:|---:|
+| First season | 205 | 175 | 200 |
+| Second season | 175 | 165 | 175 |
+
+In the first season the coupons save $15 + 5 + 10 = 30$. The pass saves 5, because the two cheap trips now cost 40 as well. In the second season the pass stays in your pocket, and the coupons still save 10.
+
+So a pass should cost less than five coupons. How much less? If all five prices rise and fall together, both save the same. If they have little to do with each other, the pass is worth less than half. **The gap between the two prices is a statement about correlation.** That is what lesson 16.8 was missing.
+
+</RealWorld>
+
+<Maths title="The right rate, the right unit">
+
+The dates are $T_0 < T_1 < \dots < T_n$, and period $i$ from $T_{i-1}$ to $T_i$ is $\tau_i$ years long. $P(t,T)$ is the price at time $t$ of the bond that pays 1 at $T$, and $F_i(t)$ is the simple forward rate of period $i$, as in lesson 16.8. All prices are for a loan of 1. We use one curve.
+
+<Statement kind="Definition" name="Caplet, floorlet, cap, floor">
+
+A <Term id="caplet">caplet</Term> with strike $K$ on period $i$ pays $\tau_i\max(F_i(T_{i-1})-K,\,0)$ at $T_i$. A floorlet pays $\tau_i\max(K-F_i(T_{i-1}),\,0)$ at $T_i$. A <Term id="interest-rate-cap">cap</Term> is a row of caplets with one strike, and a floor is a row of floorlets.
+
+</Statement>
+
+A borrower who pays the floating rate and owns the cap never pays more than $K$ for a period. A lender who owns the floor never gets less.
+
+### One period
+
+Count in the bond of $T_i$, when the money is paid. There $F_i$ is at home and has no drift (lesson 16.8). So
+
+$$
+\begin{aligned}
+V &= \tau_i\,P(0,T_i) \\
+&\quad\times\mathbb E^{T_i}\bigl[\max(F_i(T_{i-1})-K,\,0)\bigr] .
+\end{aligned}
+$$
+
+This is a call on a price without drift. It is the call of lesson 11.6, with other names. The only trap is the time. **The rate is known at $T_{i-1}$ and paid for at $T_i$.** The spread belongs to the first date and the discount to the second.
+
+If the contract uses the compounded overnight rate, the rate goes on moving during the period. Then the time is $T_{i-1} + \frac13\tau_i$, by the rule of lesson 16.8. For one year of interest that begins in two years, this makes the spread larger by the factor 1.08.
+
+### Parity
+
+<Statement kind="Theorem" name="Cap less floor is a swap">
+
+With the same strike and the same dates,
+
+$$
+\begin{aligned}
+\text{cap} - \text{floor} &= \sum_{i=1}^n\tau_i\,P(0,T_i)\,(F_i(0)-K) \\
+&= A(0)\,(S(0)-K),
+\end{aligned}
+$$
+
+where $A(t) = \sum_i\tau_iP(t,T_i)$ is the <Term id="annuity">annuity</Term> and $S$ the <Term id="swap-rate">swap rate</Term>. No model for the rates is needed.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**In every future, caplet less floorlet pays $\tau_i(F_i(T_{i-1})-K)$.**
+
+<Why>
+
+$\max(x,0) - \max(-x,0) = x$ for every number $x$. If the rate is above $K$ only the first pays, if it is below only the second.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This payment is worth $\tau_iP(0,T_i)(F_i(0)-K)$ today.**
+
+<Why>
+
+$F_i$ has no drift in the unit of the bond that ends at $T_i$. It is the same as the payment of a swap, which lesson 9.8 priced with bonds alone.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add over all periods.** The sum is the value of the swap in which you pay $K$.
+
+<Why>
+
+Lesson 9.8: $S(0)$ is the average of the forward rates with the weights $\tau_iP(0,T_i)/A(0)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So a cap and a floor cost the same if the strike is the swap rate. Such a strike is *at the money*.
+
+### The right to enter a swap
+
+A **payer <Term id="swaption">swaption</Term>** is the right to enter, at $T_0$, a swap in which you pay the fixed rate $K$ at $T_1,\dots,T_n$. In a receiver swaption you receive it. You [have the right and not the duty](https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/CFTCGlossary/index.htm). "2 into 5" is short for the right to enter a swap of five years in two years.
+
+At $T_0$ the swap is worth $A(T_0)\,(S(T_0)-K)$, with
+
+$$
+S(t) = \frac{P(t,T_0)-P(t,T_n)}{A(t)} .
+$$
+
+You enter if this is positive. So two random numbers decide about the payment, $S$ and $A$. That looks bad. The right unit removes one of them.
+
+<Statement kind="Theorem" name="The swap rate at home">
+
+Take the annuity $A(t)$ as the unit, for $t \le T_0$. Under its measure $\mathbb Q^A$, the <Term id="annuity-measure">annuity measure</Term>, the swap rate $S(t)$ is a <Term id="martingale">martingale</Term>. The payer swaption is worth
+
+$$
+V = A(0)\;\mathbb E^{A}\bigl[\max(S(T_0)-K,\,0)\bigr] .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The annuity is allowed as a unit.**
+
+<Why>
+
+It is a portfolio of bonds that anybody can buy. Its price is positive, and it pays nothing before $T_1$. Discounted bonds are true martingales, so a sum of them is one too. These are the conditions of lesson 11.7.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$S$ is a price in this unit.** $S(t)\,A(t) = P(t,T_0)-P(t,T_n)$.
+
+<Why>
+
+On the right stands one bond less another. A price divided by the unit is a martingale under the measure of the unit.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The payment in this unit is $\max(S(T_0)-K,0)$.** Multiply its average by $A(0)$.
+
+<Why>
+
+The swaption is worth $A(T_0)\max(S(T_0)-K,0)$ at $T_0$. Divide by $A(T_0)$, and the second random number is gone.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The same first step as before gives payer less receiver: $A(0)\,(S(0)-K)$, again without a model.
+
+### What goes into the formula
+
+Now assume that the rate moves in percent, or in points, with a known volatility. Then all prices come from lesson 11.6: Black-76 for percent, Bachelier for points.
+
+| In lesson 11.6 | Caplet | Payer swaption |
+|---|---|---|
+| Forward price $F$ | $F_i(0)$ | $S(0)$ |
+| Time $T$ | $T_{i-1}$ | $T_0$ |
+| Discount $D$ | $\tau_iP(0,T_i)$ | $A(0)$ |
+
+Alan Brace, Dariusz Gatarek and Marek Musiela [describe the first column](https://home.cerge-ei.cz/petrz/fm/BGMlibor.pdf) in 1997 as the practice of the market for caplets, with moves in percent.
+
+At the money and with moves in points, the Bachelier formula shrinks to one term. With the <Term id="normal-volatility">normal volatility</Term> $\sigma_N$,
+
+$$
+V = D\,\sigma_N\sqrt{\frac{T}{2\pi}} \approx 0.4\,D\,\sigma_N\sqrt T .
+$$
+
+You can do this in your head.
+
+### One decision or many
+
+<Statement kind="Proposition" name="The swaption never costs more than the cap">
+
+For the same strike and the same periods, a payer swaption is worth at most as much as the cap.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**At $T_0$ the swap is worth** $\sum_i\tau_iP(T_0,T_i)\,(F_i(T_0)-K)$, and
+
+$$
+\max\Bigl(\sum_i x_i,\,0\Bigr) \le \sum_i\max(x_i,\,0) .
+$$
+
+<Why>
+
+The right side drops all negative terms. The left side drops them only if the total is negative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Each term on the right is at most the value of the caplet at $T_0$.**
+
+<Why>
+
+At home, the average of $\max(F_i(T_{i-1})-K,0)$ is at least the maximum of the average $F_i(T_0)-K$ and zero (Jensen, lesson 2.12).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the cap is worth at least as much at $T_0$ in every future,** and therefore today.
+
+<Why>
+
+Otherwise you would buy the cap, sell the swaption and keep the difference.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+How much a swap rate moves depends on its parts. It is close to $\sum_iw_iF_i$ with the weights $w_i = \tau_iP(0,T_i)/A(0)$ of today, so roughly
+
+$$
+\sigma_S^2 \approx \sum_{i,j}w_i\,w_j\,\rho_{ij}\,\sigma_i\,\sigma_j .
+$$
+
+Here are the correlations $\rho_{ij}$ of lesson 16.8. A cap does not contain them. A swaption does.
+
+### Rates near zero
+
+A lognormal rate is never negative. In that model a floor at 0% is worth nothing, for every volatility. The rate that the European Central Bank pays on deposits was [below zero from June 2014 to July 2022](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html). There are two ways out.
+
+- **Moves in points.** $dS = \sigma_N\,dW$. Every rate is possible.
+- **A shift.** Let $S + a$ move in percent, with a fixed $a > 0$. This is the <Term id="shifted-lognormal">shifted lognormal model</Term>. The rate can go down to $-a$. In the formula, $S+a$ and $K+a$ take the places of $S$ and $K$.
+
+Elisa Alòs, Eulalia Nualart and Makar Pravosud [write that the model with points became useful](https://arxiv.org/abs/2308.15341) when central banks in Europe and Japan went below zero, above all for swaptions.
+
+</Maths>
+
+<Animation title="A crossing that ignores the volatility">
+
+<SceneBySlug slug="where-cap-meets-floor" />
+
+The crossing gives you a test for any quote. If cap and floor at the swap rate have different prices, then a strike, a date or a curve is wrong. If all three are right, somebody is giving money away.
+
+</Animation>
+
+<QuantUse title="Who needs which right">
+
+**A borrower with a floating loan** pays every period, so the protection that fits is a cap. **A company that will borrow in two years** and wants to fix the rate then needs a payer swaption. In the Python below, on 10 million for the years 3 to 7, with a strike of 3.5%:
+
+| Contract | Price | Decision |
+|---|---:|---|
+| Cap | 309,225 | each year alone |
+| Payer swaption | 205,156 | once, after two years |
+| Swap at 3.522% | 0 | none |
+
+The swaption costs a third less, and it protects less. Suppose that rates are low in two years and high in year 6. The right to enter the swap has expired unused, and the cap still pays.
+
+**Quotes are volatilities.** A price grows with the size of the loan and the length of the swap. A volatility contains neither, so quotes can be compared. Swaptions are [quoted by normal volatility](https://arxiv.org/abs/2104.08686), here in basis points a year. In the project "A yield curve and a swaption pricer" you turn nine such quotes into prices, and then fit a model of the short rate to them. The words and signs there are the ones of this lesson.
+
+**Two quotes contain a correlation.** Here each forward rate moves by 90 basis points a year and the swap rate by 83.4. The square of 83.4/90 is 0.86. That is the average correlation of the five rates, with the weights of the swap. (Each rate is also paired with itself. Without these pairs it is 0.82.)
+
+**The floor in a loan.** A contract may say that the interest is never below 0%. This sentence is a floor, sold by the borrower.
+
+<SceneBySlug slug="rates-near-zero" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Same strike, other promise">
+
+<Compare title="Protection for a third less">
+
+<Without>
+
+"Both contracts limit our rate to 3.5% for the same five years. The swaption costs 205,000 and the cap 309,000. **We take the swaption.**"
+
+</Without>
+
+<With>
+
+"The swaption limits the *average* of the five rates, seen once from year 2. Our loan pays every year. If rates rise in year 6 only the cap helps. **We compare the 104,000 with that risk,** and not one price with the other."
+
+</With>
+
+</Compare>
+
+<Compare title="A floor that costs nothing">
+
+<Without>
+
+"Our program prices the floor at 0% in this loan at exactly zero. The rate stands at 0.5%. **We put it into the contract for free.**"
+
+</Without>
+
+<With>
+
+"The program moves rates in percent, so it cannot see a negative rate. With moves in points the same floor costs 232,000 on 100 million, and with a shift of 3% it costs 203,000. **It is not free,** and the two answers show how well we know it."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a limit on five years of interest">
+
+<ModelStep step="modelling">
+
+<Look at="where-cap-meets-floor" step={0} />
+
+We are modelling five yearly interest rates and the swap rate of all five. The decision is what to charge a borrower for a limit of 3.5% on 10 million, year by year or all at once.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+One curve, and nobody fails to pay. With daily collateral this is close to the truth (lesson 16.4).
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Rates move by the same number of points at every level. Whether that holds is a question for data, and we ask it in the step "Fit".
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One volatility fits all strikes and all dates. Quotes show a smile (lesson 14.3).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S(T_0) &= S(0) + \sigma_S\sqrt{T_0}\,Z, \\
+V &= A(0)\,\mathbb E\bigl[\max(S(T_0)-K,0)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F_i$ | Forward rates, years 3 to 7 | per year | 3.0% to 4.0% |
+| $\sigma_i$ | Moves of a forward rate | points per root of a year | 0.9 |
+| $K$ | Strike | per year | 3.5% |
+| $T_0$ | Time until the decision | years | 2 |
+| $\rho_{ij}$ | Correlation of two rates | none | $e^{-0.1\lvert i-j\rvert}$ |
+| $A(0)$ | Annuity | years | 4.2604 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V = \htmlData{term=unit}{A(0)}\;\mathbb E\bigl[\max(S(T_0)-K,\,0)\bigr]`,
+    String.raw`\htmlData{term=rate}{S(T_0) = S(0)+\sigma_S\sqrt{T_0}\,Z}`,
+    String.raw`\htmlData{term=weights}{\sigma_S^2 = \textstyle\sum_{ij}w_iw_j\rho_{ij}\sigma^2}`,
+  ]}
+  terms={[
+    { id: 'unit', label: 'The unit: the annuity' },
+    { id: 'rate', label: 'The swap rate in its own world' },
+    { id: 'weights', label: 'How much an average moves' },
+  ]}
+  lines={[
+    { code: 'annuity = tau * bonds.sum()', term: 'unit' },
+    { code: 'w = tau * bonds / annuity', term: 'weights' },
+    { code: 'swap_move = move * (w@corr@w)**0.5', term: 'weights' },
+    { code: 'S = w @ forward', term: 'rate' },
+    { code: 'ends = in_points(S, swap_move, 2)', term: 'rate' },
+    { code: 'average(above(K), ends, annuity)' },
+  ]}
+/>
+
+<PythonCell cell={cells.cap} />
+
+In each row the time is the one at which the rate becomes known, and the bond is the one of the year after. The last two columns agree in every row, as parity demands.
+
+<PythonCell cell={cells.swaption} before={[cells.cap]} />
+
+The swaption costs 66% of the cap. Now check the rule for the head, with the strike at the swap rate: $0.4 \times 10{,}000{,}000 \times 4.26 \times 0.00834 \times \sqrt 2$ is about 201,000. At 3.5% you must add a little.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Parity holds for any volatility, so it cannot tell whether the swap rate really moves by 83.4 basis points. A second method can. We simulate the five forward rates together, counted in the last bond, with the drift of lesson 16.8 and moves in points. No swap rate goes in.
+
+<PythonCell cell={cells.check} before={[cells.cap, cells.swaption]} />
+
+- In the last bond, the average swap rate falls to 3.494%, more than four standard errors below 3.522%. This is not its home.
+- Counted in the annuity it comes back to 3.522%.
+- Both swaptions agree with the short way within one standard error. Fixed weights and a bell curve for $S$ are not exact here. The gap is too small to see.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much depends on the choice between percent, shift and points? We give all three the same size of moves near today's rate. Near the money, the volatility in points is close to the rate times the volatility in percent (lesson 11.6, problem 5). For a rate of 2%, 0.8 points are 40%. With a shift of 3% you divide by 2% + 3%, and they are 16%.
+
+<PythonCell cell={cells.sensitivity} before={[cells.cap]} />
+
+At the money the choice hardly matters: 423, 428 and 429 thousand. Away from the money it is everything. A floor with a strike of 0.5% costs 1 thousand in percent and 46 thousand in points. For high strikes it is the other way round.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Do moves shrink when rates fall? We make two <strong>synthetic</strong> histories of 15 years, one of each kind, sort the weeks by the level of the rate, and compare the size of the moves.
+
+<PythonCell cell={cells.fit} />
+
+- If rates have fallen from 5% to 1%, the data tell the two worlds apart, 0.00 against 1.01.
+- If rates stayed near 3%, the error bars are several times as wide. A history at one level cannot say what happens at another.
+- The 1.31 lies nearly two errors above the truth, 1. That is chance. In 1,000 other histories of this kind the average is 1.0, with a spread of about 0.23.
+- The error comes from ten points around a line, so read it as rough.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** parity, and prices with a strike near the swap rate.
+
+**Do not trust:** one volatility for strikes far away, and any model in percent when rates are below about 1%.
+
+**What I would do differently:** I would quote the price at three strikes with two models. The difference between the models is part of the answer.
+
+<SaveModel id="16.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.9 Caps, floors and swaptions" file="16-9-caps-floors-swaptions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where these prices break">
+
+- **Two curves.** If the loan uses a term rate, the forwards are the $L_i$ of lesson 16.4 and the bonds come from the discounting curve. The swap rate is $\sum_i\tau_iL_iD_i/A$. The short form with two bonds is then wrong, but $S$ is still a martingale in the annuity.
+- **Other rules at the end.** Our proof needs the payment $A(T_0)\max(S(T_0)-K,0)$. If a contract pays cash by another formula, the annuity does not cancel, and this price is only an approximation.
+- **One volatility for two jobs.** The caplet for year 7 needs the average volatility over six years. The swaption needs that of the same rate over the first two. They agree only if volatility never changes with time.
+- **Percent for both.** If every forward rate is lognormal at home, the swap rate in general is not. Two lognormal formulas, one for caplets and one for swaptions, cannot both be exact. For moves in points the gap was too small to see in the check above.
+- **More than one date.** The right to enter in any one of nine years is a <Term id="bermudan-option">Bermudan</Term> swaption. No single unit does the job, and you need a model of the whole curve. That is the last step of the project.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One quarter">
+
+A company owes 10 million at a floating rate and owns a caplet with a strike of 4% on the coming quarter. The rate for the quarter is fixed today, at 5.2%. (a) What does the caplet pay, and when? (b) What does the company pay in total for the quarter?
+
+<Hint>
+
+The quarter is a quarter of a year, so $\tau = 0.25$.
+
+</Hint>
+
+<Solution>
+
+(a) $10{,}000{,}000 \times 0.25 \times (0.052 - 0.04) = 30{,}000$, at the **end** of the quarter.
+
+(b) The loan costs $10{,}000{,}000 \times 0.25 \times 0.052 = 130{,}000$. Less 30,000 this is 100,000, which is exactly 4% a year. What the company paid for the caplet comes on top.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A floor from a cap">
+
+For five years of yearly payments on 10 million, the annuity is 4.1 and the swap rate 3.8%. A cap with a strike of 3.5% costs 412,000. (a) What must the floor with this strike cost? (b) A bank offers to buy the floor from you for 300,000. What do you do?
+
+<Hint>
+
+Cap less floor is the swap in which you pay 3.5%.
+
+</Hint>
+
+<Solution>
+
+(a) The swap is worth $10{,}000{,}000 \times 4.1 \times 0.003 = 123{,}000$. So the floor is worth $412{,}000 - 123{,}000 = 289{,}000$.
+
+(b) Sell the floor for 300,000 and buy the cap for 412,000. Together you now pay 3.5% and receive the floating rate, in every future. Enter the opposite swap, in which you receive 3.5%. You are paid 123,000 for that, because it is worth so much less than nothing. In total you have $300{,}000 - 412{,}000 + 123{,}000 = 11{,}000$ and no obligation is left open.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Any cap">
+
+Write `cap_price` for a cap whose periods may have different lengths, with moves in points.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Three things change from period to period: how long the rate can move, how long the period is, and which bond brings the money to today.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`dates[i]` stands in the spread, and `bonds[i]` belongs to `dates[i + 1]`. With a bond that is one year off, the price is wrong by a few percent, which is easy to miss.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The dearer one">
+
+<Look at="notebook" />
+
+"A 5-year cap and a payer swaption on the same five periods have the same strike. Which one costs more, and can they ever cost the same? What happens to both if the correlation between the rates goes down?"
+
+<Hint>
+
+Think of the train tickets. Then ask when you must decide.
+
+</Hint>
+
+<Solution>
+
+"The cap costs more. It is five options, and I use each one only when it pays. The swaption is one option on the sum, so good and bad years cancel before I choose. Also, the later caplets let me wait longer.
+
+They cost the same if there is only one period, or if nothing is left to choose: a strike so low that every caplet is sure to pay. Then both are worth the swap.
+
+If the correlation goes down, the cap does not change, because each caplet depends on one rate. The swaption gets cheaper, because an average of loosely linked rates moves less. So a trader who buys the cap and sells the swaption earns if the correlation falls."
+
+If you want to add one sentence: with perfect correlation the cap is still dearer, because of the longer waiting time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A very large shift">
+
+In the shifted model $S(T)+a = (S+a)\,e^{\sigma\sqrt T Z-\frac12\sigma^2T}$. Choose $\sigma = \sigma_N/(S+a)$. (a) Show that $S(T) \to S+\sigma_N\sqrt T\,Z$ when $a \to \infty$. (b) Take $S = 2\%$ and $\sigma_N = 0.8$ points. What is $\sigma$ for a shift of 3%, and for one of 98%? (c) What does this say about the three columns of the sensitivity table?
+
+<Hint>
+
+$e^x = 1 + x + \frac12x^2 + \dots$, and $\sigma$ is small when $a$ is large.
+
+</Hint>
+
+<Solution>
+
+(a) Write $u = \sigma\sqrt T\,Z - \frac12\sigma^2T$. Then
+
+$$
+S(T) = S + (S+a)(e^u-1) .
+$$
+
+$(S+a)\,\sigma\sqrt T\,Z = \sigma_N\sqrt T\,Z$ for every $a$. All other terms contain $(S+a)\,\sigma^2 = \sigma_N^2/(S+a)$ or a higher power of $\sigma$, and go to zero.
+
+(b) $0.8/(2+3) = 16\%$ and $0.8/(2+98) = 0.8\%$.
+
+(c) Percent is the shift $a = 0$, points are the shift $a = \infty$. A shift of 3% lies between the two, and so do its prices for options away from the money. The shift is a dial for how much moves shrink when rates fall.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- A cap is a row of options on single rates. The rate moves until the start of its period, and the money comes at the end.
+- Cap less floor is a swap, and so is payer less receiver. At the swap rate the two sides cost the same.
+- **The swap rate has no drift if you count in the annuity.** So a swaption is a call on one rate, times the annuity.
+- One decision for all years costs less than one for each year. The gap contains the correlation.
+- Near a rate of zero, choose between points and a shift. A plain model in percent gives floors away.
+
+**Next:** lesson 17.1 asks what a promise is worth when the one who made it may fail.
+
+<FinishLesson id="16.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

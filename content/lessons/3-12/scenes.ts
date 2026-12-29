@@ -118,11 +118,11 @@ const PLACES = range(1, SHARES, SHARES - 1);
 const DELTAS = range(0, 1, 100);
 const log = (v: number) => Math.log10(Math.max(v, 1));
 
-/** Own values pulled towards their average, and the error of the whole table. */
+/** Eigenvalues pulled towards their average, and the error of the whole table. */
 const pulled = scene<{ days: number; seed: number }, { own: number[]; m: number; luck: number; difference: number; best: number }>({
   title: "Pulled towards the average",
   description:
-    "On the left, fifty own values of an estimated table are drawn as orange dots, sorted by size on a scale where each step is a factor of ten. The true ones form a teal line. The estimated line falls far too steeply, and the smallest values are about forty times too small. As more of the table is replaced, all dots move towards their average. On the right, the error of the table is the sum of two parts: the luck falls and the error of the target rises. The sum is lowest when 30% is replaced.",
+    "On the left, fifty eigenvalues of an estimated table are drawn as orange dots, sorted by size on a scale where each step is a factor of ten. The true ones form a teal line. The estimated line falls far too steeply, and the smallest values are about forty times too small. As more of the table is replaced, all dots move towards their average. On the right, the error of the table is the sum of two parts: the luck falls and the error of the target rises. The sum is lowest when 30% is replaced.",
   initial: { days: 60, seed: 5 },
   seconds: 9,
   controls: [{ slider: "days", label: "Days of data", min: 60, max: 1000, step: 10, text: (v) => int(v) }, { seed: true }],
@@ -144,7 +144,7 @@ const pulled = scene<{ days: number; seed: number }, { own: number[]; m: number;
     {
       from: 0,
       to: 0.3,
-      caption: "Stop at 30% and look at the lower end. The smallest own value was 9 and is now 350, and the true one is 418. No direction looks almost free of risk any more, so there is much less for the computer to fall for.",
+      caption: "Stop at 30% and look at the lower end. The smallest eigenvalue was 9 and is now 350, and the true one is 418. No direction looks almost free of risk any more, so there is much less for the computer to fall for.",
     },
     {
       from: 0,
@@ -171,11 +171,11 @@ const pulled = scene<{ days: number; seed: number }, { own: number[]; m: number;
     return [
       chart({
         id: "own",
-        label: "Fifty own values of the table, sorted by size, on a scale of factors of ten",
+        label: "Fifty eigenvalues of the table, sorted by size, on a scale of factors of ten",
         height: 340,
         span: 6,
-        x: { min: 0, max: SHARES + 1, label: "Own values, the largest first", ticks: [1, 10, 20, 30, 40, 50] },
-        y: { min: 0, max: 4.4, label: "Own value", ticks: [0, 1, 2, 3, 4], format: (v) => int(10 ** v) },
+        x: { min: 0, max: SHARES + 1, label: "Eigenvalues, the largest first", ticks: [1, 10, 20, 30, 40, 50] },
+        y: { min: 0, max: 4.4, label: "Eigenvalue", ticks: [0, 1, 2, 3, 4], format: (v) => int(10 ** v) },
         still: (p, ink) => p.line(PLACES, OWN.map(log), { color: ink.theory, width: 2.5 }),
         draw: (p, t, ink) => own.forEach((v, i) => p.dot(i + 1, log((1 - t) * v + t * m), ink.random, 3)),
       }),
@@ -201,13 +201,13 @@ const pulled = scene<{ days: number; seed: number }, { own: number[]; m: number;
     ];
   },
   readouts: ({ own, m, luck, difference }, _, t) => [
-    { label: "Smallest own value", value: int((1 - t) * own[SHARES - 1] + t * m), theory: int(OWN[SHARES - 1]), ink: "random" },
-    { label: "Largest own value", value: int((1 - t) * own[0] + t * m), theory: int(OWN[0]), ink: "random" },
+    { label: "Smallest eigenvalue", value: int((1 - t) * own[SHARES - 1] + t * m), theory: int(OWN[SHARES - 1]), ink: "random" },
+    { label: "Largest eigenvalue", value: int((1 - t) * own[0] + t * m), theory: int(OWN[0]), ink: "random" },
     { label: "Error of the table", value: `${pct((1 - t) ** 2 + (t * t * difference) / luck, 0)} of the raw one`, ink: "theory" },
   ],
   legend: [
-    { mark: "dot", ink: "random", label: "Own values of the table" },
-    { mark: "line", ink: "theory", label: "True own values, total error" },
+    { mark: "dot", ink: "random", label: "Eigenvalues of the table" },
+    { mark: "line", ink: "theory", label: "True eigenvalues, total error" },
     { mark: "line", ink: "random", label: "Error from luck" },
     { mark: "line", ink: "drift", label: "Error of the target" },
   ],

@@ -42,7 +42,7 @@ Line B has no timetable. One bus comes every 10 minutes on average, at random. Y
 
 The two averages are the same, and almost everything else is different. Line B is better if you hope for a quick bus, and worse if you must not be late. One number did not tell you that.
 
-**A bakery** aims for loaves of 800 grams. The flour, the water, the hand that cuts the dough and the heat of the oven each add or remove a few grams. Small effects that add up make a <Term id="normal-distribution">normal distribution</Term>, the bell curve. If its standard deviation is 12 grams, then a loaf under 776 grams is 2 standard deviations too light. That happens to 2.3% of loaves.
+**A bakery** aims for loaves of 800 grams. The flour, the water, the hand that cuts the dough and the heat of the oven each add or remove a few grams. Small effects that add up make a <Term id="normal-distribution">normal distribution</Term>, the bell curve. *Normal* is only a name here. It does not mean "usual", and nothing is wrong with a quantity that has another shape. If the standard deviation is 12 grams, then a loaf under 776 grams is 2 standard deviations too light. That happens to 2.3% of loaves.
 
 **A street of houses** works differently. A better location does not add a fixed sum to a price. It adds a percentage. So do size, light and a new kitchen. Effects that multiply make a <Term id="lognormal">lognormal</Term>. Say the middle house in a made-up town costs 300,000 and the logarithm of the price has a standard deviation of 0.5. Then the average price is
 
@@ -82,6 +82,8 @@ Here $a$ and $b$ are the ends of the range. $\lambda$, read "lambda", is the <Te
 | Normal | $\mu$ | $\sigma^2$ |
 | Lognormal | $e^{m+s^2/2}$ | $(e^{s^2}-1)\,e^{2m+s^2}$ |
 
+Every entry is an area under the density, as in lesson 2.4. We work out the mean of the lognormal below and its variance in problem 5.
+
 ### The exponential is the only wait without memory
 
 <Statement kind="Theorem" name="No memory">
@@ -92,11 +94,11 @@ $$
 \mathbb P(T > s+t \mid T > s) = \mathbb P(T > t)
 $$
 
-for all $s, t \ge 0$ if and only if $T$ is exponential.
+for all $s, t \ge 0$ if $T$ is exponential, and for no other distribution.
 
 </Statement>
 
-The bar $\mid$ means "given that" (lesson 2.2). In words: among those who have waited $s$, the chance of waiting another $t$ is what it was at the start. This property is called <Term id="memoryless">memoryless</Term>.
+Here $s$ and $t$ are times, and $s$ has nothing to do with the spread of a logarithm. The bar $\mid$ means "given that" (lesson 2.2). In words: among those who have waited $s$, the chance of waiting another $t$ is what it was at the start. This property is called <Term id="memoryless">memoryless</Term>.
 
 <Derivation>
 
@@ -283,19 +285,11 @@ For the houses, $s = 0.5$ gives $\Phi(0.25) = 59.9\%$.
 
 <Animation title="One machine makes all of them">
 
-A computer can only draw heights between 0 and 1, all equally likely. Every other distribution is made from those.
-
-<Statement kind="Theorem" name="Inverse transform">
-
-Let $U$ be uniform on $(0,1)$. Let $F$ be a distribution function that is continuous and strictly rising wherever $0 < F < 1$. Then $X = F^{-1}(U)$ has the distribution function $F$.
-
-</Statement>
-
-$F^{-1}$ reads the curve backwards: from a height to the value that has this height. The proof is one line. $F^{-1}(U) \le x$ happens exactly when $U \le F(x)$, and a uniform draw is below the height $F(x)$ with probability $F(x)$.
+A computer can only draw heights between 0 and 1, all equally likely. The <Term id="inverse-transform">inverse transform</Term> of lesson 2.3 makes every other distribution from those: put the height $U$ into the quantile function $q$, and $q(U)$ has the distribution function $F$. All four curves of this lesson rise without jumps or flat parts wherever $0 < F < 1$. For such curves the quantile function is also written $F^{-1}$. It reads the curve backwards, from a height to the value that has this height.
 
 <SceneBySlug slug="uniform-machine" />
 
-This is called the <Term id="inverse-transform">inverse transform</Term>. For the exponential you can do it by hand. Set $u = 1 - e^{-\lambda x}$ and solve for $x$:
+For the exponential you can read backwards by hand. Set $u = 1 - e^{-\lambda x}$ and solve for $x$:
 
 $$
 x = -\frac{\log(1-u)}{\lambda}.
@@ -462,7 +456,7 @@ Point at a piece of the formula to find the line that computes it.
   ]}
 />
 
-`T > 15` compares all 100,000 waits at once and gives a list of `True` and `False`. Python counts `True` as 1, so the mean of that list is the share of long waits.
+`T > 15` compares all 100,000 waits at once. The mean of the `True` and `False` values is the share of long waits, as in lesson 2.1.
 
 <PythonCell cell={cells.waits} />
 
@@ -492,7 +486,7 @@ The first two charts say the same thing in opposite directions. Only the *ratio*
 
 <ModelStep step="fit">
 
-This cell makes 3,000 <strong>synthetic</strong> gaps between trades that come in bursts, as line C did. Then it fits our model to them and compares.
+This cell makes 3,000 <strong>synthetic</strong> gaps between trades that come in bursts, like the buses of line C in the first animation. Then it fits our model to them and compares.
 
 <PythonCell cell={cells.fit} before={[cells.waits, cells.sensitivity]} />
 
@@ -632,7 +626,7 @@ $$
 
 because $\frac1{10} + \frac1{15} = \frac16$. The first bus is again exponential, with a mean of 6 minutes. **Rates add up.**
 
-For the second question, at any moment the 10-minute line has the rate $\frac1{10}$ out of a total of $\frac16$. So its chance of being first is $\frac{1/10}{1/6} = 0.6$. As an area:
+For the second question, at any moment the 10-minute line has the rate $\frac1{10}$ out of a total of $\frac16$. So its chance of being first is $\frac{1/10}{1/6} = 0.6$. The same as an area, where its first bus comes at time $t$ and the other line has not come by then:
 
 $$
 \int_0^\infty \tfrac1{10}\, e^{-t/10}\, e^{-t/15}\,dt = \tfrac{1}{10}\times 6 = 0.6.

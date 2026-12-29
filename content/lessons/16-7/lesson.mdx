@@ -1,0 +1,581 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You do not know whether interest rates will rise or fall. So in your model you give them no direction at all. Why does this modest choice hand out free money?
+
+</Question>
+
+<Intuition title="Shake the curve, not one rate">
+
+The models of lessons 16.5 and 16.6 start from the rate for one night and work out all bonds from it. There is a second way. The market already shows a whole curve of forward rates, one for each date. Take the curve as it is and let **all of it** move.
+
+This is the <Term id="hjm-framework">HJM framework</Term>. It has no curve to fit, because it begins with today's curve. But it has a new problem. Every date has its own rate, and every rate could have its own trend. That is an endless list of trends, and nobody knows them.
+
+The answer of this lesson is that there is nothing to know. As soon as you have said how strongly each rate is shaken, only one list of trends is left that gives no free money. The reason is a bent curve.
+
+<SceneBySlug slug="full-tank-on-average" />
+
+</Intuition>
+
+<RealWorld title="500 kilometres, on average">
+
+A tank holds 40 litres. At 8 litres for 100 km it takes a car 500 km. A rental company knows that half of its drivers need 6 litres and half need 10. The numbers are made up.
+
+| Litres for 100 km | Range |
+|---|---:|
+| 6 | 667 km |
+| 10 | 400 km |
+| Average: 8 | average: **533 km** |
+
+The average consumption has not changed, and the average range is 33 km longer. If the company has promised 500 km on average, its figure of 8 litres is wrong. It has to put the middle at 8.47 litres. This is not a view about cars. It follows from the size of the spread and from nothing else.
+
+A bond is the tank and the interest rate is the consumption. A ten-year bond at a rate of 4% costs 67.03. If the rate turns out at 2% or at 6%, the average price is 68.38. The market has promised 67.03. So a model with this much luck must put its middle at 4.20%.
+
+</RealWorld>
+
+<Maths title="The only drift that is left">
+
+$f(t,T)$ is the forward rate that the market shows at time $t$ for the date $T \ge t$. As in lessons 16.5 and 16.6,
+
+$$
+\begin{aligned}
+P(t,T) &= \exp\Bigl(-\int_t^T f(t,u)\,du\Bigr), \\
+r_t &= f(t,t) .
+\end{aligned}
+$$
+
+Today's curve $f(0,T)$ is given. Under $Q$ each date has its own equation, and all dates share one Brownian motion $B$. For $t \le T$,
+
+$$
+df(t,T) = \alpha(t,T)\,dt + \sigma(t,T)\,dB_t .
+$$
+
+The function $\sigma(t,T)$ is the <Term id="forward-volatility-shape">volatility structure</Term>. It says how strongly the rate for the date $T$ reacts to a shock at time $t$. Add it up to get
+
+$$
+S(t,T) = \int_t^T \sigma(t,u)\,du .
+$$
+
+<Statement kind="Theorem" name="The drift condition of Heath, Jarrow and Morton">
+
+Let all dates end at some finite $T^*$, and let $f(0,\cdot)$ be bounded. Let $\alpha(t,T)$ and $\sigma(t,T)$ be bounded, continuous in both times, and known at time $t$. Let $M_t = e^{\int_0^t r_s\,ds}$ be the bank account. Then $P(t,T)/M_t$ is a <Term id="martingale">martingale</Term> under $Q$ for every $T \le T^*$ **if and only if**, with probability one and for all $t \le T \le T^*$,
+
+$$
+\alpha(t,T) = \sigma(t,T)\,S(t,T) .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The logarithm of a bond.** With $A(t,T) = \int_t^T\alpha(t,u)\,du$,
+
+$$
+\begin{aligned}
+d\ln P(t,T) ={}& \bigl(r_t - A(t,T)\bigr)\,dt \\
+&- S(t,T)\,dB_t .
+\end{aligned}
+$$
+
+<Why>
+
+$-\ln P$ is the area under the curve from $t$ to $T$. It changes in two ways. Its left edge moves, and the strip $f(t,t)\,dt = r_t\,dt$ falls away. And every point of the curve moves by $df(t,u)$. Adding these up over $u$ gives $A\,dt + S\,dB$. This exchanges the sum over $u$ with the sum over time, which is allowed because $\alpha$ and $\sigma$ are bounded (the stochastic Fubini theorem, taken without proof).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The bond itself.**
+
+$$
+\frac{dP}{P} = \bigl(r_t - A + \tfrac12S^2\bigr)dt - S\,dB_t
+$$
+
+<Why>
+
+Itô's lemma for the exponential function (lesson 7.4). The term $\frac12S^2$ is the full tank: the price is a convex function of the rates.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Count in units of the bank account.** For $Z = P/M$,
+
+$$
+\frac{dZ}{Z} = \bigl(\tfrac12S^2 - A\bigr)dt - S\,dB_t .
+$$
+
+<Why>
+
+$M$ grows at the rate $r_t$ and has no random part of its own at time $t$. So $r_t\,dt$ is taken away and nothing else changes.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No drift means** $A(t,T) = \frac12S(t,T)^2$ for every $T$.
+
+<Why>
+
+A martingale has no drift, so $A = \frac12S^2$ for almost every $t$, and by continuity for every $t$. The other way round, without drift $dZ = -SZ\,dB$ with a bounded $S$, and by Novikov's condition (lesson 7.8) this is a true martingale and not only a local one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the derivative in $T$.** $\alpha(t,T) = \sigma(t,T)\,S(t,T)$.
+
+<Why>
+
+$\partial A/\partial T = \alpha$ and $\partial S/\partial T = \sigma$. Nothing is lost on the way: at $T = t$ both $A$ and $\frac12S^2$ are zero, so equal derivatives give equal functions.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="hjm-drift-condition">HJM drift condition</Term>. $S(t,T)$ is the <Term id="bond-price-volatility">volatility of the bond</Term> that ends at $T$. With several independent sources of chance, each brings its own product, and the products are added:
+
+$$
+\alpha(t,T) = \sum_i \sigma_i(t,T)\,S_i(t,T) .
+$$
+
+An example: one source, $\sigma = 1$ point a year for every date. Then $S = \sigma\,(T-t)$, and a forward rate 20 years away must rise by $0.01^2 \times 20 = 0.2$ points a year on average, under $Q$.
+
+**And in the real world?** The condition is about $Q$. If the price of risk is $m$, as in lesson 16.5, the drift under P is $\alpha + m\sigma$. So the trend that history shows is another one. The volatility $\sigma(t,T)$ is the same under both (lesson 7.8).
+
+### Hull-White is a special case
+
+Choose $\sigma(t,T) = \sigma e^{-\kappa(T-t)}$ with constants $\sigma$ and $\kappa > 0$: a shock fades with the distance. Then $S(t,T) = \sigma B(T-t)$ with the $B$ of lesson 16.5.
+
+<Statement kind="Proposition" name="One number for the whole curve">
+
+With this volatility and the drift condition,
+
+$$
+\begin{aligned}
+f(t,T) ={}& f(0,T) \\
+&+ \tfrac12\sigma^2\bigl[B(T)^2 - B(T-t)^2\bigr] \\
+&+ e^{-\kappa(T-t)}\,x_t ,
+\end{aligned}
+$$
+
+where $dx = -\kappa x\,dt + \sigma\,dB$ and $x_0 = 0$. The short rate is $r_t = f(0,t) + \frac12\sigma^2B(t)^2 + x_t$. This is the Hull-White model of lesson 16.6. If today's curve is a Vasicek curve with the same $\kappa$ and $\sigma$, it is the Vasicek model.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add up the drift.** It is $\sigma^2e^{-\kappa(T-s)}B(T-s)$ at time $s$, and from 0 to $t$ this makes $\frac12\sigma^2[B(T)^2 - B(T-t)^2]$.
+
+<Why>
+
+$B'(\tau) = e^{-\kappa\tau}$. So the derivative of $-\frac12B(T-s)^2$ in $s$ is $B(T-s)\,e^{-\kappa(T-s)}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the luck.**
+
+$$
+\begin{aligned}
+\int_0^t\sigma e^{-\kappa(T-s)}dB_s &= e^{-\kappa(T-t)}\,x_t, \\
+x_t &= \sigma\int_0^te^{-\kappa(t-s)}dB_s .
+\end{aligned}
+$$
+
+<Why>
+
+$e^{-\kappa(T-s)} = e^{-\kappa(T-t)}\,e^{-\kappa(t-s)}$, and the first factor does not depend on $s$. The integral $x_t$ is the solution of $dx = -\kappa x\,dt + \sigma\,dB$ (lesson 8.3).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set $T = t$.** The short rate is the shift $\varphi(t)$ of lesson 16.6 plus $x_t$.
+
+<Why>
+
+$B(0) = 0$. For a Vasicek curve $f(0,t) = \theta + (r_0-\theta)e^{-\kappa t} - \frac12\sigma^2B(t)^2$ (lesson 16.5). The convexity terms cancel, and the known part is the Vasicek average.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The product in the second step is what makes this case so convenient. The whole curve can be written down from one number. For other volatilities this need not work, and then a program has to carry the entire curve along.
+
+</Maths>
+
+<Animation title="What a missing drift does">
+
+<SceneBySlug slug="bonds-stop-being-fair" />
+
+Move the luck and the fading, with and without the drift. The dashed lines are $e^{\frac12\int S^2dt}$, the growth that step 3 leaves if $\alpha$ is zero.
+
+</Animation>
+
+<QuantUse title="What is chosen, and what follows">
+
+**The volatility is the model.** Whoever works in this framework decides about one thing, the functions $\sigma_i(t,T)$. Today's curve is given, and the drift follows. The three authors describe it like this in [Econometrica, January 1992](https://ideas.repec.org/a/ecm/emetrp/v60y1992i1p77-105.html): they start from the forward curve and a family of possible processes, the absence of arbitrage restricts the family, and the prices that come out do not contain the market prices of risk.
+
+**How many sources?** One source moves all rates together. For many contracts that is enough. For a contract on the *difference* between two rates it is not.
+
+<SceneBySlug slug="one-hand-or-two" />
+
+The Python below prices two options after one year. Every forward rate has a volatility of 1 point a year in both models.
+
+| Price in basis points | One source | Two sources |
+|---|---:|---:|
+| Option on the rate 20 years ahead | 17.0 ± 0.1 | 17.0 ± 0.1 |
+| Option on the gap to the rate 2 years ahead | 17.5 ± 0.0 | 45.6 ± 0.3 |
+
+On a face value of 100 million, one basis point is 10,000. A bank that fits its one-source model to options on single rates, and then sells the option on the gap at 17.5, gets 175,000 for something that is worth 456,000 in the other model. Nothing in its calibration gives a warning.
+
+**Where the volatility comes from.** From history, with the directions of lesson 3.8, or from the prices of options (lesson 16.9). The volatility is the same under P and under $Q$. That is why history may speak here, and not about the drift.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two drifts that do not belong into a price">
+
+<Compare title="The modest model">
+
+<Without>
+
+"We have no view on rates, so our forward rates have no trend. In the simulation the 30-year bond beats the bank by 21% within five years. **We hold more long bonds.**"
+
+</Without>
+
+<With>
+
+"No trend *is* a view, because a bond is convex. With 1 point of luck a year, the rate 20 years ahead must rise by 0.2 points a year. With this drift all bonds are fair, and the 21% is gone. **It was an error in the program.**"
+
+</With>
+
+</Compare>
+
+<Compare title="The trend from history">
+
+<Without>
+
+"In our ten years of data the rate 20 years ahead has risen by 0.33 points a year. **We put this trend into the pricing model.**"
+
+</Without>
+
+<With>
+
+"That number has an error of 0.31. And if we knew it exactly, it would still be a number under P. **For prices we use the volatility from the data, which is known to a few percent, and compute the drift.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a curve that moves without giving money away">
+
+<ModelStep step="modelling">
+
+<Look at="bonds-stop-being-fair" step={1} />
+
+We are modelling all forward rates at once. The decision is what to charge for an option on one rate and for an option on the gap between two.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is one curve for discounting, and its bonds do not fail to pay.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility of a forward rate depends only on the distance to its date. Calm and wild years look the same.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Two sources of chance move all rates, and moves are normal at every level of the rates.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Time and dates come in quarters. The rate for quarter $j$ moves in one step by
+
+$$
+\begin{aligned}
+\Delta f_j &= \alpha_j\,\Delta t + \sum_i\sigma_{ij}\sqrt{\Delta t}\,z_i, \\
+\alpha_j &= \sum_i\sigma_{ij}\cdot\tfrac12\bigl(S_{i,j-1} + S_{ij}\bigr) .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $f_j$ | Forward rate for quarter $j$ | per year | 2.5% to 4.5% |
+| $\sigma_{ij}$ | Reaction of $f_j$ to source $i$ | per year, per root of a year | up to 1% |
+| $S_{ij}$ | Volatility of the bond that ends after quarter $j$ | per root of a year | up to 0.3 |
+| $\alpha_j$ | Drift of $f_j$ under $Q$ | per year, per year | up to 0.3% |
+| $\Delta t$ | Step and length of a period | years | 0.25 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S_{ij} = \htmlData{term=bond}{\textstyle\sum_{k\le j}\sigma_{ik}\,\Delta t}`,
+    String.raw`\alpha_j = \textstyle\sum_i \htmlData{term=vol}{\sigma_{ij}}\cdot\htmlData{term=middle}{\tfrac12(S_{i,j-1}+S_{ij})}`,
+  ]}
+  terms={[
+    { id: 'bond', label: 'Volatility of the bond' },
+    { id: 'middle', label: 'Its value in mid-quarter' },
+    { id: 'vol', label: 'Volatility of the rate' },
+  ]}
+  lines={[
+    { code: 'bond = np.cumsum(vols, 1) * dt', term: 'bond' },
+    { code: 'middle = bond - vols * dt / 2', term: 'middle' },
+    { code: 'alpha = (vols * middle).sum(0)', term: 'vol' },
+  ]}
+/>
+
+Why the value in the middle? With it, $\sum_{k\le j}\alpha_k\,\Delta t = \frac12\sum_iS_{ij}^2$ holds exactly on the grid, and the simulated bonds are fair with steps of any size.
+
+<PythonCell cell={cells.drift} />
+
+With the drift all six averages lie within about one standard error of 1. Without it, all six are too high. (The six rows use the same random numbers, so they are not six independent tests.)
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Is the fading volatility the model of lesson 16.6? We compare the short rate with the formula of the proposition, and then a price: the right to buy a bond in two years, which lesson 16.6 found by simulating the short rate.
+
+<PythonCell cell={cells.check} before={[cells.drift]} />
+
+The average and the spread agree. The option comes out at 1.107 ± 0.008. The old 1.12 is less than two standard errors away, and it came from a program that knows only the short rate.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How large is the error without a drift, and what can two models with equal volatilities disagree about?
+
+<PythonCell cell={cells.sensitivity} before={[cells.drift]} />
+
+- The error grows much faster than the length of the bond: 1.4% for ten years and 20.7% for thirty. (The animation has 20.9%. It adds up over a continuous curve, not over quarters.)
+- Twice the luck makes the error 112%.
+- **The option on one rate has the same price with one source and with two. The option on the gap does not.** With one source its 17.5 basis points contain no luck at all. They are the difference between two drifts.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How much of this can be learned from history? We make ten years of <strong>synthetic</strong> monthly curves with two hidden sources and look for the volatilities with the principal components of lesson 3.8.
+
+<PythonCell cell={cells.fit} before={[cells.drift]} />
+
+- Two directions explain nearly everything, so two sources are found.
+- The volatilities are right to within 2%, and the drift under $Q$ that follows from them is right to within 0.01 points a year.
+- The average change in history has an error of 0.31 points, as large as the thing that it measures. It could not even decide whether rates have a trend.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** the drift, once the volatility is chosen. It is a theorem, and the simulation confirms it.
+
+**Do not trust:** the price of a contract on several rates if only the volatilities of single rates have been checked.
+
+**What I would do differently:** I would run the bond test after every change of the program. It costs a few seconds, and it finds a wrong drift at once.
+
+<SaveModel id="16.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.7 HJM" file="16-7-hjm" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the framework becomes dangerous">
+
+- **Luck in proportion to the rate.** It is tempting to choose $\sigma(t,T) = \gamma f(t,T)$, so that rates stay above zero. Then the drift grows with the *square* of the rates, and high rates chase themselves to infinity within a finite time. The volatility is not bounded, so the theorem does not apply. [Brace, Gatarek and Musiela](https://home.cerge-ei.cz/petrz/fm/BGMlibor.pdf) recall that this model is known to explode, and they build another one. Lesson 16.8 shows it.
+- **A drift taken at the wrong end of the step.** The formula is exact only on a grid without gaps. On a grid with quarters, use the middle of the period as above.
+- **The second curve.** The condition holds for forward rates that come from bond prices. The rates $L_i$ of the forecasting curve of lesson 16.4 do not come from bonds of the discounting curve, and need a model of their own.
+- **Negative rates.** The volatilities here do not depend on the rates. So all rates are normal and can fall below zero.
+- **A framework is not a model.** HJM says nothing until the volatility is chosen. "We use HJM" is not yet an answer.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The same luck for all dates">
+
+There is one source of chance, and $\sigma(t,T) = 0.8\%$ for all dates. (a) What is the drift under $Q$ of the forward rate that is 10 years away? And 25 years away? (b) How far does the expected short rate in ten years lie above today's forward rate for that date?
+
+<Hint>
+
+$S(t,T) = \sigma\,(T-t)$. For (b), add up the drift of $f(t,10)$ from $t = 0$ to $t = 10$. The distance shrinks on the way.
+
+</Hint>
+
+<Solution>
+
+(a) $\sigma^2\tau = 0.000064 \times 10 = 0.00064$, so 6.4 basis points a year. For 25 years it is 16.
+
+(b) $\int_0^{10}\sigma^2(10-t)\,dt = \frac12\sigma^2 \times 100 = 0.0032$, or 0.32 points. This is the convexity term of lesson 16.5 for a pull that goes to zero.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A colleague's drift">
+
+A colleague uses $\sigma(t,T) = 1\% \cdot e^{-0.2\tau}$ with $\tau = T - t$, and the drift $\alpha = \sigma(t,T) \cdot 1\% \cdot \tau$. "Volatility of the rate, times volatility, times distance." Which drift would be right for $\tau = 10$? Does the ten-year bond grow faster or slower than the bank on average, and by how much a year?
+
+<Hint>
+
+Step 3 gives the growth of a bond: $\frac12S^2 - A$. You also need $\int_0^{10}e^{-0.2u}u\,du = \frac{1-3e^{-2}}{0.04} = 14.85$.
+
+</Hint>
+
+<Solution>
+
+The colleague's drift is $0.01^2\,e^{-0.2\tau}\,\tau$, which is $1.35 \times 10^{-4}$ for ten years. The right one is $0.01^2\,e^{-0.2\tau}B(\tau)$ with $B(10) = 4.32$, which is $0.59 \times 10^{-4}$. The colleague has multiplied by the distance and not by the volatility of the bond, which grows more slowly.
+
+For the bond: $A = 0.0001 \times 14.85 = 0.00148$ and $\frac12S^2 = \frac12 \times 0.0001 \times 4.32^2 = 0.00093$. The growth above the bank is $-0.00055$: the bond loses 0.055% a year against the bank. The drift is too large, so the bonds are too cheap later on.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Test any drift">
+
+Write `excess_growth`. It gets a drift and a volatility for each later period, and it returns for each bond how much faster than the bank it grows on average. For an arbitrage-free model all numbers are zero.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+$\frac12\sum_iS_i^2 - A$. Both $S_i$ and $A$ are running sums over the periods, times the length of a period.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+For four periods of five years and a flat volatility of 1 point, the 20-year bond grows by 2% a year too much. That is $\frac12 \times 0.2^2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Whose drift is it?">
+
+<Look at="notebook" />
+
+"In Black-Scholes the share grows at the rate $r$ under $Q$. In HJM a forward rate grows at $\sigma S$. Why not at $r$? And why not at zero?"
+
+<Hint>
+
+Which of the two is the price of something that you can buy?
+
+</Hint>
+
+<Solution>
+
+The rule is the same in both: **whatever can be bought and pays nothing on the way grows at the rate $r$ under $Q$.** A share is such a thing. A forward rate is not. You cannot put it into a portfolio. What you can buy is the bond, and in HJM every bond does grow at the rate $r$.
+
+The drift of the forward rate is then whatever makes this true. It is not zero, because the bond price is convex in the rates. With a drift of zero the bond would gain $\frac12S^2$ a year from the luck alone, and the drift has to take this back.
+
+A good last sentence: the statement depends on the unit. If prices are counted in units of the bond that ends at $T$, the forward rate for $T$ does have no drift. Problem 5 shows it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A world where the forward rate is fair">
+
+Use the <Term id="forward-measure">forward measure</Term> $Q^T$ of lesson 11.7, which counts in units of the bond that ends at $T$. Show that under the conditions of the theorem $df(t,T) = \sigma(t,T)\,dB^T_t$, where $B^T$ is a Brownian motion under $Q^T$. What does this say about today's forward rate as a forecast?
+
+<Hint>
+
+The weight of $Q^T$ against $Q$ is $L_t = \frac{P(t,T)}{P(0,T)\,M_t}$. Find $dL$, and read off the $\theta$ of lesson 7.8.
+
+</Hint>
+
+<Solution>
+
+$L$ is a discounted bond divided by its price today. By the derivation above, $dL = -S(t,T)\,L\,dB$. In lesson 7.8 the weight follows $dL = -\theta L\,dB$. So $\theta_t = S(t,T)$, which is bounded, and
+
+$$
+dB^T = dB + S(t,T)\,dt
+$$
+
+is a Brownian motion under $Q^T$. Put it into the equation of the forward rate:
+
+$$
+\begin{aligned}
+df(t,T) &= \sigma S\,dt + \sigma\,(dB^T - S\,dt) \\
+&= \sigma(t,T)\,dB^T .
+\end{aligned}
+$$
+
+$\sigma$ is bounded, so $f(\cdot,T)$ is a martingale under $Q^T$, and $f(0,T) = \mathbb E^T[f(T,T)] = \mathbb E^T[r_T]$. Today's forward rate is the average of the later short rate, but in a world of its own for each date $T$. It is neither the average under $Q$ (that one is higher here, by the convexity) nor a forecast under P.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- HJM models all forward rates at once and starts from today's curve. There is nothing to fit to bonds.
+- **Under $Q$ the drift follows from the volatility:** $\alpha(t,T) = \sum_i\sigma_i(t,T)\int_t^T\sigma_i(t,u)\,du$.
+- The reason is convexity. Forward rates without a drift make every bond too dear, and long bonds most of all.
+- The volatility $\sigma e^{-\kappa(T-t)}$ gives the Hull-White model.
+- Volatilities of single rates do not say how rates move together. For contracts on a gap, the number of sources matters.
+
+**Next:** lesson 16.8 does the same for rates over three months or a year, the ones that contracts really use.
+
+<FinishLesson id="16.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

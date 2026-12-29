@@ -1,0 +1,691 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Some weeks a market is calm, some weeks it is stormy, and nobody tells you which. What can you know about the mood of today, and what will you know only later?
+
+</Question>
+
+<Intuition title="The piano behind the wall">
+
+A neighbour practises the piano. Through the wall you hear only the wrong notes. Some weeks are good and some are bad. You never see the neighbour, so the kind of week is hidden.
+
+You might sort the evenings into two piles, few wrong notes and many. There is a method for this, and it always finds piles. That is its weakness.
+
+<SceneBySlug slug="groups-in-one-hill" />
+
+Sorting also forgets something. One messy evening between two clean ones is probably bad luck. The same evening in the middle of messy ones belongs to a bad week. **The order of the evenings tells you something.**
+
+A model that uses the order has two parts: a hidden mood that changes now and then, and a reading each day that depends on the mood.
+
+</Intuition>
+
+<RealWorld title="Wrong notes, by hand">
+
+**Two piles.** On six evenings you count 2, 3, 4, 9, 11 and 16 wrong notes. Start with the centres 2 and 3.
+
+| Round | Joins the first centre | Joins the second | New centres |
+|---|---|---|---|
+| 1 | 2 | 3, 4, 9, 11, 16 | 2 and 8.6 |
+| 2 | 2, 3, 4 | 9, 11, 16 | 3 and 12 |
+| 3 | the same | the same | stop |
+
+**Now the order.** An evening is *clean* or *messy*. In a good week 20% of the evenings are messy, in a bad week 80%. From one evening to the next the kind of week stays with 80% and changes with 20%. At the start both are equally likely. You hear: clean, messy, clean.
+
+- **Evening 1, clean.** The chance of a bad week is $0.5 \times 0.2 = 0.1$ against $0.5 \times 0.8 = 0.4$. That is 20%.
+- **Evening 2, before you listen.** Bad weeks stay, good ones may turn: $0.2 \times 0.8 + 0.8 \times 0.2 = 0.32$.
+- **Evening 2, messy.** $0.32 \times 0.8 = 0.256$ against $0.68 \times 0.2 = 0.136$. That is 65%.
+- **Evening 3, clean.** The same two steps give 27%.
+
+On evening 2 you say 65%. One evening later you look back. The clean third evening fits a good week better, and your opinion about *evening 2* falls to 47%. If the third evening had been messy, it would have risen to 80%.
+
+| Chance that evening 2 was in a bad week | |
+|---|---:|
+| Known on evening 2 | 65% |
+| Looking back, after a clean evening 3 | 47% |
+| Looking back, after a messy evening 3 | 80% |
+
+**There are two honest answers to one question.** Only the first one existed on evening 2.
+
+</RealWorld>
+
+<Maths title="Piles, hidden moods, and two walks through the data">
+
+### k-means
+
+<Term id="k-means">k-means</Term> looks for $k$ centres $c_1, \dots, c_k$ that make
+
+$$
+\sum_{i=1}^n \min_j\, \lVert x_i - c_j\rVert^2
+$$
+
+small. One round has two steps. Each point joins its nearest centre, and each centre moves to the average of its points.
+
+<Statement kind="Proposition" name="It stops, but perhaps in the wrong place">
+
+No round raises the sum. If a point changes its group only for a strictly nearer centre, the groups stop changing after finitely many rounds. The place where they stop need not be the best one.
+
+</Statement>
+
+*Proof.* The first step lowers the distance of every point that moves. In the second step, the average is the point with the smallest sum of squares to a group. If a round changes the groups, the sum falls strictly. So no way of grouping comes back, and there are only finitely many. Practice problem 1 shows a bad stop. $\square$
+
+**What does nothing look like?** Take numbers from one normal distribution with variance 1 and cut them at 0. The centres are $\pm\mathbb E\lvert Z\rvert = \pm\sqrt{2/\pi}$. The variance left inside the halves is
+
+$$
+1 - \bigl(\mathbb E\lvert Z\rvert\bigr)^2 = 1 - \frac2\pi = 36\% .
+$$
+
+So two groups "explain" 64% of numbers without groups. Compare with this, not with 0.
+
+### A hidden mood
+
+<Statement kind="Definition" name="Hidden Markov model">
+
+$S_1, \dots, S_T$ is a <Term id="markov-chain">Markov chain</Term> on finitely many states with transition matrix $P = (p_{ij})$ and the chances $\pi_j$ on day 1. Nobody sees it. Given the whole path of $S$, the readings $y_1, \dots, y_T$ are independent, and $y_t$ has the density $f_j$ if $S_t = j$.
+
+</Statement>
+
+This is a <Term id="hidden-markov-model">hidden Markov model</Term>. For the market we use the numbers of lesson 4.3. A storm begins with 1% a day and ends with 5%. A calm day has a normal return with spread 1%, a stormy one with 3%.
+
+Below, "chance" always means the chance given the readings, if the model is right.
+
+### The forward pass: what the past says
+
+Let $\alpha_t(j) = \mathbb P(S_t = j \mid y_1, \dots, y_t)$. This is the <Term id="filtered-probability">filtered probability</Term>. It uses the readings up to day $t$ and none after it.
+
+<Statement kind="Theorem" name="Forward pass">
+
+If all $L_t$ below are above 0, then for $t \ge 2$
+
+$$
+\begin{aligned}
+\alpha_t(j) &= \frac{f_j(y_t)\,\sum_i \alpha_{t-1}(i)\,p_{ij}}{L_t}, \\
+L_t &= \sum_j f_j(y_t) \sum_i \alpha_{t-1}(i)\,p_{ij} .
+\end{aligned}
+$$
+
+On day 1 the inner sum is replaced by $\pi_j$. The log-likelihood of all readings is $\sum_t \log L_t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Let the night pass.** $\mathbb P(S_t = j \mid y_1, \dots, y_{t-1}) = \sum_i \alpha_{t-1}(i)\,p_{ij}$.
+
+<Why>
+
+Given the state of yesterday, the older readings say nothing more about today. This is one step of the chain, as in lesson 4.3.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read the day.** Multiply by $f_j(y_t)$ and divide by the sum over $j$.
+
+<Why>
+
+This is Bayes' rule. Given $S_t = j$, the reading of today does not depend on the older ones.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The divisor is a density.** $L_t$ is the density of $y_t$ given all earlier readings. So the product of the $L_t$ is the joint density of the data.
+
+<Why>
+
+A joint density is a product of conditional ones, day after day.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With two states the rule is short in odds. Let $a$ be the chance that a storm begins and $b$ that it ends, and let $p$ be the filtered chance of a storm yesterday. Then today
+
+$$
+\frac{\alpha}{1-\alpha} = \frac{p\,(1-b) + (1-p)\,a}{p\,b + (1-p)(1-a)}\cdot\frac{f_2(y)}{f_1(y)} .
+$$
+
+### The backward pass: what the future says
+
+The <Term id="smoothed-probability">smoothed probability</Term> uses all readings: $\gamma_t(i) = \mathbb P(S_t = i \mid y_1, \dots, y_T)$.
+
+<Statement kind="Theorem" name="Backward pass">
+
+Let $\beta_T(i) = 1$, and going back in time
+
+$$
+\beta_t(i) = \frac1{L_{t+1}}\sum_j p_{ij}\,f_j(y_{t+1})\,\beta_{t+1}(j) .
+$$
+
+Then $\gamma_t(i) = \alpha_t(i)\,\beta_t(i)$. The smoothed chance of $i$ on day $t$ and $j$ on day $t+1$ is
+
+$$
+\xi_t(i,j) = \frac{\alpha_t(i)\,p_{ij}\,f_j(y_{t+1})\,\beta_{t+1}(j)}{L_{t+1}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The meaning of $\beta$.** It is the density of the later readings given $S_t = i$, divided by their density given $y_1, \dots, y_t$.
+
+<Why>
+
+For $t = T$ there are no later readings. One day earlier, split by the state $j$ of the next day: go there with $p_{ij}$, read $y_{t+1}$ with $f_j$, and let $\beta_{t+1}(j)$ speak for the rest. The divisors $L_{t+1}, \dots, L_T$ multiply to the density of the later readings.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Bayes once more.** $\alpha_t(i)$ is the chance before the later readings are known. Multiplied by $\beta_t(i)$, it is the chance afterwards.
+
+<Why>
+
+Given $S_t = i$, the later readings do not depend on the earlier ones. For $\xi_t$ keep the term of one single $j$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Together they are the <Term id="forward-backward">forward and backward pass</Term>. The filter and the <Term id="smoother">smoother</Term> of lesson 3.14 do the same for a hidden number that wanders.
+
+### Finding the numbers: one step of Baum-Welch
+
+$P$, the averages and the spreads are unknown. If we saw the states, we would count. We do not see them, so we count with the smoothed chances as weights.
+
+<Statement kind="Theorem" name="The likelihood never falls">
+
+Compute $\gamma$ and $\xi$ with the old numbers. For normal readings with average $\mu_j$ and variance $\sigma_j^2$, put
+
+$$
+\begin{aligned}
+\pi_j^{\text{new}} &= \gamma_1(j), \\
+p_{ij}^{\text{new}} &= \frac{\sum_{t<T}\xi_t(i,j)}{\sum_{t<T}\gamma_t(i)}, \\
+\mu_j^{\text{new}} &= \frac{\sum_t \gamma_t(j)\,y_t}{\sum_t\gamma_t(j)}, \\
+(\sigma_j^2)^{\text{new}} &= \frac{\sum_t \gamma_t(j)\,(y_t - \mu_j^{\text{new}})^2}{\sum_t \gamma_t(j)} .
+\end{aligned}
+$$
+
+If all divisors and new variances are above 0, the likelihood of the data under the new numbers is at least as high as under the old ones.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare two sets of numbers.** Let $p(s, y)$ be the joint density of a path $s$ and the data. The bars mean averages over paths, given the data, with the *old* numbers. Then
+
+$$
+\begin{aligned}
+&\log\frac{p_{\text{new}}(y)}{p_{\text{old}}(y)} = \log\, \overline{\frac{p_{\text{new}}(S,y)}{p_{\text{old}}(S,y)}} \\
+&\quad\ge \overline{\log p_{\text{new}}(S,y)} \\
+&\qquad - \overline{\log p_{\text{old}}(S,y)} .
+\end{aligned}
+$$
+
+<Why>
+
+The first line sums the new joint density over all paths, written with the old chances as weights. A path that is impossible under the old numbers stays impossible, since $\xi$ is 0 there. The rest is Jensen's inequality for the logarithm.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So make the average log density large.** It falls into separate pieces:
+
+$$
+\begin{aligned}
+&\sum_j \gamma_1(j)\log\pi_j \\
+&\quad + \sum_{i,j}\Bigl(\sum_{t<T}\xi_t(i,j)\Bigr)\log p_{ij} \\
+&\quad + \sum_{t,j}\gamma_t(j)\log f_j(y_t) .
+\end{aligned}
+$$
+
+<Why>
+
+The log of the joint density is a sum over the start, the steps and the readings. Averaging replaces "the path is in $j$ on day $t$" by its chance $\gamma_t(j)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Each row of $P$** is best at the shares of the weights. **Each normal density** is best at the weighted average and the weighted variance.
+
+<Why>
+
+For shares $q_j$ and any other chances $p_j$, Jensen gives $\sum_j q_j\log(p_j/q_j) \le \log\sum_j p_j = 0$. The normal part is the calculation of lesson 3.2 with weights. The new numbers make the average at least as large as the old ones did, so the lower bound of step 1 is not negative.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Repeating this is called <Term id="baum-welch">Baum-Welch</Term>. It climbs to *a* peak, not surely to the highest one, so start it from several places. A chance that starts at 0 stays 0.
+
+</Maths>
+
+<Animation title="One storm, two answers">
+
+The market of lesson 4.3, and a storm that nobody announces.
+
+<SceneBySlug slug="belief-and-hindsight" />
+
+| | Uses | Good for |
+|---|---|---|
+| Filtered | days up to today | decisions |
+| Smoothed | all days, also later ones | telling the past, fitting the model |
+
+In the words of lesson 19.2: the filtered chance is known on day $t$. The smoothed one is not. Using it in a decision is <Term id="look-ahead">look-ahead</Term>, also if it is plotted on day $t$.
+
+</Animation>
+
+<QuantUse title="Three uses, and one abuse">
+
+**Someone who sets limits** gets a forecast that reacts. Yesterday the market was calm, and today it moved by 3%. The filtered chance of a storm goes from 1% to 22%. For tomorrow the chance is $0.22 \times 0.95 + 0.78 \times 0.01 = 22\%$, so the variance is $1 + 8 \times 0.22 = 2.7$ and the typical move is 1.65%. It was 1.06% the day before, and in a certain storm it would be 2.9%.
+
+**Someone who describes history** may use the smoothed chance. Hamilton's paper of 1989 (*Econometrica* 57) looked at US output after the war in this way, with spells of growth and of decline that nobody observes directly. It found that they return with the business cycle.
+
+**Someone who groups things that have no order,** such as shares or clients, uses k-means. Standardise the columns first, as in lesson 20.2. A column in rupees would otherwise drown a column in percent.
+
+**And the abuse:**
+
+<SceneBySlug slug="moods-in-noise" />
+
+The label of a day in the past was made with days that came after it. Such a <Term id="regime">regime</Term> in a chart always looks as if one could have traded it.
+
+<InYourPapers>
+
+Suppose a model with two hidden states is fitted to a series of yours, and it switches near a date on which a rule changed. Does the model know the date? What else changed around that day, and would the model tell these things apart? How many other switches does it find, and what happened on those days? And which of the two did you write down first, the date or the model?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Before the first big day, and after it">
+
+<Compare title="A backtest with moods">
+
+<Without>
+
+"We hold the market only in the rising mood, and we use the mood of yesterday, so there is no look-ahead. The ratio is 3.1 over eight years."
+
+</Without>
+
+<With>
+
+"The mood of yesterday came from a model that had read all eight years. With the filtered chance, the ratio is 0 give or take 0.35. And in returns without any pattern the first rule shows 3.1 as well. **We have found nothing.**"
+
+</With>
+
+</Compare>
+
+<Compare title="The first big day">
+
+<Without>
+
+"A move of 3% comes once in 370 days in a calm market. So this is a storm. Cut the position to a third."
+
+</Without>
+
+<With>
+
+"Storms are rare too. The chance is 22%, and tomorrow's typical move goes from 1.06% to 1.65%. To keep the risk where it was, cut the position by about a third. If tomorrow is wild again, cut more."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: two walks, and three ways to catch an error">
+
+<ModelStep step="modelling">
+
+<Look at="belief-and-hindsight" step={0} />
+
+We are modelling the hidden mood of a market. The decision is how large a move to prepare for tomorrow.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+There are two moods, and each looks the same whenever it comes back.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The chance to leave a mood does not depend on how long it has lasted.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Within a mood the returns are normal and independent. Real shocks have fatter tails.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Wild days come in spells. Lesson 3.11 shows this for the size of returns.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\alpha_t(j) &= \tfrac{1}{L_t}\, f_j(y_t)\textstyle\sum_i \alpha_{t-1}(i)\,p_{ij} \\
+\gamma_t(i) &= \alpha_t(i)\,\beta_t(i)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $y_t$ | Return of day $t$ | % | data |
+| $p_{ij}$ | Chance to go from mood $i$ to $j$ | per day | 1% and 5% |
+| $f_j$ | Density of a return in mood $j$ | per % | normal |
+| $\alpha_t$ | Filtered chance of the moods | none | known on day $t$ |
+| $\gamma_t$ | Smoothed chance of the moods | none | known on day $T$ |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+First the piles. The function works for points with any number of coordinates.
+
+<PythonCell cell={cells.kmeans} />
+
+**A table of falling numbers proves nothing.** One hill gives 37%, 20% and 12% as well.
+
+Now the two walks. Each piece of the formulas has a line of code.
+
+<EquationCode
+  tex={[
+    String.raw`\alpha_t = \frac{1}{\htmlData{term=like}{L_t}}\;\htmlData{term=night}{(\alpha_{t-1}P)}\;\htmlData{term=read}{f(y_t)}`,
+    String.raw`\beta_{t-1} = \htmlData{term=back}{P\,\frac{f(y_t)\,\beta_t}{L_t}}`,
+    String.raw`\gamma_t = \htmlData{term=both}{\alpha_t\,\beta_t}`,
+  ]}
+  terms={[
+    { id: 'night', label: 'The night passes' },
+    { id: 'read', label: 'The reading of the day' },
+    { id: 'like', label: 'How likely the reading was' },
+    { id: 'back', label: 'What the future says' },
+    { id: 'both', label: 'Past times future' },
+  ]}
+  lines={[
+    { code: 'joint = p * f[t]', term: 'read' },
+    { code: 'L[t] = joint.sum(axis=-1)', term: 'like' },
+    { code: 'now[t] = joint / L[t]', term: 'like' },
+    { code: 'p = now[t] @ P', term: 'night' },
+    { code: 'later[t] = now[t] * b', term: 'both' },
+    { code: 'w = f[t] * b / L[t]', term: 'back' },
+    { code: 'b = w @ P.T', term: 'back' },
+  ]}
+/>
+
+<PythonCell cell={cells.passes} before={[cells.kmeans]} />
+
+These are the numbers from the wall. The division by $L_t$ on every day is needed: without it the numbers shrink to zero after some hundred days.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+scikit-learn has k-means, but no hidden Markov model. Its [FAQ](https://scikit-learn.org/stable/faq.html) says why they were removed. It does have the special case in which the state forgets everything each night. That is a mixture of bell curves.
+
+<PythonCell cell={cells.check} before={[cells.kmeans, cells.passes]} />
+
+All three agree in every digit shown. The first test needs no library: it adds up all $2^{10}$ paths.
+
+Next, the test that a backtest cannot pass. The returns have no pattern at all.
+
+<PythonCell cell={cells.noise} before={[cells.kmeans, cells.passes]} />
+
+**The worst of 200 markets still shows 2.6.** Waiting one day longer does not repair it: a label that is five days old still knows enough of the future for a ratio of 1.6.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How different must the moods be, and how long must they last?
+
+<PythonCell cell={cells.sensitivity} before={[cells.kmeans, cells.passes]} />
+
+Compare with 83%, the score of somebody who always says "calm". With a storm spread of 1.5 and short storms, the model of the day before is hardly better. **Moods that last can be used. Short ones are over when you have noticed them.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> returns. The model learns from the first five and is judged on the next five. You can also use a file of your own.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.kmeans, cells.passes]} />
+
+- **The averages are nearly unknown.** The storm has $-0.20 \pm 0.15$. Whoever trades on "storms lose money" trades on 1.3 standard errors.
+- **The chances are wrong by far more than their errors.** The truth is 5% for the end of a storm, and the model says $15.2\% \pm 2.7\%$. The shocks have fatter tails than a bell curve, and the model takes the big days of a calm market for tiny storms. Put `maker.standard_normal()` in place of the two factors behind `shock =`, and it says $5.4\% \pm 1.5\%$. A standard error does not know that the model is wrong.
+- **It still forecasts.** On the second half its average log density is $0.193 \pm 0.050$ above one bell curve that never changes. Two bells without memory reach 0.136. What the *order* of the days adds shows in the shuffled copies: they average 0.092, and the best of 200 has 0.116.
+- **The simple rival,** the spread of the last 21 days, is worse here. In this market the moods are real, so the test is kind to our model.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the filtered chance as a slow alarm** for the size of moves. It beats a constant spread on new days.
+
+**Do not trust the labels as facts.** They come from two bell curves that we chose.
+
+**What I would do differently because of this:** I never plot a smoothed line without writing "hindsight" next to it. And I run every backtest with moods once on shuffled or patternless returns, to see what the method earns there.
+
+<SaveModel id="20.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.6 Clustering and hidden Markov regimes" file="20-6-hidden-markov" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the moods are not there">
+
+<Look at="groups-in-one-hill" step={2}>
+
+**More states always fit better.** With more centres the sum of squares falls, and with more hidden states the highest likelihood can only rise. Compare on days that the fit has not seen, or against the same fit on shuffled days.
+
+</Look>
+
+**A likelihood without a roof.** Let one state sit on a single day and let its spread go to 0. Its density there grows without limit, and so does the likelihood. The theorem still holds, and the result is worthless. Watch for a state with a tiny spread and few days, and set a lowest spread.
+
+**The names change.** State 1 of this year's fit may be state 2 of next year's. Sort them, for example by spread, before you compare.
+
+**A change that never comes back.** A new rule or a new trading system is not a mood. The model has only two drawers, so it puts the new world into one of them.
+
+**The model learned from everything.** Even a filtered chance looks ahead if $P$ and the spreads were fitted on the whole history. Fit on the past only, as in lesson 19.2.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The start decides">
+
+Five numbers: 1, 2, 6, 7, 14. Run k-means with two centres, first from 1 and 2, then from 7 and 14. Compare the two sums of squares.
+
+<Hint>
+
+The border between two centres is their middle.
+
+</Hint>
+
+<Solution>
+
+From 1 and 2: the groups are $\{1\}$ and $\{2, 6, 7, 14\}$, so the centres move to 1 and 7.25. The border is 4.1, the groups are $\{1, 2\}$ and $\{6, 7, 14\}$, the centres 1.5 and 9. Nothing changes any more. The sum is $0.5 + 9 + 4 + 25 = 38.5$.
+
+From 7 and 14: the groups are $\{1, 2, 6, 7\}$ and $\{14\}$, the centres 4 and 14. Nothing changes. The sum is $9 + 4 + 4 + 9 = 26$.
+
+Both have stopped, and only the second is the best. This is why programs try several starts.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long until the all-clear?">
+
+The market of the lesson: a storm begins with 1% and ends with 5%, spreads 1% and 3%. Today the filtered chance of a storm is 99%. Then the market does not move at all, day after day. After how many days does the chance fall below one half?
+
+<Hint>
+
+At a move of 0 the density of a stormy day is one third of that of a calm day. Let the night pass first.
+
+</Hint>
+
+<Solution>
+
+After the first night: $0.99 \times 0.95 + 0.01 \times 0.01 = 0.941$. The odds are 15.8, divided by 3 this is 5.3, so 84%.
+
+After the second: 0.800 before the reading, odds 4.0, then 1.34, so 57%.
+
+After the third: 0.548 before, odds 1.21, then 0.40, so 29%.
+
+Three days, and that with the calmest days possible. With usual calm days it takes longer, because a small move is less clear than none.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `storm_tomorrow`: after each day, the chance that the *next* day is stormy. The hidden check feeds it one series twice, with and without its last days, to see whether it reads the future.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Keep one number `p`, the chance before the day. In each round: multiply by the two densities, divide by the sum, then let the night pass.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+The first move of 3% lifts the chance for tomorrow from about 8% to 57%, because the start was not a calm market but an unknown one. The second one settles it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two regimes and a ratio of 3">
+
+"Our regime model has a ratio of 3.0 over ten years. It switches between shares and cash. What would you ask before you put money into it?"
+
+<Hint>
+
+Three places can leak: the labels, the numbers of the model, and the choice of the model.
+
+</Hint>
+
+<Solution>
+
+A strong answer goes through the leaks in order.
+
+**Which probability?** Is the position of day $t+1$ made from the filtered chance on day $t$, or from a smoothed one or a "most likely path"? The last two use later days, and a delay of a day does not cure it.
+
+**Which numbers?** On which years were the transition chances and averages fitted? If on all ten, the test is not a test. Ask for a fit that moves forward in time.
+
+**Which model?** How many states, inputs and assets were tried? The best of many has a high ratio by luck (lesson 19.3).
+
+**Then two cheap tests:** run the whole procedure on the same returns in shuffled order, and on patternless ones. And count the switches. Ten years with six switches are six decisions, not 2,520.
+
+**What I would expect:** with yearly errors of about 0.3 over ten years, a true ratio of 3 would be extraordinary. A leak is the more likely explanation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The size of the leak">
+
+For moods that hardly differ, the smoothed belief in a rising mood follows a two-sided average: $B_t = \sum_k \lambda^{\lvert k\rvert}\,y_{t+k}$, with $\lambda = 1 - a - b$ and $k$ over all whole numbers. The returns $y_t$ are independent and normal with average 0 and variance 1. A rule holds the market on day $t+1$ if $B_t > 0$. Find its ratio per year for $\lambda = 0.9$.
+
+<Hint>
+
+$B_t$ contains $\lambda\,y_{t+1}$. Find the correlation $\rho$ of the two. For normal variables, $\mathbb E[y \mid B] = \rho\,B/\operatorname{sd}(B)$.
+
+</Hint>
+
+<Solution>
+
+The variance of $B_t$ is $\sum_k \lambda^{2\lvert k\rvert} = \frac{1+\lambda^2}{1-\lambda^2}$, and its covariance with $y_{t+1}$ is $\lambda$. So
+
+$$
+\rho = \lambda\,\sqrt{\frac{1-\lambda^2}{1+\lambda^2}} = 0.292 .
+$$
+
+The average gain of a day is $\mathbb E[y_{t+1}\mathbf 1_{B_t>0}] = \rho\,\mathbb E[Z\mathbf 1_{Z>0}] = \rho/\sqrt{2\pi} = 0.116$.
+
+Its square has the average $\tfrac12$, because $(y, B)$ and $(-y, -B)$ have the same distribution. So the spread is $\sqrt{0.5 - 0.116^2} = 0.698$, and the ratio is
+
+$$
+\frac{0.116}{0.698}\sqrt{252} = 2.6 .
+$$
+
+The market has no pattern, and the average return is zero. All of it is the future inside $B_t$. The animation shows a little more, 3.1, because its moods differ more.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **k-means always finds groups.** Two groups take away 64% of the variance of one single bell curve. Compare with that.
+- **A hidden Markov model** has a chain that nobody sees and a reading each day that depends on it.
+- **The forward pass** gives the filtered chance: let the night pass, read the day, divide by the sum.
+- **The backward pass** adds the future. $\gamma_t = \alpha_t\beta_t$ is right for history and wrong for decisions.
+- **Baum-Welch** counts with smoothed chances as weights. The likelihood never falls, and it may stop at a lower peak.
+- **In returns without any pattern,** a rule on yesterday's smoothed mood shows a ratio of 3.
+
+This lesson builds on 4.3 (Markov chains), 3.14 (filters) and 19.2 (look-ahead). Lesson 20.7 goes on with models that have far more numbers to learn.
+
+<FinishLesson id="20.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

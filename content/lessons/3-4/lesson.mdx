@@ -40,7 +40,7 @@ Look at what the 16 reviews do in each row. For A they are most of the pile, and
 
 <Maths title="A belief for every possible value">
 
-Call the unknown number $\theta$, read "theta". Before the data, your belief is a density $\pi(\theta)$, the <Term id="prior">prior</Term>. The model says how likely the data $x$ are for each $\theta$, and we write that as $f(x \mid \theta)$. Read as a function of $\theta$, this is the likelihood of lesson 3.2.
+Call the unknown number $\theta$, read "theta". Before the data, your belief is a density $\pi(\theta)$, the <Term id="prior">prior</Term>. Here $\pi$ is the name of a function and not the number 3.14. The model says how likely the data $x$ are for each $\theta$, and we write that as $f(x \mid \theta)$. Read as a function of $\theta$, this is the likelihood of lesson 3.2.
 
 <Statement kind="Theorem" name="Bayes' rule for an unknown number">
 
@@ -52,7 +52,7 @@ $$
 
 </Statement>
 
-This is the <Term id="posterior">posterior</Term>. It is Bayes' rule from lesson 2.2, with a sum over two cases replaced by an integral over all values. The bottom does not depend on $\theta$. It only makes the curve add up to 1. So in short,
+This is the <Term id="posterior">posterior</Term>. It is Bayes' rule from lesson 2.2, with a sum over two cases replaced by an integral over all values $t$ that $\theta$ could have. The bottom does not depend on $\theta$. It only makes the curve add up to 1. So in short,
 
 $$
 \text{belief after} \;\propto\; \text{likelihood} \times \text{belief before},
@@ -76,7 +76,7 @@ for $0 < p < 1$, where $c$ makes it add up to 1. Its average is $m = \frac{a}{a+
 
 </Statement>
 
-The town is Beta$(12, 4)$: average $12/16 = 75\%$, standard deviation $\sqrt{0.75 \times 0.25/17} = 10.5$ points.
+The town is Beta$(12, 4)$: average $12/16 = 75\%$, standard deviation $\sqrt{0.75 \times 0.25/17} = 10.5$ points. One standard deviation to each side is about 65% to 85%, and two cafés out of three lie there.
 
 <Statement kind="Theorem" name="Counting on">
 
@@ -297,7 +297,7 @@ w &= \frac{1/25}{1/4 + 1/25} = 0.138 \\
 \end{aligned}
 $$
 
-The credible range runs from −2.0 to 5.3. There is a chance of 81% that the manager has any skill at all. That sounds good, but the manager charges 2 points a year. The chance that the skill beats the fee is 43%.
+The credible range runs from −2.0 to 5.3. The part of this bell curve above zero is 81%. So there is a chance of 81% that the manager has any skill at all. That sounds good, but the manager charges 2 points a year. The chance that the skill beats the fee is 43%.
 
 **Where does the 2 come from?** From the other managers. Their measured averages differ for two reasons, skill and luck. If the two are independent, the variances add up, as in lesson 2.10:
 
@@ -398,6 +398,8 @@ Skill stays the same for years.
 </ModelStep>
 
 <ModelStep step="equations">
+
+Read $\theta \sim N(m, \tau^2)$ as "$\theta$ is normal with mean $m$ and variance $\tau^2$", and the bar $\mid$ as "given".
 
 $$
 \begin{aligned}

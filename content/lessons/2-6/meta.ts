@@ -11,9 +11,8 @@ export const meta: LessonMeta = {
     { id: "uniform-distribution", term: "Uniform distribution", meaning: "Every value in a range is equally likely, and nothing outside it can happen." },
     { id: "exponential-distribution", term: "Exponential distribution", meaning: "The waiting time for something that is equally likely to happen at every moment, however long you have waited already." },
     { id: "normal-distribution", term: "Normal distribution", meaning: "The bell curve. It appears when many small independent effects are added up. Two numbers fix it: the mean and the standard deviation." },
-    { id: "memoryless", term: "Memoryless", meaning: "Having waited already tells you nothing about how much longer it will take. Among continuous waiting times, only the exponential has this property." },
     { id: "median", term: "Median", meaning: "The middle outcome: half of the outcomes lie below it and half above." },
-    { id: "arrival-rate", term: "Rate", meaning: "How many events happen per unit of time on average. One bus every 10 minutes is a rate of 0.1 per minute." },
+    { id: "arrival-rate", term: "Arrival rate", meaning: "How many events happen per unit of time on average. One bus every 10 minutes is a rate of 0.1 per minute." },
   ],
   formulas: [
     { name: "Exponential waiting time", tex: "\\mathbb P(T > t) = e^{-\\lambda t}, \\qquad \\mathbb E[T] = \\operatorname{sd}(T) = \\frac1\\lambda", says: "The wait for something that happens at a constant rate λ. It has no memory." },

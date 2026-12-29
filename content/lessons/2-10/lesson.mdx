@@ -118,7 +118,7 @@ $$
 
 <Why>
 
-The first part is the rule for conditional probability from lesson 2.2. Adding a row of the joint table gives the margin, as in lesson 2.8. The order of the two sums may be changed because $X$ has a finite average.
+The first part is the rule for conditional probability from lesson 2.2. Adding up a row of the joint table gives the chance of $X = x$ alone, as in lesson 2.8. The order of the two sums may be changed because $X$ has a finite average.
 
 </Why>
 
@@ -134,7 +134,7 @@ $$
 
 The proof is the same, inside the world where $Y = y$. In words: **today's guess about tomorrow's guess is today's guess.**
 
-One more rule is used all the time. Once $Y$ is known, anything computed from $Y$ is a plain number and can be taken out of the average, as long as $h(Y)\,X$ has a finite average:
+One more rule is used all the time. Let $h(Y)$ be anything computed from $Y$. Once $Y$ is known, it is a plain number and can be taken out of the average, as long as $h(Y)\,X$ has a finite average:
 
 $$
 \mathbb E[\,h(Y)\,X \mid Y\,] = h(Y)\;\mathbb E[X \mid Y].
@@ -144,7 +144,7 @@ $$
 
 <Statement kind="Theorem" name="A stake chosen from the past">
 
-Let $R$ be the gain of the next round per unit of stake, with $\mathbb E[R \mid \text{past}] = 0$. Let the stake $H$ be computed from the past only, and let its size have an upper limit. Then $\mathbb E[H R] = 0$.
+Let $R$ be the gain of the next round per unit of stake. The game is fair, which means $\mathbb E[R \mid \text{past}] = 0$. Let the stake $H$ be computed from the past only, and let its size have an upper limit. Then $\mathbb E[H R] = 0$.
 
 </Statement>
 
@@ -215,7 +215,7 @@ That is $\operatorname{Var}(X)$.
 
 </Derivation>
 
-Try it on the drive. After the city only the bridge is open, with variance $0.8 \times 0.2 \times 25^2 = 100$. The two updates 65 and 100 have variance $0.6 \times 0.4 \times 35^2 = 294$. The total is 394, a standard deviation of 19.8 minutes. So three quarters of the uncertainty is gone once the city is behind you.
+Try it on the drive. A quantity with two values at distance $d$, with chances $p$ and $1-p$, has variance $p(1-p)\,d^2$. After the city only the bridge is still uncertain: 10 or 35 minutes, with variance $0.8 \times 0.2 \times 25^2 = 100$. The two updates 65 and 100 have variance $0.6 \times 0.4 \times 35^2 = 294$. The total is 394, a standard deviation of 19.8 minutes. So three quarters of the uncertainty is gone once the city is behind you.
 
 </Maths>
 
@@ -241,7 +241,7 @@ $$
 
 Module 10 prices options in this way.
 
-**A risk manager** uses the second law. A market is calm on 90% of days, with a volatility of 0.8%, and wild on 10%, with 3%. Both have an average move of 0. What is the volatility of a day of unknown type? The updates have no variance here, so only the first part counts:
+**A risk manager** uses the <Term id="total-variance">law of total variance</Term>. A market is calm on 90% of days, with a volatility of 0.8%, and wild on 10%, with 3%. Both have an average move of 0. What is the volatility of a day of unknown type? Knowing the type does not change the average, so the second part of the law is 0 and only the first counts:
 
 $$
 0.9 \times 0.8^2 + 0.1 \times 3^2 = 1.476,
@@ -547,7 +547,7 @@ Let $a$ be the average number still needed from the start, and $b$ the number st
 
 <Solution>
 
-**Two heads.** From the start: $a = 1 + \frac12 b + \frac12 a$. After a head: $b = 1 + \frac12 \times 0 + \frac12 a$. The first gives $a = 2 + b$, the second $b = 1 + a/2$. So $a = 3 + a/2$ and $a = 6$.
+**Two heads.** From the start, one toss is used. Then with chance $\frac12$ you have a head, and with chance $\frac12$ you are at the start again: $a = 1 + \frac12 b + \frac12 a$. After a head: $b = 1 + \frac12 \times 0 + \frac12 a$. The first gives $a = 2 + b$, the second $b = 1 + a/2$. So $a = 3 + a/2$ and $a = 6$.
 
 **Head, then tail.** From the start, again $a = 2 + b$. After a head, a tail ends it, and another head leaves you where you are: $b = 1 + \frac12 b$, so $b = 2$ and $a = 4$.
 

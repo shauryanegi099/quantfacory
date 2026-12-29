@@ -219,7 +219,12 @@
 @media (max-width: 40rem) {
   .prose { font-size: 1.06rem; }
   .prose section > h2 { font-size: 1.55rem; margin-top: 3.4rem; }
+  .prose table { font-size: 0.9rem; }
+  .prose .table-box :is(th, td) { padding-right: 0.55rem; }
+  .prose .table-box :is(th, td):last-child { padding-right: 0; }
+  .prose .katex-display > .katex { font-size: 1.12em; }
 }
+@media (max-width: 24rem) { .prose .katex-display > .katex { font-size: 1.05em; } }
 
 /* Solid panes for anyone who asks for them. */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

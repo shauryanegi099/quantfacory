@@ -4,7 +4,7 @@ export const meta: LessonMeta = {
   status: "ready",
   scenes: [
     { slug: "the-safest-mix-on-paper", title: "The safest mix on paper", line: "With every share you add, the promised risk falls and the real risk of the safest mix rises." },
-    { slug: "pulled-towards-the-average", title: "Pulled towards the average", line: "Fifty own values are pulled together, and the error of the table falls before it rises." },
+    { slug: "pulled-towards-the-average", title: "Pulled towards the average", line: "Fifty eigenvalues are pulled together, and the error of the table falls before it rises." },
     { slug: "the-weights-calm-down", title: "The weights calm down", line: "Replace 5% of the table, and more than half of the extra risk is gone." },
   ],
   terms: [

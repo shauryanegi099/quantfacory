@@ -280,7 +280,7 @@ const TARGETS: Record<string, { law: Law; axis: string; bins: number; unit: stri
   rain: { law: rain, axis: "Rain in a day, mm", bins: 20, unit: " mm" },
 };
 
-/** Even random numbers go in on the vertical axis, and draws from any distribution come out below. */
+/** Evenly spread random numbers go in on the vertical axis, and draws from any distribution come out below. */
 const uniformToLoss = scene<{ target: string; seed: number }, { law: Law; u: Float64Array; x: Float64Array; axis: string; bins: number; unit: string }>({
   title: "A machine for making random months",
   description: "On the left a distribution function. Random numbers between 0 and 1 enter on the vertical axis. Each runs to the right until it meets the curve and then drops to the horizontal axis, where it becomes one simulated result. On the right the results pile up in bars and approach the exact probabilities. A marked line enters at 99% and comes out at the amount that covers 99 months out of 100.",
@@ -320,7 +320,7 @@ const uniformToLoss = scene<{ target: string; seed: number }, { law: Law; u: Flo
       predict: { question: "Where does the machine send every random number below 0.719?", options: ["To the most likely price", "To zero", "It spreads them out"], answer: 1, reveal: "The curve jumps from 0 to 0.719 at a payout of 0, and they all run into the jump." },
       caption: "A jump in the curve collects many random numbers and puts them on **one value**. Where the curve is flat, almost none come down.",
     },
-    { from: 0, to: 1, params: { target: "waits" }, caption: "Another curve, the same machine. Even random numbers go in, and the tent comes out. This is how a computer can draw from a distribution when it can only make numbers between 0 and 1." },
+    { from: 0, to: 1, params: { target: "waits" }, caption: "Another curve, the same machine. Evenly spread random numbers go in, and the tent comes out. This is how a computer can draw from a distribution when it can only make numbers between 0 and 1." },
   ],
   time: { name: "Random numbers used", text: (t) => int(drawn(t)) },
   world: ({ target, seed }) => {

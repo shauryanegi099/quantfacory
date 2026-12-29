@@ -17,7 +17,7 @@ def table(level=5.0, slope=3.0, bend=1.5, link=-0.3, noise=0.5):
     return shapes @ size @ shapes.T + noise**2 * np.eye(10)
 
 def directions(cov):
-    """Own values, the largest first, and own directions as columns."""
+    """Eigenvalues, the largest first, and own directions as columns."""
     values, vectors = np.linalg.eigh(cov)           # eigh: smallest first
     values, vectors = values[::-1], vectors[:, ::-1]
     return values, vectors * np.sign(vectors[-1])   # a sign has no meaning
@@ -55,7 +55,7 @@ tries = rng.normal(size=(200_000, 10))
 tries /= np.linalg.norm(tries, axis=1, keepdims=True)
 moves = np.sum(tries @ cov * tries, axis=1)
 print(f"Best of 200,000 random directions: {moves.max():.1f}. "
-      f"First own value: {values[0]:.1f}")
+      f"First eigenvalue: {values[0]:.1f}")
 good = good and moves.max() < values[0]
 
 # 3. Simulate days and measure everything on them
@@ -200,7 +200,7 @@ out = np.asarray(out, dtype=float)
 expect(out.shape != (400, 1) and out.shape != (400,), "Those are the scores, one number a day. Multiply them by the direction again to get rates.")
 expect(out.shape == days.shape, f"The answer needs the shape {days.shape}, like the days. Yours is {out.shape}.")
 small = v[:, :1]
-expect(not np.allclose(out, m + (days - m) @ small @ small.T), "That keeps the weakest direction. eigh gives the smallest own value first.")
+expect(not np.allclose(out, m + (days - m) @ small @ small.T), "That keeps the weakest direction. eigh gives the smallest eigenvalue first.")
 big = v[:, -1:]
 expect(not np.allclose(out, (days - m) @ big @ big.T), "Add the average of each rate back at the end.")
 expect(not np.allclose(out, days @ big @ big.T), "Subtract the average of each rate first, and add it back at the end.")

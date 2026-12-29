@@ -49,7 +49,7 @@ export const data: LessonData = {
     { id: "0.6/dot", front: "How do you compute a dot product, and what kind of thing comes out?", back: "Multiply the lists entry by entry and add up. One number comes out." },
     { id: "0.6/matvec", front: "Give the two ways to read $Ax$.", back: "Row by row: one dot product for each row. Column by column: the columns of $A$, mixed in the amounts $x$." },
     { id: "0.6/angle", front: "What does $a\\cdot b = |a||b|\\cos\\theta$ say when the dot product is zero?", back: "The two arrows stand at a right angle (or one of them has length zero)." },
-    { id: "0.6/portfolio", front: "Give the formula for the variance of a portfolio with weights $w$.", back: "$w^{\\mathsf T}\\Sigma\\,w$, with $\\Sigma_{ij} = \\sigma_i\\sigma_j\\rho_{ij}$." },
+    { id: "0.6/portfolio", front: "Give the formula for the variance of a portfolio with weights $w$.", back: "$w^{\\top}\\Sigma\\,w$, with $\\Sigma_{ij} = \\sigma_i\\sigma_j\\rho_{ij}$." },
     { id: "0.6/arrows", front: "Two uncorrelated risks of 10% each. What is the total, and why?", back: "**14.1%**. Uncorrelated risks stand at a right angle: $\\sqrt{10^2+10^2}$." },
     { id: "0.6/order", front: "May you change the order in $AB$? May you move the brackets in $(AB)x$?", back: "Not the order: $AB \\neq BA$ in general. The brackets, yes: $(AB)x = A(Bx)$." },
     { id: "0.6/singular", front: "When do two equations in two unknowns have exactly one solution?", back: "When $ad - bc \\neq 0$. Otherwise the two lines are parallel or the same." },
@@ -57,7 +57,7 @@ export const data: LessonData = {
   model: {
     title: "The risk of a fund with four investments",
     decision: "Whether the fund keeps within its risk limit of 12% a year.",
-    equation: "\\sigma_p = \\sqrt{w^{\\mathsf T}\\Sigma\\,w}",
+    equation: "\\sigma_p = \\sqrt{w^{\\top}\\Sigma\\,w}",
     assumptions: "The weights stay fixed (doubtful, they drift with prices). One matrix describes all days (false). Volatility is a good measure of the danger (doubtful when returns have large jumps). The correlations are known (doubtful, they are estimates).",
     check: "Two investments by hand, a double loop, the case where all move in step, and a simulation.",
     matters: "The volatility of the stocks, which bring 70% of the risk with 40% of the money, and correlations that rise together.",

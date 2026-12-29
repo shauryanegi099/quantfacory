@@ -1,0 +1,601 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Each of ten forward rates is a fair game: its average is today's value. You simulate all ten together, each without a drift. Why are your prices wrong?
+
+</Question>
+
+<Intuition title="A fair game, but for whom?">
+
+The word "average" hides a choice. An average over days and an average over people are not the same number, even when nobody makes a mistake.
+
+<SceneBySlug slug="per-day-or-per-skier" />
+
+Contracts on several interest rates have this problem. A forward rate is fair if you count in one certain bond, the one that ends when the rate's period ends. The rate for year six has its own bond, and the rate for year seven has another one. A contract on both rates needs *one* unit. In this unit at most one of the two is at home. The other one gets a drift, and this lesson computes it.
+
+Lesson 16.7 moved rates for a loan over an instant. Nobody trades those. Here we take the rates that contracts name, for three months or a year.
+
+</Intuition>
+
+<RealWorld title="What does a ticket cost?">
+
+A ski lift has as many quiet days as busy days. The numbers are made up.
+
+| | Skiers | Price |
+|---|---:|---:|
+| Quiet day | 500 | 30 |
+| Busy day | 1,500 | 50 |
+| Average per day | 1,000 | **40** |
+| Average per skier | | **45** |
+
+The second average is $(500 \times 30 + 1{,}500 \times 50)/2{,}000$. A manager who plans a season of 100 days with 1,000 skiers at 40 expects 4.0 million. The lift will take in 4.5 million.
+
+Both averages are right. The gap exists because crowd and price move together. If the price had nothing to do with the crowd, there would be none. So to go from one average to the other you must know three things: how much the price varies, how much the crowd varies, and how strongly the two are linked. The same three things stand in the drift below.
+
+</RealWorld>
+
+<Maths title="One rate at home, the others abroad">
+
+There are dates $T_0 < T_1 < \dots < T_n$, and period $i$ from $T_{i-1}$ to $T_i$ is $\tau_i$ years long. $P(t,T)$ is the price at time $t$ of the bond that pays 1 at $T$. The simple forward rate for period $i$ is the $F_i$ of lesson 16.4, now seen at any time $t \le T_{i-1}$:
+
+$$
+1 + \tau_iF_i(t) = \frac{P(t,T_{i-1})}{P(t,T_i)} .
+$$
+
+As in lesson 16.7, all discounted bonds are true <Term id="martingale">martingales</Term> under $\mathbb Q$. $\mathbb Q^{T_i}$ is the <Term id="forward-measure">forward measure</Term> of lesson 11.7, which counts in the bond that ends at $T_i$. As there, Brownian motions are called $W$.
+
+<Statement kind="Proposition" name="Fair in its own bond">
+
+$F_i$ is a martingale under $\mathbb Q^{T_i}$, up to the time $T_{i-1}$.
+
+</Statement>
+
+The reason is one line: $\tau_iF_i(t)\,P(t,T_i) = P(t,T_{i-1}) - P(t,T_i)$. On the right stands something that can be bought, one bond less another. Divided by the unit $P(t,T_i)$ it is a martingale (lesson 11.7), and that ratio is $\tau_iF_i$.
+
+The <Term id="forward-market-model">market model</Term> adds one assumption. Each rate has a volatility $\sigma_i(t)$ that is known in advance and bounded:
+
+$$
+dF_i = \sigma_i(t)\,F_i\,dW_i \quad\text{under } \mathbb Q^{T_i} .
+$$
+
+So each rate is <Term id="lognormal">lognormal</Term> in its own world, and never negative. The shocks of two rates have the correlation $\rho_{ij}$. Alan Brace, Dariusz Gatarek and Marek Musiela published this model in [Mathematical Finance in April 1997](https://home.cerge-ei.cz/petrz/fm/BGMlibor.pdf). Traders already priced options on each single rate in this way (lesson 16.9). The paper shows that all these prices fit into one model without free money.
+
+### Two rates, one unit
+
+<Statement kind="Theorem" name="The drift of the earlier rate">
+
+Let $F_1$ and $F_2$ be as above, with $F_1(0), F_2(0) > 0$. Counted in the later bond, under $\mathbb Q^{T_2}$, up to the time $T_0$,
+
+$$
+\begin{aligned}
+\frac{dF_1}{F_1} &= -\rho\,\sigma_1\sigma_2\,\frac{\tau_2F_2}{1+\tau_2F_2}\,dt + \sigma_1\,dW_1, \\
+\frac{dF_2}{F_2} &= \sigma_2\,dW_2 ,
+\end{aligned}
+$$
+
+where $W_1$ and $W_2$ are Brownian motions with correlation $\rho$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The weight between the two worlds.**
+
+$$
+L_t = \frac{d\mathbb Q^{T_1}}{d\mathbb Q^{T_2}}\Big|_t = \frac{1+\tau_2F_2(t)}{1+\tau_2F_2(0)}
+$$
+
+<Why>
+
+The weight for a new unit is the new unit counted in the old one, divided by its value today (lesson 11.7). The bond of $T_1$ counted in the bond of $T_2$ is $1 + \tau_2F_2$, by the definition of the forward rate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**How the weight moves.**
+
+$$
+\frac{dL}{L} = \frac{\tau_2F_2}{1+\tau_2F_2}\,\sigma_2\,dW_2
+$$
+
+<Why>
+
+Under $\mathbb Q^{T_2}$ the rate $F_2$ is at home, so $dF_2 = \sigma_2F_2\,dW_2$. This is the crowd of the ski lift: futures in which $F_2$ has risen weigh more in the world of $T_1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The shock of $F_1$, seen from its home.** This is a Brownian motion under $\mathbb Q^{T_1}$:
+
+$$
+dW_1^{\text{home}} = dW_1 - \rho\,\frac{\tau_2F_2}{1+\tau_2F_2}\,\sigma_2\,dt
+$$
+
+<Why>
+
+Girsanov (lesson 7.8) with $\theta = -\sigma_2\tau_2F_2/(1+\tau_2F_2)$. The fraction lies between 0 and 1 and $\sigma_2$ is bounded, so Novikov's condition holds. $W_1$ is $\rho W_2$ plus a part that is independent of $W_2$, and only the first part is shifted.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it into $dF_1 = \sigma_1F_1\,dW_1^{\text{home}}$.** This is the theorem.
+
+<Why>
+
+At home $F_1$ has no drift, by the proposition.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read the drift from left to right: the link between the two, how much the rate varies, how much the weight varies. It is the ski lift again.
+
+### All rates
+
+Between the worlds of $T_k$ and $T_i$ lie several bonds, and each adds one such term. Counted in the bond that ends at $T_k$, the drift of $F_i$, up to $T_{i-1}$ or $T_k$, whichever comes first, is
+
+$$
+\begin{aligned}
+i<k:\quad & -\sum_{j=i+1}^{k}\rho_{ij}\,\sigma_i\sigma_j\,\frac{\tau_jF_j}{1+\tau_jF_j} \\
+i=k:\quad & \;\;0 \\
+i>k:\quad & +\sum_{j=k+1}^{i}\rho_{ij}\,\sigma_i\sigma_j\,\frac{\tau_jF_j}{1+\tau_jF_j}
+\end{aligned}
+$$
+
+per year, relative to $F_i$. For $k = n$ this is the <Term id="terminal-measure">terminal measure</Term>.
+
+**Does such a model exist?** Yes. Take $k = n$. The last rate has no drift, so its path is known from its shocks alone. The drift of the rate before it needs only the last rate. And so on down to the first. Every drift is bounded, because each fraction lies between 0 and 1. So no rate can run away to infinity. That was the disease of the lognormal rates in lesson 16.7, and here simple rates over a whole period cure it.
+
+**Who is lognormal?** Under $\mathbb Q^{T_n}$ the last rate $F_n$ is. The others have a random drift, unless their shocks are independent of all later rates. Each rate is lognormal in its own world and in general not in a common one. The paper stresses this in its introduction.
+
+### A rate that is known only at the end
+
+Lesson 16.2 replaced LIBOR by compounded overnight rates. Such a <Term id="backward-looking-rate">backward-looking rate</Term> $R_i$ is what the bank account $M$ earns during the period:
+
+$$
+1+\tau_iR_i = \frac{M_{T_i}}{M_{T_{i-1}}} .
+$$
+
+A <Term id="forward-looking-rate">forward-looking rate</Term> on the same curve is fixed at $T_{i-1}$, at the value $F_i(T_{i-1})$. Let $R_i(t)$ be the fixed rate for which one would exchange, at time $t$ and at no cost, $\tau_iR_i$ against $\tau_iR_i(t)$ at $T_i$.
+
+<Statement kind="Proposition" name="One rate, before and during its period">
+
+Before the period, for $t \le T_{i-1}$, $R_i(t) = F_i(t)$. During the period,
+
+$$
+1+\tau_iR_i(t) = \frac{M_t}{M_{T_{i-1}}\,P(t,T_i)} .
+$$
+
+$R_i(t)$ is a martingale under $\mathbb Q^{T_i}$ until $T_i$. If one source moves all forward rates of lesson 16.7 by the same constant $s$, then $1+\tau_iR_i(t)$ has the volatility $s\,\tau_i$ before the period and $s\,(T_i-t)$ during it.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Copy the payment.** Put 1 into the bank account at $T_{i-1}$. At $T_i$ it has become $1+\tau_iR_i$.
+
+<Why>
+
+This is the definition of the compounded rate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Price the copy.** Before the period it costs $P(t,T_{i-1})$, during the period it is worth $M_t/M_{T_{i-1}}$. Divide by $P(t,T_i)$ to get $1+\tau_iR_i(t)$.
+
+<Why>
+
+To have 1 at $T_{i-1}$ you buy a bond. The fixed payment $1+\tau_iR_i(t)$ at $T_i$ is worth that number times $P(t,T_i)$, and both sides must be equal. Before the period this is the definition of $F_i(t)$. The price of something traded, counted in the unit, is a martingale.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Volatility.** The bond that ends at $T$ has the volatility $s\,(T-t)$. Before the period we have a ratio of two bonds, and $s(T_i-t) - s(T_{i-1}-t) = s\tau_i$. During the period only one bond is left.
+
+<Why>
+
+Lesson 16.7: $S(t,T) = s\,(T-t)$ if every forward rate has the volatility $s$. The bank account has no random part of its own.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the two kinds of rate are one process. The forward-looking rate stops at $T_{i-1}$. The backward-looking one moves on while its volatility goes down to zero in a straight line. Counted in $y = \ln(1+\tau_iR_i)/\tau_i$, the continuous rate, the variance is
+
+$$
+s^2\,T_{i-1} \quad\text{against}\quad s^2\bigl(T_{i-1}+\tfrac13\tau_i\bigr),
+$$
+
+since $\int_0^{\tau}\bigl(\frac{\tau-u}{\tau}\bigr)^2du = \frac{\tau}{3}$. Andrei Lyashenko and Fabio Mercurio built a market model for the new rates on this idea. Their paper is called [Looking Forward to Backward-Looking Rates](https://www.deriscope.com/docs/Lyashenko_Mercurio_2019.pdf). They let the volatility of each rate fall during its period, for example in a straight line, and get both kinds of rate from the same process.
+
+</Maths>
+
+<Animation title="Move the unit, and the averages move">
+
+<SceneBySlug slug="ten-rates-one-at-home" />
+
+The left picture depends on the unit and the right one does not. That is the whole content of a change of measure. It also gives you a test for any program: contracts that cost nothing today must have the price zero.
+
+</Animation>
+
+<QuantUse title="What the model is for">
+
+**One option needs no model of ten rates.** An option on a single forward rate depends on one rate, which is at home in one bond. Lesson 16.9 prices it there.
+
+**Several rates at once do need it.** The Python below prices the right to pay 4% on ten rates, all or nothing. Every version has the same ten volatilities, so all options on single rates have the same prices.
+
+| Correlation of the first rate with the last | Price in basis points |
+|---:|---:|
+| 1.00 | 590 ± 12 |
+| 0.64 | 528 ± 10 |
+| 0.17 | 421 ± 7 |
+| Ten single options | 605 |
+
+On a face value of 100 million, the first row costs 5.9 million and the third 4.2 million. The difference is a statement about correlation, and nobody who quotes single options has made it.
+
+Each ± is one standard error, and all rows use the same random numbers. The first row came out high: with forty times as many paths it is about 570.
+
+**An early or a late rate?** The spread of a compounded rate is larger, because it has more time to move.
+
+<SceneBySlug slug="known-first-or-last-day" />
+
+For a period of three months that begins in three months, the spread is larger by the factor $\sqrt{(0.25+0.25/3)/0.25} = 1.15$. For the running period the old kind of rate is known, and the new one is not. A program that was written for the old rates and shows zero risk there is wrong.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same word in two worlds">
+
+<Compare title="Every forward rate is a fair game">
+
+<Without>
+
+"Each forward rate is a martingale. So we simulate ten rates without drift, discount, and take the average. The option on the first rate comes out at 66 basis points. **We buy it at 50.**"
+
+</Without>
+
+<With>
+
+"Each is a martingale in *its own* bond. We count in the last bond, and there the first rate falls by 2% a year relative to its value. With this drift the option is worth 43, as in its own world. **At 50 we would sell it.**"
+
+</With>
+
+</Compare>
+
+<Compare title="The rate of the current quarter">
+
+<Without>
+
+"The period has begun, so the rate is fixed. The option on it has no risk left, and **we take it out of the risk report.**"
+
+</Without>
+
+<With>
+
+"The contract uses the compounded overnight rate. On the first day of the period its spread is still 29 basis points if rates move by 1 point a year. **It stays in the report until the last day**, with less risk every day."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: ten rates in one world">
+
+<ModelStep step="modelling">
+
+<Look at="ten-rates-one-at-home" step={0} />
+
+We are modelling ten yearly forward rates together. The decision is what to charge for the right to pay 4% on all of them, when only options on single rates are quoted.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+All bonds come from one curve, and simple forward rates of neighbouring periods are the building blocks. That is how the contracts are written.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The correlation falls with the distance like $e^{-\beta\lvert i-j\rvert}$. One number stands for 45 correlations.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Each rate is lognormal with a known volatility. It could never be negative, and the options on it would show no smile.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Counted in bond $k$, in steps of a quarter,
+
+$$
+\begin{aligned}
+\Delta\ln F_i &= \bigl(\mu_i - \tfrac12\sigma_i^2\bigr)\Delta t + \sigma_i\sqrt{\Delta t}\,z_i, \\
+\mu_i &= \pm\sum_j\rho_{ij}\,\sigma_i\sigma_j\,\frac{\tau F_j}{1+\tau F_j} .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F_i$ | Forward rate for period $i$ | per year | 3.0% to 4.8% |
+| $\sigma_i$ | Volatility | per root of a year | 30% to 21% |
+| $\rho_{ij}$ | Correlation of two shocks | none | $e^{-0.05\lvert i-j\rvert}$ |
+| $\tau$ | Length of a period | years | 1 |
+| $\mu_i$ | Drift, counted in bond $k$ | per year | −2.0% to 1.6% today |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\mu_i = \htmlData{term=sign}{\pm\textstyle\sum_j}\;\htmlData{term=link}{\rho_{ij}\,\sigma_i}\cdot\htmlData{term=bond}{\sigma_j\frac{\tau F_j}{1+\tau F_j}}`,
+  ]}
+  terms={[
+    { id: 'bond', label: 'How the weight varies' },
+    { id: 'link', label: 'Link, and how the rate varies' },
+    { id: 'sign', label: 'Which rates count, and the sign' },
+  ]}
+  lines={[
+    { code: 'grow = tau * F / (1 + tau * F)', term: 'bond' },
+    { code: 'bond = sigma * grow', term: 'bond' },
+    { code: 'link = corr * sigma[:, None]', term: 'link' },
+    { code: 'up = (j > k) & (j <= i)', term: 'sign' },
+    { code: 'down = (j > i) & (j <= k)', term: 'sign' },
+    { code: 'sign = 1.0 * up - 1.0 * down', term: 'sign' },
+    { code: 'mu = bond @ (sign * link).T' },
+  ]}
+/>
+
+<PythonCell cell={cells.rates} />
+
+Read along the diagonal. In each world the rate that is at home keeps its average, within the noise. All others have moved, earlier ones down and later ones up.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A price must not depend on the unit. We price three options on single rates in the rate's own world, by an average over a grid of normal numbers, and then in two foreign worlds by simulation.
+
+<PythonCell cell={cells.check} before={[cells.rates]} />
+
+All six simulated prices agree with the home price, the largest difference being two standard errors. In the last column the drift is missing. The option on the first rate then costs 66 and not 43 basis points. The last rate is at home in the last bond, so nothing is missing there.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much does the correlation matter for a contract on all ten rates?
+
+<PythonCell cell={cells.sensitivity} before={[cells.rates, cells.check]} />
+
+The price falls from 590 to 311 basis points when the correlation is taken away. It can never exceed the ten single options, because the best choice for each rate alone is at least as good as one choice for all.
+
+And how much does it matter when the rate becomes known?
+
+<PythonCell cell={cells.late} before={[cells.rates]} />
+
+The rule $\sqrt{T_{i-1}+\tau_i/3}$ agrees within 1%. For a period that begins today the old kind of rate has no spread at all, and the compounded one has 29 basis points.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can the correlation be read from history? We make <strong>synthetic</strong> weekly changes with $\beta = 0.10$ and read $\beta$ back, with an interval from drawing the weeks again (lesson 3.7).
+
+<PythonCell cell={cells.fit} before={[cells.rates, cells.check, cells.sensitivity]} />
+
+- One year of weeks gives $\beta$ between 0.06 and 0.14, and a price between 454 and 518 basis points.
+- Five years narrow this to a range of 26 basis points.
+- This is the best case, since here the true correlation never changes.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** the drift, and the agreement with options on single rates.
+
+**Do not trust:** a price for a contract on many rates without asking which correlation went in, and how well it is known.
+
+**What I would do differently:** I would run every simulation in two units and compare. If the two prices differ, the drift is wrong.
+
+<SaveModel id="16.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.8 Market models" file="16-8-market-models" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the market model breaks">
+
+- **Rates near or below zero.** A lognormal rate cannot cross zero, and its volatility says how much it moves *relative to its level*. Near zero this number explodes. Then one adds a shift to the rate or uses normal moves (lesson 16.9).
+- **Smiles.** With a known volatility all strikes have the same implied volatility. Real quotes do not (lesson 14.3).
+- **Two curves.** The proof of the drift uses that $1+\tau_iF_i$ is a ratio of two bonds. The rates $L_i$ of the forecasting curve in lesson 16.4 are martingales in the bond of $T_i$ too, but they are not such ratios. The weights must still come from the discounting curve.
+- **A frozen drift.** To save time, programs often compute the drift once, with today's rates. For short times and small volatilities this is harmless. Test it against small steps.
+- **Many numbers.** Forty quarterly rates have 780 correlations. No market quotes them one by one. Whatever formula fills the table is part of your price.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three bonds, two rates">
+
+Bonds that pay 1 in five, six and seven years cost 0.8800, 0.8544 and 0.8215. (a) Find the forward rates $F_1$ and $F_2$ for the sixth and the seventh year. (b) The volatilities are 30% and 25%, the correlation is 0.9. What is the drift of $F_1$, counted in the last bond? About how large is its average after five years?
+
+<Hint>
+
+$1 + F_1$ is the ratio of the first two prices. For (b) use the theorem with today's rates and a constant drift.
+
+</Hint>
+
+<Solution>
+
+(a) $F_1 = 0.8800/0.8544 - 1 = 3.00\%$ and $F_2 = 0.8544/0.8215 - 1 = 4.00\%$.
+
+(b) $-0.9 \times 0.30 \times 0.25 \times 0.04/1.04 = -0.0026$ a year, relative to the rate. After five years the average is about $3.00\% \times e^{-0.013} = 2.96\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Paid one year late">
+
+A contract pays the rate $F_1$ of problem 1, on 100 million, at the end of year **seven** and not at the end of year six. The rate is fixed after five years. (a) In which unit is the price an average of $F_1$ times a known factor? (b) What is the contract worth? (c) Somebody values it with today's forward rate of 3.00%. How large is the error?
+
+<Hint>
+
+The payment is made at $T_2$. Use the average from problem 1.
+
+</Hint>
+
+<Solution>
+
+(a) In the bond that ends when the payment is made, at $T_2$. Then the price is $P(0,T_2)\,\mathbb E^{T_2}[F_1]$.
+
+(b) $100{,}000{,}000 \times 0.8215 \times 0.0296 = 2{,}432{,}000$, with $\mathbb E^{T_2}[F_1] \approx 2.961\%$.
+
+(c) With 3.00% it would be 2,464,500. The error is about 32,000. It is small because only one year lies between the two bonds. With nine years in between, as in the animation, it is no longer small.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. The drift in any unit">
+
+Write `rate_drift`. It returns the drift of rate $i$, relative to the rate, counted in the bond that ends with rate $k$.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The sum runs over the rates between the two: from the smaller of $i$ and $k$, plus one, to the larger. The sign is plus if $i > k$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Look at the four rows that are printed. In the row of $k$ the rate $k$ has a zero, left of it all numbers are negative, and right of it all are positive.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Ten martingales">
+
+<Look at="notebook" />
+
+"Every forward rate is a martingale under its own forward measure. So I simulate every rate under its own measure, multiply the payoffs by today's bonds, and add everything up. No drifts are needed." For which contracts is this right, and for which not?
+
+<Hint>
+
+When does a payment depend on one rate only?
+
+</Hint>
+
+<Solution>
+
+It is right for every contract that is a **sum of payments, each of which depends on one rate** and is made at the end of that rate's period. A swap is such a contract, and so is a row of options on single rates. Each term has its own price in its own unit, and prices in today's money can be added.
+
+It is wrong as soon as one payment depends on two rates, or is made at another date. For the right to pay a fixed rate on all ten rates, all or nothing, you need the *joint* outcome of ten rates in one and the same future. There is no future that belongs to ten measures at once. Choose one unit, and give the others their drift.
+
+A good addition: also under the right measure the ten prices of single options say nothing about how the rates move together. That is a further input.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Paid at once">
+
+A contract fixes the rate $F_1$ at $T_0$ and pays it **at $T_0$**, not at the end of the period. In the market model with a constant $\sigma$, show that in the unit $P(\cdot,T_0)$
+
+$$
+\mathbb E^{T_0}\bigl[F_1(T_0)\bigr] = F_1(0)\,\frac{1+\tau_1F_1(0)\,e^{\sigma^2T_0}}{1+\tau_1F_1(0)} .
+$$
+
+Compute it for 3%, $\sigma = 30\%$, $\tau_1 = 1$ and $T_0 = 5$. Compare with the last line of the first Python table.
+
+<Hint>
+
+Go to the world of $T_1$, where $F_1$ is lognormal. The weight is $(1+\tau_1F_1(T_0))/(1+\tau_1F_1(0))$. You need the average of $F_1^2$.
+
+</Hint>
+
+<Solution>
+
+By step 1 of the derivation, with the pair $T_0, T_1$,
+
+$$
+\begin{aligned}
+&\mathbb E^{T_0}[F_1(T_0)] \\
+&\quad = \mathbb E^{T_1}\Bigl[\frac{1+\tau_1F_1(T_0)}{1+\tau_1F_1(0)}\,F_1(T_0)\Bigr] .
+\end{aligned}
+$$
+
+At home, $\mathbb E^{T_1}[F_1(T_0)] = F_1(0)$ and, for a lognormal variable without drift, $\mathbb E^{T_1}[F_1(T_0)^2] = F_1(0)^2e^{\sigma^2T_0}$. Put both in.
+
+With the numbers, $e^{0.45} = 1.568$ and $3\% \times \frac{1+0.03 \times 1.568}{1.03} = 3.050\%$. The simulation, counted in the first bond, gives $3.046 \pm 0.016$. The rate paid at once is worth more than the forward rate, because high rates come together with a unit that is worth more in the bond of $T_1$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- A simple forward rate is one bond less another, counted in the bond that ends with its period. In this unit it has no drift.
+- The market model makes each rate lognormal in its own world. That is what traders assume for options on single rates.
+- **In another unit it has a drift:** link times spread of the rate times spread of the weight. Earlier rates than the unit drift down, later ones up.
+- Volatilities of single rates do not fix the correlation. A contract on many rates needs it.
+- A compounded rate goes on moving during its period. A third of the period counts as extra time.
+
+**Next:** lesson 16.9 puts a price on the options that are quoted: caps, floors and swaptions.
+
+<FinishLesson id="16.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

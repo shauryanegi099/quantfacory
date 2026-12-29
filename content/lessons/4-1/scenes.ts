@@ -333,7 +333,7 @@ const remember = scene<{ repeat: number; seed: number }, { path: Float64Array[];
       },
       caption: "Each step takes back a part of the last one. The variance climbs in a straight line again, but a **flatter** one. If you scale up one-minute moves, you overstate the risk of the day.",
     },
-    { from: 0, to: 1, params: { repeat: 0.5 }, caption: "Independent steps. The variance after $n$ steps is exactly $n$. On this slider it is the only setting at which the square-root rule can start from a single step." },
+    { from: 0, to: 1, params: { repeat: 0.5 }, caption: "Independent steps. The variance after $n$ steps is exactly $n$. At every other setting of this slider the square-root rule gives the wrong size." },
     { from: 0, to: 1, params: { repeat: 0.6 }, caption: "Steps that tend to repeat. After 400 steps the typical move is 24.5 and not 20. A rule that starts from one-day moves would now **understate** the risk." },
   ],
   time: { name: "Steps", text: (t) => `${int(t * LONG)} steps` },

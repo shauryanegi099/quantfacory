@@ -60,3 +60,4 @@ Ordinary technical choices, with the reason. Newest at the bottom.
 | 2026-12-29 | Speed tests of animations measure their own work and not the clock on the wall | On a busy computer good animations failed |
 | 2026-12-29 | Checks that run at the same time take turns: first come, first served, and a check of the whole site goes first | Some waited ten minutes while others passed them |
 | 2026-12-29 | A hidden check also runs when the cell stopped with an error, if the function was made in this run. Its message stands above the one from Python | Most first attempts stop in the line that prints the result, and then the student saw only an error about formats |
+| 2026-12-29 | The guide says “register the plan on OSF” and no longer “post it on OSF” | OSF has closed new projects on 16 November 2026 and makes all projects read-only on 19 February 2027. Registrations go on (help.osf.io, articles 727 and 330, opened today) |

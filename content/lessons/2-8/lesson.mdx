@@ -70,7 +70,7 @@ $$
 
 $\rho$ is read "rho". The product inside is positive when both are above their mean or both below it, and negative when they are on opposite sides. The covariance is the average of these products.
 
-Multiplying out gives a form that is easier to compute with: $\operatorname{Cov}(X,Y) = \mathbb E[XY] - \mu_X\mu_Y$. For the stall, $\mathbb E[XY] = 62{,}000$ and $\mu_X\mu_Y = 96{,}000$, so the covariance is $-34{,}000$. Its unit is "money squared", which says little. Divided by both standard deviations it becomes $-0.70$.
+Multiplying out gives a form that is easier to compute with: $\operatorname{Cov}(X,Y) = \mathbb E[XY] - \mu_X\mu_Y$. For the stall, multiply the two profits in each box, weight them with the share of the box and add up. This gives $\mathbb E[XY] = 0.35 \times 600 \times 100 + 0.05 \times 600 \times 500 + 0.10 \times 100 \times 100 + 0.50 \times 100 \times 500 = 62{,}000$. With $\mu_X\mu_Y = 300 \times 320 = 96{,}000$ the covariance is $-34{,}000$. Its unit is "money squared", which says little. Divided by both standard deviations it becomes $-0.70$.
 
 ### The formula that matters
 
@@ -135,6 +135,8 @@ So $\sigma_{X+Y}$ is largest when $\rho = 1$. Then $\sigma_X^2 + \sigma_Y^2 + 2\
 
 ### Independent and uncorrelated are not the same
 
+Two quantities are *uncorrelated* if their correlation is 0.
+
 <Statement kind="Theorem" name="Independence gives zero covariance">
 
 If $X$ and $Y$ are independent and have finite variances, then $\operatorname{Cov}(X,Y) = 0$.
@@ -181,13 +183,13 @@ For $w = 0.2$ this is $0.0144 + 0.0036 + 0.00144 = 0.01944$, and the volatility 
 
 <SceneBySlug slug="adding-risk" />
 
-When does the first bit of B help? Take the slope of the variance at $w = 0$. It is $2\sigma_A(\rho\,\sigma_B - \sigma_A)$, which is negative exactly when
+When does the first bit of B help? Take the slope of the variance at $w = 0$. The three terms have the slopes $-2\sigma_A^2$, $0$ and $2\rho\,\sigma_A\sigma_B$ there. Together that is $2\sigma_A(\rho\,\sigma_B - \sigma_A)$, which is negative exactly when
 
 $$
 \rho < \frac{\sigma_A}{\sigma_B}.
 $$
 
-Here that is $0.15/0.30 = 0.5$. That is for the first bit. For a whole fifth in B to lower the risk, the correlation must stay below 0.31. B does not need to be calm, and it does not need to move against A. It only needs to be different enough. The risk that disappears is called <Term id="diversification">diversification</Term>.
+Here that is $0.15/0.30 = 0.5$. That is for the first bit. For a whole fifth in B to lower the risk, the correlation must stay below 0.31. (Put $w = 0.2$ into the formula, set it equal to $0.15^2$ and solve for $\rho$.) B does not need to be calm, and it does not need to move against A. It only needs to be different enough. The risk that disappears is called <Term id="diversification">diversification</Term>.
 
 **A trader** uses the same formula with a minus sign. She buys 1,000,000 of one asset and sells 1,000,000 of a similar one short, both with a volatility of 30%. This is a <Term id="long-short">long-short trade</Term>. With $a = 1$ and $b = -1$ her volatility is $0.3\sqrt{2-2\rho}$. At a correlation of 0.9 that is 13.4%. She now wants the correlation *high*.
 
@@ -326,7 +328,11 @@ A fifth of the money in something twice as risky, and the total risk is down fro
 
 <PythonCell cell={cells.check} before={[cells.mixture]} />
 
-The check at correlation $-1$ is worth doing by hand. With a third in B, the two parts are $\tfrac23 \times 15\% = 10\%$ and $\tfrac13 \times 30\% = 10\%$. They are the same size and always opposite, so nothing is left.
+The check at correlation $-1$ is worth doing by hand. With a third in B, the two parts are $\tfrac23 \times 15\% = 10\%$ and $\tfrac13 \times 30\% = 10\%$. They are the same size and always opposite, so nothing is left. Check 4 needs the best share. There the slope of $\sigma^2$ in $w$ is zero, and solving for $w$ gives
+
+$$
+w = \frac{\sigma_A^2 - \rho\,\sigma_A\sigma_B}{\sigma_A^2 + \sigma_B^2 - 2\rho\,\sigma_A\sigma_B}.
+$$
 
 </ModelStep>
 

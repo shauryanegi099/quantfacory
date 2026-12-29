@@ -1,0 +1,527 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A client buys 10,000 options from a bank. One person hedges them, one said what they are worth, one wrote the program that shows the price, and one is paid to doubt the other three. What does each of them have to calculate, and what does it cost if only one of them is wrong?
+
+</Question>
+
+<Intuition title="Four people and a cable car">
+
+A cable car goes up a mountain. It may run in winds of up to 60 km/h. In the cabin hangs a screen, and the screen shows 18.
+
+Four people look at this number, and each asks something else. The one who runs the cabins asks what to do in the next hour. The one who studies the weather asks what is usual up there. The one who wrote the program asks whether 18 is really 18. And the one who inspects asks about the day that nobody has seen yet.
+
+<SceneBySlug slug="wind-at-the-cable-car" />
+
+**Nobody can answer for another.** The best forecast does not help if the unit is wrong, and a perfect program does not know what wind to expect.
+
+</Intuition>
+
+<RealWorld title="One evening, one trade">
+
+A share stands at 100. The client buys 10,000 calls with strike 100 that run for 63 trading days, a quarter of a year. The desk sells them at a volatility of 22%. There is no interest in this example. In the evening four people have a number on their desk.
+
+| | Question | Calculation | Number |
+|---|---|---|---:|
+| Trader | How many shares tonight? | delta times 10,000 | 5,219 |
+| Researcher | How much too dear is 22%? | average of 40 quarters | 3.0 ± 1.7 points |
+| Developer | Is the price on the screen right? | $0.4 \times 100 \times 0.22 \times \frac12$ | 4.40 |
+| Validator | What if the share moves by 10% tomorrow? | price everything again | −17,500 |
+
+The trader hedges with the <Term id="delta">delta</Term> of lesson 12.1. The researcher compares the volatility at which options were sold with the one that came, in a made-up record of 40 quarters that we meet again below. The developer uses the head, as in lesson 21.7, and the screen says 4.386. The validator finds that the hedge covers small moves, and not this one.
+
+The desk expects to earn 6,000. Where does that number come from, and whose work is in it?
+
+</RealWorld>
+
+<Maths title="One line with four owners">
+
+### What the trade earns on average
+
+Let $C(\sigma)$ be the Black-Scholes price of one of these calls, as a function of its volatility.
+
+<Statement kind="Proposition" name="The average of a sold option">
+
+There is no interest. The share follows the Black-Scholes model with the constant volatility $\sigma_{\text{real}}$ and without drift. The desk sells $n$ calls at $C(\sigma_{\text{sold}})$ and hedges on fixed days, by any rule that uses only what is known before each move and never holds more than some fixed number of shares. Trading in the share costs nothing. Then
+
+$$
+\mathbb E[\text{money}] = n\,\bigl(C(\sigma_{\text{sold}}) - C(\sigma_{\text{real}})\bigr).
+$$
+
+If the strike is the forward price and $\sigma\sqrt T$ is small,
+
+$$
+\mathbb E[\text{money}] \approx n \cdot 0.4\,S\sqrt T\,(\sigma_{\text{sold}} - \sigma_{\text{real}}).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The hedge earns nothing on average.** On each evening the desk holds some number of shares $h$ and then the price moves by $\Delta S$.
+
+<Why>
+
+$h$ is fixed before the move and has a limit, and $\mathbb E[\Delta S \mid \text{what is known}] = 0$, since the share has no drift. So $\mathbb E[h\,\Delta S] = 0$ for each evening, and also for the sum. This is the martingale of lesson 4.6: as long as the bets have a limit and the end is fixed, no rule for their size makes a fair game better.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The payoff costs $C(\sigma_{\text{real}})$ on average.**
+
+<Why>
+
+Without interest and drift, the price at $\sigma_{\text{real}}$ is the average payoff under the real movement of the share (lesson 11.3).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The short line.** Lesson 21.7: $C \approx 0.4\,S\,\sigma\sqrt T$. Subtract one from the other.
+
+<Why>
+
+Both prices are too large by nearly the same small share, so their difference is right to about 0.4% here: 6,000 against 5,976.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Each factor of the line has an owner.
+
+- **$\sigma_{\text{sold}} - \sigma_{\text{real}}$ is the researcher's.** It is the only factor that can change its sign.
+- **$0.4\,S\sqrt T$ is the developer's.** It turns a volatility into money, and there is a clock in it.
+- **$n$ belongs to those who watch the risk.** It makes the profit larger, and the worst day too.
+- **The trader is not in the line.** Hedging does not change the average. It changes the spread around it, from about 59,000 without a hedge to 4,600 with one hedge a day.
+
+### What the line leaves out
+
+One day with a large move $\Delta S$ costs a hedged desk about $\frac12\Gamma\,(\Delta S)^2$ per call (lesson 12.2). With $\Gamma = 0.036$ and a move of 10 that is 1.81. The exact number is 1.75 for a fall and 1.60 for a rise. For 10,000 calls it is about three times the profit that the desk hopes for. These are the numbers for tomorrow. They grow towards expiry if the share stays near the strike: on the last day, with the share at 100, the same move costs about 45,000.
+
+A bank has a name for this kind of danger. In April 2026 the Federal Reserve and two other US authorities published revised guidance on it. The letter of the Federal Reserve is [SR 26-2](https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm), and it replaces the letter SR 11-7 of 2011. Texts from before that date still point to SR 11-7. It covers statistical models and machine learning like that of module 20. It leaves out generative AI, the kind that writes text, because that still changes too fast.
+
+<Statement kind="Definition" name="Model, model risk and validation, after SR 26-2">
+
+In our words:
+
+- A **model** is a complex quantitative method that uses statistical, economic or financial theory to turn input data into estimates. Simple arithmetic in a spreadsheet does not count.
+- **<Term id="model-risk">Model risk</Term>** is the chance of financial harm that comes with using models, for example when somebody decides on the basis of their output.
+- **<Term id="model-validation">Validation</Term>** checks whether a model does what is expected of it, and where its limits are.
+
+</Statement>
+
+The [old letter of 2011](https://www.federalreserve.gov/boarddocs/srletters/2011/sr1107a1.pdf) named two roots of this risk, and they are still a good list. The model can be wrong. Or it is right, and somebody uses it for a purpose that it was not made for.
+
+The guidance names three parts of a validation. For our trade they are:
+
+| Part | Our trade |
+|---|---|
+| Are the ideas sound? | The price assumes small steps. A share can jump. |
+| <Term id="outcomes-analysis">Outcomes analysis</Term> | Was the volatility that came near the forecast of 19%? |
+| Monitoring | Is the gap of this year still the gap of the last ten? |
+
+Both letters also ask for **<Term id="effective-challenge">effective challenge</Term>**: critical questions from people who know the subject, are independent, and have enough weight to change something. All three are needed. A question from somebody who is not heard changes nothing.
+
+(The guidance is written for banks, mostly for those with more than 30 billion dollars of assets, and it says itself that it is not an enforceable rule.)
+
+</Maths>
+
+<Animation title="Let one of them be wrong">
+
+Here are 400 quarters of the same trade. In each step the work of one person changes, and the other three stay right.
+
+<SceneBySlug slug="one-trade-four-people" />
+
+Two of these four cases can be seen on a normal evening: the missing hedge and, slowly, the wrong forecast. The other two cannot. The wrong clock looks like a normal price, and the jump looks like nothing at all until it comes.
+
+</Animation>
+
+<QuantUse title="What each of them decides, and what a day needs">
+
+**The trader decides now.** Which price to quote, how many shares to hold tonight, what to do with the risk that is left. In the evening the question is where the money of the day came from (lesson 12.6). Behind it stand lessons 12.1 to 12.7, 19.8 and 21.7.
+
+**The researcher decides what to believe.** Is there a gap, how large is it, how many ideas were tried before this one? An average without its error is not an answer here. Behind it stand lessons 3.1, 3.3, 14.1 and 19.1 to 19.3.
+
+**The developer decides what the others can see.** Prices, times, units, and tests that fail when something is wrong. Behind it stand lessons 15.1, 15.6, and 21.1 to 21.4.
+
+**Risk and validation decide how much may go wrong.** Limits, scenarios, and the question what a model was built for. Behind it stand lessons 11.8, 12.7, 15.9 and 18.9 to 18.11.
+
+The borders are less sharp than this. The US Department of Labor keeps a public list of occupations, [O*NET](https://www.onetonline.org/link/summary/13-2099.01). Its entry for financial quantitative analysts has tasks from several of the four: value derivatives, develop model libraries, support traders, and write independent models to check results. So read the tasks in a job description, and not only the title.
+
+<InYourPapers>
+
+In your papers you are all four people at once. For which of your functions does a number exist that somebody else computed? If one line of your code were wrong by a constant factor, which of your tests would fail? And what would a person ask who has one hour, knows the subject and did not write any of it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions on the same evening">
+
+<Compare title="The screen says 3.65">
+
+<Without>
+
+"All tests of the pricing program are green. It shows 3.65 at a volatility of 22%. The client agrees, so we sell."
+
+</Without>
+
+<With>
+
+"In my head it is 4.40, and 3.65 is 17% less. The price grows with the root of time, and $0.83^2 = 0.69$, which is 252/365. The program divides trading days by calendar days. We do not send this price. At 3.65 we would lose 1,400 on average."
+
+</With>
+
+</Compare>
+
+<Compare title="A gap of three points">
+
+<Without>
+
+"Options were sold 3 points above the volatility that came, on average over ten years. That is 6,000 for 10,000 calls. We should sell 50,000."
+
+</Without>
+
+<With>
+
+"The gap is $3.0 \pm 1.7$ points, and one quarter in the record was at −13.8. A move of 10% tomorrow costs 1.75 per call. We may lose 10,000 on such a day, so we sell at most 5,700 calls. Closer to expiry we ask again, because the same move can cost more then."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: four numbers for one trade">
+
+<ModelStep step="modelling">
+
+<Look at="one-trade-four-people" step={0} />
+
+We are modelling the money of a desk that has sold options and hedges them in the share. The decision is whether to sell at 22%, and how many.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The share moves with one constant volatility and never jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The gap of the last ten years is the gap of the next quarter.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The share has no drift over one quarter. For a hedged desk even a drift would change little.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading in the share costs nothing.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb E[\text{money}] &= n\,\bigl(C(\sigma_{\text{sold}}) - C(\sigma_{\text{real}})\bigr) \\
+&\approx n \cdot 0.4\,S\sqrt T\,(\sigma_{\text{sold}} - \sigma_{\text{real}})
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $n$ | Calls sold | calls | 10,000 |
+| $S$ | Price of the share, and the strike | money | 100 |
+| $T$ | Time to expiry, 63 of 252 days | years | 0.25 |
+| $\sigma_{\text{sold}}$ | Volatility in the price of the sale | per root year | 22% |
+| $\sigma_{\text{real}}$ | Volatility that comes | per root year | 19% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} \mathbb{E}[\text{money}] \approx{} &\htmlData{term=size}{n}\cdot\htmlData{term=clock}{0.4\,S\sqrt{T}} \\ &\times\htmlData{term=gap}{(\sigma_{\text{sold}} - \sigma_{\text{real}})} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'size', label: 'Size: risk and validation' },
+    { id: 'clock', label: 'Volatility into money: the developer' },
+    { id: 'gap', label: 'The gap: the researcher' },
+  ]}
+  lines={[
+    { code: 'T = days / 252', term: 'clock' },
+    { code: 'point = 0.4 * share * np.sqrt(T)', term: 'clock' },
+    { code: 'gap = sold - forecast', term: 'gap' },
+    { code: 'average = n * point * gap', term: 'size' },
+  ]}
+/>
+
+<PythonCell cell={cells.trade} />
+
+The price is an average of the payoff over 1,601 outcomes of the share. The number of shares is an average too: each outcome in which the client exercises counts with the growth of the share.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The proposition says that the hedge does not matter for the average. That sounds wrong, so test it, with 10,000 quarters for each rule.
+
+<PythonCell cell={cells.check} before={[cells.trade]} />
+
+- **All three averages agree with 5,976.** But look at the errors: ±90 with a daily hedge and ±1,148 without one.
+- **The hedge is worth its work.** It cuts the spread from 58,560 to 4,595, and the share of quarters with a loss from 31% to 7%.
+- **Once a week is about twice as loose as once a day.** The spread falls roughly with the root of the number of hedges: $\sqrt5 = 2.2$, and here it is 1.95. (Lesson 12.5.)
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now one of the four is wrong, and the others are right.
+
+<PythonCell cell={cells.wrong} before={[cells.trade, cells.check]} />
+
+**The trader's mistake leaves the average** ($5{,}541 \pm 1{,}153$) and ruins the quarter: one in twenty ends below −122,000. That bar runs far off the picture.
+
+**The other three move the average below zero.** The researcher who is wrong by 6 points costs 12,000. The developer's clock costs 7,400, on every single trade, until somebody finds it. One day of 10%, somewhere in the quarter, costs 19,000 on average.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Where does the forecast of 19% come from? Here is a <strong>synthetic</strong> record of 40 quarters. The truth in it has two kinds of quarters: most are calm, and about one in ten is wild. The seed was picked so that the average comes out at the 3 points of our trade.
+
+<PythonCell cell={cells.fit} before={[cells.trade, cells.check, cells.wrong]} />
+
+- **The researcher reports $3.0 \pm 1.7$ points.** In money that is 6,000 for the trade, from 2,600 to 9,300. The range does not reach zero, but it is wide: after ten years the size of the gap is not well known. This record is made up, so we know the true average, 3.05. With other seeds, 95 averages in 100 lie between about 1.2 and 4.7.
+- **The validator looks at the worst quarter.** It was −13.8 points. If all quarters came from one normal distribution with this average and this spread, a quarter as bad as that would appear in 40 quarters with a chance of 3.9%. That is a warning, and no proof.
+- **Both read the same 40 numbers.** One asks for the average, the other asks what the average hides.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the sign and the rough size** of the average, as long as the gap is measured with its error.
+
+**Do not trust the spread of 4,600.** It comes from a world without jumps. In that world only one quarter in twenty ends below −600, and nobody would see a reason for a limit.
+
+**What I would do differently because of this:** I ask for each number who could show that it is wrong, and whether this person has looked.
+
+<SaveModel id="21.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.8 What quants do" file="21-8-what-quants-do" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Tests that cannot fail, and limits that somebody chose">
+
+**Five green tests.** The next cell runs six tests on the right program and on the one with the wrong clock.
+
+<PythonCell cell={cells.dates} before={[cells.trade, cells.check, cells.wrong, cells.fit]} />
+
+Five of them pass in both cases, so they say nothing about this mistake. Four ask only for a rough bound or for the right order of two prices, and the fifth starts from 0.25 years and never touches the clock. Only the last one starts where the desk starts, from a number of days, and compares with a number from somewhere else.
+
+**The limit depends on the scenario.**
+
+<SceneBySlug slug="how-many-may-we-sell" />
+
+**When all four are the same person.** In a small team, or in your own project, nobody else is there to ask. Then the four questions still have to be asked, one after the other, and on another day than the one on which the code was written.
+
+**When the four agree too soon.** All four read the same record and use the same price formula. If they also share one wrong assumption, for example that volatility stays where it is, no conversation between them will find it. Lesson 17.4 shows such an assumption, in the ratings of credit securities before 2008.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A price with a fingerprint">
+
+The same option: share and strike 100, volatility 22%, a quarter of a year. Another desk's screen shows 5.27. Your head says 4.40. What did the program do? (A quarter has 63 trading days and 91 calendar days.)
+
+<Hint>
+
+The price grows with the root of time. By which factor is the time too large?
+
+</Hint>
+
+<Solution>
+
+$5.27/4.39 = 1.20$, and $1.20^2 = 1.44$. So the program used $1.44 \times 0.25 = 0.36$ years.
+
+$91/252 = 0.361$. It counts calendar days and divides by trading days. The mistake in the lesson was the other way round. **A wrong price often carries the fingerprint of its mistake.** Divide before you search.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many quarters?">
+
+A researcher finds an average gap of 3 points. Single quarters have a standard deviation of 6 points and are independent. After how many quarters does such an average lie 1.96 standard errors above zero? And if the average gap is only 1 point? What would you tell the trader?
+
+<Hint>
+
+The standard error after $m$ quarters is $6/\sqrt m$.
+
+</Hint>
+
+<Solution>
+
+$m = (1.96 \times 6/3)^2 = 15.4$, so 16 quarters, or 4 years. For 1 point it is $(1.96 \times 6)^2 = 138.3$, so 139 quarters, almost 35 years.
+
+A third of the gap needs nine times the data. A gap of 1 point may be real, and still it takes most of a working life to show it with quarterly data. So the honest report is "we cannot tell", and the size of the trade should not depend on it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `largest_size(per_option, limit)`. The first input is the money of one hedged option in several scenarios, with losses as negative numbers. Return the largest whole number of options that keeps within the limit in each of them. What if no scenario loses?
+
+<PythonCell cell={cells.size} />
+
+<Hint>
+
+The share makes only one of these moves in a day. `np.min` finds the worst.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.size.solution} />
+
+If nothing loses, the function gives back infinity. In a real program that should set off an alarm: a list of scenarios in which nothing can go wrong is a poor list.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Challenge this model">
+
+"Our risk model gives a loss that should be exceeded on 1 day in 100. In the last 100 days it was exceeded 3 times. Is the model wrong?" You are the validator. What do you say?
+
+<Hint>
+
+How often does a right model show 3 or more? And how often does a bad model, with 3 in 100, show it?
+
+</Hint>
+
+<Solution>
+
+A strong answer gives the number, then what the number cannot say, then the next question.
+
+**The number.** If the model is right and the days are independent, the count is binomial with $p = 0.01$. The chance of 3 or more is $1 - 0.366 - 0.370 - 0.185 = 7.9\%$. That is unusual, and not enough to reject the model at the 5% level.
+
+**What it cannot say.** Suppose the true rate is 3 in 100, three times too many. Then a test with 100 days shows 3 or more in only 58% of the cases. So a hundred days can hardly tell a good model from a bad one. "Not rejected" is not "right".
+
+**What I ask next.** Were the three days next to each other? Then the model is slow when the market gets wild. How large were the losses beyond the limit? What was the model built for, and what is it used for today? And could I see more than 100 days?
+
+(Lesson 18.10 does these tests properly.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How often may the share jump?">
+
+The desk sells at 22%, and the share moves with 19%. In a share $p$ of the quarters there is also one day on which it jumps by 10%, up or down with equal chance. For which $p$ does the trade earn nothing on average? Does it matter on which day the jump comes?
+
+<Hint>
+
+The hedge earns nothing on average, with or without a jump. So only the average payoff counts. Where does the share stand at the end if the jump comes on the first day? And if it comes on the last?
+
+</Hint>
+
+<Solution>
+
+At the end the share is $100 \times (1 \pm 0.1)$ times the growth of all the other small moves. The order of the factors does not matter, so neither does the day of the jump.
+
+The average payoff with a jump is therefore the average of two prices at 19%: a call on a share at 110 and one on a share at 90, both with strike 100.
+
+$$
+\begin{aligned}
+C_{\text{jump}} &= \tfrac12\,(10.82 + 0.61) = 5.72 \\
+C(19\%) &= 3.79
+\end{aligned}
+$$
+
+The desk receives 4.39. It earns $4.39 - 3.79 = 0.60$ in a quiet quarter and $4.39 - 5.72 = -1.33$ in a quarter with a jump. The average is zero if
+
+$$
+p = \frac{0.60}{0.60 + 1.33} = 31\%.
+$$
+
+So the trade survives a jump in three quarters out of ten, *on average*. That is the researcher's answer. The validator's answer is another one: a single such day costs 17,500 if it comes tomorrow, about 45,000 if it is the last day and the share stands at 100, and the desk must still be there on the day after.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **One trade, four questions.** What do I do now? What is usual? Is the number what it says it is? What if a day comes that nobody has seen?
+- **The average of a sold option** is the price received minus the price at the volatility that comes. A hedge changes the spread, not the average.
+- **Whoever turns days into years** has the price in their hands. Test from the start of the calculation, against a number from outside.
+- **The limit sets the size,** and the scenario sets the limit. So the scenario should not be chosen by the person who earns from the size.
+- **Model risk** is the chance of harm that comes with using a model, also a right one for the wrong purpose. The Federal Reserve's guidance on it is SR 26-2 now, and no longer SR 11-7.
+
+### The way behind you
+
+This was the last lesson. Six of the seven parts of the course were at work in this one trade, and the fifth is what we left out.
+
+- **I, foundations:** the root of time, a first term and what it leaves out, and the Python that did the sums.
+- **II, probability and statistics:** an average with its error, and what 40 quarters can and cannot show.
+- **III, stochastic analysis:** why a hedge that is chosen before the move earns nothing on average.
+- **IV, derivatives pricing:** the price of 4.39, the 5,219 shares, and the bend that a hedge does not cover.
+- **V, rates and credit:** not in this trade. Money has a price, and the client may not pay.
+- **VI, portfolios, risk and trading:** how much to sell, and which gap to believe.
+- **VII, becoming employable:** tests that can fail, sums in the head, and this evening with four people.
+
+### Where to go from here
+
+- **The [projects](/projects/).** Six longer pieces of work. The [option pricing library](/projects/pricing-library/) is the developer's desk, the [delta-hedging study](/projects/delta-hedging-study/) the trader's, the [pairs-trading backtest](/projects/pairs-trading/) the researcher's, and the [portfolio risk system](/projects/risk-system/) belongs to risk and validation.
+- **The [guide to the two papers](/research/).** It says what comes when, and the [workshop](/research/workshop/) holds the five functions that only you write.
+- **The [review](/review/).** A few cards a day keep the formulas ready.
+
+If one lesson still feels thin, go back to its problems before you go on. They were meant to be done twice.
+
+<FinishLesson id="21.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

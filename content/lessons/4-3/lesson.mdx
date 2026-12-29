@@ -63,15 +63,15 @@ The numbers $p_{ij}$ form the <Term id="transition-matrix">transition matrix</Te
 
 </Statement>
 
-The past may have been anything. For the next step only the present place counts, and the chances are the same at every hour.
+The past may have been anything. For the next step only the present place counts, and the chances are the same at every hour. In $p_{ij}$ the first letter is *from* and the second is *to*. For the flock, with the hill as state 1 and the river as state 2, $p_{12} = 0.3$. *Countable* means that the states can be numbered 1, 2, 3, and so on, even if there is no last one.
 
-Write the chances of all states at time $n$ as a *row* $\mu_n$. To be in $j$ at the next step, the walker must be somewhere now and go to $j$ from there. So
+Write the chances of all states at time $n$ as a *row* $\mu_n$. (In this lesson $\mu$ is not an average, and $\pi$ is not the number 3.14. Both are rows of chances.) To be in $j$ at the next step, the walker must be somewhere now and go to $j$ from there. So
 
 $$
 \mu_{n+1} = \mu_n P, \qquad \mu_n = \mu_0 P^n .
 $$
 
-This is the sum we did for the hill. The row stands on the left of the table.
+This is the sum we did for the hill. The row stands on the left of the table, and $P^n$ is the table multiplied by itself, $n$ copies in all.
 
 <Statement kind="Definition" name="Stationary distribution">
 
@@ -83,12 +83,12 @@ $$
 
 </Statement>
 
-A chain that starts with the chances $\pi$ keeps them forever. For the flock, $\pi = (0.4, 0.4, 0.2)$.
+A chain that starts with the chances $\pi$ keeps them forever. For the flock, $\pi = (0.4, 0.4, 0.2)$. In lesson 3.9 a *series* was stationary. A chain that starts with $\pi$ is such a series.
 
 ### Three words
 
 - **<Term id="irreducible">Irreducible</Term>:** from every state you can get to every other one, in some number of steps, with a chance above 0.
-- **<Term id="aperiodic">Aperiodic</Term>:** take all numbers $n \ge 1$ for which a return after $n$ steps is possible. Their greatest common divisor is the *period*. A state with period 1 is aperiodic. In an irreducible chain all states have the same period, so one state that can be kept for a step, $p_{ii} > 0$, is enough.
+- **<Term id="aperiodic">Aperiodic</Term>:** take all numbers $n \ge 1$ for which a return after $n$ steps is possible. Their greatest common divisor is the *period*. A walker who changes sides at every step can only be back after 2, 4, 6, … steps, so the period is 2. A state with period 1 is aperiodic. In an irreducible chain all states have the same period, so one state that can be kept for a step, $p_{ii} > 0$, is enough.
 - **<Term id="positive-recurrent">Positive recurrent</Term>:** the chain returns to the state with certainty, and the average number of steps until then, $m_i$, is finite.
 
 ### The answers
@@ -100,6 +100,8 @@ A chain that starts with the chances $\pi$ keeps them forever. For the flock, $\
 3. **It is reached** if the chain is irreducible *and* aperiodic. Then $\mathbb P(X_n = i) \to \pi_i$ for every state $i$ and every start.
 
 </Statement>
+
+Take the barn, with $\pi_i = 0.2$. A sheep that is there now will be there again after 5 hours on average. For 40% it is one hour, because they stay.
 
 Part 2 needs no aperiodicity. A walker who changes sides at every step still spends half of the time on each side. But at step 1,000 you know the side for certain.
 
@@ -157,7 +159,7 @@ $v_nP$ is the average of $\mu_1, \dots, \mu_n$. All terms but the first and the 
 
 <Why>
 
-There are finitely many entries, all between 0 and 1. Such a sequence always has a part that converges. The entries still add up to 1, because we add up only finitely many of them.
+There are finitely many entries, all between 0 and 1. Such a sequence always has a part that converges, as 0, 1, 0, 1, … has the part 0, 0, 0, … By the step before, $v_nP - v_n$ goes to 0, so the limit satisfies $\pi P = \pi$. The entries still add up to 1, because we add up only finitely many of them.
 
 </Why>
 
@@ -169,7 +171,7 @@ The last step is where infinitely many states can fail: every single entry may s
 
 ### Why the start is forgotten
 
-Think of two sheep with different starts, and give them linked draws. This trick is called <Term id="coupling">coupling</Term>.
+Think of two sheep with different starts, now at the places $X_n$ and $Y_n$, and give them linked draws. This trick is called <Term id="coupling">coupling</Term>.
 
 <Derivation>
 
@@ -183,7 +185,7 @@ $$
 
 <Why>
 
-Take the smallest number of each column. Every row holds at least that much, so this part of the draw can be shared. For the flock it is $0.2 + 0.2 + 0.1 = 0.5$.
+Take the smallest number of each column. Every row holds at least that much, so this part of the draw can be shared. For the flock it is $0.2 + 0.2 + 0.1 = 0.5$: with a chance of one half a single draw decides for both sheep, and otherwise each draws alone from the rest of its row.
 
 </Why>
 
@@ -235,7 +237,7 @@ The proof needs $\varepsilon > 0$. If the chain is irreducible and aperiodic wit
 
 ### How fast
 
-For two states everything can be written down. Let a storm begin with chance $a$ and end with chance $b$, not both 0, and let $s_n$ be the chance of a stormy day. Then $s_{n+1} = s_n(1-b) + (1-s_n)\,a$, and
+For two states everything can be written down. Let a storm begin with chance $a$ and end with chance $b$, not both 0, and let $s_n$ be the chance of a stormy day. Then $s_{n+1} = s_n(1-b) + (1-s_n)\,a = a + (1-a-b)\,s_n$. The level that does not change is $\pi = a + (1-a-b)\,\pi$. Subtract the two lines: every step multiplies the distance $s_n - \pi$ by $1-a-b$. So
 
 $$
 \begin{aligned}
@@ -244,7 +246,7 @@ s_n - \pi &= \lambda^n\,(s_0 - \pi), \\
 \end{aligned}
 $$
 
-The distance dies out unless $a = b = 1$, where the chain jumps forever. $\lambda$ is an <Term id="eigenvalue">eigenvalue</Term> of $P$. The other one is 1, and its row is $\pi$. It is the same with more states: every table has the eigenvalue 1, and in an irreducible, aperiodic chain with finitely many states all others are smaller than 1 in size. The largest of these sets the speed. For the flock they are $0.3 \pm 0.1i$, with size 0.32: two thirds of the distance is gone every hour. They can be complex only because the sheep circle. If each pair of places were in balance, all eigenvalues would be real.
+The distance dies out unless $a = b = 1$, where the chain jumps forever. $\lambda$ is an <Term id="eigenvalue">eigenvalue</Term> of $P$. The other one is 1, and its row is $\pi$. It is the same with more states: every table has the eigenvalue 1, and in an irreducible, aperiodic chain with finitely many states all others are smaller than 1 in size. The largest of these sets the speed. For the flock they are $0.3 \pm 0.1i$, with the imaginary unit $i$ of lesson 2.11. Their size is $\sqrt{0.3^2 + 0.1^2} = 0.32$: two thirds of the distance is gone every hour. They can be complex only because the sheep circle. If each pair of places were in balance, all eigenvalues would be real.
 
 </Maths>
 
@@ -265,13 +267,13 @@ Two walkers, one from A and one from D. Four chains. Before each step, decide wh
 
 <QuantUse title="Markets that switch, and firms that fail">
 
-**Someone who sets limits** sees calm weeks and stormy weeks. A simple model has two states, with real-world chances: a calm day turns stormy with 1%, and a stormy day turns calm with 5%.
+**Someone who sets limits** sees calm weeks and stormy weeks. A simple model has two states: a calm day turns stormy with 1%, and a stormy day turns calm with 5%.
 
 <SceneBySlug slug="calm-and-storm" />
 
-One day in six is stormy. For a decision next week that number is nearly useless. Today's state counts. Its effect shrinks by the factor 0.94 a day, so half of it is left after 11 days. For next year only the long run counts. Lesson 20.6 treats the case in which you cannot see the state.
+One day in six is stormy. For a decision next week that number is nearly useless. Today's state counts. Its effect shrinks by the factor $1 - 0.01 - 0.05 = 0.94$ a day, so half of it is left after 11 days. For next year only the long run counts. Lesson 20.6 treats the case in which you cannot see the state.
 
-**Someone who lends money** uses a table of ratings. With made-up numbers for one year:
+**Someone who lends money** uses a table of ratings. <Term id="default">Default</Term> means that a firm has not paid what it owes. With made-up numbers for one year:
 
 | From, to | Good | Weak | Default |
 |---|---:|---:|---:|
@@ -279,7 +281,7 @@ One day in six is stormy. For a decision next week that number is nearly useless
 | Weak | 10% | 80% | 10% |
 | Default | 0% | 0% | 100% |
 
-Default is an <Term id="absorbing-state">absorbing state</Term>. The chain is not irreducible. But default is the only closed group, so there is one stationary distribution: everything in default. That is true and useless. The lender needs the way there. After five years 7.7% of the good firms have failed, and 34.7% of the weak ones. After 50 years it is 72% of the good ones, but that does not help with a loan of five years. Lesson 17.1 takes up default rates.
+Here default is an <Term id="absorbing-state">absorbing state</Term>. The chain is not irreducible. But default is the only closed group, so there is one stationary distribution: everything in default. That is true and useless. The lender needs the way there. After five years 7.7% of the good firms have failed, and 34.7% of the weak ones. After 50 years it is 72% of the good ones, but that does not help with a loan of five years. Lesson 17.1 takes up default rates.
 
 <InYourPapers>
 
@@ -317,7 +319,7 @@ Which of the series in your papers could have a stationary distribution at all: 
 
 <With>
 
-"Days come in blocks. 500 days hold about four storms, and the error is 9.5 points, not 1.7. We are 0.7 errors away. Nothing has been shown. Leave the limits."
+"Days come in blocks, so they count for less (lesson 3.9). 500 days hold about four storms, and the error is 9.5 points, not 1.7. We are 0.7 errors away. Nothing has been shown. Leave the limits."
 
 </With>
 
@@ -399,7 +401,7 @@ $$
   ]}
 />
 
-`chance` is a row, so it stands on the left of `P`. With `P @ chance` the code still runs, and the answer is wrong.
+`chance` is a row, so it stands on the left of `P`. With `P @ chance` the code still runs, and the answer is wrong. `np.linalg.matrix_power(P, 2000)` is $P^{2000}$. After so many days the start is forgotten and all rows are equal, so `[0]` takes the first. In the `print`, `.format(*long_run)` puts its two numbers into the two pairs of brackets.
 
 <PythonCell cell={cells.market} />
 
@@ -408,6 +410,8 @@ For tomorrow, a storm nearly triples the typical move. For ten days it is still 
 </ModelStep>
 
 <ModelStep step="check">
+
+In the simulation, `P[s[d], 1]` looks up the chance of a storm tomorrow for every market, each in the row of its state today.
 
 <PythonCell cell={cells.check} before={[cells.market]} />
 
@@ -425,12 +429,12 @@ Three different things agree with the theory: the chances day by day, the swing 
 
 <ModelStep step="fit">
 
-A <strong>synthetic</strong> record of 2,000 days, in which we can see the state of each day. How well do eight years tell us the long-run share?
+A <strong>synthetic</strong> record of 2,000 days, in which we can see the state of each day. How well do eight years tell us the long-run share? `np.add.at(count, (one[:-1], one[1:]), 1)` goes through all pairs of neighbouring days. For each pair it adds 1 in the row of the first day and the column of the second.
 
 <PythonCell cell={cells.fit} before={[cells.market, cells.check]} />
 
 - This record has 16 storms and 14.2% stormy days. With the wrong error, ±1.5 points, the true 16.7% would be excluded.
-- With the link between the days the error is ±8.5 points. The formula multiplies the variance by $(1+\lambda)/(1-\lambda)$, about 32 for the true table. **For this question, 2,000 linked days count like 62 independent ones.**
+- With the link between the days the error is ±8.5 points. As in lesson 3.9, the variance is multiplied by $(1+\lambda)/(1-\lambda)$, about 32 for the true table. **For this question, 2,000 linked days count like 62 independent ones.**
 - What we cannot learn: anything about storms longer than those in the record, or about a table that changes.
 
 </ModelStep>
@@ -536,7 +540,7 @@ Write `stationary(P)` for an irreducible chain with finitely many states. It mus
 
 <Hint>
 
-$\pi P = \pi$ is the same as $(P^\top - I)\,\pi^\top = 0$. One of these $n$ equations follows from the others. Put $\sum_i \pi_i = 1$ in its place, and use `np.linalg.solve`.
+$\pi P = \pi$ is the same as $(P^\top - I)\,\pi^\top = 0$. One of these $n$ equations follows from the others, because all of them together add up to $0 = 0$. Put $\sum_i \pi_i = 1$ in its place, and use `np.linalg.solve`.
 
 </Hint>
 
@@ -554,7 +558,7 @@ You can also take the eigenvector of `P.T` for the eigenvalue 1 and divide it by
 
 <Problem level="Interview" title="4. The knight comes home">
 
-A knight stands in the corner of an empty chessboard. At every step it makes one of its possible moves, all with the same chance. How many moves does it need on average until it is back in its corner?
+A knight stands in the corner of an empty chessboard. A knight moves two squares along a row or column and then one square to the side. At every step it makes one of its possible moves, all with the same chance. How many moves does it need on average until it is back in its corner?
 
 <Hint>
 
@@ -580,7 +584,7 @@ A strong answer names the conditions. A knight can reach every square, so the ch
 
 <Problem level="Hard" title="5. A queue of orders">
 
-At a price in an order book wait $k = 0, 1, 2, \dots$ orders. In each step one order joins with chance $p$, or one leaves with chance $q = 1 - p$. If the queue is empty, "one leaves" means that nothing happens.
+At one price in an <Term id="order-book">order book</Term>, $k = 0, 1, 2, \dots$ orders are waiting. In each step one order joins with chance $p$, or one leaves with chance $q = 1 - p$. If the queue is empty, "one leaves" means that nothing happens.
 
 (a) Find the stationary distribution for $0 < p < \frac12$. (b) What is the average length for $p = 0.45$, $0.49$ and $0.499$? (c) What happens at $p = \frac12$ and above?
 
@@ -594,7 +598,7 @@ In a stationary state, as many steps go up from $k$ to $k+1$ as go down from $k+
 
 (a) With $r = p/q$, the balance gives $\pi_k = \pi_0\,r^k$. For $0 < p < \frac12$ we have $0 < r < 1$, and the sum is $\pi_0/(1-r)$. So $\pi_k = (1-r)\,r^k$. The chain is irreducible, so this is the only one. It is aperiodic, because an empty queue can stay empty, so the distribution is reached from every start.
 
-(b) The average is $\frac{r}{1-r} = \frac{p}{1-2p}$: 4.5, then 24.5, then 249.5. A tiny change of $p$ near one half changes the queue completely.
+(b) This is the geometric distribution of lesson 2.5 with success chance $1-r$, but counted from 0. So the average is $\frac1{1-r} - 1 = \frac{r}{1-r} = \frac{p}{1-2p}$: 4.5, then 24.5, then 249.5. A tiny change of $p$ near one half changes the queue completely.
 
 (c) For $p = \frac12$ all $\pi_k$ would have to be equal, and infinitely many equal numbers cannot add up to 1. There is no stationary distribution. The queue still empties again and again, with certainty, but the average time until then is infinite: null recurrent. For $p > \frac12$ the queue grows without a limit, and from some moment on it is never empty again. In both cases the chance of any fixed length goes to 0.
 
@@ -619,7 +623,7 @@ In a stationary state, as many steps go up from $k$ to $k+1$ as go down from $k+
 - **Time:** the share of time in $i$ is $1/m_i$. Two states forget their start by the factor $\lambda = 1-a-b$ per step.
 - **Data:** linked days count for much less than independent ones.
 
-This lesson builds on 2.2 (conditional probability) and 0.7 (eigenvalues). Lesson 4.5 asks what is known at each moment, 6.5 brings the same idea to continuous paths, and 20.6 looks for hidden states in real returns.
+This lesson builds on 2.2 (conditional probability) and 0.7 (eigenvalues). Lesson 4.5 asks what is known at each moment, 6.5 brings the same idea to continuous paths, and 20.6 looks for states that nobody can see.
 
 <FinishLesson id="4.3" cardIds={data.cards.map((c) => c.id)} />
 

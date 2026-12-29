@@ -59,7 +59,13 @@ With $\ge$ in the third line it is a <Term id="submartingale">submartingale</Ter
 
 </Statement>
 
-A submartingale is a game in your favour, and a supermartingale is one against you. Whether a process is fair depends on two things that are easy to forget: **what is known**, and **which probabilities** are used.
+The share of winners in the drum is a martingale. The calculation with 39 and 40 tickets was the third line.
+
+Fair speaks only about the average. A round in which you win 1 with a chance of 90% and lose 9 with a chance of 10% is fair, because $0.9 \times 1 - 0.1 \times 9 = 0$. In casinos "martingale" is also the name of a plan, to double the stake after each loss. In this course it always means the fair game.
+
+A submartingale is a game in your favour, and a supermartingale is one against you. The names sound the wrong way round. "Sub" means below: the value of now lies below the average of what comes, or is equal to it.
+
+Whether a process is fair depends on two things that are easy to forget: **what is known**, and **which probabilities** are used.
 
 One step is enough, because the <Term id="tower-property">tower property</Term> chains the steps together:
 
@@ -76,13 +82,13 @@ So $\mathbb E[M_t \mid \mathcal F_s] = M_s$ for all $s \le t$, and $\mathbb E[M_
 
 **The fair walk.** Let $S_t$ be a <Term id="fair-walk">fair random walk</Term> with steps $+1$ and $-1$. The next step is independent of the past and has mean 0, so the average of $S_{t+1}$, given $\mathcal F_t$, is $S_t$.
 
-**Its square, corrected.** $S_t^2$ is not fair. But $S_t^2 - t$ is.
+**Its square, corrected.** $S_t^2$ is not fair. From $S_t = 2$, the square 4 goes to 9 or to 1, and the average of these is 5. It has grown by 1. Take this 1 away at every step, and $S_t^2 - t$ is fair.
 
 <Derivation>
 
 <Step>
 
-**Write out the next square.** Let $\xi$ be the next step.
+**Write out the next square.** Let $\xi$ (read "xi") be the next step.
 
 $$
 S_{t+1}^2 = S_t^2 + 2S_t\,\xi + \xi^2
@@ -139,6 +145,8 @@ You choose a stake $H_t$ for the round from $t$ to $t+1$. It has to be known at 
 $$
 G_n = \sum_{t=0}^{n-1} H_t\,(M_{t+1} - M_t).
 $$
+
+If $M$ goes 100, 101, 99 and your stakes are 2 and then 5, the gain is $2 \times 1 + 5 \times (-2) = -8$.
 
 <Statement kind="Theorem" name="No rule beats a fair game">
 
@@ -200,6 +208,8 @@ $G$ is adapted, since it uses only rounds that are over.
 "Wait, and then buy" is such a rule: the stake is 0 until your moment comes, and 1 afterwards. So are "sell when you are ahead" and "bet more after a loss". The theorem covers them all, **as long as the stakes have a limit and the end is fixed**. Lesson 4.7 shows what happens without a limit, in the famous trap of doubling.
 
 ### What can be expected, and the rest
+
+Above, $S_t^2$ was a part you can expect, $t$, plus a fair game, $S_t^2 - t$. Every adapted process with finite averages splits like this.
 
 <Statement kind="Theorem" name="Doob's decomposition">
 
@@ -280,7 +290,7 @@ In Explore, move the chance of a step up to 51%. Now every rule has a positive a
 
 <QuantUse title="A price as a fair game">
 
-**An execution desk** has to buy shares today. The price moves 100 times, by one tick up or down. The idea: place a <Term id="limit-order">limit order</Term> 10 ticks below, and buy at the close if it is not filled.
+**An execution desk** has to buy shares today. The price moves 100 times, by one <Term id="tick">tick</Term> up or down. The idea: place a <Term id="limit-order">limit order</Term> 10 ticks below, and buy at the close if it is not filled.
 
 The order is filled on 32% of days and saves 10 ticks. On the other days the desk buys at the close, and on average it pays more there than at the start. The theorem says how much, without any simulation. The average gain is 0, so
 
@@ -305,7 +315,7 @@ $$
 \frac{\frac49 \times 7 + \frac59 \times 0}{1.02} = 3.05.
 $$
 
-This is not a forecast, and it needs none. Buy $\frac79$ of a share for 77.78 and borrow 74.73. That costs 3.05. In a year you hold 83.22 or 76.22 in shares and owe 76.22, which leaves 7 or 0. The claim has been built, so it must cost the same. Lessons 10.1 and 10.2 develop this.
+This is not a forecast, and it needs none, because the claim can be built. Between the two outcomes the claim differs by 7 and the share by 9. So buy $\frac79$ of a share for 77.78. At 98 these shares are worth 76.22 and the claim nothing, so borrow $76.22/1.02 = 74.73$, which grows to a debt of 76.22. Together that costs 3.05. In a year you hold 83.22 or 76.22 in shares and owe 76.22, which leaves 7 or 0. That is the claim, so it must cost the same. Lessons 10.1 and 10.2 develop this.
 
 <InYourPapers>
 
@@ -327,7 +337,7 @@ Which series in your study should be a fair game, given whose information, and u
 
 <With>
 
-"On the days without a fill the close is 4.7 ticks above the start. The saving is 0 on average, and our costs vary more. Use the order only if it saves the spread, and count the missed days."
+"On the days without a fill the close is 4.7 ticks above the start. The saving is 0 on average, and our costs vary more. Use the order only if it saves the <Term id="spread">spread</Term>, and count the missed days."
 
 </With>
 
@@ -357,7 +367,7 @@ Which series in your study should be a fair game, given whose information, and u
 
 <ModelStep step="modelling">
 
-An analyst publishes, week after week, the chance that a takeover will go through. The decision is whether to use these numbers as they are. An honest best guess is a martingale, so we test for that. We do not need to know anything about takeovers.
+An analyst publishes, week after week, the chance that a takeover (one company buys another) will go through. The decision is whether to use these numbers as they are. An honest best guess is a martingale, so we test for that. We do not need to know anything about takeovers.
 
 </ModelStep>
 
@@ -428,7 +438,7 @@ If $a = 0$, then $\mathbb E[V] = p(1-p)$, where $p$ is the first number (problem
   ]}
 />
 
-The honest chances come from a table that is filled from the end: each week's value is the average of the two possible values a week later. That is the martingale property, used as a recipe.
+In our made-up world every week brings good or bad news with equal chances, and a deal goes through if more than half of its 21 weeks were good. The honest chances come from a table that is filled from the end: each week's value is the average of the two possible values a week later. That is the martingale property, used as a recipe.
 
 <PythonCell cell={cells.forecast} />
 
@@ -472,7 +482,7 @@ Now the record of one analyst, with 300 <strong>synthetic</strong> deals. We est
 
 **Do not trust the average change** as a sign of honesty, and do not trust one $a$ for the whole life of a deal.
 
-**What I would do differently because of this:** I take back a quarter or more of every late change before I use this analyst's numbers. And whenever somebody shows me a forecast or a win rate, I ask for the full record of changes.
+**What I would do differently because of this:** I take back a quarter or more of every late change before I use this analyst's numbers. (With $a = 0.36$, a change of 1 is announced as 1.36, and $0.36/1.36$ is 26%.) And whenever somebody shows me a forecast or a win rate, I ask for the full record of changes.
 
 <SaveModel id="4.6" />
 
@@ -642,9 +652,9 @@ $$
 \end{aligned}
 $$
 
-This leaves $\mathbb E[M_{k+1}^2] - \mathbb E[M_k^2]$. The sum over $k$ telescopes to $\mathbb E[M_n^2] - p^2$. Since $M_n$ is 0 or 1, $M_n^2 = M_n$, and $\mathbb E[M_n] = p$. So the sum is $p - p^2$.
+This leaves $\mathbb E[M_{k+1}^2] - \mathbb E[M_k^2]$. In the sum over $k$ neighbouring terms cancel, and $\mathbb E[M_n^2] - p^2$ is left. Since $M_n$ is 0 or 1, $M_n^2 = M_n$, and $\mathbb E[M_n] = p$. So the sum is $p - p^2$.
 
-From 50% the budget is 0.25. Over 100 days that is 0.0025 a day, a typical change of $\sqrt{0.0025} = 5$ percentage points. A forecaster whose numbers move by 10 points every day, in one event after another, spends four times the budget and cannot be honest. A single event proves less, because the budget is an average.
+So a forecast has a budget for movement. From 50% it is 0.25. Over 100 days that is 0.0025 a day, a typical change of $\sqrt{0.0025} = 5$ percentage points. A forecaster whose numbers move by 10 points every day, in one event after another, spends four times the budget and cannot be honest. A single event proves less, because the budget is an average.
 
 </Solution>
 

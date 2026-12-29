@@ -533,7 +533,10 @@ How much of the window still contains a move that comes at time $t$?
 A move at time $t < T - w$ is in every price of the window, so its weight is 1. A move at $t$ inside the window is only in the prices after $t$. That is the fraction $(T-t)/w$ of the window. So
 
 $$
-\text{average} = \nu\text{ part} + \int_0^T h(t)\,\sigma(t)\,dB_t , \quad h(t) = \min\Bigl(1, \frac{T-t}{w}\Bigr) .
+\begin{aligned}
+\text{average} &= \nu\text{ part} + \int_0^T h(t)\,\sigma(t)\,dB_t , \\
+h(t) &= \min\Bigl(1, \frac{T-t}{w}\Bigr) .
+\end{aligned}
 $$
 
 The variance of such an integral is the integral of the square (lesson 7.3):

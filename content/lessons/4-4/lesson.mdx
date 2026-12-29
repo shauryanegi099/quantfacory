@@ -53,7 +53,7 @@ $$
 
 </Statement>
 
-Condition 2 is called <Term id="independent-increments">independent increments</Term>. The random walk of lesson 4.1 has it too. From condition 3, $\mathbb E[N_t] = \operatorname{Var}(N_t) = \lambda t$.
+$N_{t+s} - N_t$ is the number of events after time $t$, up to time $t+s$. At the fire station, with a day as the unit of time, $\lambda = 2$, and the count of a week is Poisson with mean 14. What a stretch adds to the count is called an *increment*, so condition 2 has the name <Term id="independent-increments">independent increments</Term>. The random walk of lesson 4.1 has it too. From condition 3, $\mathbb E[N_t] = \operatorname{Var}(N_t) = \lambda t$.
 
 ### The gaps
 
@@ -243,7 +243,7 @@ This is why a model may treat large price jumps as a process of their own, next 
 
 <QuantUse title="Two jumps a year, seen from a week and from a decade">
 
-A made-up share has an ordinary volatility of 15% a year. On top of it, the price jumps twice a year on average. A log jump has mean $-4\%$ and standard deviation $3\%$.
+A made-up share has an ordinary volatility of 15% a year. On top of it, the price jumps twice a year on average. The change of the log price in one jump, called a log jump, has mean $-4\%$ and standard deviation $3\%$.
 
 **A risk manager** adds the variances for a year. For the jumps, $\mathbb E[J^2] = 0.04^2 + 0.03^2 = 0.0025$, so
 
@@ -279,7 +279,7 @@ Before you estimate a jump rate, work out what your data could show. How many ju
 
 <With>
 
-"Five random dates in 504 trading days lie within 21 days of each other somewhere with a chance of 60%. This record is what a steady rate looks like. Keep the rate, and do not pay extra."
+"Take five random dates in 504 trading days. With a chance of 60%, two of them lie within 21 days of each other. This record is what a steady rate looks like. Keep the rate, and do not pay extra."
 
 </With>
 
@@ -295,7 +295,7 @@ Before you estimate a jump rate, work out what your data could show. How many ju
 
 <With>
 
-"With jumps, a loss beyond 6.9% comes in 0.88% of weeks, about once in two years, and it is about 9% on average. The cushion is too small, and stop orders do not help against a jump. Halve the position or buy puts."
+"With jumps, a loss beyond 6.9% comes in 0.88% of weeks, about once in two years, and it is about 9% on average. The cushion is too small, and stop orders do not help against a jump. Halve the position, or buy a <Term id="put">put</Term>."
 
 </With>
 
@@ -380,7 +380,7 @@ There is no trend in the ordinary moves. Over a week it would be tiny.
   ]}
 />
 
-There is no loop over the jumps. The sum of $N$ independent normal draws is normal with mean $Nm$ and variance $Ns^2$, so one draw per path is enough. Where $N = 0$, the line gives 0.
+`rng.poisson(a, paths)` draws one Poisson count with mean `a` for each path. There is no loop over the jumps. The sum of $N$ independent normal draws is normal with mean $Nm$ and variance $Ns^2$, so one draw per path is enough. Where $N = 0$, the line gives 0.
 
 <PythonCell cell={cells.cushion} />
 
@@ -410,13 +410,13 @@ The second table is the lesson in five lines. Compared with a normal curve of th
 
 <ModelStep step="fit">
 
-Ten years of <strong>synthetic</strong> daily moves with 50 true jumps, which come in groups. We look for them as one would in practice: every move beyond 4 ordinary days counts as a jump. You can load your own prices instead.
+Ten years of <strong>synthetic</strong> daily moves with 50 true jumps, which come in groups. We look for them as one would in practice: every move larger than 4 times an ordinary day counts as a jump. The size of an ordinary day comes from the median, because a few jumps hardly change it. Half of all normal draws lie within 0.6745 standard deviations of the middle, so the cell divides by this number. You can load your own prices instead.
 
 <UploadPrices />
 
 <PythonCell cell={cells.fit} before={[cells.cushion, cells.sensitivity]} />
 
-- We find 25 jumps out of 50. The others were smaller than 4 ordinary days and hide among them. So the rate comes out as 2.5 a year, when it was 5.
+- We find 25 jumps out of 50. The others were smaller and hide among the ordinary moves. So the rate comes out as 2.5 a year, when it was 5.
 - The average jump comes out as −6.0%, when it was −4%. We only see the large ones, and an average of the large ones is too large. The narrow range of ±0.6% does not warn you.
 - Five gaps last 5 days or less, and a steady rate would give 1.2 ± 2.1. This is what the model fails to explain. Here the clumps *are* a sign, because there are more of them than chance gives.
 
@@ -572,7 +572,7 @@ The logarithm is $\lambda t(M(u) - 1)$. Its $k$-th derivative at 0 is $\lambda t
 
 Here $\mathbb E[J^4] = 13.63 \times 10^{-6}$ and $\mathbb E[J^2] = 0.0025$. The excess kurtosis is 57 after a week, 1.1 after a year and 0.11 after ten years. A normal has 0.
 
-It falls like $1/t$. So a smile that comes from jumps is steep for short options and flattens for long ones. Lesson 14.9 shows it in prices.
+It falls like $1/t$. So jumps should show in the prices of short options, and hardly in those of long ones. Lesson 14.9 works this out.
 
 </Solution>
 

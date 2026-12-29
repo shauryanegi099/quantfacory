@@ -1,0 +1,656 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+No assumption of the Black-Scholes formula holds exactly. People who trade options know this, and many still quote prices in the formula's own number. Where does the wrong formula cost money, and what is it good for all the same?
+
+</Question>
+
+<Intuition title="Wrong in the same way for everybody">
+
+<SceneBySlug slug="one-formula-two-planes" />
+
+A plane's altimeter does not measure height. It measures air pressure and turns it into metres with a formula. The formula assumes a certain temperature and a certain pressure at the sea, and on most days both are wrong.
+
+Pilots know this. High up they still all set the same standard pressure, on purpose. Each instrument then shows a wrong height, and all are wrong by nearly the same amount. In the *distance between two planes* the mistake nearly cancels, and that is the number that keeps them apart.
+
+The mountain does not cancel. It never used the formula.
+
+Options are [often quoted in this way](https://en.wikipedia.org/wiki/Implied_volatility). Black-Scholes turns a price into one number, the volatility. The number is not the truth about the share. But if all use the same wrong formula, the numbers can be compared. This lesson shows what such a number can do, and where the mountains are.
+
+</Intuition>
+
+<RealWorld title="A cold day at 3,000 metres">
+
+The formula for standard air says: at the sea there are 1013.25 hPa and 15 °C, and every kilometre up is 6.5 degrees colder. At 3,000 m this gives a pressure of 701 hPa. ([Here](https://en.wikipedia.org/wiki/Barometric_formula) is the formula, and [here](https://en.wikipedia.org/wiki/Flight_level) the rule that planes high up share one setting.)
+
+Take a cold day, with 990 hPa and −10 °C at the sea. Now 701 hPa are found at 2,573 m. Two planes come along:
+
+| | Shown | Real | Error |
+|---|---:|---:|---:|
+| Upper plane | 3,300 m | 2,848 m | 452 m |
+| Lower plane | 3,000 m | 2,573 m | 427 m |
+| Distance between them | 300 m | 275 m | **25 m** |
+| Lower plane above a top at 2,700 m | 300 m | −127 m | **427 m** |
+
+One instrument, one mistake, two questions. For the first question the wrong formula is good enough. For the second it is deadly, and no better reading of the instrument would help.
+
+So do not ask "Is the formula right?" Ask: **does the thing I compare with use the same formula?**
+
+</RealWorld>
+
+<Maths title="Where the money goes">
+
+Lesson 11.1 listed what the model assumes. Here somebody trusts the formula in a market where most of that list is false, and we follow the money.
+
+You sell a call or a put for its Black-Scholes price. $V(S,t)$ is the value that the formula gives with its constants $\sigma$ and $r$, $\Delta$ is its slope in $S$ and $\Gamma$ its bend. You put the money in the bank, hold $\Delta$ shares at every moment, and pay the payoff at the end. $E_T$ is what is left. In the model it would be zero.
+
+<Statement kind="Theorem" name="The seller's ledger">
+
+Between jumps, let the share move under P like $dS_t = \mu_tS_t\,dt + \sigma_tS_t\,dB_t$, and let it pay the dividend yield $q_t$. Let there be finitely many jumps, all before $T$, and let the price stay above zero. The bank pays and charges the rate $r_t$, and $M_t = e^{\int_0^t r_s\,ds}$. All of $\mu_t, \sigma_t, r_t, q_t$ may be random, as long as they are bounded and do not look ahead. Trading is continuous and free. Then
+
+$$
+\begin{aligned}
+\frac{E_T}{M_T} ={}& \int_0^T\!\frac{1}{M_t}\,\tfrac12S^2\Gamma\,(\sigma^2-\sigma_t^2)\,dt \\
+&+ \int_0^T\!\frac{1}{M_t}\,(r_t-r)(V-S\Delta)\,dt \\
+&+ \int_0^T\!\frac{1}{M_t}\,q_t\,S\Delta\,dt \;-\sum_{\text{jumps}}\frac{G}{M_t}
+\end{aligned}
+$$
+
+with the <Term id="jump-loss">gap</Term> of a jump from $S$ to $S'$
+
+$$
+G = V(S') - V(S) - \Delta(S)\,(S'-S) .
+$$
+
+</Statement>
+
+This holds for each path, not only on average. So it needs no pricing measure.
+
+<Derivation>
+
+<Step>
+
+**The account between two jumps.** You own $\Pi$ in total, $S\Delta$ of it in shares:
+
+$$
+\begin{aligned}
+d\Pi ={}& \Delta\,dS + q_tS\Delta\,dt \\
+&+ r_t\,(\Pi - S\Delta)\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+The shares move and pay dividends. The rest is in the bank, or owed to it, at the bank's real rate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The value in the formula, along the real path.**
+
+$$
+\begin{aligned}
+dV ={}& \Delta\,dS \\
+&+ \bigl(V_t + \tfrac12\sigma_t^2S^2\,\Gamma\bigr)dt
+\end{aligned}
+$$
+
+<Why>
+
+Itô's lemma (lesson 7.5). $V$ is a smooth function before expiry, whatever the share does. The squared moves are those of the real share, so $\sigma_t$ stands here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The formula's own equation.**
+
+$$
+V_t = rV - rS\Delta - \tfrac12\sigma^2S^2\,\Gamma
+$$
+
+<Why>
+
+This is the Black-Scholes equation of lesson 11.2. $V$ was built with the constants $\sigma$ and $r$, so here they stand, true or not.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.** For $E = \Pi - V$,
+
+$$
+\begin{aligned}
+dE - r_tE\,dt ={}& \tfrac12S^2\Gamma(\sigma^2-\sigma_t^2)\,dt \\
+&+ (r_t-r)(V-S\Delta)\,dt \\
+&+ q_tS\Delta\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+Both $\Delta\,dS$ cancel, and with them $\mu_t$ and $dB_t$. Write $\Pi = E+V$ and collect the terms with $r_t$ and with $r$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At a jump** the shares gain $\Delta(S'-S)$, and the option gains $V(S')-V(S)$. So $E$ falls by $G$.
+
+<Why>
+
+There is no time to trade on the way. You go into the jump with the shares that were right before it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $M_t$ and add up to $T$.** At expiry $V$ is the payoff, so $E_T$ is what is left after paying it.
+
+<Why>
+
+The left side divided by $M_t$ is the change of $E_t/M_t$, and $E_0 = 0$. The integrals are finite: $S^2\Gamma$ is never more than $S/(\sigma\sqrt{2\pi(T-t)})$, and that can be added up to $T$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Call it the <Term id="hedge-ledger">hedge ledger</Term>. Each false assumption writes its own line, and the lines add up. Here is the list of lesson 11.1 again.
+
+| Assumption | What it writes | For a sold call |
+|---|---|---|
+| Growth is a constant $\mu$ | nothing | free |
+| Volatility is constant | $\frac12S^2\Gamma(\sigma^2-\sigma_t^2)$ | wild times cost, calm times pay |
+| No jumps | $-G$ | every jump costs, up or down |
+| One constant rate | $(r_t-r)(V-S\Delta)$ | a higher rate costs, you owe the bank |
+| No dividends | $q_tS\Delta$ | they pay you, you hold shares |
+| Trading at every moment, for free | not in this formula | an error and a fee (lesson 12.5) |
+
+**Why every jump costs.** $V$ is convex in $S$ for calls and puts, and $\Delta$ is the slope of a line that touches it. A convex curve lies above such a line everywhere, so $G \ge 0$. For the call of module 11, a fall from 100 to 90 on the first day costs 1.01, and a rise to 110 costs 0.84.
+
+### One price, one number
+
+Now the other side. Fix $S$, $K$, $T$ and $r$. As $\sigma$ grows from 0 to infinity, the value of a call grows without a break and without a pause, from $\max(S-Ke^{-rT},0)$ up to $S$. (It grows because its slope in $\sigma$, the <Term id="vega">vega</Term>, is above zero.) So **every price between these two ends belongs to exactly one volatility**. That is the <Term id="implied-volatility">implied volatility</Term>.
+
+This turns the formula into a translation. With an own number for every option it gives each quoted price exactly, in any market, however false its assumptions. So a perfect fit of this kind is no evidence for the model. What can be learned lies in how the numbers *differ* from option to option.
+
+### What the number means
+
+It is more than a label.
+
+<Statement kind="Proposition" name="Break-even volatility">
+
+Let the option trade at its price under a pricing measure $\mathbb Q$, strictly between the two ends above. Under $\mathbb Q$ let the share follow $dS_t = rS_t\,dt + \sigma_tS_t\,dB_t$ with a constant $r$, no dividends, no jumps, and a bounded $\sigma_t$ that may be random. Then the implied volatility satisfies
+
+$$
+\sigma_{\text{imp}}^2 = \frac{\mathbb E^{\mathbb Q}\int_0^T e^{-rt}S_t^2\Gamma_t\,\sigma_t^2\,dt}{\mathbb E^{\mathbb Q}\int_0^T e^{-rt}S_t^2\Gamma_t\,dt} ,
+$$
+
+where $\Gamma_t$ is the formula's gamma at the volatility $\sigma_{\text{imp}}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Use the ledger with $\sigma = \sigma_{\text{imp}}$.** You then sell at the market price, and only the first line is left.
+
+<Why>
+
+The rate is $r$, and there are no dividends and no jumps.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**On average under $\mathbb Q$, nothing is left:** $\mathbb E^{\mathbb Q}[E_T] = 0$.
+
+<Why>
+
+You received the average payoff, discounted. Shares are a fair game under $\mathbb Q$ after discounting, and you never hold more than one of them, long or short. So they add nothing on average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the average of the first line is zero.** Solve for $\sigma_{\text{imp}}^2$, which is a constant.
+
+<Why>
+
+The integral below the line is above zero, because $\Gamma > 0$ before expiry.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In words: the quoted variance is an average of the variances that the market prices in, and the gamma decides how much each moment counts. It is the <Term id="break-even-volatility">break-even volatility</Term> of a hedged seller. $\sigma_{\text{imp}}$ stands on both sides, so this explains the number. It is not a way to compute it.
+
+</Maths>
+
+<Animation title="Three broken rules, one account">
+
+<SceneBySlug slug="ledger-of-a-seller" />
+
+The dashed line is the ledger without the fourth bar. It knows nothing about the account. It only knows which rule was broken, when, and how much bend the option had at that moment. Try other paths. The fourth bar, what happens between two trades, stays small most of the time.
+
+</Animation>
+
+<QuantUse title="What a trader does with a wrong formula">
+
+### A language
+
+A client asks on Monday and again on Thursday for the same call: strike 100, three months.
+
+| | Share | Price | In volatility |
+|---|---:|---:|---:|
+| Monday | 100 | 4.61 | 20% |
+| Thursday | 102 | 5.56 | 19% |
+
+In money the call became about 20% dearer. The share did that. In volatility it became *cheaper*, and that is the news about the option. A quote in money is out of date as soon as the share moves. A quote in volatility can stay the same while it does.
+
+### A correction, strike by strike
+
+If the formula is wrong, the market does not have to accept its prices. It puts another number in.
+
+<SceneBySlug slug="wrong-formula-right-price" />
+
+The curve on the right is a <Term id="smile">smile</Term>. It is the list of corrections, and it is a statement about everything that the formula leaves out. Lesson 14.3 reads such curves.
+
+### A hedge that is nearly right
+
+The formula also tells you how many shares to hold. How much does its error matter here? The Python below sells the one-year call at 10.45 in made-up markets, each with one fault of known size, and once with all of them.
+
+| What is broken | Average | Spread | 1 in 100 is below |
+|---|---:|---:|---:|
+| Nothing (one trade a day) | 0.00 | 0.40 | −1.11 |
+| Volatility jumps between 14% and 30% | +0.07 | 1.56 | −4.15 |
+| Crashes, one a year | −0.02 | 1.57 | −5.69 |
+| The bank's rate wanders | 0.00 | 0.55 | −1.35 |
+| One trade a week | +0.01 | 0.91 | −2.69 |
+| A fee of 0.1% | −0.53 | 0.45 | −1.89 |
+| All of them | −0.14 | 2.09 | −6.54 |
+| **No hedge, all faults but the last two** | −2.01 | 15.72 | −54.56 |
+
+Every average carries an error of up to 0.06 (0.07 with all faults, 0.69 without a hedge). The first two faults have the right total variance, 20% a year. That is why their averages are near zero: a fault that nobody is paid for would show up there.
+
+Read the last two rows. **The wrong formula removes most of the risk.** What it leaves is what a desk manages with the ledger: it raises the quote for the fees, sets a limit for the jumps, and trades other options against the volatility.
+
+### On real options
+
+Has anybody tested this outside a computer? [Dumas, Fleming and Whaley](http://www.ruf.rice.edu/~jfleming/pub/jf9812.pdf) (Journal of Finance, December 1998) used options on the S&P 500 index from June 1988 to December 1993. They compared Black-Scholes with models in which the volatility is a function of price and time. They assumed a hedge that is adjusted all the time. Then the result of a week is the *change* in the error of the model's price. For the plain formula with one volatility it was 45.5 cents (a root mean square, averaged over the days), and for the richer models 48.9 to 50.6 cents. Their explanation is the one of the two planes: the plain formula is wrong all the time, but its error is stable. This is one market, one period and one family of models.
+
+<InYourPapers>
+
+You will turn prices into volatilities with a formula whose assumptions you do not believe. For which of your sentences does that matter, and for which not? Which comparisons in your plans are between two planes, and which are between a plane and a mountain? If a curve of implied volatilities is not flat, which lines of the ledger could have bent it, and can the curve alone tell you which one it was?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What to blame, and what to buy">
+
+<Compare title="Has the call become dearer?">
+
+<Without>
+
+"On Monday it cost 4.61 and today 5.56. That is about 20% more in three days. We missed it. Wait until it comes down again."
+
+</Without>
+
+<With>
+
+"The share rose by 2. With Monday's volatility the call would cost 5.74 today. It costs 5.56, so the volatility has fallen from 20% to 19%. The option is cheaper than on Monday. **If we wanted it then, we buy it now.**"
+
+</With>
+
+</Compare>
+
+<Compare title="A loss of 4,650 on 1,000 calls">
+
+<Without>
+
+"We sold at the model price, we hedged every day, and we lost. The hedge is too slow. **From now on we trade every hour.**"
+
+</Without>
+
+<With>
+
+"The ledger says: volatility −970, jumps −3,370, interest −430, between trades +130. Hourly trading works on the last line only, and that line was not the problem. The jumps were. **We buy options with low strikes, or we sell fewer calls.**"
+
+</With>
+
+</Compare>
+
+The second desk uses the wrong formula to find out what is wrong.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a market with known faults">
+
+<ModelStep step="modelling">
+
+<Look at="ledger-of-a-seller" step={2}>
+
+We are modelling the account of somebody who sells a one-year call at the formula's price and follows the formula's hedge, while the market breaks its rules. The decision: which faults to charge for, which to limit, and which to ignore.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+These are the assumptions of the *test*. Each fault is made up, so we know its size.
+
+<Assumption verdict="reasonable">
+
+The seller sees the share price once a day and can trade at it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility has two levels, 14% and 30%, and changes between them by chance. Jumps come once a year on average, about 8% down. Real markets have more shapes than this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatility, jumps and the bank's rate have nothing to do with each other. In a crisis they tend to come together, and then the losses do too.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+One day of the ledger, with $M_i$ for the bank after $i$ days:
+
+$$
+\begin{aligned}
+\text{volatility:}\quad & \tfrac12S_i^2\Gamma_i\,(\sigma^2-\sigma_i^2)\,\Delta t\,/M_i \\
+\text{interest:}\quad & (r_i-r)(V_i-S_i\Delta_i)\,\Delta t\,/M_i \\
+\text{jump:}\quad & -G_i/M_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_i$ | Share price after $i$ days | currency | 100 at the start |
+| $\sigma$, $r$ | Constants inside the formula | per $\sqrt{\text{year}}$, per year | 20%, 5% |
+| $\sigma_i$, $r_i$ | What the market really does | same | random |
+| $V_i, \Delta_i, \Gamma_i$ | Value, slope, bend in the model | currency, shares, shares per point | from a table |
+| $G_i$ | Gap at a jump on day $i$ | currency | 0 without a jump |
+| $\Delta t$ | One day | years | 1/252 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=bend}{\tfrac12S^2\Gamma}\,\htmlData{term=miss}{(\sigma^2-\sigma_i^2)}\,\Delta t`,
+    String.raw`G = \htmlData{term=curve}{V(S')-V(S)} - \htmlData{term=line}{\Delta(S)(S'-S)}`,
+  ]}
+  terms={[
+    { id: 'bend', label: 'The bend of the option' },
+    { id: 'miss', label: 'Paid for, less what came' },
+    { id: 'curve', label: 'The option follows the curve' },
+    { id: 'line', label: 'The shares follow a line' },
+  ]}
+  lines={[
+    { code: 'bend = S**2 * G / 2', term: 'bend' },
+    { code: 'miss = vol**2 - var[i]', term: 'miss' },
+    { code: 'rent = bend * miss * day' },
+    { code: '' },
+    { code: 'curve = value(after) - value(S)', term: 'curve' },
+    { code: 'line = delta * (after - S)', term: 'line' },
+    { code: 'gap = curve - line' },
+  ]}
+/>
+
+No closed formula is needed. `tables` builds the value on a grid of prices, day by day from the end: each value is the average of tomorrow's values, as in the tree of lesson 10.3, only with many branches. `np.gradient` gives the slope, and once more the bend. `np.interp` reads the tables between grid points.
+
+<PythonCell cell={cells.ledger} />
+
+Three kinds of fault come out. The fee moves the **average**, so it belongs in the price. Volatility, interest and rare trading widen the **spread**, and a desk needs a reserve for that. The crashes hide in the last column: their spread is like that of the volatility, but the bad years are worse.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.ledger]} />
+
+- With nothing broken, the spread is 0.41 for daily and 0.89 for weekly trades. The rule of lesson 12.5 says 0.42 and 0.92.
+- With three faults, the ledger explains the account. What it leaves has the spread 0.44, about as much as a market without any fault. That is the time between two trades.
+- The gap at a jump comes out the same from a different calculation. A jump of twice the size costs 3.5 times as much on the way up and 4.1 times on the way down.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The seller must put *some* volatility into the delta. How much harm does a wrong one do?
+
+<PythonCell cell={cells.sensitivity} before={[cells.ledger]} />
+
+This is the most useful picture of the lesson. Anywhere from 15% to 40%, the spread stays between 1.9 and 2.5. Without a hedge it is 15.7. **For the hedge a rough volatility will do.** For the price it will not: one point of volatility is 0.38 on every call.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now as a desk would do it: measure the volatility for one year, sell a call at that number, hedge for the next year, and ask what the model fails to explain. The record is <strong>synthetic</strong>. You can load your own prices.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.ledger]} />
+
+- The first year gives 19.6% ± 1.7%. The call is sold for 10.32, and the account ends at +0.34.
+- The squared moves explain 99.9% of the daily results, the crash days included. **Given the moves**, the wrong formula explains the money almost perfectly.
+- What it does not explain is the size of the moves. The worst day costs 0.62. Inside the model, fewer than one year in a thousand has such a day.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the formula** as a unit for quotes, as a rough hedge, and as a ledger that names the cause of a loss.
+
+**Do not trust it** when it says how bad a day can get, or how likely a price far away is.
+
+**What I would do differently because of this:** I would never ask whether an option is cheap in money. I would ask it in volatility, against other options. And after a loss I would write the ledger before I changed the hedge.
+
+<SaveModel id="11.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.8 Where Black-Scholes fails, and why traders still use it" file="11-8-where-black-scholes-fails" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Mountains">
+
+<Look at="wrong-formula-right-price" step={1}>
+
+**A contract that has no quote.** In the market of the animation, take a contract that pays 1 if the share ends below 90 in a month. The put at 90 has the volatility 23.5%, so somebody types 23.5% into the formula for the new contract and gets 0.057. Its true price in that market is 0.037. The number was made to repair *one* price. It does not know the slope of the curve around it, and this contract depends on that slope (lesson 13.1).
+
+</Look>
+
+**The last week.** Sell the put at 90 with one week to go, in a market with these crashes, and hedge it every day. The hedge lowers the spread of your result from 0.39 to 0.37. Nearly nothing. Whatever can hurt you here is a jump, and against a jump the shares do not help.
+
+**A price outside the two ends.** An old quote, a mistake or a very wide spread can give a price that belongs to no volatility at all. Then the translation fails, and that is a message about the quote (lesson 14.2).
+
+**A number compared with the world.** "The implied volatility is 23.5%, so the share will move with 23.5%." This is the pilot who compares the instrument with the mountain. The number is an average under the pricing measure $\mathbb Q$, and with jumps in the price it is not even that.
+
+**Everybody at once.** The hedge assumes that your trades do not move the price. If many sellers of the same options have to sell shares after the same fall, they do.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read the ledger">
+
+You have sold one call of module 11 at 10.45 and hedge it all the time. For each event, say which line of the ledger it writes, and whether you gain or lose. (a) The bank raises its rate on the second day by one point, and it stays there. (b) The share grows by 30% in the year, in small steps with a volatility of 20%. (c) For two months the share hardly moves and stays near 100. (d) The share jumps from 100 to 85 on the first day, to a place where the formula says 3.21. The delta was 0.637.
+
+<Hint>
+
+For (a) ask whether the copy of a call holds money or owes it. For (d) compute $G$.
+
+</Hint>
+
+<Solution>
+
+(a) The interest line. The copy of a call owes money to the bank, so you lose, about $53.2 \times 0.01 = 0.53$ over the year. The 53.2 is the rho of the call.
+
+(b) No line. The growth is not in the ledger.
+
+(c) The volatility line. $\sigma_t$ is far below 20%, and near the strike the bend is large. You gain.
+
+(d) The jump line. $G = 3.21 - 10.45 + 0.637 \times 15 = 2.31$. You lose that much, although the share fell and you had *sold* a call. The 0.637 shares lost more than the call did.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The right number for a year with two halves">
+
+For an option the discounted bend $e^{-rt}S^2\Gamma$ is 100 on average in the first half of the year and 300 in the second. The share will move with 15% in the first half and with 25% in the second, and there are no jumps. Which volatility in the price would have been right on average? Why is it not 20%?
+
+<Hint>
+
+Use the formula for the break-even volatility. Average the *variances*.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\sigma^2 &= \frac{100\times0.0225 + 300\times0.0625}{400} \\
+&= 0.0525,
+\end{aligned}
+$$
+
+so $\sigma = 22.9\%$. (Taken strictly, the bend itself depends a little on the $\sigma$ in the formula. Here it is given.)
+
+Two things push it above 20%. Variances are averaged and not volatilities: with equal weights that gives 20.6%. And the second half counts three times as much, because the option has more bend then.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `jump_loss(value, S, jump)`: what somebody loses who has sold an option and holds its delta when the share jumps. The function gets the option value as a function, so it works for every model. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.gap} />
+
+<Hint>
+
+The delta is the slope of `value` at `S`. Get it from two values close together, one above and one below. The jump is a simple return.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.gap.solution} />
+
+With three months to go, a fall of 10% costs 1.98, about twice as much as with one year. Closer to expiry the bend near the strike is larger, and so is the gap.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Why do you quote with a formula you know is wrong?">
+
+"Volatility is not constant and prices jump. You know that. So why is your screen full of Black-Scholes volatilities? And when would you refuse to use them?"
+
+<Hint>
+
+Three jobs: comparing, hedging, and explaining a result. Then one job it cannot do.
+
+</Hint>
+
+<Solution>
+
+Because I do not use the formula as a theory. I use it as a unit. Each price between the no-arbitrage limits belongs to exactly one volatility, so I lose no information when I translate. In that unit I can compare options with different strikes, expiries and share prices, and a quote stays valid while the share moves.
+
+Its hedge is rough, but most of the risk is a move of the share, and the delta takes care of that. The volatility inside the delta does not have to be exact. And if I lose money, the formula's gamma tells me how much was due to movement that nobody had paid for.
+
+I would refuse in two cases. For a contract that has no quoted neighbour of the same kind, such as one that pays a fixed amount or dies at a barrier, there is no number to type in: the smile gives several, and they lead to different prices. And for short options far from the price, where the risk is a jump, I would not believe the hedge.
+
+A weak answer says "because everybody does it". That is a fact about traders. The good answer says what the convention *preserves*.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A hedge for jumps?">
+
+You have sold a call. You know that a jump will come, and that it will be a fall from 100 to 90. (a) Find the number of shares for which this jump costs you nothing. For the call of module 11, $V(100) = 10.45$ and $V(90) = 5.09$. (b) What does this position do in quiet times? (c) Suppose the jump goes to 90 or to 110 with equal chances, $V(110) = 17.66$. Show that no number of shares makes both free, and explain it with the shape of $V$.
+
+<Hint>
+
+Set the change of the option equal to the change of the shares. For (c) write down both conditions.
+
+</Hint>
+
+<Solution>
+
+(a) You need $h\,(100-90) = V(100)-V(90)$, so $h = 5.36/10 = 0.536$.
+
+(b) The delta is 0.637, so you hold 0.101 shares too few. In quiet times your account then moves with the share, at $-0.101$ per point. You traded a rare risk for a daily one. Moreover, a share with a jump down that everybody knows about must drift upwards between the jumps, and you would miss part of that.
+
+(c) A fall asks for $h = 0.536$, a rise for $h = (17.66-10.45)/10 = 0.721$. They cannot both hold. In general the two conditions agree only if $V(90)$, $V(100)$ and $V(110)$ lie on one straight line. $V$ is strictly convex before expiry, so they do not. **With shares and a bank account alone, jumps of two sizes cannot be hedged together with the small moves.** You need other options. This is the incomplete market of lesson 14.9.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The ledger:** each false assumption writes its own line. Volatility: $\frac12S^2\Gamma(\sigma^2-\sigma_t^2)$. Jumps: $-G$. Interest: $(r_t-r)(V-S\Delta)$. The growth of the share writes nothing.
+- **A sold call or put loses at every jump,** up or down, because its value is convex.
+- **A unit, not a theory:** between the two limits, one price has one volatility. With one number per option, the formula fits any market.
+- **The smile** is the list of these corrections.
+- **Good for** comparing options, for a rough hedge and for explaining a result. **Not good for** contracts without quotes, for the last days of far options, or for saying how bad a day can get.
+
+This closes module 11. Module 12 looks at each line of the ledger from close up: 12.5 at the time between trades, 12.6 at the volatility line. Module 14 takes the smile apart, and 14.9 gives the share its jumps.
+
+<FinishLesson id="11.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

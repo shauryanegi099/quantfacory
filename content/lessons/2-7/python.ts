@@ -129,7 +129,9 @@ x = x - x.mean()
 sd = x.std(ddof=1)
 
 # Try many pairs of nu and scale s. Keep the best score for each nu.
-# The score is the log of the density, added over all days.
+# The score is the log of the density, added over all days: the log-likelihood
+# of lesson 1.7. gammaln gives the constant in front of the density, and
+# np.log1p(y) is log(1 + y).
 nus = np.geomspace(2.05, 40, 60)
 scales = sd * np.linspace(0.35, 1.05, 50)
 score = []
@@ -148,11 +150,12 @@ print(f"Falls beyond 4 sd: data {np.sum(x < -4 * sd)}, "
       f"normal {len(x) * stats.norm.sf(4):.1f}")
 
 # What does the model fail to explain? It treats the days as independent.
+# big[1:][big[:-1]] keeps the days that come right after a large one.
 big = np.abs(x) > 2 * sd
 print(f"Chance of a day beyond 2 sd: {big.mean():.1%} on any day, "
       f"\n{big[1:][big[:-1]].mean():.1%} after a day beyond 2 sd")
 
-size = np.sort(np.abs(x) / sd)[::-1]
+size = np.sort(np.abs(x) / sd)[::-1]        # [::-1] turns it: largest first
 share = np.arange(1, len(size) + 1) / len(size)
 k = np.geomspace(0.5, 15, 200)
 fig, ax = plt.subplots()

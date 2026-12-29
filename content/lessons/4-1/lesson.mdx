@@ -54,7 +54,7 @@ It is called fair, or symmetric, if $p = \tfrac12$.
 
 </Statement>
 
-$X_i$ is the result of game $i$, and $S_n$ is the score after $n$ games. A random quantity that is followed over time is called a <Term id="random-process">random process</Term>, and this is the first one of the course. Two properties make it easy to work with. The steps are independent. And the future depends on the past only through the score now: how you got to $+20$ does not matter.
+$X_i$ is the result of game $i$, and $S_n$ is the score after $n$ games. A random quantity that is followed over time is called a <Term id="random-process">random process</Term>. The AR(1) of lesson 3.9 was one, too. Two properties make it easy to work with. The steps are independent. And the future depends on the past only through the score now: how you got to $+20$ does not matter.
 
 ### How far
 
@@ -122,7 +122,7 @@ $$
 u_{2m} = \mathbb P(S_{2m} = 0) = \binom{2m}{m}\frac1{4^m} \approx \frac1{\sqrt{\pi m}}.
 $$
 
-The binomial coefficient counts the orders of $m$ wins and $m$ losses, and each order has probability $1/4^m$. The approximation is the height of the bell curve at its middle, times 2, because the possible scores are 2 apart. (Its proof uses Stirling's formula for factorials. For $m = 500$ it is right to three digits: 2.5%.)
+The binomial coefficient counts the orders of $m$ wins and $m$ losses, and each order has probability $1/4^m$. The approximation comes from the bell curve with standard deviation $\sqrt{2m}$. Its height in the middle is $\frac1{\sqrt{2m}\,\sqrt{2\pi}} = \frac1{2\sqrt{\pi m}}$. Take it times 2, because the possible scores are 2 apart. (A proof needs Stirling's formula, an approximation for large factorials. For $m = 500$ the result is right to three digits: 2.52%.)
 
 <Statement kind="Theorem" name="Number of ties">
 
@@ -211,7 +211,7 @@ a finite number.
 
 <Why>
 
-After a return, the walk starts again as if new. So it returns at least twice with probability $f \times f$, and so on. The average of a count is the sum of the chances that it is at least 1, at least 2, and so on.
+After a return, the walk starts again as if new. So it returns at least twice with probability $f \times f$, and so on. The count is a sum of indicators, one for "at least once", one for "at least twice", and so on (lesson 2.4). Its average is the sum of these chances.
 
 </Why>
 
@@ -231,7 +231,7 @@ The average number of ties in the first $2m$ games grows like $2\sqrt{m/\pi}$, w
 
 </Derivation>
 
-Such a process is called <Term id="recurrent">recurrent</Term>. We proved the part about returning. That the average wait is infinite follows from lesson 4.2, and problem 5 deals with $p \ne \frac12$.
+Such a process is called <Term id="recurrent">recurrent</Term>. We proved the part about returning. How can the average wait be infinite if the return is certain? Half of the walks are back after 2 games. But a few stay away for so long that they pull the average up without limit, like the heavy tails of lesson 2.7. Lesson 4.2 gives the proof, and problem 5 deals with $p \ne \frac12$.
 
 ### Who leads
 
@@ -245,7 +245,9 @@ $$
 
 </Statement>
 
-We use this one without proof, and the Python section checks it on every possible sequence of 12 games. $u_{2k}\,u_{2m-2k}$ is largest for $k = 0$ and $k = m$. So the <Term id="arcsine-law">most likely shares are all and nothing</Term>, and the least likely one is half.
+$\arcsin y$ is the angle, in radians, whose sine is $y$. For $x = 0.15$ the formula gives 25%: so often a given player leads at most 15% of the time. With the same 25% at the other end, that is the half of all pairs from the section above.
+
+We use this theorem without proof, and the Python section checks it on every possible sequence of 12 games. $u_{2k}\,u_{2m-2k}$ is largest for $k = 0$ and $k = m$. So the <Term id="arcsine-law">most likely shares are all and nothing</Term>, and the least likely one is half.
 
 </Maths>
 
@@ -277,7 +279,7 @@ $$
 
 Not a million. Ten days of losses in a row are possible, but the days mostly cancel. This is how a one-day risk number is often turned into a longer one, and lesson 18.9 uses it.
 
-**A fund analyst** compares two funds and counts the days on which each did better. That count is the score on the kitchen door. With 1,000 days, a fund that has the better day 52% of the time is not ahead with a chance of 10.9%. With 51% it takes about 10,000 days, 40 years of trading, before 98 of 100 better funds are ahead.
+**A fund analyst** compares two funds and counts the days on which each did better. That count is the score on the kitchen door. Take a fund that has the better day 52% of the time. After 1,000 days there is still a chance of 10.9% that it is not ahead. With 51% it takes about 10,000 days, 40 years of trading, before 98 of 100 better funds are ahead.
 
 **An options quant** starts here for another reason. Make the steps smaller and more frequent, keep the variance per year fixed, and the walk turns into <Term id="brownian-motion">Brownian motion</Term>. Lesson 6.1 does this step. The $\sqrt n$ of this lesson becomes the $\sigma\sqrt T$ of the Black-Scholes formula.
 
@@ -421,7 +423,9 @@ How long must the record be before the better fund is ahead?
 
 <PythonCell cell={cells.sensitivity} before={[cells.walk]} />
 
-**The edge matters most, because it counts twice.** From 51% to 52%, the time needed falls from 40 years to 10. At 52%, the chance of being misled falls only from 28% after one year to 11% after four.
+The last column asks when the edge has grown to 2 standard deviations. The normal curve then leaves about 2% of the pairs on the wrong side.
+
+**The edge matters most, because it enters as a square.** From 51% to 52%, the time needed falls from 40 years to 10. At 52%, the chance of being misled falls only from 28% after one year to 11% after four.
 
 </ModelStep>
 
@@ -461,13 +465,13 @@ Is a price a random walk? If it is, the variance over $k$ days is $k$ times the 
 
 <Look at="steps-that-remember" step={0}>
 
-**Steps that are taken back.** Trades happen at the buying price or at the selling price, so quoted trades bounce between the two. One-minute moves then look large, and part of that is bounce. Scale them up to a day and you overstate the risk. It looks like a variance ratio below 1.
+**Steps that are taken back.** Trades happen at the buying price or at the selling price, so the recorded prices bounce between the two. One-minute moves then look large, and part of that is bounce. Scale them up to a day and you overstate the risk. You see it in a variance ratio below 1.
 
 </Look>
 
 <Look at="steps-that-remember" step={2}>
 
-**Steps that continue.** When a move makes another one in the same direction more likely, losses add up in place of cancelling. The rule then understates the risk of a long holding period.
+**Steps that continue.** When a move makes another one in the same direction more likely, losses add up in place of cancelling. The rule then understates the risk of a long holding period, and the variance ratio is above 1.
 
 </Look>
 

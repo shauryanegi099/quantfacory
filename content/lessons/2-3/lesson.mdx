@@ -50,7 +50,7 @@ $$
 | 11.1 mm | 90% |
 | 29.5 mm | 99% |
 
-A drain built for the average day floods on more than one day in four. The average is not the number that this decision needs. The question was about a *quantile*, and only the whole distribution has the answer.
+The average rain is $0.4 \times 8 = 3.2$ mm, because a wet day brings 8 mm on average (the $m$ of lesson 0.4). A drain built for the average day floods on more than one day in four. The average is not the number that this decision needs. The question was about a *quantile*, and only the whole distribution has the answer.
 
 </RealWorld>
 
@@ -92,7 +92,7 @@ for all $a < b$. Then $f$ is the <Term id="density">density</Term> of $X$, and t
 
 </Statement>
 
-A sum of lumps, or an area. The integral sign is the area under the curve between $a$ and $b$ (lesson 0.4).
+A sum of lumps, or an area. The integral sign is the area under the curve between $a$ and $b$ (lesson 0.4). That lesson called the density $p$. From here on it is $f$, and $p$ is kept for lumps.
 
 ### What a density is, and what it is not
 
@@ -216,7 +216,7 @@ The first equality is the step before. The second is the definition of a uniform
 
 </Derivation>
 
-This is how a computer can draw from any distribution when all it can make are even random numbers between 0 and 1.
+This is how a computer can draw from any distribution when all it can make are evenly spread random numbers between 0 and 1.
 
 </Maths>
 
@@ -236,7 +236,7 @@ A desk has sold a <Term id="call">call option</Term> on a share. It pays the amo
 
 Suppose the price at the end of the month has a tent-shaped density between 80 and 120 with its top at 100. (A made-up shape, chosen so that every number below is the area of a triangle. These are real-world probabilities for a risk question. The *price* of an option is another matter, and lesson 10.2 starts it.)
 
-- The price ends above $s \ge 100$ with probability $\frac{(120-s)^2}{800}$.
+- At a price $s \ge 100$ the tent is $\frac{120-s}{400}$ high. The part to the right of $s$ is a triangle with the base $120 - s$. So the price ends above $s$ with probability $\frac{(120-s)^2}{800}$.
 - So the desk pays something with probability $15^2/800 = 28.1\%$, and nothing in 71.9% of months.
 - The cash that covers 99 months in 100 comes from $\frac{(120-s)^2}{800} = 0.01$. This gives $s = 120 - \sqrt 8 = 117.17$, and a payout of **12.17**.
 
@@ -244,7 +244,7 @@ The payout is neither discrete nor continuous. It has a lump of 71.9% at zero an
 
 <SceneBySlug slug="uniform-to-loss" />
 
-**A quant who builds simulators** uses the same curve in the other direction. Feed in even random numbers, read the curve backwards, and months come out with the right probabilities. The simulations of module 15 start with a step like this.
+**A quant who builds simulators** uses the same curve in the other direction. Feed in evenly spread random numbers, read the curve backwards, and months come out with the right probabilities. The simulations of module 15 start with a step like this.
 
 <InYourPapers>
 
@@ -579,7 +579,7 @@ $$
 
 which is the distribution function of a uniform number. If the model is right, the histogram is flat.
 
-The model's 99% quantile is $100 + 10\,(1 - \sqrt{0.02}) = 108.59$. The true chance of ending above it is
+The model's tent ends at 110, and it puts the probability $(110-s)^2/200$ above a price $s \ge 100$. Set this equal to 0.01: the model's 99% quantile is $110 - \sqrt2 = 108.59$. The true chance of ending above it is
 
 $$
 \frac{(120 - 108.59)^2}{800} = 16.3\%,
@@ -605,7 +605,7 @@ sixteen times what the model promises. The histogram piles up at both ends, near
 - **Lumps or spread:** a mass function lists points, a density gives areas. Some quantities, such as option payouts, have both.
 - **A density has a unit** and may be larger than 1. Near $x$, probability is about $f(x)$ times the width.
 - **Quantile:** $F$ read backwards. It answers "how much is enough for 99 out of 100?"
-- **Inverse transform:** even random numbers into the quantile function, draws from $F$ out.
+- **Inverse transform:** evenly spread random numbers into the quantile function, draws from $F$ out.
 
 Next, 2.4 sums up a distribution in two numbers, its average and its spread. Lessons 2.5 and 2.6 collect the distributions that come back all the time, 2.7 looks at fat ends, and 18.9 turns quantiles into risk limits.
 

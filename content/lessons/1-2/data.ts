@@ -37,7 +37,7 @@ export const data: LessonData = {
       ],
     },
     {
-      question: "The formula $\\sqrt{v^{\\mathsf T}Cv}$ gives the same typical day as the profits themselves. What does that need?",
+      question: "The formula $\\sqrt{v^{\\top}Cv}$ gives the same typical day as the profits themselves. What does that need?",
       options: [
         { text: "Returns that follow a bell curve", why: "The proof only squares sums and takes averages. The shape of the distribution never appears." },
         { text: "Days that are independent of each other", why: "It is a statement about one table of numbers. The order of the rows does not matter, and neither does any link between them." },
@@ -59,13 +59,13 @@ export const data: LessonData = {
     { id: "1.2/axis", front: "In a table with one row per day, what does sum(axis=0) give?", back: "One sum per **column**. It adds down the rows. axis=1 adds along each row." },
     { id: "1.2/broadcast", front: "State the broadcasting rule.", back: "Compare the shapes **from the right**. Each pair must be equal, or one of them 1 or missing. That side is copied." },
     { id: "1.2/pnl", front: "Write the linear P&L model. For what is it exact?", back: "$P = Rv$: returns times money held, added up. **Exact for shares** with simple returns. For options it is only the first-order term." },
-    { id: "1.2/risk", front: "How do you get the typical day of a portfolio without its profits?", back: "$\\sqrt{v^{\\mathsf T}Cv}$, with $C$ the covariance matrix of the returns and holdings $v$ that stay the same." },
+    { id: "1.2/risk", front: "How do you get the typical day of a portfolio without its profits?", back: "$\\sqrt{v^{\\top}Cv}$, with $C$ the covariance matrix of the returns and holdings $v$ that stay the same." },
     { id: "1.2/hedge", front: "What is the best amount of H to sell short against a portfolio with profit $P_L$?", back: "$h^* = \\operatorname{Cov}(P_L, R_H)/\\operatorname{Var}(R_H)$. It leaves the share $\\sqrt{1-\\rho^2}$ of the risk." },
   ],
   model: {
     title: "Linear P&L of a portfolio",
     decision: "How much to sell short as a hedge, and how much money to hold against losses.",
-    equation: "P = R\\,v, \\qquad \\operatorname{sd}(P) = \\sqrt{v^{\\mathsf T} C\\, v}",
+    equation: "P = R\\,v, \\qquad \\operatorname{sd}(P) = \\sqrt{v^{\\top} C\\, v}",
     assumptions: "Profit is return times money (reasonable for shares). The money in each share is the same every morning (doubtful). Correlations stay as they were (doubtful). Everything held moves in a straight line with the share (false with options).",
     check: "A day on which everything falls 2% gives −2,000. Two loops give the same 250 numbers as one line. The covariance matrix gives the same typical day to about 14 digits.",
     matters: "The correlation. It sets the best size of the hedge and how much risk is left.",

@@ -17,7 +17,7 @@ export const meta: LessonMeta = {
   formulas: [
     { name: "Dot product, two ways", tex: "a\\cdot b = \\sum_i a_i b_i = |a|\\,|b|\\cos\\theta", says: "Multiply entry by entry and add. Or: length times length times the cosine of the angle between them." },
     { name: "Portfolio return", tex: "R_p = w\\cdot R = \\sum_i w_i R_i", says: "Weights times simple returns, added. The weights are shares of today's value." },
-    { name: "Portfolio variance", tex: "\\sigma_p^2 = w^{\\mathsf T}\\Sigma\\,w = \\sum_i\\sum_j w_i w_j\\,\\sigma_i\\sigma_j\\rho_{ij}", says: "Every investment meets every other one, and itself. Σ is the covariance matrix." },
+    { name: "Portfolio variance", tex: "\\sigma_p^2 = w^{\\top}\\Sigma\\,w = \\sum_i\\sum_j w_i w_j\\,\\sigma_i\\sigma_j\\rho_{ij}", says: "Every investment meets every other one, and itself. Σ is the covariance matrix." },
     { name: "Two equations, two unknowns", tex: "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}^{-1} = \\frac{1}{ad-bc}\\begin{pmatrix}d&-b\\\\-c&a\\end{pmatrix}", says: "Works only if ad − bc is not zero." },
   ],
 };

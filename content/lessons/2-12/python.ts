@@ -50,7 +50,7 @@ draws = {
     "t with 3": rng.standard_t(3, n) / np.sqrt(3),
     "waiting": rng.standard_exponential(n) - 1,
     "uniform": rng.uniform(-np.sqrt(3), np.sqrt(3), n),
-    "coin": rng.choice([-1.0, 1.0], n),
+    "coin": rng.choice([-1.0, 1.0], n),       # each with chance one half
 }
 print("\nCheck 2. Share of draws at least k above the mean")
 print("k       cap " + "".join(f"{name:>10}" for name in draws))

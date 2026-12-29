@@ -8,14 +8,15 @@ Updated 2026-12-29.
 - **Phase 1, the standard: done.** Animation engine, Python in the page, lesson 2.13 and signature scenes 2 (coin flips), 4 (quadratic variation) and 10 (Itô's lemma), plus the running averages animation for 2.13.
 - **Research section: done.** Guide in eight stages, smile, decay and reform test labs, workshop for the five functions.
 - **Interface: rebuilt to the author's choices.** Split screen lessons, cinematic look, today's plan as the home, streaks, predict first, exam mode, focus mode. Lesson 2.13 gained four animations (coin luck, insurer, option paths, four failures) and a chart of the chance of a large miss.
-- **Phase 2, all lessons: under way.** Written in groups of five, each in its own copy of the project. A second reader recomputes and corrects every group before it goes on the site. The lessons the papers need come first and are all written or being written. After them the rest of the course follows. The list below shows which lessons are ready.
+- **Phase 2, all lessons: done.** All 194 are written, recomputed by a second reader and on the site.
+- **Read-through as a beginner: under way.** Modules 0 to 4 and lessons 5.1 to 5.3 are done. Modules 5 to 21 follow.
 
 - **Lab, routes, books, module exams: done.** Six tools in the lab, five routes, a dated plan, 29 books, and an exam for each module.
 - **Capstone projects: all six done.** Pricing library, delta hedging, volatility surface, yield curve and swaptions, pairs trading, portfolio risk. Each has seven or eight milestones with hidden checks, a reference solution and a marking guide.
 
 Known gaps:
 
-- The guide links to lessons that are still planned until the last group is in.
+- Lessons from module 5 on have not been read by a beginner yet, except 5.1 to 5.3.
 - The labs' noise levels are placeholders until the pilot files have been measured.
 - Long Python lines scroll sideways on phones.
 - Tested in Chrome only, not yet in Safari or Firefox.
@@ -189,7 +190,7 @@ Part 4, Derivatives pricing
 - 11.5 Reading the formula: what N(d1) and N(d2) mean: ready
 - 11.6 Dividends, currencies and futures: Merton, Garman-Kohlhagen, Black-76, and Bachelier: ready
 - 11.7 Change of numéraire and exchange options: ready
-- 11.8 Where Black-Scholes fails, and why traders still use it: planned
+- 11.8 Where Black-Scholes fails, and why traders still use it: ready
 
 ### Module 12: Greeks and hedging
 
@@ -255,9 +256,9 @@ Part 5, Rates and credit
 - 16.4 Swaps and multi-curve discounting: ready
 - 16.5 Short-rate models: Vasicek and CIR: ready
 - 16.6 Hull-White: fitting today's curve: ready
-- 16.7 The HJM framework: planned
-- 16.8 Market models for forward rates: planned
-- 16.9 Caps, floors and swaptions: planned
+- 16.7 The HJM framework: ready
+- 16.8 Market models for forward rates: ready
+- 16.9 Caps, floors and swaptions: ready
 
 ### Module 17: Credit and counterparty risk
 
@@ -268,7 +269,7 @@ Part 5, Rates and credit
 - 17.3 Structural models: a company's equity as an option: ready
 - 17.4 Portfolio credit, default correlation and the lessons of 2008: ready
 - 17.5 Counterparty exposure and CVA: ready
-- 17.6 Funding, margin and the other valuation adjustments: planned
+- 17.6 Funding, margin and the other valuation adjustments: ready
 
 ### Module 18: Portfolio theory and risk management
 
@@ -280,11 +281,11 @@ Part 6, Portfolios, risk and trading
 - 18.4 Factor models: ready
 - 18.5 Estimation error, robust optimisation and Black-Litterman: ready
 - 18.6 Risk parity and hierarchical methods: ready
-- 18.7 The Kelly criterion: planned
-- 18.8 Merton's portfolio problem: planned
+- 18.7 The Kelly criterion: ready
+- 18.8 Merton's portfolio problem: ready
 - 18.9 Value at Risk three ways: ready
-- 18.10 Expected shortfall, coherent measures and backtesting risk models: planned
-- 18.11 Extreme value theory and stress testing: planned
+- 18.10 Expected shortfall, coherent measures and backtesting risk models: ready
+- 18.11 Extreme value theory and stress testing: ready
 
 ### Module 19: Systematic trading
 
@@ -298,8 +299,8 @@ Part 6, Portfolios, risk and trading
 - 19.6 Cross-sectional signals, information coefficient and breadth: ready
 - 19.7 The limit order book and market microstructure: ready
 - 19.8 Market making: adverse selection and inventory: ready
-- 19.9 Trading costs and optimal execution (Almgren-Chriss): planned
-- 19.10 From signals to a portfolio: planned
+- 19.9 Trading costs and optimal execution (Almgren-Chriss): ready
+- 19.10 From signals to a portfolio: ready
 
 ### Module 20: Machine learning for quants
 
@@ -310,9 +311,9 @@ Part 6, Portfolios, risk and trading
 - 20.3 Trees, random forests and boosting: ready
 - 20.4 Cross-validation for time series: purging and embargo: ready
 - 20.5 Features, labels and leakage: ready
-- 20.6 Clustering and hidden Markov regimes: planned
-- 20.7 Neural networks: fast pricing and deep hedging: planned
-- 20.8 Reinforcement learning for execution: planned
+- 20.6 Clustering and hidden Markov regimes: ready
+- 20.7 Neural networks: fast pricing and deep hedging: ready
+- 20.8 Reinforcement learning for execution: ready
 
 ### Module 21: Tools, interviews and projects
 
@@ -323,6 +324,6 @@ Part 7, Becoming employable
 - 21.3 SQL and market data: ready
 - 21.4 Software habits: version control, testing, reproducible research: ready
 - 21.5 Interview probability and brain teasers: ready
-- 21.6 Interview stochastic calculus and derivatives: planned
-- 21.7 Mental maths and market-making games: planned
-- 21.8 What quants do: trader, researcher, developer, risk and validation: planned
+- 21.6 Interview stochastic calculus and derivatives: ready
+- 21.7 Mental maths and market-making games: ready
+- 21.8 What quants do: trader, researcher, developer, risk and validation: ready

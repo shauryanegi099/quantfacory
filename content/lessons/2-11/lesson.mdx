@@ -53,6 +53,8 @@ $$
 \frac{1}{1-10s} \times \frac{1}{1-10s} \times \frac{1}{1-10s}
 $$
 
+Each factor is the curve of one consultation. You will see below where it comes from.
+
 You can expect to wait 30 minutes. How likely is a wait of more than 45? Keep a guess in mind. The second animation will ask you.
 
 </RealWorld>
@@ -90,7 +92,7 @@ $$
 e^{i\theta} = \cos\theta + i\sin\theta.
 $$
 
-Read this as an arrow of length 1 that has been turned by $\theta$. It reaches $\cos\theta$ across and $\sin\theta$ up. Multiplying two such arrows adds their angles, exactly as exponents should.
+Read this as an arrow of length 1 that has been turned by $\theta$. It reaches $\cos\theta$ across and $\sin\theta$ up. Angles are measured in radians here: $2\pi$ is a full turn, 360 degrees, and $\pi$ is half a turn. Multiplying two such arrows adds their angles, exactly as exponents should.
 
 <Statement kind="Definition" name="Characteristic function">
 
@@ -107,7 +109,7 @@ It exists for every distribution, and $|\varphi_X(u)| \le 1$.
 
 </Statement>
 
-It always exists because the arrows all have length 1. No condition is needed. In the animation, the orange arrow is this average.
+It always exists because the arrows all have length 1. No condition is needed. In the animation, the orange arrow is this average. The number $u$, the turning speed, is also called the frequency.
 
 ### Sums become products
 
@@ -276,7 +278,7 @@ $$
 
 <Why>
 
-$\frac{1}{\sqrt{2\pi}}e^{-(z-s)^2/2}$ is the density of a normal with mean $s$, and every density has area 1. For $\varphi$, put $s = iu$, so $s^2 = -u^2$. That a complex number may be put in here needs a longer argument. You can check the result another way: $\varphi'(u) = -\mathbb E[Z\sin uZ]$, integrating by parts turns this into $-u\,\varphi(u)$, and $e^{-u^2/2}$ is the only solution that starts at 1.
+$\frac{1}{\sqrt{2\pi}}e^{-(z-s)^2/2}$ is the density of a normal with mean $s$, and every density has area 1. For $\varphi$, put $s = iu$, so $s^2 = -u^2$. That a complex number may be put in here needs a longer argument. If you know integration by parts, you can check the result another way: $\varphi'(u) = -\mathbb E[Z\sin uZ]$, integrating by parts turns this into $-u\,\varphi(u)$, and $e^{-u^2/2}$ is the only solution that starts at 1.
 
 </Why>
 
@@ -438,7 +440,7 @@ To make this equal to $S_0e^{rT}$, choose $a = r - \sigma^2/2$. That is where th
 
 **A quant with a better model** meets the characteristic function. In the Heston model of lesson 14.7, volatility is random. There is no formula for the density of the price at expiry. But there is a short one for the characteristic function of its logarithm, and that is enough. The chance of ending above the <Term id="strike">strike</Term> comes from the theorem above.
 
-We can test the method where we know the answer. Take a stock at 100, a strike of 100, 5% interest, 20% volatility and one year. The log of the price is normal with mean $\log 100 + 0.03$ and standard deviation 0.20. The integral gives $Q(S_T > 100) = 0.5596$. A contract that pays 1 in that case is worth $e^{-0.05} \times 0.5596 = 0.5323$, which is the known price of this digital option. Lesson 15.8 turns the same idea into a fast pricer for every strike at once.
+We can test the method where we know the answer. Take a stock at 100, a strike of 100, 5% interest, 20% volatility and one year. The log of the price is normal with mean $\log 100 + 0.03$ and standard deviation 0.20. The integral gives $Q(S_T > 100) = 0.5596$. A contract that pays 1 in that case is worth $e^{-0.05} \times 0.5596 = 0.5323$, which is the known price of this contract, called a digital option. Lesson 15.8 turns the same idea into a fast pricer for every strike at once.
 
 <InYourPapers>
 
@@ -526,7 +528,11 @@ $$
 R = s\,\sqrt{G}\;Z
 $$
 
-Given $G$, the return is normal, so its characteristic function is $e^{-u^2s^2G/2}$. Averaging over $G$ gives the MGF of $G$ at the point $-u^2s^2/2$. For a gamma distribution with mean 1 and variance $\nu$ that is
+From here on $s$ is the standard deviation of a day, as in the code, and no longer the number in the MGF.
+
+Given $G$, the return is normal, so its characteristic function is $e^{-u^2s^2G/2}$. Averaging over $G$, as the tower property of lesson 2.10 allows, gives the MGF of $G$ at the point $-u^2s^2/2$.
+
+For $G$ we take a <Term id="gamma-distribution">gamma distribution</Term>. It has nothing to do with the gamma of an option. A sum of $k$ independent exponential times with average $m$ has it, and its MGF is $(1-mt)^{-k}$ at the point $t$. The mean is $km$ and the variance $km^2$. We want a mean of 1 and a variance of $\nu$, so $m = \nu$ and $k = 1/\nu$. (The formula also holds when $k$ is not a whole number.) This gives
 
 $$
 \begin{aligned}
@@ -540,7 +546,7 @@ $$
 | $R$ | Log return of one day | none | random |
 | $s$ | Its standard deviation | per day | 0.01 |
 | $G$ | How busy the day is | none | 1 on average |
-| $\nu$ | Tail weight, read "nu". Near 0 it is a normal | none | 1 |
+| $\nu$ | Tail weight, read "nu". Near 0 it is a normal, large means fat tails. For the $\nu$ of lesson 2.7 it was the other way round | none | 1 |
 | $n$ | Number of days | days | 10 |
 | $u$ | Frequency | 1 / return | runs from 0 up |
 
@@ -707,7 +713,7 @@ A leg of a journey is 0, 1 or 2 minutes late with chances 0.6, 0.3 and 0.1. Writ
 
 <Hint>
 
-What do you do to the function of one leg to get the function of $n$ legs? And how many entries does the answer need, if each leg can be up to `len(p) - 1` minutes late?
+What do you do to the function of one leg to get the function of $n$ legs? And how many entries does the answer need, if each leg can be up to `len(p) - 1` minutes late? What `ifft` gives back has tiny imaginary parts from rounding. Write `.real` after it to drop them.
 
 </Hint>
 
@@ -749,7 +755,7 @@ A strong answer adds what they are for. The first is why simulated stocks need t
 
 <Problem level="Hard" title="5. The average that never improves">
 
-A Cauchy variable has $\varphi(u) = e^{-|u|}$. Find the characteristic function of the average of $n$ independent Cauchy draws. What does it say about averaging them? Which condition of the law of large numbers (lesson 2.13) is missing, and where do you see it in $\varphi$?
+A Cauchy variable has $\varphi(u) = e^{-|u|}$. Find the characteristic function of the average of $n$ independent Cauchy draws. What does it say about averaging them? For most quantities, the average of many draws settles at the mean, as lesson 2.13 will prove. What is missing here, and where do you see it in $\varphi$?
 
 <Hint>
 
@@ -767,7 +773,7 @@ The average of a million draws has exactly the same distribution as one draw. Av
 
 What is missing is a finite mean. You see it at $u = 0$. If the mean existed, $\varphi$ would have a slope there, equal to $i$ times the mean. But $e^{-|u|}$ has a corner: slope $+1$ from the left and $-1$ from the right.
 
-Compare a distribution with mean 0 and variance 1. Its function starts as $1 - u^2/2$, and $\bigl(1 - \frac{u^2}{2n^2}\bigr)^n$ tends to 1. That is the function of a constant 0, which is the law of large numbers.
+Compare a distribution with mean 0 and variance 1. Its function starts as $1 - u^2/2$, and $\bigl(1 - \frac{u^2}{2n^2}\bigr)^n$ tends to 1. That is the function of the constant 0, so the average settles at the mean. Lesson 2.13 calls this the law of large numbers.
 
 </Solution>
 

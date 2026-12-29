@@ -1,0 +1,614 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You save for a date twenty years away. At every moment you may move money between cash and a risky fund. How much should be in the fund today, how much near the end, and what should you do after a crash?
+
+</Question>
+
+<Intuition title="Ten seasons to go">
+
+A merchant trades in spices. Goods sent by road arrive safely and bring back what they cost. Goods sent by sea double in a good season and lose a quarter in a bad one, both with a chance of one half. The merchant has ten seasons left and then retires on what is there.
+
+Many people would say: be bold at first, because there is time to recover, and careful at the end. Test this feeling before you read on.
+
+<SceneBySlug slug="ten-seasons-to-go" />
+
+The trick is to begin at the end. The last season is an easy problem. Once it is solved, the last two seasons are one season and a known rest. **For this merchant the rest is always a factor, and a factor changes no choice.**
+
+</Intuition>
+
+<RealWorld title="The last season, and the one before">
+
+Let the merchant have the utility $u(w) = -1/w$. This is power utility with a relative risk aversion of $\gamma = 2$ ([lesson 18.1](/lesson/18-1/)). Start with 1 and send the part $x$ by sea.
+
+| At sea | Good | Bad | Average of $1/w$ | As good as sure |
+|---:|---:|---:|---:|---:|
+| 0 | 1 | 1 | 1 | 1 |
+| 1/3 | 1.333 | 0.917 | 0.9205 | 1.086 |
+| 2/3 | 1.667 | 0.833 | **0.9** | **1.111** |
+| 1 | 2 | 0.75 | 0.9167 | 1.091 |
+
+Two thirds is best. A season is then as good as a sure gain of 11%.
+
+Now stand one season earlier. After it you will have some wealth $w$, and the last season turns the average of $1/w$ into $0.9/w$. So you want the smallest average of $0.9/w$. The 0.9 stands in front of every row of the table. The best row is the same: **two thirds again, whatever happened before.**
+
+Ten seasons give $1/0.9^{10} = 2.87$. For 100 coins the game is as good as 287 for sure.
+
+</RealWorld>
+
+<Maths title="Steering a fortune">
+
+Cash earns $r$. A fund earns $\mu$ above cash on average, with volatility $\sigma > 0$. All three are constant. The share $x_t$ of wealth is in the fund, the rest in cash:
+
+$$
+dW = W\bigl((r + x_t\mu)\,dt + x_t\sigma\,dB\bigr).
+$$
+
+You choose the rule $x$. It may use everything seen so far, and it must be bounded: $\lvert x_t\rvert \le K$ for some number $K$. There are no costs, no wages and no spending. The goal is the largest $\mathbb E[u(W_T)]$ for power utility
+
+$$
+u(w) = \frac{w^{1-\gamma}}{1-\gamma}, \quad \gamma > 0,\ \gamma \ne 1,
+$$
+
+or $u = \ln$ for $\gamma = 1$. This is <Term id="merton-problem">Merton's portfolio problem</Term>, first without spending. It is not the jump model of [lesson 14.9](/lesson/14-9/), which only bears the same name.
+
+### The equation, and a guess
+
+Let $v(t,w)$ be the best expected utility from wealth $w$ at time $t$. [Lesson 8.9](/lesson/8-9/) gave the equation of steering:
+
+$$
+\begin{aligned}
+v_t + \max_x\bigl\{&(r + x\mu)\,w\,v_w \\
+&+ \tfrac12x^2\sigma^2w^2\,v_{ww}\bigr\} = 0,
+\end{aligned}
+$$
+
+with $v(T,w) = u(w)$.
+
+<Derivation>
+
+<Step>
+
+**The best share, if we knew $v$:**
+
+$$
+x^* = -\frac{v_w}{w\,v_{ww}}\cdot\frac{\mu}{\sigma^2}.
+$$
+
+<Why>
+
+The bracket is a parabola in $x$. It opens downwards if $v_{ww} < 0$. Set its slope to zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The shape of $v$ in $w$.** With twice the wealth, the same rule gives twice the final wealth on every path. So $v(t,w) = h(t)\,u(w)$ for $\gamma \ne 1$.
+
+<Why>
+
+$u(\lambda w) = \lambda^{1-\gamma}u(w)$, and the factor can be taken out of the average. This is the 0.9 of the merchant.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it in.** $w\,v_w = (1-\gamma)v$ and $w^2v_{ww} = -\gamma(1-\gamma)v$, so
+
+$$
+x^* = \frac{\mu}{\gamma\sigma^2}.
+$$
+
+Time and wealth have dropped out.
+
+</Step>
+
+<Step>
+
+**The factor $h$.** What is left is $h' + (1-\gamma)\kappa\,h = 0$ with $h(T) = 1$ and
+
+$$
+\kappa = r + \frac{\mu^2}{2\gamma\sigma^2}.
+$$
+
+So $h = e^{(1-\gamma)\kappa(T-t)}$, which means
+
+$$
+v(t,w) = u\bigl(w\,e^{\kappa(T-t)}\bigr).
+$$
+
+<Why>
+
+$r + x\mu - \frac\gamma2x^2\sigma^2$ at $x^*$ is $\kappa$. The factor goes inside $u$ because $u(\lambda w) = \lambda^{1-\gamma}u(w)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The whole future is as good as cash that earns $\kappa$. We call this the <Term id="sure-rate">sure rate</Term>.
+
+### The proof
+
+So far $v$ is a guess that solves an equation. Now we check that no rule does better.
+
+<Statement kind="Theorem" name="The Merton share">
+
+Under the assumptions above, no allowed rule gives more than $u(w\,e^{\kappa T})$ from the wealth $w$ today. The constant rule $x_t = \mu/(\gamma\sigma^2)$ gives exactly this.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Follow $v(t,W_t)$ along any rule.** Its drift is
+
+$$
+-(1-\gamma)v\cdot\tfrac12\gamma\sigma^2(x_t - x^*)^2 \le 0 .
+$$
+
+<Why>
+
+By Itô's lemma the drift is $(1-\gamma)v\,\bigl(r + x\mu - \frac\gamma2x^2\sigma^2 - \kappa\bigr)$. Completing the square gives the line above. And $(1-\gamma)v = \bigl(w\,e^{\kappa(T-t)}\bigr)^{1-\gamma}$ is positive for every $\gamma$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The random part has the average zero.** It is $\int(1-\gamma)v\,x_t\sigma\,dB$.
+
+<Why>
+
+The share is bounded. So $W_t^p$ is a bounded factor times an exponential martingale, for every power $p$, and its average stays finite. Then the square of the integrand has a finite average, and lesson 7.3 applies.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare the ends.** $\mathbb E[u(W_T)] = \mathbb E[v(T,W_T)] \le v(0,w)$, with equality for $x_t = x^*$.
+
+<Why>
+
+On the last day $v = u$. With $x^*$ the drift is zero all the time.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $u = \ln$ the same steps work with $v = \ln w + \kappa(T-t)$. The result is the Kelly share of [lesson 18.7](/lesson/18-7/).
+
+### What another share costs
+
+The square in the first step says more than the theorem. A constant share $x$ has the sure rate
+
+$$
+c(x) = r + x\mu - \tfrac12\gamma x^2\sigma^2 .
+$$
+
+**"Average minus half the variance times $\gamma$" is exact here.** Lesson 18.1 called it an approximation for one year. The reason is that a share which is reset at every moment makes $W_T$ lognormal, and for lognormal wealth and power utility the rule holds exactly. If the share follows a timetable $x_t$ that is fixed in advance, its sure rate is the average of $c(x_t)$ over time.
+
+So, under these assumptions:
+
+- **The time left does not matter.** A plan that goes from 100% down to 0% is worse than one half all the time.
+- **Your wealth does not matter,** nor whether you have just won or lost.
+- **A constant share is not a constant number of units.** You trade all the time, as the next animation shows.
+
+### Spending on the way
+
+Let the investor also live from the fortune, without end, and let utility from spending count less by the rate $\delta$ a year. For constant parameters the best share stays $x^*$, and the best spending is a constant part of wealth each year:
+
+$$
+\eta = \frac{\delta - (1-\gamma)\kappa}{\gamma}, \qquad \text{if } \eta > 0 .
+$$
+
+With $\delta = 3\%$, $\gamma = 2.5$ and $\kappa = 4.25\%$ that is 3.75% of wealth a year.
+
+<Aside>
+
+Source for the spending rule: M. Herdegen, D. Hobson and J. Jerome, ["An elementary approach to the Merton problem"](https://arxiv.org/abs/2006.05260). They write $R$ for our $\gamma$. They prove it for all rules and all parameters with $\eta > 0$, and show that the problem has no sensible answer for $\eta \le 0$. They also discuss why many proofs, like ours above, ask for bounded shares. The problem is named after two papers by R. C. Merton, which they cite.
+
+</Aside>
+
+</Maths>
+
+<Animation title="What the rule makes you do">
+
+Take the fund of [lesson 8.2](/lesson/8-2/): cash 3%, the fund 5% above it, volatility 20%. With $\gamma = 2.5$ the best share is $0.05/(2.5 \times 0.04) = 50\%$.
+
+<SceneBySlug slug="one-half-means-trading" />
+
+The straight line on the right is exact. Before the move the fund holds $xW$. Let $R$ be the fund's return minus that of cash. To come back to $x$ you buy
+
+$$
+-x(1-x)\,R\,W .
+$$
+
+For one half and a fall of 30% that is 7.5% of your wealth. For $x > 1$ the sign turns round.
+
+</Animation>
+
+<QuantUse title="Three places where the rule is used">
+
+**A fund with a fixed mix**, such as 60 to 40, follows exactly this kind of rule. The mix is a statement about $\mu/(\gamma\sigma^2)$. Turned round, it says which average return the fund must believe in, as in lesson 18.5.
+
+**A desk with several strategies** uses the version with many assets, $x^* = \frac1\gamma\Sigma^{-1}e$. That is the mix of lesson 18.2, now for every moment and not for one period.
+
+**Anyone with a formula and a short history** should know what the error costs.
+
+<SceneBySlug slug="share-from-a-short-history" />
+
+The dots have a standard deviation of $1/(\gamma\sigma\sqrt T) = 40\%$ for 25 years. The cost follows from the square above:
+
+$$
+\mathbb E[c] - r = \frac1{2\gamma}\Bigl(S^2 - \frac1T\Bigr), \qquad S = \frac\mu\sigma .
+$$
+
+Here $S = 0.25$. With fewer than $1/S^2 = 16$ years the computed share is worse than cash on average. The volatility counts as known.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A rule before the crash, not after it">
+
+<Compare title="The fund has fallen by 30%">
+
+<Without>
+
+"We had 50 in the fund and have 35 now. The market is dangerous, so we sell the rest and wait until things calm down."
+
+</Without>
+
+<With>
+
+"Has something changed in $\mu$, $\sigma$ or our taste? If not, the best share is still one half, and we buy for 7.5. If we think that the volatility has doubled, the best share is a quarter of the old one, 12.5%, and we sell. Both answers come from the same formula. 'We have lost money' is in neither of them."
+
+</With>
+
+</Compare>
+
+<Compare title="Twenty years to go">
+
+<Without>
+
+"There is plenty of time, so we begin with everything in the fund and go down to nothing at the end."
+
+</Without>
+
+<With>
+
+"That plan holds one half on average, and it is worth a sure 3.83% a year. One half all the time is worth 4.25%. If we want less risk near the end, we need a reason that is not in the model. Wages that stop at retirement are one. The time left alone is none."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the rule, two checks and a short history">
+
+<ModelStep step="modelling">
+
+We model one investor's fortune over twenty years. The decision is the share of it in the fund, month by month.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+$\mu$, $\sigma$ and $r$ are constant and known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Risk aversion is relative and constant: losing 10% hurts the rich and the poor in the same way.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading is free and possible at every moment, and there are no wages, taxes or needs on the way.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The fund's price has no jumps, as long as the share is far below 100%. With borrowed money this becomes dangerous.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x^* &= \frac{\mu}{\gamma\sigma^2} \\
+c(x) &= r + x\mu - \tfrac12\gamma x^2\sigma^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r$ | Interest on cash | per year | 3% |
+| $\mu$ | Average of the fund above cash | per year | 5% |
+| $\sigma$ | Volatility of the fund | per root year | 20% |
+| $\gamma$ | Relative risk aversion | none | 2.5 |
+| $c(x)$ | Sure rate of the share $x$ | per year | 4.25% at the top |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`x^* = \frac{\htmlData{term=reward}{\mu}}{\htmlData{term=dislike}{\gamma\sigma^2}}`,
+    String.raw`c(x) = \htmlData{term=average}{r + x\mu} - \htmlData{term=cost}{\tfrac12\gamma x^2\sigma^2}`,
+  ]}
+  terms={[
+    { id: 'reward', label: 'What the fund pays above cash' },
+    { id: 'dislike', label: 'Variance, times how much it hurts' },
+    { id: 'average', label: 'Average growth of the mix' },
+    { id: 'cost', label: 'What the swings cost this investor' },
+  ]}
+  lines={[
+    { code: 'top = mu', term: 'reward' },
+    { code: 'best = top / (gamma * sd**2)', term: 'dislike' },
+    { code: 'mean = r + x * mu', term: 'average' },
+    { code: 'c = mean - gamma * x**2 * sd**2 / 2', term: 'cost' },
+  ]}
+/>
+
+<PythonCell cell={cells.rule} />
+
+Twice the best share is as good as cash, as in lesson 18.1. A share of 25% or 75% costs only 0.3 points a year.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+First a computer that does not know our guess. It starts on the last day and works backwards, a quarter of a year at a time. On a grid of wealth it tries 201 shares and keeps the best.
+
+<PythonCell cell={cells.backward} before={[cells.rule]} />
+
+The best share is 50% for every wealth and every time, although this investor trades only four times a year.
+
+Now five rules on the same 40,000 histories.
+
+<PythonCell cell={cells.rules} before={[cells.rule]} />
+
+Where an exact value exists, the simulation agrees with it within its error. The two rules that react to losses, one by selling and one by buying more, both lose about 0.2 points a year. **Under these assumptions past losses are no reason for anything.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.rule]} />
+
+With 25 years of data the computed share lies between −28% and 128% in 95% of the cases. Of a gain of 1.25% a year 0.45% is left. Lesson 2.13 found the same standard error of 4 points: here we see what it costs. **The error of the average matters more than any detail of the rule.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> record of 25 years. The true average is 5% above cash all the time, and the volatility changes between 15% and 30%.
+
+<PythonCell cell={cells.fit} before={[cells.rule]} />
+
+- **The record says 14%,** and its two halves say −7% and 28%. The error bar of the average allows everything from −75% to 102%.
+- **The volatility is known much better than the average.** Calm and wild months are easy to tell apart.
+- **What the theory fails to explain:** it has one $\sigma$, and this fund has two. With the true average the formula asks for about 103% in calm months and 26% in wild ones. A constant share is then no longer the best rule.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the structure: the share rises with $\mu$, falls with $\gamma$ and with the square of $\sigma$, and past gains and losses are not in it.
+
+**Do not trust** a share computed from a few decades of returns. The formula is exact for numbers that nobody has.
+
+**What I would do differently because of this:** I would write down my share and the $\mu$ behind it before a crash, and afterwards ask only whether these numbers have changed.
+
+<SaveModel id="18.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.8 Merton's portfolio problem" file="18-8-merton-portfolio" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the share should move after all">
+
+<Look at="one-half-means-trading" step={0}>
+
+**Costs.** The rule trades at every moment. With any cost in proportion to the trade, that would eat the whole fortune. In practice one lets the share wander inside a band. Near the top the arch is flat, so a small detour costs little.
+
+</Look>
+
+**Chances that change.** If $\mu$ or $\sigma$ move, the best share moves with them. If their moves are linked to the fund's returns, there is a further term: you may hold more or less as a protection against worse chances later.
+
+**Wages.** Safe wages in the future are like cash that you already own. Then the share of your *savings* in the fund should be larger while many years of wages lie ahead. This is an argument about wages, not about time.
+
+**Another taste.** If you need a certain sum on the last day, your risk aversion rises when you come near it. Problem 5 solves this case. There a loss does lower the best share.
+
+**Jumps.** With a share above 100% a jump can take more than everything. The proof needs prices without gaps.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Another fund">
+
+A fund earns 4% a year above cash with 16% volatility. What is the best share for $\gamma = 4$, and what is it worth above cash? What if $\mu$ is really 2%, and you hold the share that you computed for 4%?
+
+<Hint>
+
+$x^* = \mu/(\gamma\sigma^2)$, and the worth above cash is $x\mu - \frac12\gamma x^2\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+$\gamma\sigma^2 = 4 \times 0.0256 = 0.1024$, so $x^* = 39\%$. Its worth is $\frac12x^*\mu = 0.78\%$ a year.
+
+If $\mu$ is 2%, the best share is half of what you hold. Twice the best share is worth exactly as much as cash: 0. All your work has brought nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Back to the share">
+
+You hold 200 coins, 60% of them in a fund. Cash earns nothing in the week that follows, and the fund rises by 20%. For how many coins do you sell? Show that the trade is $-x(1-x)RW$ for every share $x$, also when cash earns something.
+
+<Hint>
+
+Write down the coins in the fund and the wealth after the move, with the factors $f$ for the fund and $c$ for cash.
+
+</Hint>
+
+<Solution>
+
+After the move the fund holds $xfW$, and the wealth is $(xf + (1-x)c)W$. You want $x$ times that wealth in the fund, so you buy
+
+$$
+\begin{aligned}
+&x\bigl(xf + (1-x)c\bigr)W - xfW \\
+&\quad = -x(1-x)(f - c)\,W .
+\end{aligned}
+$$
+
+With $R = f - c$ this is the formula. Here it is $-0.6 \times 0.4 \times 0.2 \times 200 = -9.6$: you sell for 9.6 coins.
+
+Check: the fund holds 144 of 224 coins, and 60% of 224 is 134.4.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `yearly_share(mu, sd, r, gamma)`: the best share between 0 and 1 for an investor who may trade only once a year. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Wealth after a year is $(1-x)e^r + x\,e^{r+\mu-\sigma^2/2+\sigma Z}$. Average its utility over the grid of $Z$ for many values of $x$, and take the best.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+For the fund of the lesson it finds 50% again. Trading once a year is enough to come very close to the rule for every moment. That is good news about costs.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Young and old">
+
+"Young people should hold more shares than old people, because they have more time to recover from a loss." What does Merton's model say, and is the sentence wrong?
+
+<Hint>
+
+First say what the time left does to the best share, and under which assumptions. Then look for something that differs between the young and the old and is not in the model.
+
+</Hint>
+
+<Solution>
+
+**In the model the sentence is false.** With constant parameters, power utility and no other income, the best share is $\mu/(\gamma\sigma^2)$ at every age. More years bring more average return and more variance in the same proportion.
+
+**"Time to recover" is not a reason.** Returns in the model are independent, so a fall does not make a later rise more likely.
+
+**The conclusion can still be right for another reason.** A young person owns many years of future wages. If these are safe, they work like cash. Say the savings are 100, future wages are worth 300 today, and the best share is one half. Then 200 of the 400 belong in the fund, which is twice the savings. With age the wages are used up, and the share of the savings falls to one half.
+
+**What I would ask:** are the wages really safe, or do they fall together with the market? And can this person borrow?
+
+A strong answer separates the claim from its reason, and names independence of the returns as the assumption that matters.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A sum that must be there">
+
+An investor needs at least $F$ on the last day. The utility is $u(W_T - F)$ with power utility $u$. Find the best rule. Then compute the holding for $W = 100$, $F = 80$, ten years, $r = 3\%$, and $x^* = \frac12$. The fund falls by 30% overnight. Does this investor buy or sell, and does the share of wealth in the fund rise or fall?
+
+<Hint>
+
+Look at $Y_t = W_t - Fe^{-r(T-t)}$, the wealth above what must lie in cash. Which equation does it follow if $\theta$ coins are in the fund?
+
+</Hint>
+
+<Solution>
+
+With $\theta$ coins in the fund, $dW = rW\,dt + \theta(\mu\,dt + \sigma\,dB)$. The sum set aside grows by $rFe^{-r(T-t)}dt$. So
+
+$$
+\begin{aligned}
+dY &= rY\,dt + \theta(\mu\,dt + \sigma\,dB), \\
+Y_T &= W_T - F .
+\end{aligned}
+$$
+
+This is Merton's problem for $Y$, with the share $\theta/Y$. The best rule is
+
+$$
+\theta = x^*\bigl(W - Fe^{-r(T-t)}\bigr).
+$$
+
+The sum set aside is $80e^{-0.3} = 59.3$. The rest is 40.7, so 20.4 coins are in the fund.
+
+After the fall the fund holds 14.3 and wealth is 93.9. The rest is 34.6, and half of it is 17.3. **The investor buys for 3.1 coins, but the share of wealth in the fund falls** from 20.4% to 18.4%.
+
+For this taste the share depends on wealth and time. If the rest comes near zero, the whole fortune goes into cash. That is not fear after a loss, it is the need for $F$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Solve it from the end.** For power utility the future is a factor, so every moment has the same best choice.
+- **The Merton share** $x^* = \mu/(\gamma\sigma^2)$ depends neither on wealth nor on the time left. This needs constant and known parameters, power utility, free trading and no other income.
+- **The sure rate** of a share is $r + x\mu - \frac12\gamma x^2\sigma^2$. Here it is exact.
+- **A constant share trades:** below 100% it buys after falls, above 100% it sells after falls.
+- **The average return is the weak point.** With 25 years of data nearly two thirds of the gain are lost.
+
+This lesson answers a question of 8.9 with its own equation, and it builds on 18.1 (utility) and 18.7 (the case $\gamma = 1$). Lesson 18.10 goes back to risk itself and looks for a better ruler than the limit of 18.9.
+
+<FinishLesson id="18.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

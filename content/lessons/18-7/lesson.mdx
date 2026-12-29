@@ -1,0 +1,613 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have found a bet that is good on average, and you may repeat it as often as you like. How much of your money do you put in each time?
+
+</Question>
+
+<Intuition title="The jar and the field">
+
+A gardener keeps beans in a jar. Every spring some go into the ground. In a good summer each bean in the ground becomes three. In a dry summer it is lost. Both are equally likely, so a bean in the ground becomes 1.5 beans on average.
+
+Sow nothing, and the stock never grows. Sow everything, and the first dry summer ends it. The best share lies between. **The whole lesson is about finding it, and about what "best" means here.**
+
+<SceneBySlug slug="jar-and-field" />
+
+A loss does two things. It takes beans away, and it leaves fewer to sow next year. The average over all gardeners does not feel the second effect, because a few lucky ones carry it. You are one gardener.
+
+</Intuition>
+
+<RealWorld title="One good year and one dry one">
+
+Take one good and one dry summer, in any order. A share $f$ is sown each spring. The good year multiplies the stock by $1 + 2f$, the dry one by $1 - f$.
+
+| Share sown | Good year | Dry year | Both together |
+|---:|---:|---:|---:|
+| 0 | 1 | 1 | 1 |
+| 1/8 | 1.25 | 0.875 | 1.094 |
+| 1/4 | 1.5 | 0.75 | **1.125** |
+| 1/2 | 2 | 0.5 | 1 |
+| 3/4 | 2.5 | 0.25 | 0.625 |
+
+The last column is $(1 + 2f)(1 - f) = 1 + f - 2f^2$. This is a parabola with its top at $f = \frac14$. At twice that share it is back at 1.
+
+So a quarter is best over two such years. The average, $1 + \frac f2$ a year, says something else: the more the better. In the long run about half of the years are good, and then the table decides.
+
+</RealWorld>
+
+<Maths title="The growth rate, and what fastest means">
+
+A bet pays $X$ per unit at stake. The rounds $X_1, X_2, \dots$ are independent and all have the distribution of $X$. The worst case is a loss of $a$ units, so $X \ge -a$, and $\mathbb E\lvert X\rvert$ is finite. You stake the share $f$ of your wealth, with $0 \le f < 1/a$. Then
+
+$$
+W_n = W_0\prod_{i=1}^n(1 + fX_i).
+$$
+
+<Statement kind="Definition" name="Growth rate">
+
+$$
+G(f) = \mathbb E\bigl[\ln(1 + fX)\bigr].
+$$
+
+The <Term id="kelly-criterion">Kelly criterion</Term> stakes the share $f^*$ that makes the <Term id="growth-rate">growth rate</Term> $G$ largest.
+
+</Statement>
+
+<Statement kind="Theorem" name="Every history grows at this rate">
+
+For a fixed share $f$, almost surely
+
+$$
+\frac1n\ln\frac{W_n}{W_0} \to G(f).
+$$
+
+</Statement>
+
+*Proof.* The logarithm turns the product into a sum of independent terms $\ln(1 + fX_i)$ with a finite average. The strong law of lesson 2.13 does the rest. $\square$
+
+So with $G(f) > 0$ wealth goes to infinity, and with $G(f) < 0$ it goes to zero, even if every single bet is good on average.
+
+### The best share of a simple bet
+
+The stake wins $b$ times itself with chance $p$, or loses $a$ times itself with chance $q = 1 - p$.
+
+<Derivation>
+
+<Step>
+
+**The slope of the growth rate** is
+
+$$
+G'(f) = \frac{pb}{1 + bf} - \frac{qa}{1 - af}.
+$$
+
+<Why>
+
+$G(f) = p\ln(1 + bf) + q\ln(1 - af)$. Differentiate each logarithm.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At 0 it is the edge:** $G'(0) = pb - qa = \mathbb E[X]$. A bad bet gets no money.
+
+<Why>
+
+$G$ is <Term id="concave">concave</Term>, so its slope only falls. If it starts at zero or below, no positive share helps.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For a good bet the slope is zero at**
+
+$$
+f^* = \frac pa - \frac qb.
+$$
+
+<Why>
+
+$pb(1 - af) = qa(1 + bf)$ gives $pb - qa = abf\,(p + q)$. Divide by $ab$. The slope falls all the way, so this is the only top.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The beans have $p = q = \frac12$, $a = 1$, $b = 2$, so $f^* = \frac12 - \frac14 = \frac14$. The bet of [lesson 0.1](/lesson/0-1/), up 60% or down 40%, has $a = 0.4$ and $b = 0.6$. So $f^* = 1.25 - 0.833 = 41.7\%$. All in, its typical growth was $-2\%$ a year. With 41.7% it is $+2.06\%$.
+
+### What "fastest" means, exactly
+
+<Statement kind="Theorem" name="Nobody overtakes for good">
+
+Let $0 < f^* < 1/a$ be the top of $G$, with $G'(f^*) = 0$. Let $W^*$ be the wealth that stakes $f^*$, and $W$ the wealth of a rival with the same start. The rival may choose a new share before each round, from everything seen so far, as long as wealth stays at zero or above. Then
+
+$$
+\mathbb P\Bigl(\frac{W_n}{W^*_n} \ge c \text{ for some } n\Bigr) \le \frac1c \quad (c > 1),
+$$
+
+and almost surely $\limsup\frac1n\ln\frac{W_n}{W^*_n} \le 0$. If the rival uses a fixed share $f \ne f^*$, then $W^*_n/W_n \to \infty$ almost surely.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The ratio is a fair game:** $R_n = W_n/W^*_n$ is a martingale with $R_0 = 1$.
+
+<Why>
+
+The top of $G$ says $\mathbb E\bigl[\frac{X}{1 + f^*X}\bigr] = 0$. Then also $\mathbb E\bigl[\frac{1}{1 + f^*X}\bigr] = 1 - f^*\cdot 0 = 1$. So for every share $f$ that is fixed before the round, $\mathbb E\bigl[\frac{1 + fX}{1 + f^*X}\bigr] = 1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So it rarely gets far.** The chance that $R$ ever reaches $c$ is at most $1/c$.
+
+<Why>
+
+Stop $R$ when it reaches $c$, or at round $n$. The average is still 1 (lesson 4.7), and $R \ge 0$. By Markov's inequality the stopped value is at least $c$ with a chance of at most $1/c$. Let $n$ grow.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rival's growth is no faster.**
+
+<Why>
+
+$\mathbb P(R_n \ge n^2) \le 1/n^2$, and these chances have a finite sum. So almost surely $R_n \ge n^2$ happens only finitely often. After that, $\frac1n\ln R_n < \frac{2\ln n}n \to 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A fixed share falls behind without limit.**
+
+<Why>
+
+$\frac1n\ln\frac{W^*_n}{W_n} \to G(f^*) - G(f) > 0$, by the first theorem. The top is unique.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now what it does **not** say.
+
+- **Not the largest average.** $\mathbb E[W_n] = W_0(1 + f\,\mathbb E[X])^n$ is larger for every larger share. The average prefers the largest stake that is allowed.
+- **Not by a date.** "In the end" can be very late. The second animation shows how late.
+- **Not that you must want it.** In the words of [lesson 18.1](/lesson/18-1/), Kelly maximises expected utility for $u = \ln$, a relative risk aversion of $\gamma = 1$. Somebody with $\gamma = 3$ is not wrong to bet less.
+
+### A fund that you hold all the time
+
+Let the fund earn $\mu$ above cash with volatility $\sigma$, both constant. Cash earns $r$. The share $x$ of wealth is kept in the fund at every moment, without costs. By Itô's lemma ([lesson 8.2](/lesson/8-2/)) log wealth grows at the rate
+
+$$
+g(x) = r + x\mu - \tfrac12x^2\sigma^2 .
+$$
+
+The top is at $x^* = \mu/\sigma^2$. This is $\mu/(\gamma\sigma^2)$ of lesson 18.1 with $\gamma = 1$. For the share of lesson 8.2, with 5% above cash, 20% volatility and $r = 3\%$, it gives 1.25 and a growth of 6.125%.
+
+Write $S = \mu/\sigma$ and hold $k$ times the best share:
+
+$$
+g = r + S^2\Bigl(k - \frac{k^2}2\Bigr).
+$$
+
+**Half of Kelly keeps three quarters of the extra growth. Twice Kelly keeps nothing.** The first is called <Term id="fractional-kelly">fractional Kelly</Term>.
+
+And how deep does it go on the way? For wealth against cash and a level $0 < y < 1$,
+
+$$
+\mathbb P(\text{ever below } y) = y^{\,2/k - 1}, \quad 0 < k < 2.
+$$
+
+*Why:* log wealth has the drift $m = S^2(k - \frac{k^2}2)$ and the volatility $kS$. Lesson 6.6 (problem 6) found $e^{-2mc/(kS)^2}$ for the chance to ever fall by $c$. Put in $c = -\ln y$. $\square$
+
+With full Kelly, the chance that your wealth is one day *half* of what you started with is one half. With half of Kelly it is one in eight. The size of $S$ plays no part in this.
+
+### The average is an estimate
+
+You know $\mu$ only from $T$ years of returns, with a standard error of $\sigma/\sqrt T$. You hold $x = k\hat\mu/\sigma^2$.
+
+<Statement kind="Proposition" name="Kelly with an estimated average">
+
+Let $\sigma$ be known, and let $\hat\mu$ have the average $\mu$ and the variance $\sigma^2/T$. Then the expected growth rate is
+
+$$
+\mathbb E[g] = r + S^2\Bigl(k - \frac{k^2}2\Bigr) - \frac{k^2}{2T},
+$$
+
+and it is largest for $k = \dfrac{S^2}{S^2 + 1/T}$.
+
+</Statement>
+
+*Proof.* $\mathbb E[x]\mu = kS^2$, and $\frac12\mathbb E[x^2]\sigma^2 = \frac{k^2}2\bigl(S^2 + \frac1T\bigr)$. Subtract, and set the slope in $k$ to zero. $\square$
+
+The estimate is right on average, and the growth is lower all the same. Errors in the two directions do not cancel, because the hill of growth falls off on both sides. **The best part of an estimated Kelly share is less than all of it.** With $T < 1/S^2$ the full share is worse than cash. This is the rule of [lesson 18.5](/lesson/18-5/) for a single fund.
+
+<Aside>
+
+Sources: the rule comes from J. L. Kelly, "A New Interpretation of Information Rate", *Bell System Technical Journal*, July 1956 ([copy](https://www.princeton.edu/~wbialek/rome/refs/kelly_56.pdf)). Kelly's gambler gets tips over a private wire with noise. Kelly writes that the logarithm is not there as a taste for money, but because it adds up over repeated bets. A list of what speaks for and against the rule is in [MacLean, Thorp and Ziemba](https://www.stat.berkeley.edu/~aldous/157/Papers/Good_Bad_Kelly.pdf).
+
+</Aside>
+
+</Maths>
+
+<Animation title="A true theorem and a long wait">
+
+The fund of lesson 18.1 earns 6% above cash with 15% volatility. Then $S = 0.4$, and full Kelly holds $0.06/0.0225 = 2.67$ times the wealth, most of it borrowed.
+
+<SceneBySlug slug="how-long-is-the-long-run" />
+
+The gap in log wealth between full and half Kelly has the drift $0.02$ and the volatility $0.2$ a year. So full Kelly is ahead after $T$ years with the chance $\Phi(0.1\sqrt T)$. For 95% we need $\sqrt T = 16.45$, and that is 271 years.
+
+</Animation>
+
+<QuantUse title="Bet sizes in practice">
+
+**A trader with a repeated bet** can compute $f^*$ and then ask how well $p$ is known.
+
+<SceneBySlug slug="hill-of-growth" />
+
+**A team with a signal** uses $k$ well below 1. Two reasons are above: the swings of full Kelly, and the error of the estimate. A third is that the top is flat. Half of the stake costs only a quarter of the growth.
+
+**A risk manager** reads the hill from the other side. A stake beyond $x^*$ has *less* growth and *more* risk than $x^*$ itself. In the words of lesson 18.1, only somebody with $\gamma < 1$ would want it, for the sake of a larger average.
+
+**With several bets at the same time** the log of the sum counts, not the sum of the logs. For funds in continuous time the answer is $x^* = \Sigma^{-1}e$, the mix of [lesson 18.2](/lesson/18-2/) with $\gamma = 1$.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Good on average is half of the question">
+
+<Compare title="A strategy with a real edge">
+
+<Without>
+
+"The strategy earns 6% above cash with 15% volatility. The edge is real, so more money in it earns more. We take six times our capital."
+
+</Without>
+
+<With>
+
+"The average return at six times is 36%, and half the variance is 40.5%. Typical growth is −4.5% a year against cash. The edge is real, and this size still loses. The top is at 2.67 times, and 5.33 times is already no better than cash."
+
+</With>
+
+</Compare>
+
+<Compare title="An estimated edge">
+
+<Without>
+
+"Ten years of data show a ratio of 0.4. Kelly says 2.67 times the capital, so that is what we hold."
+
+</Without>
+
+<With>
+
+"Ten years give the ratio a standard error of 0.32. If the truth is 0.4, estimated full Kelly grows by 3% a year on average and not by 8%. The best part of the estimate is 62%, and half of it does almost as well. We take half, and we do not call that timid."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the hill, the theorems and a record with crashes">
+
+<ModelStep step="modelling">
+
+We model the growth of one investor's wealth who repeats a bet and puts the gains back in. The decision is the share of wealth at stake.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The chances are known. In a casino game almost, in a market never.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The rounds are independent and all alike. Losses in markets come in clusters.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+You can set the share anew before each round, at no cost, and borrow at the rate of cash.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Gains stay invested. If you take them out every year, the average counts and not the average log.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+G(f) &= \textstyle\sum_i p_i\ln(1 + fx_i) \\
+f^* &= \arg\max_f G(f)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value for the beans |
+|---|---|---|---:|
+| $f$ | Share of wealth at stake | none | 0 to 1 |
+| $x_i$ | Gain per unit at stake | none | $+2$ or $-1$ |
+| $p_i$ | Its chance | none | $\frac12$ each |
+| $G$ | Average log growth | per round | 0.0589 at the top |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`G(f) = \sum_i \htmlData{term=chance}{p_i}\,\htmlData{term=log}{\ln(1 + fx_i)}`,
+    String.raw`f^* = \htmlData{term=search}{\arg\max_f}\,G(f), \quad f < \htmlData{term=top}{1/a}`,
+  ]}
+  terms={[
+    { id: 'chance', label: 'Chance of each outcome' },
+    { id: 'log', label: 'Log of the factor on wealth' },
+    { id: 'search', label: 'Search for the top' },
+    { id: 'top', label: 'Beyond this, one loss ends everything' },
+  ]}
+  lines={[
+    { code: 'logs = np.log1p(f * gain)', term: 'log' },
+    { code: 'G = np.sum(chance * logs)', term: 'chance' },
+    { code: 'top = 1 / -gain.min()', term: 'top' },
+    { code: 'minimize_scalar(lambda f: -G(f))', term: 'search' },
+  ]}
+/>
+
+<PythonCell cell={cells.kelly} />
+
+The search agrees with $f^* = p/a - q/b$. The second bet is the question that [lesson 1.6](/lesson/1-6/) left open. In all three bets twice the best share gives exactly zero, because for $p = \frac12$ the two-round factor is a parabola in $f$.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.kelly]} />
+
+The second line is the theorem at work. The rival changes the share after every summer. In about 21% of the runs the rival is at some moment four times as rich as Kelly, and the theorem allows at most 25%. The third line shows the wait. Beans need about 400 years until Kelly beats half of Kelly in 95% of the cases.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What matters most is the average, and it is the number we know least.
+
+<PythonCell cell={cells.sensitivity} before={[cells.kelly]} />
+
+With five years of data, estimated full Kelly is worse than cash, and half of it still brings 3.5% a year. With 25 years full Kelly comes out ahead of half by half a point. **The less you know, the smaller the best part of the estimate.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> record of twenty years: a strategy that gains a little in most months and crashes now and then.
+
+<PythonCell cell={cells.fit} before={[cells.kelly, cells.sensitivity]} />
+
+- **Mean and variance say 5.0 times the wealth.** The worst month lost 22.7%, so 4.4 times is already the end.
+- **The average of the logs says 2.9.** It sees the crashes one by one, and a loss near $1/f$ costs without limit.
+- **Nine in ten redrawn records give a share between 1.2 and 4.9.** Four crashes in twenty years decide the answer. A record with one crash less would have told us to take more.
+- **What the theory fails to explain:** the largest loss in the record is not the largest possible one. The formula treats a crash that has not happened yet as impossible.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the shape of the hill: a top, a flat summit, zero at twice the best share when moves are small.
+
+**Do not trust** the position of the top beyond the first digit, or any share that one bad month can end.
+
+**What I would do differently because of this:** I treat $f^*$ as an upper limit and not as a target. I compute it from the average of the logs with a crash added by hand, and I write down how many years stand behind the average.
+
+<SaveModel id="18.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.7 The Kelly criterion" file="18-7-kelly" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the rule goes wrong">
+
+<Look at="hill-of-growth" step={2}>
+
+**A wrong chance.** The bettor believes in 60% good summers and the truth is 50%. The share goes from 25% to 40%, and a third of the growth is gone. If the truth were 40%, the best share would be 10%, and 40% would lose money.
+
+</Look>
+
+**Jumps.** In continuous time you can always sell before wealth reaches zero. A crash overnight gives you no such chance. With a leverage of 5, a fall of 20% takes everything. Problem 5 puts a number on this.
+
+**A deadline.** If only the result after ten rounds counts, the long run never comes. Lesson 4.2 had a goal to reach with a bad bet, and there bold play was best.
+
+**Bets that cannot be scaled.** The theorem needs a stake that grows with wealth. If the market takes only a fixed amount, wealth grows by adding and not by multiplying, and the log loses its special place.
+
+**Many bets that are one.** Ten positions that all lose on the same day are one bet. Ten separate Kelly shares then add up to far more than one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A small edge">
+
+An even bet wins with a chance of 55%. What is the Kelly share? Compare the growth rate at this share with the one at half of it and at twice it.
+
+<Hint>
+
+$a = b = 1$, so $f^* = p - q$. Then compute $0.55\ln(1 + f) + 0.45\ln(1 - f)$ three times.
+
+</Hint>
+
+<Solution>
+
+$f^* = 0.10$. The growth per round is 0.50% at 10%, 0.375% at 5%, and $-0.01\%$ at 20%.
+
+Half the share keeps 75% of the growth. Twice the share keeps nothing. For small edges the bet behaves like the fund in continuous time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The open question of lesson 1.6">
+
+A bet pays $b > 1$ times the stake with chance $\frac12$, otherwise the stake is lost. Find the best share $f^*$ and the share from which the typical player loses. Then put in $b = 1.2$ and compute the middle result of 100 coins after 50 rounds.
+
+<Hint>
+
+The factor of one win and one loss is $(1 + bf)(1 - f)$.
+
+</Hint>
+
+<Solution>
+
+$(1 + bf)(1 - f) = 1 + (b - 1)f - bf^2$. The top is at $f^* = \dfrac{b - 1}{2b}$, and the factor is back at 1 for $f = \dfrac{b - 1}b = 2f^*$.
+
+For $b = 1.2$ that is $\frac1{12} = 8.3\%$ and $\frac16$. The factor at the top is $1.1 \times \frac{11}{12} = 1.00833$. The middle player has 25 wins and 25 losses, so $100 \times 1.00833^{25} = 123$ coins.
+
+The edge is 10% per unit at stake, and the best typical growth is 0.4% per round. Most of a small edge cannot be kept.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Two independent bets are open in the same round. Write `two_bets(p1, b1, p2, b2)`, which returns the two shares with the largest growth rate. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+There are four outcomes: both win, one wins, the other wins, both lose. Wealth is $1 + f_1x_1 + f_2x_2$ in each. Take the average of its logarithm.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+Two bets with 60% at even money get 19.2% each, against 20% for one alone. Now and then both lose, and then 38% of the wealth is gone. So each gets a little less.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Three hundred flips">
+
+You get 25 dollars and a coin that shows heads with a chance of 60%. You may bet any part of your money at even odds, 300 times. How do you bet? What changes if the game pays out at most 250 dollars?
+
+<Hint>
+
+Compute the Kelly share and the growth rate. Then ask what the middle result would be, and what it means against a limit of 250.
+
+</Hint>
+
+<Solution>
+
+**The Kelly share** is $p - q = 20\%$ of what I have, each time on heads. The growth rate is $0.6\ln1.2 + 0.4\ln0.8 = 2.0\%$ per flip. After 300 flips the middle result is $25e^{6.04}$, about 10,500 dollars.
+
+**It is not safe.** The chance to end below 25 dollars is about 4.5%, and with a chance of almost one half I am down to 12.50 at some moment.
+
+**With the limit of 250** the game changes. Kelly gets there with much to spare, and dollars beyond 250 are worth nothing. So growth is no longer the goal. I want the largest chance to reach 250 in the flips that are left. I would stake less than 20%. A search over all plans, with the dynamic programming of lesson 8.9, starts with about 10% and goes lower near the limit.
+
+**What I would add:** 60% is given here. If I had to estimate it from flips, I would stake less at the start.
+
+A strong answer names the assumption behind Kelly: an unlimited game in which wealth multiplies.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A fund that can crash">
+
+A fund earns 6% a year above cash on average, crashes included. Its everyday volatility is 15%. On top of that, crashes of 30% come at random, once in ten years on average. Find the growth rate against cash of a constant share $x$, and the best $x$. What does the share 2.67 of the text give?
+
+<Hint>
+
+Between crashes the fund must earn $6\% + 0.1 \times 30\% = 9\%$. Each crash multiplies wealth by $1 - 0.3x$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+g(x) = {}&0.09x - \tfrac12 \times 0.0225\,x^2 \\
+&+ 0.1\ln(1 - 0.3x).
+\end{aligned}
+$$
+
+The number of crashes divided by the years goes to 0.1 almost surely, which gives the last term. The slope is
+
+$$
+0.09 - 0.0225x - \frac{0.03}{1 - 0.3x}.
+$$
+
+Setting it to zero gives $0.00675x^2 - 0.0495x + 0.06 = 0$. The smaller root is $x = 1.53$, with a growth of 5.0% a year. The other root lies beyond $1/0.3 = 3.33$, where one crash ends everything.
+
+**With 2.67 the growth is $-0.1\%$.** The fund has the same average as in the text, and Kelly without the crashes would earn no more than cash.
+
+The variance alone does not repair this. With the crashes it is $0.0225 + 0.1 \times 0.09 = 0.0315$ a year, and $0.06/0.0315 = 1.90$ is still too much. A large loss costs more than its square says.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The growth rate** $G(f) = \mathbb E[\ln(1 + fX)]$ is what almost every single history gets in the long run. The Kelly share makes it largest.
+- **For a bet:** $f^* = p/a - q/b$. **For a fund:** $x^* = \mu/\sigma^2$.
+- **Half of Kelly** keeps three quarters of the extra growth. Twice Kelly keeps none.
+- **Fastest** means almost surely, in the long run, for known chances. It does not mean the largest average, nor by a date, nor right for every taste.
+- **An estimated edge** makes the best stake smaller. Full Kelly from $T < 1/S^2$ years of data is worse than cash on average.
+
+This lesson builds on 1.6 and 8.2 (average and middle), 2.13 (the strong law), 4.7 (stopped martingales) and 18.1 (utility). Next, [lesson 18.8](/lesson/18-8/) asks what an investor with another risk aversion does when the share may change at every moment.
+
+<FinishLesson id="18.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

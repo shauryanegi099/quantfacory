@@ -29,7 +29,7 @@ export const data: LessonData = {
       ],
     },
     {
-      question: "What does shrinking towards the plain target do to the own values of the estimated table?",
+      question: "What does shrinking towards the plain target do to the eigenvalues of the estimated table?",
       options: [
         { text: "It pulls all of them towards their average", correct: true, why: "Each becomes $(1-\\delta)\\ell + \\delta m$. The large ones fall, the small ones rise, and the directions stay the same." },
         { text: "It makes all of them smaller", why: "Their sum, the total variance, stays the same. Some must rise when others fall." },

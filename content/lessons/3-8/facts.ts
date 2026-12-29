@@ -44,7 +44,7 @@ export const facts: Fact[] = [
   ["guess: one-number-per-worker", (100 * 25) / 30, 83, 0.5],
   ["guess: ten-rates-three-moves", Number(own.values[0] + own.values[1] < 0.99 * total) * 3 * Number(own.values[0] + own.values[1] + own.values[2] > 0.99 * total), 3, 0],
   ["guess: a-direction-made-of-luck", lucky(60), 11.5, 0.25],
-  ["workers: own values", people.values[0] * 100 + people.values[1], 2505, 1e-9],
+  ["workers: eigenvalues", people.values[0] * 100 + people.values[1], 2505, 1e-9],
   ["workers: best angle", angle(9, 8, 21), 63, 0.5],
   ["workers: best angle in inches", angle(9, 8 / 2.54, 21 / 2.54 ** 2), 24, 0.5],
   ["workers: share with correlations", 50 * (1 + 8 / Math.sqrt(189)), 79, 0.5],

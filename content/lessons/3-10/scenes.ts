@@ -44,7 +44,7 @@ const strangers = scene<{ use: string; days: number; seed: number }, Strangers>(
         format: (v) => `${num(v, 0)} of 100`,
         why: "The test counts 250 separate pieces of evidence. But a walk stays near where it was yesterday, so there are only a few.",
       },
-      caption: "This pair has an R² of 66% and a t ratio of 22, and the two have never met.",
+      caption: "This pair has an R² of 66%. Its slope is 22 standard errors away from 0, a **t ratio** of 22. And the two have never met.",
     },
     {
       from: 0,

@@ -49,6 +49,8 @@ It is the same with directions along a river. "Leave the path at the second brid
 
 $\mathcal F_n$ is what is known at time $n$, and the growing list of these is a <Term id="filtration">filtration</Term> (lesson 4.5). A <Term id="martingale">martingale</Term> $M$ is a fair game: given $\mathcal F_n$, the average of $M_{n+1}$ is $M_n$ (lesson 4.6).
 
+Take the rule "go home when one round ahead", and an evening that goes loss, win, win. You are at $-1$, $0$, $+1$, so the rule sends you home at time $T = 3$. After every round you can answer the question "has $T$ come by now?": no, no, yes. That is all we ask of $T$.
+
 <Statement kind="Definition" name="Stopping time">
 
 A random time $T$ with values $0, 1, 2, \dots$ or $\infty$ is a <Term id="stopping-time">stopping time</Term> if, for every $n$, it is known at time $n$ whether $T$ has come:
@@ -59,9 +61,11 @@ $$
 
 </Statement>
 
-$T = \infty$ means that it never comes. A fixed number is a stopping time. So is the first moment a walk is at a level, and the earlier or the later of two stopping times. The last visit to a level is not.
+The answer may be no. It only has to be known. And "stopping" does not mean that the game ends: $T$ marks a moment, and the others may play on.
 
-Write $T \wedge n$ for the smaller of $T$ and $n$. Then $M_{T \wedge n}$ is the game with play ended at $T$: it moves like $M$ until $T$ and stands still afterwards. It is called the <Term id="stopped-process">stopped process</Term>.
+$T = \infty$ means that the moment never comes. A fixed number is a stopping time. So is the first moment a walk is at a level, and the earlier or the later of two stopping times. The last visit to a level is not.
+
+Write $T \wedge n$ for the smaller of $T$ and $n$. If $T = 3$, then $T \wedge 2 = 2$ and $T \wedge 5 = 3$. So $M_{T \wedge n}$ is the game with play ended at $T$: it moves like $M$ until $T$ and stands still afterwards. In the evening above it goes $0, -1, 0, 1, 1, 1, \dots$, whatever the next rounds bring. It is called the <Term id="stopped-process">stopped process</Term>.
 
 <Statement kind="Theorem" name="A stopped martingale is a martingale">
 
@@ -147,7 +151,7 @@ $$
 
 <Why>
 
-The two values differ only if $T > n$, and then by at most $2c$. $T$ is certain to come, so $\mathbb P(T > n)$ tends to 0. The second average is $\mathbb E[M_0]$ for every $n$, so the first one is, too.
+The two values differ only if $T > n$. Both lie between $-c$ and $c$, so they differ by at most $2c$. $T$ is certain to come, so $\mathbb P(T > n)$ tends to 0. The second average is $\mathbb E[M_0]$ for every $n$, so the first one is, too.
 
 </Why>
 
@@ -187,7 +191,7 @@ All three are special cases of one condition: the stopped values $M_{T \wedge n}
 | Steps with a limit | Doubling. $\mathbb E[T] = 2$ rounds, but the stakes grow without limit | $M_T = 1$, and it started at 0 |
 | A finite average time | A fair walk that stops at $+1$. All steps are 1, but $\mathbb E[T] = \infty$ | The same |
 | A limit on both sides in (b) | The same walk. It is never above 1, but it can fall without limit | The same |
-| A certain end | A walk that goes up with 40%, stopped at $+1$, and the game $M_t = 1.5^{S_t}$ | $T$ comes in $\frac23$ of all runs. Then $M_T = 1.5$. Average only those runs, and you get 1.5 and not 1 |
+| A certain end | A walk that goes up with 40%, stopped at $+1$, and the game $M_t = 1.5^{S_t}$ (fair by lesson 4.6, problem 2) | $T$ comes in $\frac23$ of all runs. Then $M_T = 1.5$. Average only those runs, and you get 1.5 and not 1 |
 | A stopping time | Sell a fair walk at the highest of its first three steps | On average you earn 1, by knowing the future (lesson 4.5) |
 
 Take the first line apart. The chance that the win comes in round $k$ is $2^{-k}$, and the debt just before it is $2^{k-1} - 1$. So the average of the largest debt is
@@ -196,7 +200,7 @@ $$
 \sum_{k=1}^{\infty} 2^{-k}\bigl(2^{k-1} - 1\bigr) = \sum_{k=1}^{\infty}\Bigl(\tfrac12 - 2^{-k}\Bigr) = \infty.
 $$
 
-**A certain gain of 1 needs a credit line whose average use is infinite.** That is the hidden price.
+The terms come closer and closer to $\frac12$, so the sum has no limit. **A certain gain of 1 needs a credit line whose average use is infinite.** That is the hidden price.
 
 ### Ruin, in two lines
 
@@ -209,13 +213,13 @@ a = \mathbb E[S_T] &= N \cdot \mathbb P(N \text{ first}), \\
 \end{aligned}
 $$
 
-For a walk that goes up with chance $p \ne \frac12$, $0 < p < 1$, use the martingale $r^{S_t}$ with $r = \frac{1-p}{p}$ (lesson 4.6, problem 2). It stays between limits as well. With $h = \mathbb P(N \text{ first})$,
+For a walk that goes up with chance $p \ne \frac12$, $0 < p < 1$, use the martingale $r^{S_t}$ with $r = \frac{1-p}{p}$ (lesson 4.6, problem 2). It stays between limits as well. At $N$ it is $r^N$, and at 0 it is $r^0 = 1$. With $h = \mathbb P(N \text{ first})$,
 
 $$
 r^a = h\,r^N + (1 - h), \qquad h = \frac{1 - r^a}{1 - r^N}.
 $$
 
-And the time? $S_t^2 - t$ is a martingale for the fair walk. Its steps up to $T$ are at most $2N$, and $\mathbb E[T]$ is finite (lesson 4.2), so (c) applies:
+And the time? $S_t^2 - t$ is a martingale for the fair walk. Its steps up to $T$ are at most $2N$, and $\mathbb E[T]$ is finite (lesson 4.2), so (c) applies. It starts at $a^2$, and at $T$ it is $N^2 - T$ or $0 - T$:
 
 $$
 \begin{aligned}
@@ -226,7 +230,7 @@ $$
 
 ### Certain, and infinitely slow
 
-Let the fair walk from 0 stop at $+1$, and also at $-b$. The ruin formula says that $+1$ comes first with chance $\frac{b}{b+1}$. This tends to 1 as $b$ grows, so without a floor the walk is certain to reach $+1$. Suppose now that $\mathbb E[T]$ were finite. Then (c) would give $\mathbb E[S_T] = 0$. But $S_T = 1$. So $\mathbb E[T] = \infty$.
+Let the fair walk from 0 stop at $+1$, and also at $-b$. It starts $b$ steps above the lower end, and the two ends are $b + 1$ steps apart. So $+1$ comes first with chance $\frac{b}{b+1}$. This tends to 1 as $b$ grows, so without a floor the walk is certain to reach $+1$. Suppose now that $\mathbb E[T]$ were finite. Then (c) would give $\mathbb E[S_T] = 0$. But $S_T = 1$. So $\mathbb E[T] = \infty$.
 
 One more round is always a good idea, and on average it takes for ever.
 
@@ -246,7 +250,7 @@ The floor in the third step holds the weight in place. That is what condition (b
 
 <QuantUse title="A bet on two levels, without a volatility">
 
-Here is a contract. It pays 1 when a share touches 125, unless the share touches 90 first. Then it pays nothing. The share stands at 100, and the contract has no last day.
+Here is a contract. It pays 1 when a share touches 125. If the share touches 90 first, it pays nothing. The share stands at 100, and the contract has no last day.
 
 **An options desk** makes four assumptions: money earns no interest, the share pays no dividend, the price moves without jumps, and it is certain to touch one of the two levels in the end. Under the <Term id="risk-neutral">risk-neutral</Term> probabilities $\mathbb Q$ the price is then a martingale (lesson 10.2). Up to the end it stays between 90 and 125, so (b) applies:
 
@@ -261,7 +265,9 @@ This is the price of the contract. It contains no volatility.
 
 <SceneBySlug slug="faster-clock" />
 
-The desk can also build the contract, and then it needs no probabilities at all. It buys $\frac{1}{35}$ of a share for 2.857 and borrows $\frac{90}{35} = 2.571$. Together that costs 0.286. At 125 the position is worth $\frac{125 - 90}{35} = 1$, and at 90 it is worth 0. The desk closes it at $T$, a moment that it recognises when it comes.
+Why four times as fast? The typical distance grows with the volatility and with the square root of time (lesson 4.1). With twice the volatility, a quarter of the time is enough for the same distance.
+
+The desk can also build the contract, and then it needs no probabilities at all. From 90 to 125 the share gains 35 and the contract 1. So the desk buys $\frac{1}{35}$ of a share for 2.857 and borrows $\frac{90}{35} = 2.571$. Together that costs 0.286. At 125 the position is worth $\frac{125 - 90}{35} = 1$, and at 90 it is worth 0. The desk closes it at $T$, a moment that it recognises when it comes.
 
 If the share has an upward trend under the real-world probabilities $\mathbb P$, the contract pays more often than in 28.6% of cases. That does not change what it costs to build.
 
@@ -394,7 +400,7 @@ For a fair game $2q = 1$, and the average is 0 for every $m$. This is condition 
 
 <ModelStep step="check">
 
-Optional stopping gives exact values for everything we can simulate here: the average evening, the average sum of all stakes ($m$ in a fair game), the ruin chances, and the average time $a(N-a)$.
+Optional stopping gives exact values for everything we can simulate here: the average evening, the average sum of all stakes ($m$ in a fair game, because round $t+1$ is played with chance $2^{-t}$ and has the stake $2^t$), the ruin chances, and the average time $a(N-a)$.
 
 <PythonCell cell={cells.check} before={[cells.evenings]} />
 
@@ -414,11 +420,11 @@ Now compare the two charts. With more credit, a losing strategy has a *better* c
 
 <ModelStep step="fit">
 
-Now the other way round. We have the record, and we want $p$. The record is <strong>synthetic</strong>, made with a chance of 49%, and its 500 evenings happened to go well.
+Now the other way round. We have the record, and we want $p$. The record is <strong>synthetic</strong>, made with a chance of 49%, and its 500 evenings happened to go well. `stats.beta.ppf` gives the two ends of a 95% range for $p$ from the number of rounds won and lost.
 
 <PythonCell cell={cells.fit} before={[cells.evenings]} />
 
-- **From the evenings alone** we learn that a collapse has a chance of at most 0.60%, with 95% confidence. A fair game has 0.098%. So the perfect record fits a good game, a fair one and a bad one.
+- **From the evenings alone** we learn that a collapse has a chance of at most 0.60%, with 95% confidence: if it were 0.60%, only 5% of such records would show no collapse. A fair game has 0.098%. So the perfect record fits a good game, a fair one and a bad one.
 - **From the single rounds** we learn more: 1,027 rounds, 48.7% won. But the 95% range for the average evening still runs from $-1.33$ to $+0.30$. The truth is $-0.22$.
 - What the model cannot tell us: whether losses come in runs. Then the chance of ten in a row is not $q^{10}$, and 500 evenings contain hardly any long run to learn from.
 

@@ -111,14 +111,16 @@ print(f"SYNTHETIC: 10 years, {record.sum()} bad days in 2,520")
 p_hat = record.mean()
 naive = np.sqrt(p_hat * (1 - p_hat) / record.size)
 
-# The same with months as the unit, so clusters inside a month are allowed
+# The same with months as the unit, so clusters inside a month are allowed.
+# reshape(120, 21) cuts the long row of days into 120 rows of 21 days.
 monthly = record.reshape(120, 21).sum(axis=1)
 by_month = monthly.std(ddof=1) / 21 / np.sqrt(120)
 print(f"Chance of a bad day: {p_hat:.2%}")
 print(f"  ± {1.96 * naive:.2%} if days are independent")
 print(f"  ± {1.96 * by_month:.2%} if only months are independent")
 
-# Independent days: the variance of a monthly count is almost its average
+# Independent days: the variance of a monthly count is almost its average.
+# sim holds 2,000 made-up records, each with 120 months of 21 days.
 ratio = monthly.var(ddof=1) / monthly.mean()
 sim = np.random.default_rng(seed=9).random((2000, 120, 21)) < p_hat
 counts = sim.sum(axis=2)
@@ -191,4 +193,47 @@ for baked in [40, 50, 55, 60, 70]:
     print(baked, round(value, 2))`,
 };
 
-export const cells = { count, check, sensitivity, fit, profit };
+const faces: Cell = {
+  id: "2.4/faces",
+  title: "Your turn: different_faces",
+  code: String.raw`import numpy as np
+
+def different_faces(rolls, games, rng):
+    """Average number of different faces when a die is rolled this often.
+
+    Play the game many times with random numbers from rng.
+    """
+    raise NotImplementedError
+
+
+rng = np.random.default_rng(seed=4)
+print(different_faces(6, 5000, rng), "against 3.99 by hand")`,
+  check: String.raw`import numpy as np
+out = different_faces(6, 4000, np.random.default_rng(1))
+expect(out is not None, "different_faces gives nothing back. Does it end with a return line?")
+expect(np.ndim(out) == 0, f"Return one number, the average over all games. Yours has {np.size(out)}.")
+expect(out <= 6, f"A die has only six faces, and you return {out:.4g}. Did you divide the total by the number of games?")
+expect(not close(out, 3.5, 0.06), "3.5 is the average number on the die. Count how many different numbers come up in one game.")
+expect(not close(out, 3.69, 0.06), "One face seems to be missing. rng.integers leaves the end out, so the numbers 1 to 6 need rng.integers(1, 7).")
+expect(close(out, 3.99, 0.06), f"Six rolls show 3.99 different faces on average. Yours is {out:.3f}. Start each game with six new rolls.")
+expect(close(different_faces(1, 50, np.random.default_rng(2)), 1, 1e-9), "With one roll there is always exactly one face. Do you use the number of rolls that you are given?")
+expect(close(different_faces(2, 4000, np.random.default_rng(3)), 11 / 6, 0.04), "With two rolls the average is 1.83. Do you use the number of rolls that you are given?")`,
+  solution: String.raw`import numpy as np
+
+def different_faces(rolls, games, rng):
+    """Average number of different faces when a die is rolled this often.
+
+    Play the game many times with random numbers from rng.
+    """
+    total = 0
+    for game in range(games):
+        dice = rng.integers(1, 7, size=rolls)    # 1 to 6, the 7 is left out
+        total = total + len(np.unique(dice))     # different numbers
+    return total / games
+
+
+rng = np.random.default_rng(seed=4)
+print(different_faces(6, 5000, rng), "against 3.99 by hand")`,
+};
+
+export const cells = { count, check, sensitivity, fit, profit, faces };

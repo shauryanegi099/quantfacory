@@ -11,7 +11,7 @@ Two share prices moved together for a whole year. Today there is a gap between t
 
 <SceneBySlug slug="two-strangers" />
 
-A price wanders. It has no level to come back to. Two things that wander will often go the same way for months, by pure luck. Then a regression between them looks wonderful, and it means nothing. (We picked the first pair of the animation because it looks so convincing. The typical t ratio is about 7, and that is far too large as well.)
+A price wanders. It has no level to come back to. Two things that wander will often go the same way for months, by pure luck. Then a regression between them looks wonderful, and it means nothing. (We picked the first pair of the animation because it looks so convincing. The t ratio is the slope divided by its standard error. For such a pair it is typically about 7, and that is far too large as well.)
 
 So "they moved together" is weak evidence. The better question is about the *gap*. Does something pull it back when it gets wide? If yes, you can expect it to close. If no, the gap is one more wanderer, and today's gap says nothing about tomorrow's.
 
@@ -42,13 +42,13 @@ From the jetty you cannot see the rope. All you have is the table. If you watch 
 
 ### A walk has no level
 
-Take the AR(1) of lesson 3.9, $X_t = \varphi X_{t-1} + \varepsilon_t$, with independent shocks of average 0 and variance $s^2$. For $|\varphi|<1$ it is <Term id="stationary">stationary</Term>, and a shock fades. For $\varphi = 1$ it is a <Term id="random-walk">random walk</Term>:
+Take the AR(1) of lesson 3.9 with the usual level 0, $X_t = \varphi X_{t-1} + \varepsilon_t$, and independent shocks of average 0 and variance $s^2$. For $|\varphi|<1$ it is <Term id="stationary">stationary</Term>, and a shock fades. For $\varphi = 1$ it is a <Term id="random-walk">random walk</Term>:
 
 $$
 X_{t+n} = X_t + \varepsilon_{t+1} + \cdots + \varepsilon_{t+n} .
 $$
 
-The best forecast is today's value for any horizon, and the spread around it is $s\sqrt n$, which grows for ever. This case is called a <Term id="unit-root">unit root</Term>. The changes $X_t - X_{t-1}$ are stationary. A series whose changes are stationary, while its level is not, is called <Term id="integrated-series">integrated</Term>, or I(1). Log prices are close to that.
+The best forecast is today's value for any horizon, and the spread around it is $s\sqrt n$, which grows for ever. This case is called a <Term id="unit-root">unit root</Term>, because the equation $1 - \varphi z = 0$ then has the solution, or root, $z = 1$. The changes $X_t - X_{t-1}$ are stationary. A series whose changes are stationary, while its level is not, is called <Term id="integrated-series">integrated</Term>, or I(1). Log prices are close to that.
 
 ### Why a regression of two walks looks convincing
 
@@ -63,11 +63,11 @@ Let $X$ and $Y$ be two independent random walks. The shocks of each are independ
 
 We use this without a proof and check it by simulation. Here is the reason. Suppose the true slope is 0. Then the residual is $Y$ itself, up to a constant, and $Y$ is a random walk. The usual error bar assumes residuals that are not linked from day to day. These are linked as strongly as can be, so 250 days are worth only a handful.
 
-This is called a <Term id="spurious-regression">spurious regression</Term>. A <Term id="newey-west">Newey-West</Term> error (lesson 3.6) does not rescue it. That repair is for errors whose memory fades, and here it never does. We tried it on simulated walks, with the usual small number of neighbouring days. It still saw a link in more than half of the unrelated pairs, and more often the more days there were. The cure is to regress **changes on changes**, or to test the gap.
+This is called a <Term id="spurious-regression">spurious regression</Term>: it looks real and is not. A <Term id="newey-west">Newey-West</Term> error (lesson 3.6) does not rescue it. That repair is for errors whose memory fades, and here it never does. We tried it on simulated walks, with the usual small number of neighbouring days. It still saw a link in more than half of the unrelated pairs, and more often the more days there were. The cure is to regress **changes on changes**, or to test the gap.
 
 ### Is there a pull?
 
-Subtract $X_{t-1}$ from both sides of the AR(1), and allow a constant:
+Subtract $X_{t-1}$ from both sides of the AR(1). Add a constant $c$, so that the usual level need not be 0, and write $\gamma$ (gamma) for the pull:
 
 $$
 \begin{aligned}
@@ -76,9 +76,9 @@ X_t - X_{t-1} &= c + \gamma X_{t-1} + \varepsilon_t, \\
 \end{aligned}
 $$
 
-For a random walk $\gamma = 0$: yesterday's level says nothing about today's change. With a pull, $\gamma<0$: a high level is followed by falls. The <Term id="dickey-fuller">Dickey-Fuller test</Term> estimates $\gamma$ by <Term id="least-squares">least squares</Term>, divides it by its usual standard error, and calls this ratio $\tau$. A strongly negative $\tau$ speaks for a pull.
+For a random walk $\gamma = 0$: yesterday's level says nothing about today's change. With a pull, $\gamma<0$: a high level is followed by falls. The <Term id="dickey-fuller">Dickey-Fuller test</Term> estimates $\gamma$ by <Term id="least-squares">least squares</Term>, divides it by its usual standard error, and calls this ratio $\tau$ (tau). A strongly negative $\tau$ speaks for a pull.
 
-You would now compare $\tau$ with the normal limit $-1.65$. That is the trap. The easiest place to see it is the case without a constant.
+You would now compare $\tau$ with $-1.65$, because a normal variable falls below that in 5% of cases. That is the trap. The easiest place to see it is the case without a constant.
 
 <Derivation>
 
@@ -92,7 +92,7 @@ $$
 
 <Why>
 
-This is least squares without a constant. The change to be explained is $\varepsilon_t$ itself, because the true $\gamma$ is 0.
+This is the slope of lesson 3.5. Without a constant, no averages are subtracted. The change to be explained is $\varepsilon_t$ itself, because the true $\gamma$ is 0.
 
 </Why>
 
@@ -116,7 +116,7 @@ Square $X_t = X_{t-1} + \varepsilon_t$ to get $X_t^2 - X_{t-1}^2 = 2X_{t-1}\vare
 
 <Step>
 
-**So the estimate is negative exactly if $X_n^2 < \sum\varepsilon_t^2$.** For large $n$ this has the probability $P(|Z|<1) = 68.3\%$, for a standard normal $Z$.
+**So the estimate is negative exactly if $X_n^2 < \sum\varepsilon_t^2$.** For large $n$ this has the probability $\mathbb P(|Z|<1) = 68.3\%$, for a standard normal $Z$.
 
 <Why>
 
@@ -175,7 +175,7 @@ Is step 1 not a regression of walks on walks, which we just called worthless? If
 
 ### How the gap closes
 
-Take the pair that you built, with $u_t = \varphi u_{t-1} + \varepsilon_t$, and subtract yesterday's equation from today's:
+Take the pair that you built, $Y_t = a + \beta X_t + u_t$ with $u_t = \varphi u_{t-1} + \varepsilon_t$. In one day the gap changes by $u_t - u_{t-1} = (\varphi - 1)\,u_{t-1} + \varepsilon_t$. Now subtract yesterday's equation for $Y$ from today's:
 
 $$
 \begin{aligned}
@@ -222,7 +222,7 @@ It is the same number three times, and only the last line is about this case. It
 
 **What it means in money.** The gap is 3% wide. The trader sells 10 million of the first share and buys 8 million of the second. If the rope is real, with $\varphi = 0.9$, the gap keeps $0.9^{10} = 35\%$ after ten days. The expected gain is $10\text{ million} \times 3\% \times 0.65 = 195{,}000$.
 
-If there is no rope, the expected gain is 0. With daily shocks of 1% to the gap, ten days still give a spread of 316,000, in both directions.
+If there is no rope, the expected gain is 0. With daily shocks of 1% to the gap, ten days still give a spread of $10\text{ million} \times 1\% \times \sqrt{10} = 316{,}000$, in both directions.
 
 Now take a pair that did pass the limit of $-3.36$, in a search through 190 pairs, 3 of them real. The test finds a real pair in 88% of cases and a false one in 5%. So of all finds the share
 
@@ -232,7 +232,7 @@ $$
 
 is real. The expected gain falls to 43,000. Trading costs of 0.05% on 18 million, in and out, take 18,000 of that.
 
-**Everyone who works with levels** has the same problem. Prices, open interest, the size of a market: such series grow and wander. A regression of one on another needs either changes, or a test of the gap.
+**Everyone who works with levels** has the same problem. Prices, the number of open contracts, the size of a market: such series grow and wander. A regression of one on another needs either changes, or a test of the gap.
 
 <InYourPapers>
 
@@ -388,7 +388,7 @@ The code makes its own table. It draws 20,000 pairs of unrelated walks, runs the
 
 <ModelStep step="fit">
 
-Twenty <strong>synthetic</strong> shares that all follow one market. Pairs 1-2, 3-4 and 5-6 are really linked, and the link of 5-6 breaks after the search ends. We search two years and then look at a third.
+Twenty <strong>synthetic</strong> shares that all follow one market. Pairs 1-2, 3-4 and 5-6 are really linked, and the link of 5-6 breaks after the search ends. We search two years and then look at a third. In the code, `np.triu_indices(k, 1)` lists every pair once, and `np.flatnonzero` gives the places where a condition is true. The star in `lambda *shape` lets the function take one size or several.
 
 <PythonCell cell={cells.fit} before={[cells.recursion, cells.check, cells.sensitivity]} />
 

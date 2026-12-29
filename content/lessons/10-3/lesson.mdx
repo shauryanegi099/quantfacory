@@ -1,0 +1,516 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share has two outcomes in a model and thousands in the real world. Lesson 10.1 built an option exactly, but only for two. How do you build it when the share can end anywhere?
+
+</Question>
+
+<Intuition title="Many small steps, solved from the end">
+
+Do not try to jump from today to the last day. Cut the year into short steps, and let the share move up or down once in each. After three steps there are already four possible final prices. After a hundred there are 101.
+
+At each single step nothing has changed: two outcomes, one share, one bank. That problem is solved. The new idea is the order. On the last day you know what the option pays. One step earlier, each pair of payoffs is a small problem of lesson 10.1, and its answer is a price. One step before that, those prices are the new "payoffs".
+
+<SceneBySlug slug="tree-folds-back" />
+
+This is called <Term id="backward-induction">backward induction</Term>, and you met it in lesson 2.10. **What the option pays is known at the end, so begin there.**
+
+</Intuition>
+
+<RealWorld title="A bet on a whole match">
+
+Two friends play table tennis. The first to win two games wins the match. You want to win 100 if Mia wins the match and lose 100 if she does not. But the only bets on offer are bets on *single games*, at even money: bet any amount, and win or lose exactly that amount.
+
+Can you turn bets on games into a bet on the match? Start from the end.
+
+| Score | You must have | Next bet on Mia |
+|---|---:|---:|
+| 2–0 or 2–1 | +100 | |
+| 0–2 or 1–2 | −100 | |
+| 1–1 | 0 | 100 |
+| 1–0 | 50 | 50 |
+| 0–1 | −50 | 50 |
+| 0–0 | 0 | **50** |
+
+At 1–1 the next game decides between +100 and −100. So you must stand at 0 and bet 100. At 1–0 the next game leads to +100 or to 0. So you must stand at 50 and bet 50. At the start it leads to 50 or −50: stand at 0, bet 50.
+
+Two things are worth noticing. The bet **changes with the score**. And nobody asked how good Mia is. If she wins 90% of her games, the bet on the match is a wonderful bet, but so are the bets on the games. The recipe is the same.
+
+</RealWorld>
+
+<Maths title="The multi-step tree">
+
+Cut the time $T$ into $n$ steps of length $\Delta t = T/n$. In each step the share price is multiplied by $u$ ("up") or by $d$ ("down"), with $0 < d < u$, and 1 in the bank becomes $e^{r\Delta t}$. This is a <Term id="binomial-tree">binomial tree</Term>. Up then down gives $udS$, the same as down then up, so after $k$ steps there are only $k+1$ prices.
+
+A <Term id="claim">claim</Term> pays $g(S_n)$ on the last day. Write $V_k(S)$ for its value after $k$ steps if the share stands at $S$.
+
+<Statement kind="Theorem" name="Pricing and hedging on a tree">
+
+Let $d < e^{r\Delta t} < u$, let the share pay no dividend, let every number of shares be tradable at every step without costs, let money be lent and borrowed at the rate $r$, and let
+
+$$
+q = \frac{e^{r\Delta t} - d}{u - d}.
+$$
+
+Start with $V_n(S) = g(S)$ and go back:
+
+$$
+\begin{aligned}
+V_k(S) = e^{-r\Delta t}\bigl(&q\,V_{k+1}(uS) \\
+&+ (1-q)\,V_{k+1}(dS)\bigr).
+\end{aligned}
+$$
+
+Begin with the money $V_0(S_0)$, and at each node hold
+
+$$
+\Delta_k(S) = \frac{V_{k+1}(uS) - V_{k+1}(dS)}{(u-d)\,S}
+$$
+
+shares until the next step, with the rest in the bank. Then no money is ever added or taken out, and on **every one** of the $2^n$ paths you end with exactly $g(S_n)$. So $V_0(S_0)$ is the only price without <Term id="arbitrage">arbitrage</Term>.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One step works.** If you own $V_k(S)$ at a node, then after the step you own $V_{k+1}(uS)$ or $V_{k+1}(dS)$, whichever node you reach.
+
+<Why>
+
+From this node on, the next step is the one-period market of lesson 10.1, with outcomes $uS$ and $dS$. The two "payoffs" are the two next values. $\Delta_k(S)$ is the number of shares in the copy, and by lesson 10.2 the copy costs $e^{-r\Delta t}$ times the average under Q, which is $V_k(S)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The next step can be paid for.** You arrive with exactly the money that the next copy costs.
+
+<Why>
+
+You arrive with $V_{k+1}$ of the new node, and that is what the copy for the following step costs. You change the number of shares and let the bank take the difference. A strategy like this is called <Term id="self-financing">self-financing</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So it works to the end.** After $n$ steps you own $V_n(S_n) = g(S_n)$.
+
+<Why>
+
+Repeat the two steps above. They hold at every node, so they hold on every path. Any other price for the claim can then be locked in as in lesson 10.1: sell the dearer of claim and copy, and buy the cheaper.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The numbers.** We need $u$ and $d$. A common choice fits the <Term id="volatility">volatility</Term> $\sigma$ of the share:
+
+$$
+u = e^{\sigma\sqrt{\Delta t}}, \qquad d = 1/u.
+$$
+
+Lesson 10.6 shows why this is a good choice. With $\sigma = 20\%$, $r = 5\%$, one year and three steps, $u = 1.1224$, $d = 0.8909$ and $q = 0.5438$. One step discounts by $e^{-0.05/3} = 0.9835$.
+
+The call with strike 100 pays 0, 0, 12.24 and 41.40 at the four final prices 70.72, 89.09, 112.24 and 141.40. One step back, in the middle:
+
+$$
+\begin{aligned}
+&0.9835\times(0.5438\times 12.24 \\
+&\qquad + 0.4562\times 0) = 6.55.
+\end{aligned}
+$$
+
+Five more sums like this one lead to **11.04** today.
+
+### All in one go
+
+If only the *last* price counts, you can skip the way back. Put the steps into each other, and the discount factors multiply to $e^{-rT}$. What is left is an average over the final prices:
+
+$$
+\begin{aligned}
+V_0 &= e^{-rT}\,\mathbb E^{\mathbb Q}[g(S_n)] \\
+&= e^{-rT}\sum_{j=0}^{n}\binom nj q^j(1-q)^{n-j} \\
+&\qquad\qquad\times g(S_0u^jd^{\,n-j}).
+\end{aligned}
+$$
+
+There are $\binom nj$ paths with $j$ up moves, and under Q each has the weight $q^j(1-q)^{n-j}$. This is the binomial distribution of lesson 2.5. It gives the price but not the hedge. It also fails as soon as something happens on the way, such as an early exercise (lesson 10.5) or a barrier (Problem 3).
+
+</Maths>
+
+<Animation title="Walk along with the hedge">
+
+The theorem makes a bold claim: on every path. Here you can follow each of the eight.
+
+<SceneBySlug slug="along-a-path" />
+
+Watch what the hedger does after each move. Changing the number of shares all the time is called <Term id="dynamic-hedging">dynamic hedging</Term>. For a sold call it means buying after a rise and selling after a fall, and that costs money. The price of the option is what all of this costs, payoff included, and it is known in advance.
+
+</Animation>
+
+<QuantUse title="A plan for every node">
+
+A desk sells 1,000 calls and gets 11,044 for them. The tree is its plan for the year:
+
+| Date | If the share stands at | Hold |
+|---|---:|---:|
+| Today | 100.00 | 614 shares |
+| After 4 months | 112.24 | 812 shares |
+| | 89.09 | 317 shares |
+| After 8 months | 125.98 | 1,000 shares |
+| | 100.00 | 529 shares |
+| | 79.38 | none |
+
+After a first rise it buys 198 shares. All of this can be written down on the first day. What cannot be known is which rows will be used.
+
+A tree is handy because the way back is so flexible. At each node you can ask an extra question: Would the owner exercise now? Has a barrier been hit? Is a dividend paid today? Often one more line of code is enough.
+
+But one number goes into the tree and is only an estimate: the size of the moves.
+
+<SceneBySlug slug="size-not-chance" />
+
+<InYourPapers>
+
+In a tree, the price of an option pays for the size of the moves until the last day. If something happens only in the last week, or overnight, in which steps of the tree does it sit? What would a buyer of short options compare with a buyer of long ones? If you hedged only once a day, which moves would your hedge never see?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Once is not enough">
+
+<Compare title="The hedge from the first day">
+
+<Without>
+
+"We sold the call for 11.04 and bought 0.614 shares, as the model says. We are hedged. Next, please."
+
+</Without>
+
+<With>
+
+"We are hedged for one step. If nobody adjusts, three rises cost us 7.51, and three falls cost us 9.52. The plan is a list of trades and not a single one. Who will do them?"
+
+</With>
+
+</Compare>
+
+<Compare title="Cheaper than the model">
+
+<Without>
+
+"My tree with three steps says 11.04, and the market asks 10.45. The call is too cheap. Buy."
+
+</Without>
+
+<With>
+
+"With one step the tree says 12.16, with two 9.54, with 50 steps 10.41 and with 200 steps 10.44. The gap was made by my coarse tree. Before I disagree with a price, I check that my own number has settled."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price, hedge, and walk every path">
+
+<ModelStep step="modelling">
+
+<Look at="tree-folds-back" step={1} />
+
+We are modelling a share that moves up or down in small steps. The decisions are what to charge for a claim, and how many shares to hold at each date.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Two moves in each step. For one step that is false, but many small steps can come close to any path without jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is known and the same in every step. It is estimated, and it changes.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The hedge is adjusted at every step, without costs.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The share never moves by more than one step at once. Bad news at night can move it by five.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+q &= \frac{e^{r\Delta t} - d}{u-d} \\
+V_k(S) &= e^{-r\Delta t}\bigl(q\,V_{k+1}(uS) \\
+&\qquad\quad + (1-q)\,V_{k+1}(dS)\bigr) \\
+\Delta_k(S) &= \frac{V_{k+1}(uS) - V_{k+1}(dS)}{(u-d)\,S}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $n$, $\Delta t$ | Number of steps, length of a step | none, years | 3, 1/3 |
+| $u$, $d$ | Factors of an up and a down move | none | 1.1224, 0.8909 |
+| $\sigma$ | Volatility of the share | per square root of a year | 0.20 |
+| $q$ | Weight of an up move, under Q | none | 0.5438 |
+| $V_k(S)$ | Value after $k$ steps at price $S$ | currency | computed |
+| $\Delta_k(S)$ | Shares to hold there | shares | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} V_k = \htmlData{term=disc}{e^{-r\Delta t}}\bigl(&\htmlData{term=up}{q\,V_{k+1}(uS)} \\ &+ \htmlData{term=down}{(1-q)\,V_{k+1}(dS)}\bigr) \end{aligned}`,
+    String.raw`\Delta_k = \htmlData{term=shares}{\frac{V_{k+1}(uS) - V_{k+1}(dS)}{(u-d)\,S}}`,
+  ]}
+  terms={[
+    { id: 'disc', label: 'Discount one step' },
+    { id: 'up', label: 'Value after up' },
+    { id: 'down', label: 'Value after down' },
+    { id: 'shares', label: 'Shares to hold' },
+  ]}
+  lines={[
+    { code: 'D = np.exp(-r * dt)', term: 'disc' },
+    { code: 'q * V[1:]', term: 'up' },
+    { code: '(1 - q) * V[:-1]', term: 'down' },
+    { code: '(V[1:] - V[:-1]) / ((u - d) * S)', term: 'shares' },
+  ]}
+/>
+
+`V` holds one column of the tree, from the lowest share price to the highest. `V[1:]` is the column without its first entry, `V[:-1]` without its last. So `V[1:]` and `V[:-1]` line up each node's two successors, and one line of code handles a whole column.
+
+<PythonCell cell={cells.tree} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The best check is the theorem itself. Take the price, follow the plan, and see where you end.
+
+<PythonCell cell={cells.check} before={[cells.tree]} />
+
+Eight paths, eight exact hits. No chance of a path was used anywhere. Counting the paths gives the same price.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.tree]} />
+
+**The volatility matters most.** Five points more or less move the price by about 1.9. The number of steps matters while it is small: the price jumps between too high and too low, and settles after some fifty steps. Lesson 10.6 explains the zigzag and finds the number at which it settles.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Fit the size of the moves to one year of <strong>synthetic</strong> daily prices. Then sell the call and hedge it through 400 new years. In these the weekly moves are not two but anything.
+
+<PythonCell cell={cells.fit} before={[cells.tree]} />
+
+- One year of data gives a volatility of 0.1835 ± 0.0161. That range ends at 0.1996, so the truth, 0.2000, lies just outside. This happens to about one such range in twenty. It is bad luck and not an error in the code.
+- For this reason alone the price is uncertain by about ±0.60. Its range, 9.20 to 10.40, just misses the fair price of 10.45 too.
+- Without shares, the result swings by 17.11. A hedge that is never adjusted leaves 5.92. **Weekly adjustment leaves 0.94.** In these years a weekly move can have any size, not only two, and the plan still works well.
+- The average result is −0.65 and not zero. The seller charged 9.80, which is too little. No hedge repairs a wrong volatility.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the method.** It prices and hedges at once, and you can test it path by path.
+
+**Doubt the volatility** that went in, and any price from a handful of steps.
+
+**What I would do differently because of this:** never report a model price without the number of steps and the range that comes from the volatility. If I sell an option, I plan the adjustments before the sale.
+
+<SaveModel id="10.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.3 The multi-step tree" file="10-3-binomial-tree" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the plan fails">
+
+**A jump.** The plan covers one step up or down. If the share opens 30% lower after bad news, it skips the nodes in between, and there was no chance to adjust. Lesson 14.9 adds jumps to a model.
+
+<Look at="size-not-chance" step={2}>
+
+**Moves of another size.** If the real moves are larger than those of the tree, the hedged seller loses, whichever way the share goes. This is the main risk of a hedged book.
+
+</Look>
+
+**Costs.** Each adjustment pays half a spread. A plan with more steps is closer to the truth and costs more to follow. Lesson 12.5 looks at hedging at separate dates and the error it leaves.
+
+**A weight outside 0 and 1.** With a small volatility and long steps, the bank can beat even the up move. Then $q > 1$, and the way back produces nonsense without any warning. The function above raises an error instead. Problem 5 finds out when it happens.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two steps by hand">
+
+A share costs 100. In each of two steps it moves up by 10% or down by 10%. Interest is zero. Find $q$, the price of a call with strike 100, and the number of shares to hold today.
+
+<Hint>
+
+The final prices are 121, 99 and 81. Work out the two values after the first step.
+
+</Hint>
+
+<Solution>
+
+$q = (1 - 0.9)/(1.1 - 0.9) = 0.5$. The call pays 21, 0 and 0.
+
+After a rise: $0.5\times21 + 0.5\times0 = 10.50$. After a fall: 0. Today: $0.5\times10.50 = 5.25$.
+
+Shares today: $(10.50 - 0)/(110 - 90) = 0.525$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Up, then down">
+
+Take the tree of Problem 1. You sold the call for 5.25 and follow the plan. The share goes up and then down. Write down shares and loan after each trade. Where do you end?
+
+<Hint>
+
+Today you hold 0.525 shares worth 52.50. How large is the loan? At 110 the next number of shares is $21/(121 - 99)$.
+
+</Hint>
+
+<Solution>
+
+Today: shares worth 52.50, loan $52.50 - 5.25 = 47.25$.
+
+At 110 the shares are worth 57.75, and after the loan you own 10.50, the value at that node. New number of shares: $21/22 = 0.9545$. You buy 0.4295 shares for 47.25, and the loan grows to 94.50.
+
+At 99 the shares are worth $0.9545\times99 = 94.50$. After the loan nothing is left, and the call pays nothing. The 5.25 was lost on the way: 0.525 shares fell from 100 to 99, and another 0.4295 were bought at 110 and fell to 99.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. A call that can die">
+
+A <Term id="knock-out">knock-out</Term> call is worthless for ever as soon as the share stands at a barrier or above it. Write `knock_out_call(S0, K, barrier, r, sigma, T, n)`. The hidden check walks all paths and tells you what is wrong.
+
+<PythonCell cell={cells.knockOut} />
+
+<Hint>
+
+Go back through the tree as always. After each step, set the value to 0 at every node where the share is at the barrier or above. `S < barrier` gives an array of True and False, and multiplying by it does this.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.knockOut.solution} />
+
+The formula "all in one go" cannot do this. It sees where the share ends and not where it has been. The way back can, because a dead node passes its 0 on to every node before it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The first bet of a long final">
+
+Two teams play a final. The first to win four games wins. You want to win 100 if your team wins the final and lose 100 if not. You can only bet on single games, at even money. How much do you bet on the first game?
+
+<Hint>
+
+At even money the weights for pricing are one half each. The bet on a game is half the distance between your two next positions. When does the first game make a difference to who wins?
+
+</Hint>
+
+<Solution>
+
+Work under the weights of the bets, one half for each side. That is Q here. Your position is the average of ±100 over all ways the final can end.
+
+Imagine that all seven games are played anyway. The first game decides the final exactly if the other six end 3–3. That has a weight of $\binom63/2^6 = 20/64$. In that case a win instead of a loss moves your end result by 200. So your two next positions are $200\times20/64 = 62.50$ apart, and the bet is half of that: **31.25**.
+
+You can also fill in the table from the back, as for the short match. A strong answer adds that the real strength of the team plays no role: it is a question about P, and the offered odds are what you build with. If the odds were not even, the weights would change, and with them the bets.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When the tree breaks">
+
+Let $u = e^{\sigma\sqrt{\Delta t}}$, $d = 1/u$ and $r > 0$. Show that $0 < q < 1$ holds exactly when $\sqrt{\Delta t} < \sigma/r$. A currency has a volatility of 2%, the interest rate at home is 5%, and abroad it is zero. How many steps does a one-year tree need at least? What does $q$ look like with three steps?
+
+<Hint>
+
+$q < 1$ means $e^{r\Delta t} < u$. Take logarithms. Is $q > 0$ ever a problem when $r > 0$?
+
+</Hint>
+
+<Solution>
+
+$q > 0$ means $e^{r\Delta t} > d$. As $r > 0$, the left side is above 1 and $d$ is below 1. So this always holds.
+
+$q < 1$ means $e^{r\Delta t} < e^{\sigma\sqrt{\Delta t}}$, that is $r\Delta t < \sigma\sqrt{\Delta t}$. Divide by $r\sqrt{\Delta t} > 0$, and you have $\sqrt{\Delta t} < \sigma/r$.
+
+Here $\sigma/r = 0.4$, so $\Delta t < 0.16$. With one year, $n > 6.25$, so at least 7 steps. With three steps $q = 1.22$, with six 1.01, with seven 0.97.
+
+A program without the test would give out a price for three steps, with a weight of $-0.22$ on the down move. The cure is more steps, or a tree whose moves are centred on the growth of the bank.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Backwards:** the last column is the payoff. Each earlier value is the discounted average of its two successors, with the weight $q$ under Q.
+- **The hedge comes with it:** the same two successors give the number of shares to hold.
+- **Self-financing:** buy after a rise, sell after a fall, and no money is added. The price is the cost of doing this.
+- **Every path is covered,** so the real chances P do not enter.
+- **What remains** is the size of the moves. A wrong volatility cannot be hedged away with shares.
+
+This lesson builds on 10.2 and 2.10. Next, 10.4 asks in general when such a price exists and when there is only one. Lesson 10.5 lets the owner exercise early at any node, and 10.6 lets the steps become infinitely short.
+
+<FinishLesson id="10.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

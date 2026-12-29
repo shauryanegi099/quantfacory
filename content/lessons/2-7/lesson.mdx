@@ -1,0 +1,576 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A model says that a day like yesterday comes once in 13,843 years. Were you unlucky, or is the model wrong?
+
+</Question>
+
+<Intuition title="Two worlds">
+
+<SceneBySlug slug="one-event" />
+
+Put a hundred people on a scale, one after another. The heaviest makes up about 1.4% of the total. You could leave anyone out and hardly change the sum.
+
+Now add up the damage of a hundred floods. The largest one typically does 10% of all the damage, and sometimes half of it. Leave that one out and you have a different river.
+
+These are two worlds. In the first, extremes are a little larger than usual, and the average tells you most of what you need. In the second, one event can outweigh all the others. An average computed before the big one arrives is wrong, and nothing in the data warns you.
+
+The second kind has a <Term id="heavy-tail">heavy tail</Term>. Weights, heights and measurement errors live in the first world. Floods, city sizes, insurance claims and market crashes are closer to the second.
+
+</Intuition>
+
+<RealWorld title="How high should the wall be?">
+
+A town on a made-up river counts every flood that does at least 1 million of damage. Its records suggest a simple rule: floods over $x$ million happen in a share $x^{-1.5}$ of the cases. This is a <Term id="pareto">Pareto distribution</Term>, and 1.5 is its <Term id="tail-exponent">tail exponent</Term>. The average flood costs 3 million.
+
+Compare it with a thin tail, an exponential that also starts at 1 million and also averages 3.
+
+| Damage over | Heavy tail | Thin tail |
+|---:|---:|---:|
+| 10 million | 3.2% | 1.1% |
+| 100 million | 0.1% | $3 \times 10^{-22}$ |
+| 1,000 million | 0.003% | practically zero |
+
+Up to 10 million the two stay within a factor of 3 of each other. Beyond that they disagree about what is possible at all.
+
+Read the middle column downwards. Each step makes the flood ten times larger and about 32 times rarer, because $10^{1.5} = 31.6$. The factor is the same at every step. There is no size at which floods stop.
+
+City sizes are often described by the same kind of rule. Say a made-up country has 200 cities over 100,000 people and an exponent of 1.1. Then you expect $200 \times 10^{-1.1} = 15.9$ cities over a million and $1.3$ over ten million. An average and a standard deviation would say little about such cities.
+
+</RealWorld>
+
+<Maths title="A tail that falls like a power">
+
+<Statement kind="Definition" name="Pareto distribution">
+
+For a smallest value $x_m > 0$ and an exponent $\alpha > 0$,
+
+$$
+\mathbb P(X > x) = \Bigl(\frac{x_m}{x}\Bigr)^{\alpha} \quad\text{for } x \ge x_m.
+$$
+
+</Statement>
+
+Its density is the slope with the sign turned: $f(x) = \alpha\, x_m^{\alpha}\, x^{-\alpha-1}$ for $x \ge x_m$, and 0 below. The *smaller* $\alpha$ is, the heavier the tail.
+
+The average of a power, $\mathbb E[X^k]$, is called the $k$-th <Term id="moment">moment</Term>. The first gives the mean, the second the variance. We are used to these numbers being there. They do not have to be.
+
+<Statement kind="Theorem" name="Which moments exist">
+
+Let $X$ be Pareto with smallest value $x_m$ and exponent $\alpha$, and let $k > 0$. Then
+
+$$
+\mathbb E[X^k] = \begin{cases} \dfrac{\alpha\,x_m^k}{\alpha-k} & \text{if } k < \alpha \\[8pt] \infty & \text{if } k \ge \alpha \end{cases}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the average as an area, and stop at a cutoff $L$.**
+
+$$
+\begin{aligned}
+\int_{x_m}^{L} & x^k \cdot \alpha\, x_m^{\alpha}\, x^{-\alpha-1}\,dx \\
+&= \alpha\, x_m^{\alpha}\int_{x_m}^{L} x^{k-\alpha-1}\,dx
+\end{aligned}
+$$
+
+<Why>
+
+The average of $X^k$ is $x^k$ times the density, added up over all $x$. An area that runs to infinity is defined as what the area up to $L$ tends to when $L$ grows.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $k \ne \alpha$, the area up to $L$ is**
+
+$$
+\frac{\alpha\, x_m^{\alpha}}{k-\alpha}\bigl(L^{k-\alpha} - x_m^{k-\alpha}\bigr).
+$$
+
+<Why>
+
+The slope of $x^{p}$ is $p\,x^{p-1}$, so the area under $x^{p-1}$ is $x^p/p$. Here $p = k-\alpha$, which must not be 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $L$ grow.** If $k < \alpha$, then $L^{k-\alpha} \to 0$ and what is left is $\frac{\alpha\,x_m^k}{\alpha-k}$. If $k > \alpha$, then $L^{k-\alpha} \to \infty$.
+
+<Why>
+
+A negative power of a growing number shrinks to 0, a positive one grows without end. In the first case, $x_m^{\alpha}\, x_m^{k-\alpha} = x_m^k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $k = \alpha$, the area is $\alpha\,x_m^{\alpha}\log(L/x_m)$**, which also grows without end.
+
+<Why>
+
+Now the power inside is $x^{-1}$, and the area under $1/x$ is the logarithm. It grows slowly, by the same amount for every factor of ten, and it never stops.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the floods, $\alpha = 1.5$. The mean is $1.5/0.5 = 3$. The variance needs $k = 2$, which is above 1.5, so it is infinite. Any standard deviation computed from flood records is a number about the largest flood so far.
+
+### Beyond the limit, far beyond it
+
+<Statement kind="Theorem" name="A Pareto cut at any limit is a Pareto again">
+
+Let $X$ be Pareto with exponent $\alpha$, and let $u \ge x_m$. Given that $X > u$, it is Pareto with the same $\alpha$ and smallest value $u$. If $\alpha > 1$, then
+
+$$
+\mathbb E[X \mid X > u] = \frac{\alpha}{\alpha-1}\,u.
+$$
+
+</Statement>
+
+The proof is one line, for $x \ge u$:
+
+$$
+\mathbb P(X > x \mid X > u) = \frac{(x_m/x)^\alpha}{(x_m/u)^\alpha} = \Bigl(\frac ux\Bigr)^\alpha.
+$$
+
+The mean then comes from the first theorem with $k = 1$ and $u$ in the place of $x_m$.
+
+For the floods this factor is 3. Once a flood passes 10 million, expect 30. Once it passes 100 million, expect 300. In the thin tail, the exponential, a flood that passes a limit goes on for 2 more million on average, whatever the limit. That was the "no memory" of lesson 2.6. A heavy tail is worse than having no memory: **the further you are, the more is still to come.**
+
+### A bell with heavy tails
+
+Prices move both up and down, so we need a bell and not a Pareto.
+
+<Statement kind="Definition" name="Student t">
+
+Let $Z$ be standard normal and let $V$ be a sum of $\nu$ squared standard normals, all independent. Then
+
+$$
+T = \frac{Z}{\sqrt{V/\nu}}
+$$
+
+has a <Term id="student-t">Student t distribution</Term> with $\nu$ <Term id="degrees-of-freedom">degrees of freedom</Term>.
+
+</Statement>
+
+$\nu$ is read "nu". Read the formula as a story: every day first draws its own volatility, $1/\sqrt{V/\nu}$, and then a normal move of that size. Most days are calm. On some days $V$ happens to be close to 0, and the move is huge.
+
+Its density is a constant times $\bigl(1 + x^2/\nu\bigr)^{-(\nu+1)/2}$. This formula also works when $\nu$ is not a whole number, and we will use it that way. For large $x$ the 1 does not matter, and the density falls like $x^{-\nu-1}$. That is the Pareto density with $\alpha = \nu$. So the same rule holds: **the $k$-th moment exists exactly when $k < \nu$.**
+
+| Degrees of freedom | What exists |
+|---|---|
+| $\nu \le 1$ | Not even the mean. $\nu = 1$ is the <Term id="cauchy">Cauchy</Term> |
+| $1 < \nu \le 2$ | The mean, 0 |
+| $2 < \nu \le 4$ | Also the variance, $\nu/(\nu-2)$ |
+| $\nu > 4$ | Also the <Term id="kurtosis">kurtosis</Term>, $3 + 6/(\nu-4)$ |
+
+As $\nu$ grows, $V/\nu$ settles at 1 and the Student t becomes the normal.
+
+One word on "infinite". A Pareto with $\alpha \le 1$ has a mean that is plus infinity. A Cauchy has no mean at all: its right half gives plus infinity and its left half minus infinity, and the two do not cancel into anything.
+
+</Maths>
+
+<Animation title="An average that depends on where you stop">
+
+The proof used a cutoff $L$. Here you can watch it move. The left chart shows which sizes of move do the work, the right chart the average so far.
+
+<SceneBySlug slug="moving-cutoff" />
+
+On the plateau in step 2, moves of 1,000 count for as much as moves of 10. If you ever compute a kurtosis from market data, this is the picture to have in mind. The number you get says how far your sample happened to reach.
+
+</Animation>
+
+<QuantUse title="How much may we hold?">
+
+**A risk analyst** looks after a portfolio of 1,000,000 with a volatility of 1% a day. The board asks two questions. <Term id="value-at-risk">Value at Risk</Term>: which loss is passed on only 1 day in 100? <Term id="expected-shortfall">Expected shortfall</Term>: how bad is it on average when it is passed?
+
+She computes both under a normal and under a Student t with $\nu = 4$. The two have the *same volatility*.
+
+| | Normal | Student t |
+|---|---:|---:|
+| Loss passed on 5 days in 100 | 16,449 | 15,074 |
+| Loss passed on 1 day in 100 | 23,263 | 26,495 |
+| Loss passed on 1 day in 1,000 | 30,902 | 50,722 |
+| Average loss on the worst 1% of days | 26,652 | 36,915 |
+
+The first line is the surprise. On ordinary bad days the heavy tail looks *safer*. The gap opens only as the days get rarer.
+
+<SceneBySlug slug="crash-days" />
+
+Now she sizes the position. A day that comes once in ten years (1 day in 2,520) may cost 100,000 at most. The normal puts that day at 3.35 standard deviations, the Student t at 6.47. So the largest position is
+
+$$
+\begin{aligned}
+\text{normal:}\quad & \frac{100{,}000}{0.0335} \approx 2.98 \text{ million} \\[4pt]
+\text{Student t:}\quad & \frac{100{,}000}{0.0647} \approx 1.55 \text{ million}
+\end{aligned}
+$$
+
+Same data, same volatility, half the position.
+
+<InYourPapers>
+
+Suppose you also fit daily returns for Paper 2, with two rivals: a volatility model with Student t errors and a model with jumps. Both can explain large falls. Before you read any result: how many days in your sample lie beyond 4 standard deviations? If it is a handful, what could make the data prefer one model over the other? And if one single day decided it, how would you find out?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Bad luck, or a bad model">
+
+<Compare title="The day after a crash">
+
+<Without>
+
+"We fell five standard deviations yesterday. The model says once in 13,843 years. That was the worst luck imaginable, and it is behind us. Keep the 2.98 million."
+
+</Without>
+
+<With>
+
+"An event that should take 13,843 years turned up in a few years of data. A wrong model is far more likely than that much bad luck. With $\nu = 4$ it comes once in 3.8 years. Cut to 1.55 million."
+
+</With>
+
+</Compare>
+
+<Compare title="A fund for the next flood">
+
+<Without>
+
+"The worst of our last 50 floods cost 40 million. Put 40 million aside. That covers the worst case."
+
+</Without>
+
+<With>
+
+"Among the next 50 floods, one beats the record with probability one half. A flood that beats it costs $3 \times 40 = 120$ million on average. Keep 40, and buy insurance for what lies above."
+
+</With>
+
+</Compare>
+
+"The worst so far" is an estimate of the worst case only in the first of the two worlds.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how large may the position be?">
+
+<ModelStep step="modelling">
+
+<Look at="crash-days" />
+
+We are modelling the size of one-day falls. The decision is how much to hold, if the kind of day that comes once in ten years may cost no more than 100,000.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The variance is finite, so that "standard deviation" means something. Lesson 18.11 tests this. For floods and single claims it may fail.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Falls and rises have the same tail. If crashes are worse than rallies, one exponent for both hides it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The tail exponent stays the same for years.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Days are independent. Wild days come in groups.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+M &= \sigma\,\frac{T}{\sqrt{\nu/(\nu-2)}} \\
+\mathbb P(M < -q\,\sigma) &= p \\
+\text{position} &= \frac{\text{limit}}{q\,\sigma}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $M$ | Move of one day | share of the price | random |
+| $T$ | Student t variable | none | random |
+| $\nu$ | Degrees of freedom | none | 4 |
+| $\sigma$ | Daily volatility | per day | 0.01 |
+| $p$ | Chance of a day this bad | per day | 1/2,520 |
+| $q$ | How far that day falls | standard deviations | the answer |
+
+The square root under $T$ matters. A Student t with 4 degrees of freedom has a standard deviation of 1.41 and not 1. Forget it, and you compare two models with different volatility.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p = \htmlData{term=chance}{\frac{1}{252 \times 10}}`,
+    String.raw`q = \frac{\htmlData{term=quantile}{t_{\nu}^{-1}(1-p)}}{\htmlData{term=stretch}{\sqrt{\nu/(\nu-2)}}}`,
+    String.raw`\text{position} = \htmlData{term=size}{\frac{\text{limit}}{q\,\sigma}}`,
+  ]}
+  terms={[
+    { id: 'chance', label: 'One day in ten years' },
+    { id: 'quantile', label: 'From chance to size' },
+    { id: 'stretch', label: 'Back to a spread of 1' },
+    { id: 'size', label: 'The position' },
+  ]}
+  lines={[
+    { code: 'p = 1 / (252 * 10)', term: 'chance' },
+    { code: 'stretch = np.sqrt(nu / (nu - 2))', term: 'stretch' },
+    { code: 'q = stats.t.isf(p, nu)', term: 'quantile' },
+    { code: 'q = q / stretch' },
+    { code: 'position = 100_000 / (q * daily_sd)', term: 'size' },
+  ]}
+/>
+
+`scipy.stats` holds many distributions. `sf(x)` gives the chance of a value above `x`, and `isf(p)` goes back from the chance to the value.
+
+<PythonCell cell={cells.crash} />
+
+At 1.5 standard deviations the normal expects *more* falls. At 3 the Student t has taken over, and at 5 the two no longer describe the same world.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The definition says that a Student t is a normal move with random volatility. Build it that way and compare with the exact tail.
+
+<PythonCell cell={cells.check} before={[cells.crash]} />
+
+The third check is a warning. The average fourth power of two million moves is larger than that of two thousand, and it does not settle. With 4 degrees of freedom there is nothing for it to settle on. So we checked the model with *shares of days*, which always have a mean and a standard error.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.crash]} />
+
+**Daily volatility matters most.** The position halves when volatility doubles. How rare the day should be comes next, and the degrees of freedom are close behind. But the first two can be measured or chosen. The last one has to be guessed from a few rare days, and going from 3 to 30 more than doubles the position.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can the tail be measured? This cell uses <strong>synthetic</strong> moves, so that we know the truth. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.crash, cells.sensitivity]} />
+
+The fit scores many pairs of $\nu$ and scale and keeps those that explain the data almost as well as the best. Lesson 3.2 explains the method. Look at three things.
+
+- The range for $\nu$ holds the true value of 4, and the count of large falls is of the right size. The normal expected 0.2 of them.
+- In the chart, the data follows the Student t. The normal line lies above the data up to about 2 standard deviations, and far below it after that. The last few points scatter, because each of them is one single day.
+- The model fails at the last line. After a large day, another large day is several times more likely than usual. These moves were made with one volatility for each week. The Student t gets the *size* of the rare days right and says nothing about *when* they come. It also means that the range for $\nu$ is too narrow: neighbouring days are not separate evidence.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the model for the size of rare days**, when many years of data stand behind the exponent.
+
+**Do not trust it for tomorrow.** After a wild day the next one is likely to be wild, and this model does not know that.
+
+**What I would do differently because of this:** report how far the answer moves between $\nu = 3$ and $\nu = 6$, and never quote a kurtosis without asking whether it exists.
+
+<SaveModel id="2.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.7 Heavy tails" file="2-7-heavy-tails" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where heavy tails mislead you">
+
+**The line is not a line.** On a chart with two log scales, a power tail is straight. But a lognormal with a wide spread looks nearly straight there as well, over one or two factors of ten. A short straight piece proves little.
+
+<Look at="moving-cutoff" step={1}>
+
+**The world has an end.** No flood costs more than the whole valley, so the true variance of flood damage is finite. That is less comforting than it sounds. Up to the cutoff the average behaves as if there were no end, and the cutoff is far beyond your data.
+
+</Look>
+
+<Look at="one-event" step={2}>
+
+**Quiet samples look safe.** For an exponent of 1.1, most runs of a hundred floods average less than the true mean. The typical history of a heavy tail is a history without the big one.
+
+</Look>
+
+**Rare days are not evenly spread.** Heavy tails and wild periods are two different facts about markets. The Student t has the first. Lesson 3.11 adds the second.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Bigger and rarer">
+
+Insurance claims over 1 million are Pareto with exponent 2. Which share is over 5 million? A claim has just passed 5 million. How large should you expect it to be? Does the variance exist?
+
+<Hint>
+
+Use $(x_m/x)^\alpha$ first. Then use the theorem about a limit $u$.
+
+</Hint>
+
+<Solution>
+
+$(1/5)^2 = 4\%$.
+
+Given that it is over 5 million, the average is $\frac{2}{2-1} \times 5 = 10$ million.
+
+The variance needs the second moment, and $k = 2$ is not *below* $\alpha = 2$. So it does not exist. At equality the area still grows without end, like a logarithm.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. What exists?">
+
+A Pareto variable has $x_m = 1$ and $\alpha = 2.5$. Find its mean and variance. A colleague reports a skewness of 11 from 10,000 draws. (Skewness is the average third power of the distance from the mean, in standard deviations.) What do you say?
+
+<Hint>
+
+The variance is $\mathbb E[X^2] - (\mathbb E[X])^2$. Compare 3 with $\alpha$.
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[X] = 2.5/1.5 = 1.667$ and $\mathbb E[X^2] = 2.5/0.5 = 5$. The variance is $5 - 2.778 = 2.222$.
+
+Skewness needs the third moment, and $3 > 2.5$. It is infinite. The 11 is a true statement about those 10,000 draws and about nothing else. With 100,000 draws the number would most likely be larger.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+If $X$ is Pareto, then $\log(X/x_m)$ is exponential with mean $1/\alpha$. So the average of these logs estimates $1/\alpha$. Write `tail_exponent(damages, smallest)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exponent} />
+
+<Hint>
+
+Divide by the smallest value, take the natural log of each, average, and turn the result over.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exponent.solution} />
+
+Why the log is exponential: $\mathbb P(\log(X/x_m) > y) = \mathbb P(X > x_m e^{y}) = e^{-\alpha y}$. A heavy tail is an exponential seen through $e^{y}$. That is also why the average of the logs is well behaved while the average of $X$ is not.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Will the record fall?">
+
+You have 40 years of yearly maxima, independent and all from the same continuous distribution. How likely is it that at least one of the next 10 years beats the record? Which distribution did you assume?
+
+<Hint>
+
+Think of all 50 years together, before you know any of them. Which one is the largest?
+
+</Hint>
+
+<Solution>
+
+All 50 years are alike, so each is equally likely to hold the largest value. The largest is in the last 10 with probability $10/50 = 20\%$. In general it is $\frac{m}{n+m}$.
+
+No distribution was assumed, only that the years are independent, alike and free of ties. That holds for heavy and thin tails.
+
+A strong answer goes on: the tail decides *by how much* the record is beaten. With a thin tail the new record is a little higher. With a power tail it is on average $\frac{\alpha}{\alpha-1}$ times the old one, or more. And if the world is changing, the years are not alike, and 20% is too low or too high.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The rule of 80 and 20">
+
+In a Pareto population with $\alpha > 1$, show that the largest share $p$ of the members holds the part $p^{\,1-1/\alpha}$ of the total. Which $\alpha$ makes the top 20% hold 80%? How much does the top 1% hold then?
+
+<Hint>
+
+Let $u$ be the limit that a share $p$ exceeds. The part they hold is $p \cdot \mathbb E[X \mid X > u]$, divided by $\mathbb E[X]$.
+
+</Hint>
+
+<Solution>
+
+From $(x_m/u)^\alpha = p$ we get $u = x_m\,p^{-1/\alpha}$. Then
+
+$$
+\frac{p \cdot \frac{\alpha}{\alpha-1}\,u}{\frac{\alpha}{\alpha-1}\,x_m} = p\,\frac{u}{x_m} = p^{\,1-1/\alpha}.
+$$
+
+For the rule we need $0.2^{\,1-1/\alpha} = 0.8$, so $1 - 1/\alpha = \frac{\log 0.8}{\log 0.2} = 0.139$ and $\alpha = 1.16$.
+
+The top 1% then holds $0.01^{0.139} = 52.8\%$. A population that follows the rule of 80 and 20 all the way up is more unequal than the rule makes it sound. For our floods with $\alpha = 1.5$, the largest 20% do 58.5% of the damage.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Power tail:** $\mathbb P(X > x) = (x_m/x)^\alpha$. Ten times larger is always $10^\alpha$ times rarer.
+- **What exists:** the $k$-th moment, exactly when $k < \alpha$. For a Student t, $\alpha$ is $\nu$.
+- **Beyond a limit:** expect $\frac{\alpha}{\alpha-1}$ times the limit. The worst so far is not the worst.
+- **Same volatility, other tails:** the Student t has calmer ordinary days and far worse rare ones.
+- **The habit:** when a model calls yesterday impossible, doubt the model.
+
+This lesson builds on 2.6 (exponential and normal). Next, 2.8 looks at two random quantities together. Lesson 2.13 shows what heavy tails do to averages, 3.11 lets volatility change over time, and 18.11 turns tail exponents into a tool for stress tests.
+
+<FinishLesson id="2.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,602 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have a model with unknown numbers in it, and one set of data. Which values should you put in? And how do you know whether the data have settled the matter, or would have been just as happy with quite different values?
+
+</Question>
+
+<Intuition title="Try every world, and keep the one that fits">
+
+You want to know how many fish live in a lake. You catch 100, tie a small tag to each, and let them go. A week later you catch a fish, look for a tag, and put it back. You do this 60 times, and you see 12 tags. Suppose that each time every fish in the lake is equally likely to be the one you catch.
+
+You cannot see the lake. But you can *imagine* lakes. For a lake of 300 fish, compute the chance of a catch like yours. Do the same for 400, for 500, and so on. Then take the lake that gives your catch the highest chance.
+
+<SceneBySlug slug="which-lake" />
+
+This is <Term id="maximum-likelihood">maximum likelihood</Term>. Lesson 1.7 used it to fit a line. Here we ask two more questions: how large is the error of the answer, and when does the method mislead?
+
+The picture already holds the answer to the first one. The **place** of the peak is the estimate. The **width** of the peak is the error.
+
+</Intuition>
+
+<RealWorld title="Three dice in a box">
+
+A box of games holds three dice, with 4, 6 and 12 sides. A friend takes one of them, hides it, and rolls it three times. The results are 3, 5 and 2. Which die is it?
+
+| Die | Chance of 3, 5, 2 in this order |
+|---|---:|
+| 4 sides | 0, because it has no 5 |
+| 6 sides | $1/6^3 = 1/216$ |
+| 12 sides | $1/12^3 = 1/1{,}728$ |
+
+The die with 6 sides makes the rolls 8 times more likely than the one with 12. So it is the best guess.
+
+Look at what the table does *not* say. It does not say that the die has 6 sides with a chance of 1/216. The numbers do not add up to 1 either. They are chances of the *rolls*, one for each die. If the box held eight dice with 12 sides and one with 6, both kinds would be equally believable after these rolls. Lesson 3.4 adds that kind of knowledge.
+
+</RealWorld>
+
+<Maths title="The peak, its place and its width">
+
+Let $x_1, \dots, x_n$ be independent observations. The model gives each one the probability or density $f(x;\theta)$. The number $\theta$ is unknown.
+
+<Statement kind="Definition" name="Likelihood">
+
+The <Term id="likelihood">likelihood</Term> of $\theta$ and its logarithm, the <Term id="log-likelihood">log-likelihood</Term>, are
+
+$$
+\begin{aligned}
+L(\theta) &= \prod_{i=1}^n f(x_i;\theta) \\
+\ell(\theta) &= \sum_{i=1}^n \log f(x_i;\theta).
+\end{aligned}
+$$
+
+The data are fixed, and $\theta$ moves. The maximum likelihood <Term id="estimator">estimator</Term> $\hat\theta$ is the $\theta$ at which $\ell$ is largest.
+
+</Statement>
+
+The logarithm rises with its input, so the peak stays where it is. A product becomes a sum, and that is easier for people and for computers.
+
+**A share.** For $k$ hits in $n$ independent tries, $\ell(p) = k\log p + (n-k)\log(1-p)$, plus a term without $p$. If $k$ is neither 0 nor $n$, its slope is zero where
+
+$$
+\frac{k}{p} = \frac{n-k}{1-p}, \quad\text{so}\quad \hat p = \frac kn .
+$$
+
+For the lake, $p = 100/N$. The peak does not care about the name of the unknown, so $\hat N = 100/\hat p = 100 \cdot 60/12 = 500$.
+
+**A rate.** Orders arrive independently at a constant <Term id="arrival-rate">arrival rate</Term> $\lambda$. A waiting time $x$ then has the density $\lambda e^{-\lambda x}$, an <Term id="exponential-distribution">exponential distribution</Term>. If $n$ waiting times add up to $T$,
+
+$$
+\ell(\lambda) = n\log\lambda - \lambda T, \qquad \hat\lambda = \frac nT .
+$$
+
+### How large is the error?
+
+The slope of $\ell$ is called the <Term id="score">score</Term>. The error comes from how fast the slope changes, which is the bend of $\ell$.
+
+<Statement kind="Theorem" name="Error of a maximum likelihood estimate">
+
+Let the observations be independent draws from $f(x;\theta_0)$. So the model is right, and $\theta_0$ is the truth.
+
+**The estimate settles on the truth.** Let different $\theta$ give different distributions. Let the allowed range of $\theta$ be closed and bounded, and let $\log f(x;\theta)$ be continuous in $\theta$. For all $\theta$ at once, let its size stay below some $M(x)$ with a finite average. Then $\hat\theta$ is <Term id="consistent">consistent</Term>.
+
+**Its error is close to normal.** In addition, let $\theta_0$ lie inside the allowed range and not at its edge. For all $\theta$ near $\theta_0$, let the set of possible $x$ be the same, let $f$ have two continuous derivatives in $\theta$ that may be swapped with the integral (or sum) over $x$, and let the size of the second derivative of $\log f$ stay below some $K(x)$ with a finite average. Let the information $I(\theta_0)$ below be finite and above zero. Then $\sqrt n\,(\hat\theta - \theta_0)$ tends to a normal distribution with mean 0 and variance $1/I(\theta_0)$. So for large $n$
+
+$$
+\operatorname{SE}(\hat\theta) \approx \frac{1}{\sqrt{n\,I(\theta_0)}} .
+$$
+
+Here $I$ is the <Term id="fisher-information">Fisher information</Term> of one observation,
+
+$$
+\begin{aligned}
+I(\theta) &= \mathbb E\Bigl[\Bigl(\frac{\partial \log f}{\partial\theta}\Bigr)^2\Bigr] \\
+&= -\,\mathbb E\Bigl[\frac{\partial^2 \log f}{\partial\theta^2}\Bigr].
+\end{aligned}
+$$
+
+</Statement>
+
+A rate has no largest possible value, so its range is not bounded. Then something else must show that the peak does not run away. For a share and for a rate, the formulas for $\hat p$ and $\hat\lambda$ show it: both settle by the law of large numbers. The derivation below is for the second part. What happens when a condition fails stands under "No failure yet".
+
+<Derivation>
+
+<Step>
+
+**At the truth, the slope is zero on average.** Write $f'$ for the slope of $f$ in $\theta$. Then
+
+$$
+\mathbb E\Bigl[\frac{f'}{f}\Bigr] = \int \frac{f'}{f}\, f \,dx = \frac{d}{d\theta}\int f\,dx = 0 .
+$$
+
+<Why>
+
+The slope of $\log f$ is $f'/f$. A density always adds up to 1, and the slope of the constant 1 is zero. The swap of slope and integral is one of the conditions. It fails if the set of possible $x$ moves with $\theta$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The variance of the slope is the average bend, with a minus sign.** The bend of $\log f$ is
+
+$$
+\frac{f''}{f} - \Bigl(\frac{f'}{f}\Bigr)^2 .
+$$
+
+<Why>
+
+This is the quotient rule. The first term averages zero, for the same reason as in the first step. What remains is minus the average of the squared slope. So the two forms of $I$ agree.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Close to the peak, the slope is nearly a straight line.**
+
+$$
+\begin{aligned}
+0 = \ell'(\hat\theta) &\approx \ell'(\theta_0) + \ell''(\theta_0)\,(\hat\theta - \theta_0) \\
+\hat\theta - \theta_0 &\approx \frac{\ell'(\theta_0)}{-\ell''(\theta_0)}
+\end{aligned}
+$$
+
+<Why>
+
+This is the first step of a Taylor series. It needs $\hat\theta$ close to $\theta_0$, which the first part of the theorem gives for large $n$. It needs a bend that hardly changes nearby. And it needs a peak with slope zero, which fails at an edge.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The top is random, and the bottom settles down.** The top is close to normal with mean 0 and variance $nI$. The bottom is close to $nI$. So the ratio has the variance $nI/(nI)^2 = 1/(nI)$.
+
+<Why>
+
+Both are sums over $n$ independent observations. The top follows the central limit theorem (lesson 2.14), and the bottom the law of large numbers (2.13).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In practice you do not know $\theta_0$, so you take the bend at the peak:
+
+$$
+\operatorname{SE}(\hat\theta) \approx \frac{1}{\sqrt{-\ell''(\hat\theta)}} .
+$$
+
+For the rate, $\ell''(\lambda) = -n/\lambda^2$, so the error is $\hat\lambda/\sqrt n$. Only the *number of events* counts. With several unknowns, $-\ell''$ becomes a table of second derivatives. The variances stand on the diagonal of its inverse.
+
+Under the same conditions no <Term id="unbiased">unbiased</Term> estimator has a smaller variance than $1/(nI)$. This is the Cramér–Rao bound. So in large samples maximum likelihood wastes almost nothing, *if the model is right*.
+
+### A range without the parabola
+
+The last two steps also say how far the truth lies below the peak:
+
+$$
+\ell(\hat\theta) - \ell(\theta_0) \approx \tfrac12\, nI\,(\hat\theta-\theta_0)^2 .
+$$
+
+The right side is half the square of a number that is close to standard normal. Such a number stays within ±1.96 in 95% of cases, and $1.96^2/2 = 1.92$. So the <Term id="likelihood-range">likelihood range</Term>, all $\theta$ with $\ell(\theta) \ge \ell(\hat\theta) - 1.92$, holds the truth in about 95% of large samples. For the lake it runs from 320 to 888. It is not symmetric, and that is right: a catch of 60 rules out small lakes better than large ones. The parabola was used only to find the number 1.92. The range follows the true shape of $\ell$, and it stays the same if you rename the unknown, for example from $N$ to $p$.
+
+**What the 1.92 takes for granted.** It needs the conditions of the theorem: a right model, independent observations, enough of them, and a truth that is not at the edge. It is also a rule for *one* number. If the model has others, take their best values for each $\theta$, and the 1.92 stays. A region that holds *two* numbers together in 95% of samples needs a drop of 3.00.
+
+Lesson 2.7 used the rule for the tail of daily moves. Those days came in weeks with a shared volatility, so they were not independent, and the range was too narrow.
+
+</Maths>
+
+<Animation title="When two numbers share one peak">
+
+Daily returns have fat tails. The <Term id="student-t">Student t</Term> from lesson 2.7 describes them with a scale $s$ and the <Term id="degrees-of-freedom">degrees of freedom</Term> $\nu$. The smaller $\nu$, the fatter the tails. Here the returns are made up with $\nu = 4$ and $s = 0.8$.
+
+<SceneBySlug slug="a-long-ridge" />
+
+The shaded region holds all pairs within 1.92 of the best. Its shadow on the axis of $\nu$ is the likelihood range for $\nu$. In words: for each $\nu$ take the best scale, and keep $\nu$ if that pair is good enough. The shadow is a 95% range for $\nu$. The region itself holds the true *pair* in only about 85% of samples.
+
+</Animation>
+
+<QuantUse title="Rates, tails and defaults">
+
+**Orders.** A market maker counts 40 buy orders in 10 minutes. The best rate is 4 a minute with an error of $4/\sqrt{40} = 0.63$, and the likelihood range runs from 2.9 to 5.4. To know a rate to within 10% you need $(1.96/0.1)^2 = 384$ orders. In a busy share that may take minutes. In a quiet one it may take weeks, and by then the rate has changed.
+
+**Tails.** Risk limits depend on days that hardly ever come. The likelihood uses *all* days to choose the shape, and the shape then speaks about the rare ones. That is a loan from the model, and the ridge shows how large it is.
+
+**Almost everything with hidden parts.** Models of changing volatility (3.11), hidden market regimes (20.6) and default rates are fitted in this way. The formula for $f$ changes. The three steps stay: write the log-likelihood, find its peak, look at its width.
+
+<InYourPapers>
+
+Suppose you compare two models by how well they explain the same returns. Which of their numbers lie on a ridge, so that the data cannot separate them? What will you do if the best value of one of them sits at the edge of what is allowed? The days are not independent. What does this do to a range that assumes they are? And which of your conclusions would change if you moved along the ridge?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about rare things">
+
+A lender has made 200 loans of a new kind. After one year not a single one has failed. If a loan fails, 60 of every 100 are lost. Suppose that the loans fail independently of each other. In a crisis they do not, and then the clean year says even less.
+
+<Compare title="How much extra interest?">
+
+<Without>
+
+"The failure rate is 0 out of 200. We need no extra interest for this risk. We offer the same rate as for our safest clients."
+
+</Without>
+
+<With>
+
+"Zero is only the peak. Rates up to 0.96% fit almost as well. Even at 1.5% a clean year happens once in 20 times. That is a loss of $1.5\% \times 0.6 = 0.9\%$ a year. We ask for 0.9% more until we have more loans."
+
+</With>
+
+</Compare>
+
+A trader may lose 100,000 on a day that comes once in 1,000 days. There is one year of returns, the one from the animation.
+
+<Compare title="How large may the position be?">
+
+<Without>
+
+"The best fit is $\nu = 4.2$. The rare loss is 5.4%. The position can be 1.85 million."
+
+</Without>
+
+<With>
+
+"Every $\nu$ from 2.6 to 7.8 fits. The rare loss lies between 4.0% and 9.0%, and one year cannot say where. Until the data say more, I plan with 9.0%. The position is 1.11 million."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: an estimate, its error, and a test of both">
+
+<ModelStep step="modelling">
+
+We are modelling the shape of daily returns. The decision is how large a position may be, so that a loss that comes once in 1,000 days stays below a limit.
+
+First the lake, by brute force. `stats.binom.logpmf` gives the logarithm of the chance of a catch. It takes a whole array of lakes at once. `argmax` gives the place of the largest entry.
+
+<PythonCell cell={cells.lake} />
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The days are independent. The *direction* of returns is close to that. The *size* is not: wild days come together. So the data hold less information than the formula thinks.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One scale and one tail hold for the whole period. Over a few months this can pass. Over ten years it does not, and step 7 shows what it does to $\nu$.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The Student t has the right kind of shape. A QQ plot (lesson 1.5) can test it, and you should look at one after every fit.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\ell(\mu,s,\nu) = {}& n\log c_\nu - n\log s \\
+&- \frac{\nu+1}{2}\sum_{i=1}^n \log\Bigl(1+\frac{x_i^2}{\nu}\Bigr) \\
+x_i = {}& \frac{r_i-\mu}{s}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Status |
+|---|---|---|---|
+| $r_i$ | Daily return | percent | known |
+| $\mu$ | Centre | percent | estimated |
+| $s$ | Scale | percent | estimated |
+| $\nu$ | Degrees of freedom | none | estimated |
+| $c_\nu$ | Makes the density add up to 1 | none | formula |
+
+The constant is $c_\nu = \Gamma(\frac{\nu+1}{2}) \big/ \bigl(\Gamma(\frac\nu2)\sqrt{\nu\pi}\bigr)$. $\Gamma$ is the gamma function, which extends the factorial to all positive numbers.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=const}{n\log c_\nu} - \htmlData{term=scale}{n\log s}`,
+    String.raw`- \htmlData{term=tail}{\tfrac{\nu+1}{2}\textstyle\sum \log(1+x_i^2/\nu)}`,
+  ]}
+  terms={[
+    { id: 'const', label: 'Adds up to 1' },
+    { id: 'scale', label: 'Price of a wide curve' },
+    { id: 'tail', label: 'Distance of each day' },
+  ]}
+  lines={[
+    { code: 'len(r) * (gammaln((nu+1)/2) - gammaln(nu/2) - np.log(nu*np.pi)/2)', term: 'const' },
+    { code: '- len(r) * np.log(s)', term: 'scale' },
+    { code: '- (nu + 1)/2 * np.log1p(x**2 / nu).sum()', term: 'tail' },
+  ]}
+/>
+
+Some choices in the code need a word.
+
+- `gammaln` is the logarithm of $\Gamma$. $\Gamma$ itself is too large for the computer from about 172 on.
+- `np.log1p(u)` is $\log(1+u)$, and it stays exact when $u$ is tiny.
+- The search works with $\log s$ and $\log \nu$. Then it can go anywhere, and $s$ and $\nu$ stay positive.
+- `bend` finds the second derivatives by small steps. `np.eye(k)[i]` is a list of zeros with a 1 in place `i`, so each step moves one unknown. `np.linalg.inv` inverts the table. An error of 0.1 in $\log s$ is an error of about 10% in $s$, by the delta method (3.1).
+
+<PythonCell cell={cells.engine} />
+
+All three true values lie inside. For $\nu$ the two ranges differ: ±1.12 around 3.97 against 3.1 to 5.3. The second one leans to the right, as the ridge does.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Where a formula exists, the search must agree with it. And a range that promises 95% must keep the promise, so we count.
+
+<PythonCell cell={cells.check} before={[cells.engine]} />
+
+The first check tests the search and the bend. The second tests the *promise*: the shares stay close to 95%, even for five events. The third tests the theory for the centre of a Student t with $\nu = 4$. The slope averages zero, and its variance is $(\nu+1)/(\nu+3)$. Problem 5 derives this. It is where the $\sqrt{1.5}$ in lesson 1.7 came from.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Estimate the tail again and again, on records of different lengths. `args=(x,)` hands the data to the function that `minimize` searches, and `.ljust(28)` fills a text with spaces up to 28 places.
+
+<PythonCell cell={cells.sensitivity} before={[cells.engine]} />
+
+**The number of days matters most, and thin tails need more of them.** For a true $\nu$ of 10 and 250 days, the middle 80% of the estimates run from 6.6 to 26.7. The second table shows why this is less bad than it looks. From $\nu = 10$ all the way to 1,000 the rare loss moves by 0.6 points. From 3 to 4 alone it moves by 0.8. So report the *loss* with a range, not only $\nu$.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now ten years. The data are <strong>synthetic</strong>. In every year $\nu$ is 8, but the scale changes from year to year. The ranges now come from the drop of 1.92. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.engine]} />
+
+- **The fit to all years is confident and wrong.** It says $\nu = 3.2$ with a range from 2.9 to 3.7. The true 8 is far outside.
+- **The model has mixed up two things.** Calm and wild years together look like one distribution with fat tails. The likelihood found the closest Student t, and its tails are much fatter than those of any single year.
+- **The separate fits are vague and honest.** Every range is wide. In year 9 the search runs off towards infinity, because that year looks normal. All ten ranges hold the true 8. One miss would have been no surprise: with the seeds 1 to 30, 15 of 300 ranges missed it. That is the promised 5%.
+- **The gain is far beyond luck.** Splitting adds 27 numbers. Numbers that do nothing would raise the log-likelihood by about half a point each. The gain is 271.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the estimate together with its range,** when the days have similar volatility and the QQ plot is straight.
+
+**Do not trust a single best $\nu$,** or a narrow range from data with changing volatility. A narrow range says that the data are clear *if the model is right*.
+
+**What I would do differently because of this:** draw the log-likelihood before I report a number. Move along the ridge and see whether the decision changes. And test the model on parts of the data before I believe the error.
+
+<SaveModel id="3.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.2 Maximum likelihood" file="3-2-maximum-likelihood" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="No failure yet">
+
+<SceneBySlug slug="a-peak-at-the-edge" />
+
+**The peak is at the edge.** The slope there is not zero, so the bend says nothing about the error. The rule of 1.92 still gives a useful end, but no longer 95%. If the true rate is just above 0.96%, a clean record comes in 15% of samples, and each time the range misses the truth. A stricter rule asks which rate would give a clean record in only 5% of cases. It is close to $3/n$, here 1.5%.
+
+**The truth is at the edge.** Then the estimate can miss on one side only, and its error is not normal, however large the sample is. Problem 4 shows what becomes of the 1.92.
+
+**The model is wrong.** The method then settles on the member of the family with the highest average of $\log f$ over the real data, and does not warn you. The error from the bend is in general wrong as well, and so is the 1.92. Fit a normal to independent data with <Term id="kurtosis">kurtosis</Term> $\kappa$, and the true <Term id="standard-error">standard error</Term> of the volatility is larger by the factor $\sqrt{(\kappa-1)/2}$. For a Student t with $\nu = 5$, $\kappa$ is 9 and the factor is 2.
+
+**The observations depend on each other.** A sum over 1,000 days that move together has the information of far fewer days. The peak looks sharper than it is.
+
+**There are several peaks.** A search climbs the nearest one. Start it from several places and compare the heights.
+
+**There is no peak at all.** Mix two bells, put the centre of one exactly on one day, and let its width go to zero. The density at that day grows without end, and so does the likelihood. Forbid tiny widths.
+
+**The unknown number sets the border.** For numbers drawn evenly between 0 and $\theta$ the best estimate is the largest one seen. The likelihood jumps there, the theorem does not apply, and the error shrinks like $1/n$.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The help desk">
+
+A help desk gets 24 calls in 8 hours. Assume that they come independently at a constant rate. Give the best rate, its standard error, and the range of ±1.96 errors. How many calls would halve the error in percent?
+
+<Hint>
+
+The best rate is $n/T$, and its error is the rate divided by $\sqrt n$.
+
+</Hint>
+
+<Solution>
+
+The best rate is $24/8 = 3$ calls an hour. The error is $3/\sqrt{24} = 0.61$. The range runs from 1.8 to 4.2.
+
+The error in percent is $1/\sqrt n$, about 20%. To halve it you need four times as many calls, 96.
+
+The likelihood range is 2.0 to 4.4. It lies a little higher, because the hill falls more slowly on the right. With 24 calls the difference hardly matters. With 3 calls it would.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Why the likelihood divides by n">
+
+Let $x_1, \dots, x_n$ be independent draws from a normal distribution with unknown $\mu$ and $\sigma$. Find both maximum likelihood estimates. Is the estimate of $\sigma^2$ correct on average? How far off is it for 20 days?
+
+<Hint>
+
+The log-likelihood is $-n\log\sigma - \frac{1}{2\sigma^2}\sum (x_i-\mu)^2$, plus a constant. Find $\mu$ first. The answer does not depend on $\sigma$.
+
+</Hint>
+
+<Solution>
+
+For any $\sigma$, the sum of squares is smallest at $\hat\mu = \bar x$. The slope in $\sigma$ is
+
+$$
+-\frac n\sigma + \frac{1}{\sigma^3}\sum (x_i - \bar x)^2 = 0,
+$$
+
+so $\hat\sigma^2 = \frac1n \sum (x_i-\bar x)^2$.
+
+Lesson 3.1 showed that the sum averages $(n-1)\sigma^2$. So $\hat\sigma^2$ averages $\frac{n-1}{n}\sigma^2$. For 20 days that is 5% too low.
+
+Maximum likelihood does not promise to be right on average. It promises to settle on the truth, and the factor $(n-1)/n$ goes to 1.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `likelihood_range(hits, n)`. It returns the lowest and the highest probability whose log-likelihood is at most 1.92 below the best. The hidden check also tries 0 hits and a perfect record.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Try a million values of $p$ between 0 and 1, and leave out 0 and 1 themselves. Compute the log-likelihood of all of them at once, as in the cell with the lake.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With 0 hits, `hits * np.log(p)` is 0 for every $p$ in the list, because $p = 0$ is not in it. That is why the list starts a little above zero.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Does this fund have fat tails?">
+
+You fit a Student t to 1,000 daily returns of a fund and get $\nu = 25$. The log-likelihood is 1.2 higher than for a normal distribution. A colleague says: "1.2 is below 1.92, so the tails are normal." Another one says: "The best $\nu$ is finite, so the tails are fat." Who is right? What do you do next?
+
+<Hint>
+
+Which $\nu$ gives the normal distribution? Use $1/\nu$ as the unknown number, and ask where the normal sits in its allowed range.
+
+</Hint>
+
+<Solution>
+
+**Neither.** The normal is $\nu = \infty$, or $1/\nu = 0$. That is the *edge* of the allowed range. Suppose that the truth is normal and the days are independent. Then in about half of all large samples the best $1/\nu$ is 0 and the gain is zero. In the other half the gain behaves like half the square of a standard normal number.
+
+So the border for a chance of 5% is not 1.92. It is $1.645^2/2 = 1.35$. A gain of 1.2 has a chance of about 6% if the tails are normal. That is weak evidence, not proof in either direction.
+
+**Next steps.** Give a range for $1/\nu$, and turn it into a range for the rare loss, because that is what matters. Look at a QQ plot. Split the period, since changes of volatility can produce such a gain without any fat tail inside a period. Then ask what the fund holds. A fund that sells insurance against crashes can look normal for years.
+
+A strong answer names the edge without being asked, and moves the talk from "fat or not" to "how large can the rare loss be".
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The centre of a Student t">
+
+Show that one observation of a Student t with scale $s$ carries the information $I = \frac{\nu+1}{(\nu+3)\,s^2}$ about its centre $\mu$. Compare the error of the maximum likelihood estimate with the error of the plain average, for $\nu = 3$.
+
+<Hint>
+
+Put $z = (x-\mu)/s$ and $U = 1/(1+z^2/\nu)$. Write the squared slope with $U$. To average $U^m$, note that $U^m$ times the density is again the density of a Student t, up to a constant and a change of scale.
+
+</Hint>
+
+<Solution>
+
+**The slope.** From $\log f = -\frac{\nu+1}{2}\log(1+z^2/\nu)$ plus terms without $\mu$,
+
+$$
+\frac{\partial \log f}{\partial \mu} = \frac{\nu+1}{s}\cdot\frac{z}{\nu+z^2}.
+$$
+
+Since $z^2 = \nu(1-U)/U$ and $\nu + z^2 = \nu/U$, its square is
+
+$$
+\frac{(\nu+1)^2}{\nu s^2}\,U(1-U).
+$$
+
+**The averages of $U$ and $U^2$.** The density of $z$ is $c_\nu U^{(\nu+1)/2}$. So $U^m$ times the density is $c_\nu U^{(\nu+2m+1)/2}$, the shape of a Student t with $\nu + 2m$ degrees of freedom, stretched. Adding up gives
+
+$$
+\mathbb E[U^m] = \frac{c_\nu}{c_{\nu+2m}}\sqrt{\frac{\nu}{\nu+2m}} .
+$$
+
+Put in $c_\nu$ and use $\Gamma(a+1) = a\,\Gamma(a)$:
+
+$$
+\begin{aligned}
+\mathbb E[U] &= \frac{\nu}{\nu+1} \\
+\mathbb E[U^2] &= \frac{\nu(\nu+2)}{(\nu+1)(\nu+3)}
+\end{aligned}
+$$
+
+**Together.** The difference is $\mathbb E[U(1-U)] = \frac{\nu}{(\nu+1)(\nu+3)}$, and so
+
+$$
+\begin{aligned}
+I &= \frac{(\nu+1)^2}{\nu s^2}\cdot\frac{\nu}{(\nu+1)(\nu+3)} \\
+&= \frac{\nu+1}{(\nu+3)s^2}.
+\end{aligned}
+$$
+
+**The comparison.** The error of the maximum likelihood estimate is $\frac{s}{\sqrt n}\sqrt{\frac{\nu+3}{\nu+1}}$. Here $s$ and $\nu$ are taken as known. The variance of one observation is $s^2\frac{\nu}{\nu-2}$ for $\nu > 2$, so the average has the error $\frac{s}{\sqrt n}\sqrt{\frac{\nu}{\nu-2}}$. For $\nu = 3$ the factors are $\sqrt{1.5} = 1.22$ and $\sqrt 3 = 1.73$.
+
+The average needs $3/1.5 = 2$ times as many days for the same error. It treats a wild day like every other day. The likelihood knows that wild days belong to this distribution, and gives them little weight.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Likelihood** is the chance of the data for a given parameter. It is not the chance of the parameter.
+- **The place of the peak is the estimate, and its width is the error:** $1/\sqrt{-\ell''}$, or everything within 1.92 of the top.
+- **Events carry the information.** The error of a rate is $\hat\lambda/\sqrt n$, however long you waited.
+- **A ridge** means that the data know a mixture of two numbers, and not each of them. Move along it before you decide.
+- **The error assumes the model.** At an edge, with dependent days or with a wrong shape, neither the bend nor the 1.92 keeps its promise.
+
+This lesson builds on 1.7 (the likelihood of a line) and 3.1 (what an error is). Next, 3.3 turns the drop of 1.92 into a test, 3.4 adds what you knew before the data, and 3.7 finds errors when no formula holds. Lesson 3.11 fits changing volatility by the same method, and 15.9 shows ridges in the calibration of option models.
+
+<FinishLesson id="3.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

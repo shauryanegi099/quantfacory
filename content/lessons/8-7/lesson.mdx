@@ -1,0 +1,552 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A computer follows a random path in steps, and each step is a little wrong. You make the steps shorter. How fast does the result become right, and is that the best use of your computing time?
+
+</Question>
+
+<Intuition title="Same luck, long steps">
+
+<SceneBySlug slug="three-copies-one-noise" />
+
+In lesson 0.8 a rule without luck was followed in steps, and twice as many steps gave half the error. With luck this is no longer so. The misses of single steps point up or down at random, and they add up like a random walk. Four times as many steps are needed to halve the miss of a path.
+
+There is good news on the other side. A price is an average over many paths, and in an average most of these misses cancel. So one simulation has two errors, and they shrink at different speeds. This lesson measures both and then uses them to spend computing time well.
+
+</Intuition>
+
+<RealWorld title="Moss on a wall">
+
+A patch of moss grows by 10% in a wet half-day and shrinks by 10% in a dry one. Each happens with chance one half. (Made-up numbers.) A gardener looks only in the evening and *adds* the two percentages of the day. The moss multiplies them.
+
+| Morning, afternoon | Added | True | Miss |
+|---|---:|---:|---:|
+| wet, wet | 1.20 | $1.1 \times 1.1 = 1.21$ | 0.01 too low |
+| wet, dry | 1.00 | $1.1 \times 0.9 = 0.99$ | 0.01 too high |
+| dry, wet | 1.00 | $0.9 \times 1.1 = 0.99$ | 0.01 too high |
+| dry, dry | 0.80 | $0.9 \times 0.9 = 0.81$ | 0.01 too low |
+
+**On average the gardener is right.** Two misses go up, two go down, and both columns have the average 1.
+
+**On one wall the gardener is wrong**, by 1% a day. After 100 days the misses have not added up to 100%, and they have not cancelled either. They have grown like a random walk, to about $\sqrt{100} \times 1\% = 10\%$.
+
+**And there is a repair.** The gardener forgot the product of the two moves $x$ and $y$. It can be found from their sum $s$ alone:
+
+$$
+xy = \tfrac12\bigl(s^2 - x^2 - y^2\bigr) = \tfrac12\bigl(s^2 - 0.02\bigr).
+$$
+
+For $s = \pm0.2$ this is $+0.01$, and for $s = 0$ it is $-0.01$. These are exactly the four misses. One needs to know only the sum of the day and the usual size of the moves. The repair for random paths in this lesson is the same formula.
+
+</RealWorld>
+
+<Maths title="Two errors and their orders">
+
+Let $dX = a(X)\,dt + b(X)\,dB$ on $[0,T]$, with $n$ steps of length $h = T/n$. In one step the Brownian motion moves by $\Delta B$. The <Term id="euler-scheme">Euler scheme</Term> is
+
+$$
+\hat X_{t+h} = \hat X_t + a\,h + b\,\Delta B,
+$$
+
+with $a$ and $b$ taken at $\hat X_t$, the value before the step. For the true path $X$ and the copy $\hat X$ with the *same* Brownian motion there are two ways to be wrong at the time $T$.
+
+<Statement kind="Definition" name="Strong and weak error">
+
+The <Term id="strong-error">strong error</Term> is the average miss, $\mathbb E\,\lvert\hat X_T - X_T\rvert$.
+
+The <Term id="weak-error">weak error</Term> for a payment $g$ is the miss of the average, $\bigl\lvert\mathbb E[g(\hat X_T)] - \mathbb E[g(X_T)]\bigr\rvert$.
+
+A scheme has strong (or weak) order $\gamma$ if the error is at most $C\,h^\gamma$ for all small $h$, with a constant $C$ that does not depend on $h$.
+
+</Statement>
+
+With order one, twice the steps halve the error. With order one half, it takes four times the steps. The <Term id="milstein-scheme">Milstein scheme</Term> adds one term, in which $b'$ is the slope of $b$:
+
+$$
+\begin{aligned}
+\hat X_{t+h} ={}& \hat X_t + a\,h + b\,\Delta B \\
+&+ \tfrac12\,b\,b'\,(\Delta B^2 - h).
+\end{aligned}
+$$
+
+<Statement kind="Theorem" name="The orders of the two schemes">
+
+**Euler, strong: one half**, if $a$ and $b$ are Lipschitz and grow at most linearly (lesson 8.1).
+
+**Milstein, strong: one**, in one dimension, if $a$ and $b$ also have enough continuous derivatives, $b\,b'$ is Lipschitz too, and the terms of the next order grow at most linearly.
+
+**Both, weak: one**, if $a$ and $b$ are Lipschitz, $a$, $b$ and the payment $g$ have enough continuous derivatives, and $g$ and all these derivatives grow no faster than a power of $x$.
+
+</Statement>
+
+We prove the orders for the fund of the animation, $dX = \mu X\,dt + \sigma X\,dB$. There the exact step is known (lesson 8.2).
+
+<Derivation>
+
+<Step>
+
+**Open the exact step.** With $\Delta B$ of size $\sqrt h$:
+
+$$
+\begin{aligned}
+&e^{(\mu-\frac12\sigma^2)h+\sigma\Delta B} \\
+&\quad= 1 + \mu h + \sigma\Delta B \\
+&\qquad + \tfrac12\sigma^2(\Delta B^2-h) + R
+\end{aligned}
+$$
+
+<Why>
+
+Use $e^y = 1+y+\frac12y^2+\dots$ and sort by size. $\Delta B^2$ has the size $h$, so it belongs with $\mu h$. The rest $R$ has the size $h^{3/2}$. Euler keeps the first three terms, Milstein the first four, since $b\,b' = \sigma^2X$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What Euler drops in one step** is $m = \frac12\sigma^2(\Delta B^2-h)$, as a share of $X$.
+
+$$
+\mathbb E[m] = 0, \qquad \operatorname{Var}(m) = \tfrac12\sigma^4h^2
+$$
+
+<Why>
+
+$\mathbb E[\Delta B^2] = h$ and $\operatorname{Var}(\Delta B^2) = 2h^2$, for a normal variable with variance $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add the misses of $n = T/h$ steps.**
+
+$$
+\sqrt{n\cdot\tfrac12\sigma^4h^2} = \sigma^2\sqrt{\tfrac12\,T\,h}
+$$
+
+<Why>
+
+The steps are independent and each miss has mean zero, so the variances add. (Each miss is then carried along by the fund. That changes the constant and not the power of $h$.) This is order one half.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With Milstein's term only $R$ is left.** Its random part adds up to $\sqrt n\,h^{3/2} = \sqrt T\,h$, and its average part to $n\,h^2 = T\,h$.
+
+<Why>
+
+The part of $R$ of size $h^{3/2}$ contains $\Delta B\,h$ and $\Delta B^3$, which have mean zero. What does not average out has size $h^2$. Both sums are of order one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average.** One exact step multiplies the mean by $e^{\mu h}$, and one step of either scheme by $1+\mu h$. The gap is $\frac12\mu^2h^2$, and $n$ of them add up to $\frac12\mu^2T\,h$: weak order one.
+
+<Why>
+
+The terms with mean zero have dropped out. For a payment that is not a straight line the variance of a step matters too. It is also right up to size $h^2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $\sigma = 30\%$, three years and 16 steps, the third step gives $0.09\sqrt{\frac12 \cdot 3 \cdot 0.1875} = 4.8\%$ of the fund.
+
+For a general $b$ the new term comes from the luck itself, which changes during the step: $b(X_s) \approx b(X_t) + b'b\,(B_s-B_t)$. Its integral is the one of lesson 7.2, $\int(B_s-B_t)\,dB_s = \frac12(\Delta B^2-h)$.
+
+<Aside>
+
+Where the statements come from: the two strong orders and the weak order of Euler's scheme are given in D. J. Higham, SIAM Review 43 (2001), pages 525 to 546, who measures strong orders of 0.54 and 1.02. The exact conditions for Milstein are A1 to A3 in Giles, Debrabant and Rößler, arXiv 1302.4676, Theorem 3.2.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Wrong paths, right average">
+
+<SceneBySlug slug="copy-or-crowd" />
+
+Which error matters depends on the question.
+
+- **The price of a payment at the end** is an average. Only the weak error counts. The luck may even be replaced by coin flips, because an average needs only the right mean and variance in each step (and a third moment of zero).
+- **A question about one path** needs the copy: how a hedge follows its share, or what happens to two contracts on the same day.
+- **A difference between two simulations with the same luck** needs the copy as well. It has little noise only if both paths stay close to each other. The Python part uses this.
+
+</Animation>
+
+<QuantUse title="What two long steps do to a price">
+
+First, the case without any problem. In the Black-Scholes model the logarithm of the price has constant push and constant luck. Euler's rule for $\ln S$ is then exact, for steps of any length:
+
+$$
+S_{t+h} = S_t\,e^{(r-\frac12\sigma^2)h+\sigma\Delta B}.
+$$
+
+A European call needs one step. Steps are needed only if the contract looks at the price on the way.
+
+Now a model without an exact step. A share follows $dS = 0.05\,S\,dt + 2\sqrt S\,dB$ under Q. Its volatility is $2/\sqrt S$: 20% at a price of 100, 22% at 80, 18% at 120. A call with strike 100 pays in one year. Its value is 10.454 (from a fine grid, as in lesson 8.6). Euler's rule gives, without any sampling error:
+
+| Steps | Price | Miss | Miss × steps |
+|---:|---:|---:|---:|
+| 1 | 10.204 | −0.250 | −0.25 |
+| 2 | 10.334 | −0.120 | −0.24 |
+| 4 | 10.395 | −0.059 | −0.23 |
+| 8 | 10.425 | −0.029 | −0.23 |
+| 16 | 10.440 | −0.014 | −0.23 |
+
+The last column is nearly constant: weak order one, with $c \approx -0.24$. (The payment of a call has a corner, and $2\sqrt S$ is not Lipschitz at zero, a place that this price practically never reaches. So the theorem as stated does not cover the example. The table shows that the order holds here.) This part of an error is called the <Term id="discretisation-error">discretisation error</Term>. No number of paths removes it.
+
+<InYourPapers>
+
+You may simulate curves from a model to compare them with market prices of different times left. Is the discretisation error the same for one day and for one month, if both use steps of one day? What would such an error do to a slope on logarithmic axes? And how would you put an error bar on a slope when its points come from the same paths, or from the same days?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Fine steps or many paths?">
+
+<SceneBySlug slug="spend-the-budget" />
+
+A simulated price has the squared error $(c\,h)^2 + s^2/N$, for $N$ paths and a payment with standard deviation $s$. The work is the number of all steps, $C = N\,T/h$. Put $N = C\,h/T$ into the error and set the derivative by $h$ to zero:
+
+$$
+h^3 = \frac{s^2\,T}{2\,c^2\,C}, \qquad \frac{s^2}{N} = 2\,(c\,h)^2 .
+$$
+
+**At the best split, one third of the squared error comes from the steps and two thirds from the luck.** For a target error $\varepsilon$ this means $h = \varepsilon/(\sqrt3\,|c|)$ and $N = 3s^2/(2\varepsilon^2)$. The work grows like $\varepsilon^{-3}$: half the error costs eight times the time.
+
+<Compare title="Somebody bids 10.40 for the call">
+
+<Without>
+
+"We ran 100 million paths of two steps. The price is 10.334, plus or minus 0.003. At 10.40 we sell 100,000 calls and earn 6,600."
+
+</Without>
+
+<With>
+
+"We also ran four steps: 10.395. The gap of 0.061 is about half the error of the first run, so the price is near 10.45. We do not sell at 10.40. It would cost us 5,400."
+
+</With>
+
+</Compare>
+
+The error bar was correct. It measured the distance to the average of a rough rule.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: measure the errors, then plan">
+
+<ModelStep step="modelling">
+
+We are modelling the error of a simulated price. The decision is how many steps and how many paths to use before the number is quoted.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+For short steps the error from the steps is proportional to $h$.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The constant $c$ from a few small runs with long steps also holds for the large run.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The differential equation is the market. Exact steps of a wrong equation are still wrong, and no test in this lesson sees that.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\hat P = P + c\,h + \frac{s}{\sqrt N}\,Z
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P$ | Value in the model | money | 10.454 |
+| $c$ | Error per year of step | money per year | about −0.24 |
+| $h$ | Length of a step | years | to choose |
+| $s$ | Standard deviation of one payment | money | about 14 |
+| $N$ | Number of paths | number | to choose |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat X\,\bigl(1 + \htmlData{term=push}{\mu h} + \htmlData{term=luck}{\sigma\Delta B}`,
+    String.raw`\quad+ \htmlData{term=bend}{\tfrac12\sigma^2(\Delta B^2-h)}\bigr)`,
+  ]}
+  terms={[
+    { id: 'push', label: 'Push' },
+    { id: 'luck', label: 'Luck' },
+    { id: 'bend', label: "Milstein's term" },
+  ]}
+  lines={[
+    { code: '1 + mu * h', term: 'push' },
+    { code: '+ sigma * dB', term: 'luck' },
+    { code: '+ sigma**2 / 2 * (dB**2 - h)', term: 'bend' },
+  ]}
+/>
+
+This is one step for the fund, where $b = \sigma X$ and $b' = \sigma$. All step lengths use the same luck: `longer_steps` adds up the fine moves.
+
+<PythonCell cell={cells.copies} />
+
+From 4 to 256 steps Euler's strong error falls from 9.74 to 1.29, and Milstein's from 4.12 to 0.07.
+
+**The error bar of a slope.** The seven points share their paths, so the usual formula for a line does not apply. The cell cuts the paths into 20 groups, takes the slope in each, and uses the spread of the 20 slopes. The orders are 0.489 ± 0.005 and 0.975 ± 0.003. The bars do not reach 0.5 and 1. They say how well we know the slope *over these steps*. The theorem speaks about ever shorter ones.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.copies]} />
+
+With constant push and luck, one step and 256 steps agree. Without luck the order is one, as in lesson 0.8. The mean square of the miss and the miss of the average have exact formulas for the fund, and the simulation agrees within two standard errors.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.copies]} />
+
+**The size of the error moves, the order does not**, as long as the conditions hold. Twice the volatility makes the miss four times as large, as $\sigma^2$ in the derivation says.
+
+**The square root breaks the pattern.** Its slope at zero is unbounded. For $\xi = 0.6$ the variance often visits zero, and the order falls to 0.39. For $\xi = 0.2$ it rarely gets near zero. There the measured 0.69 is a mixture: at these step lengths the push still causes much of the miss, and that part falls with order one.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The true price is unknown in real work, and so is $c$. But $c$ can be measured: the gap between $n$ and $2n$ steps is $ch - ch/2 = ch/2$. With the same luck in both runs, the gap has little noise. The market is <strong>synthetic</strong>, so that we know the answer.
+
+<PythonCell cell={cells.fit} />
+
+- **The constant** has the size 0.249, give or take 0.007. (Its sign is a minus: long steps give too low a price.)
+- **The plan** for an error of 0.03 is 15 steps and about 312,000 paths. The run gives 10.465, which is 0.011 from the truth.
+- **What the line does not explain:** the constant itself changes with the step, from 0.250 for one step to 0.231 for sixteen. The fit is ruled by the long steps, and its bar does not show that.
+- **What it can never show:** whether $2\sqrt S$ is the right luck for this share.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust an order** that was measured over many step lengths, with an error bar from separate groups.
+
+**Do not trust an error bar that counts paths only.** Before you quote, double the steps with the same luck and see how far the number moves.
+
+**What I would do differently because of this:** first look for an exact step. If there is none, spend a small run on $c$ and $s$, and let the formula divide the rest.
+
+<SaveModel id="8.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.7 Simulating random paths" file="8-7-simulating-sdes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the orders do not hold">
+
+**Luck with a root.** For the variance of lesson 8.4, $b = \xi\sqrt X$. A step can end below zero, and there the root does not exist. The usual repairs are full truncation (use $\max(X,0)$ in push and luck) and mirroring (turn the sign around). Truncation is the milder one: in lesson 8.4 monthly steps with mirroring gave an average variance of 0.058 where 0.040 was right. Both keep the program running, and neither brings the order back. An exact step exists for this process and is the safe choice.
+
+**A push that grows too fast.** For $dX = -X^3\,dt + dB$ the true path runs back to the middle. Euler's rule with $h = 0.25$ takes 5 to $5 - 31.25 = -26.25$, then to about 4,500, and then off to infinity. Short steps make this rarer, and with normal luck they never exclude it. This push has all derivatives, but it is not Lipschitz, and none of the orders above is promised for it.
+
+**A contract that looks between the steps.** The highest of $n$ points lies below the highest point of the path, even if every step is exact. This gap shrinks only like $\sqrt h$. Lesson 6.6 has a correction for it.
+
+**More than one source of luck.** Milstein's scheme then contains integrals such as $\int B^1\,dB^2$, which are not functions of $\Delta B^1$ and $\Delta B^2$. Leaving them out costs the strong order one, except in special cases, for example when each quantity has its own luck that depends only on itself.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.7" />
+
+<Problem level="Easy" title="1. One step by hand">
+
+A fund stands at 100, with growth 10% and volatility 30% a year. A step lasts a quarter of a year, and the Brownian motion moves by $\Delta B = 0.8$. Find the next value by Euler, by Milstein and exactly.
+
+<Hint>
+
+$\frac12\sigma^2 = 0.045$ and $\Delta B^2 - h = 0.64 - 0.25$.
+
+</Hint>
+
+<Solution>
+
+Euler: $100\,(1 + 0.025 + 0.24) = 126.50$.
+
+Milstein adds $100 \times 0.045 \times 0.39 = 1.755$, which gives $128.26$.
+
+Exact: $100\,e^{(0.1-0.045)\cdot0.25+0.24} = 100\,e^{0.25375} = 128.88$.
+
+Milstein's term removes about three quarters of the miss in this step.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Easy" title="2. The price of precision">
+
+With 10 steps a program has a strong error of 0.8. How many steps bring it to 0.1, if the order is one half? And if it is one?
+
+<Hint>
+
+The error must fall by a factor of 8.
+
+</Hint>
+
+<Solution>
+
+Order one half: $h^{1/2}$ must fall by 8, so the steps must grow by $8^2 = 64$, to 640. Order one: by 8, to 80.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Milstein for any luck">
+
+Write the scheme for a luck that you are given as a function, together with its slope. The test equation has the exact solution $\sinh(B_T)$. With order one, four times the steps should divide the error by about four.
+
+<PythonCell cell={cells.milstein} />
+
+<Hint>
+
+Compute `luck(X)` once per step, before `X` changes. The new term is luck times slope, divided by two, times `(step**2 - h)`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.milstein.solution} />
+
+The errors are 0.0502, 0.0137 and 0.0034. Each is about a quarter of the one before.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Divide the work">
+
+<Look at="notebook" />
+
+A price has a weak error of $0.5\,h$ and payments with standard deviation 20. The contract lasts one year. You want an error of 0.05. How many steps and paths, and how much work in total? What does an error of 0.025 cost?
+
+<Hint>
+
+$h = \varepsilon/(\sqrt3\,|c|)$, $N = 3s^2/(2\varepsilon^2)$.
+
+</Hint>
+
+<Solution>
+
+$h = 0.05/(1.732 \times 0.5) = 0.0577$, so 18 steps (rounded up). $N = 1.5 \times 400/0.0025 = 240{,}000$. The work is $18 \times 240{,}000 \approx 4.3$ million steps.
+
+Check: $(0.5/18)^2 + 400/240{,}000 = 0.00077 + 0.00167 = 0.00244$, and the root is 0.049.
+
+Half the error needs twice the steps and four times the paths: about 8 times the work.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Which scheme?">
+
+You may choose the scheme for three jobs: (a) a European call in the Black-Scholes model, (b) a contract in the same model that pays only if the price was below 120 at each month's end, (c) a study of how well a daily hedge follows an option, in a model whose volatility depends on the price. What do you use, and which error do you watch?
+
+<Hint>
+
+Ask for each job: is there an exact step? At which times is the path needed? Is the answer an average of ends, or does it follow single paths?
+
+</Hint>
+
+<Solution>
+
+(a) One exact step to the end. There is no discretisation error, only sampling error.
+
+(b) Exact steps from month's end to month's end, twelve per year. The contract does not look in between, so finer steps bring nothing.
+
+(c) No exact step exists. The hedge follows each path, so path and hedge must react to the same luck, and the strong error matters. I would use Milstein, or Euler on $\ln S$, with several steps per day, and then double the steps to see whether the result moves.
+
+A strong answer adds the question behind the question: in (c) the model error is probably larger than all of this.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A variance that stays positive">
+
+For $dX = \kappa(\theta-X)\,dt + \xi\sqrt X\,dB$, write Milstein's step. Then take the push at the *end* of the step, $\kappa(\theta-\hat X_{t+h})\,h$, and solve for $\hat X_{t+h}$. Show that the new value can never be negative if $4\kappa\theta \ge \xi^2$. Compare this with the condition of Feller, $2\kappa\theta \ge \xi^2$.
+
+<Hint>
+
+$b\,b' = \frac12\xi^2$. Complete the square: $x + \xi\sqrt x\,\Delta B + \frac14\xi^2\Delta B^2 = (\sqrt x + \frac12\xi\Delta B)^2$.
+
+</Hint>
+
+<Solution>
+
+$b' = \xi/(2\sqrt x)$, so $b\,b' = \frac12\xi^2$, and Milstein's term is $\frac14\xi^2(\Delta B^2-h)$. With $x = \hat X_t$ and the push at the end of the step:
+
+$$
+\begin{aligned}
+\hat X_{t+h}\,(1+\kappa h) ={}& \bigl(\sqrt x+\tfrac12\xi\,\Delta B\bigr)^2 \\
+&+ \bigl(\kappa\theta-\tfrac14\xi^2\bigr)\,h .
+\end{aligned}
+$$
+
+The square is never negative, and the last term is not negative if $4\kappa\theta \ge \xi^2$. So the root exists in every step, without a repair.
+
+Feller's condition asks for twice as much. It keeps the *true* path away from zero, and here we only need a copy that does not cross it. Take $\kappa = 2$ and $\theta = 0.04$. For $\xi = 0.4$ both conditions hold. For $\xi = 0.5$ only the weaker one does, since $0.16 < 0.25 \le 0.32$. For $\xi = 0.6$ neither does.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- Strong error: the average miss of a path with the same luck. Weak error: the miss of the average.
+- Euler has strong order one half and weak order one. Milstein has one and one. This needs smooth push and luck with the usual growth conditions, and one dimension for Milstein.
+- The misses of single steps have mean zero. On a path they add up like a random walk, and in an average they cancel.
+- More paths never remove the discretisation error. Double the steps, with the same luck, to see it.
+- The best split leaves one third of the squared error to the steps. Half the error costs eight times the work.
+- An exact step beats every scheme. Look for one first.
+
+**Next:** lesson 8.8 adds jumps to the paths, and 8.9 lets somebody act along the way. Module 15 makes simulation faster.
+
+<FinishLesson id="8.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

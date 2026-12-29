@@ -1,0 +1,570 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Heights, measuring errors and the results of simulations all come close to the same bell curve. They have nothing in common. So where does the curve come from?
+
+</Question>
+
+<Intuition title="Many small pushes, and few ways to be extreme">
+
+<SceneBySlug slug="galton-board" />
+
+A ball falls through rows of pegs. At each peg it goes left or right. That is all that happens, and out comes a bell.
+
+The reason is counting. To land in the last slot on the right, a ball must go right at every single peg. There is one path that does this. To land in the middle, it needs six rights and six lefts, in any order, and there are 924 orders. The middle is not attractive. It is easy to reach.
+
+A person's height is the sum of many influences, some up and some down. A measuring error is a sum of many small disturbances. The average of a simulation is a sum of many draws, divided by their number. In each case, an extreme total needs nearly all the pieces to push the same way, and that is rare.
+
+What is surprising is how little the pieces matter. Replace "left or right" by a die, a waiting time or an insurance claim. The sum forgets where it came from, and the same curve appears. This is the <Term id="central-limit-theorem">central limit theorem</Term>.
+
+</Intuition>
+
+<RealWorld title="Will the ferry be overloaded?">
+
+A ferry takes 100 vehicles. Nobody weighs them. From a survey the operator knows that six in ten are small cars of 1,200 kg, three in ten are large cars of 2,000 kg, and one in ten is a van of 3,500 kg.
+
+The average vehicle weighs
+
+$$
+\begin{aligned}
+&0.6 \times 1{,}200 + 0.3 \times 2{,}000 \\
+&\quad + 0.1 \times 3{,}500 = 1{,}670 \text{ kg.}
+\end{aligned}
+$$
+
+The same sum with the squares of the weights, minus $1{,}670^2$, gives the <Term id="variance">variance</Term>. Its square root is a <Term id="standard-deviation">standard deviation</Term> of 707 kg.
+
+For 100 independent vehicles the averages add up and the variances add up:
+
+| | One vehicle | 100 vehicles |
+|---|---:|---:|
+| Average | 1,670 kg | 167,000 kg |
+| Standard deviation | 707 kg | 707 × 10 = 7,072 kg |
+| Spread as a share of the average | 42% | 4.2% |
+
+A nervous designer could say: "It might be 100 vans, so build it for 350,000 kg." That is almost twice as strong as the ferry in this example, which is built for 185,000 kg. Its limit is $18{,}000/7{,}072 = 2.55$ standard deviations above the average load.
+
+How often is it overloaded? To answer, you need to know the *shape* of the total. A vehicle has three possible weights, which looks nothing like a bell. Make a guess for 1,000 full sailings. The next animation will ask.
+
+</RealWorld>
+
+<Maths title="The theorem, and why the shape disappears">
+
+Let $X_1, X_2, \dots$ be the pieces, each with mean $\mu$ and standard deviation $\sigma$. To compare sums of different lengths we <Term id="standardise">standardise</Term> them:
+
+$$
+Z_n = \frac{X_1 + \cdots + X_n - n\mu}{\sigma\sqrt n} = \frac{\bar X_n - \mu}{\sigma/\sqrt n}.
+$$
+
+$Z_n$ has mean 0 and standard deviation 1 for every $n$. It counts how many <Term id="standard-error">standard errors</Term> the average $\bar X_n$ is away from the truth.
+
+<Statement kind="Theorem" name="The central limit theorem">
+
+Let $X_1, X_2, \dots$ be <Term id="iid">independent and identically distributed</Term> with mean $\mu$ and a finite variance $\sigma^2 > 0$. Then for every number $z$
+
+$$
+\mathbb P(Z_n \le z) \longrightarrow \Phi(z) \quad\text{as } n \to \infty,
+$$
+
+where $\Phi(z)$ is the chance that a standard normal is at most $z$.
+
+</Statement>
+
+This is called <Term id="converge-in-distribution">convergence in distribution</Term>. Notice what it does *not* say. The pieces do not become normal. The sum does not settle on a number, as the average does in lesson 2.13. Only the *chances* settle.
+
+### Proof with characteristic functions
+
+Lesson 2.11 gave each distribution a function $\varphi(u) = \mathbb E[e^{iuX}]$ that is multiplied when independent quantities are added.
+
+<Derivation>
+
+<Step>
+
+**Standardise each piece.** Let $Y_i = (X_i - \mu)/\sigma$. Then
+
+$$
+Z_n = \frac{Y_1 + \cdots + Y_n}{\sqrt n}.
+$$
+
+<Why>
+
+Move the $-n\mu$ into the sum, one $\mu$ for each piece, and divide each piece by $\sigma$. Every $Y_i$ has mean 0 and variance 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn the sum into a power.**
+
+$$
+\varphi_{Z_n}(t) = \Bigl[\varphi_Y\bigl(t/\sqrt n\bigr)\Bigr]^n
+$$
+
+<Why>
+
+Independent pieces: multiply. Identical pieces: $n$ equal factors. Dividing $Y$ by $\sqrt n$ is the same as dividing the frequency by $\sqrt n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at the function close to zero.**
+
+$$
+\begin{aligned}
+&\varphi_Y(u) = 1 - \frac{u^2}{2} + r(u), \\
+&\frac{r(u)}{u^2} \to 0 \text{ as } u \to 0
+\end{aligned}
+$$
+
+<Why>
+
+The slopes at zero are the moments. The mean is 0, so there is no term in $u$. The average square is 1, which gives $-u^2/2$. This needs a finite variance and nothing else. Everything that is special about the shape of $Y$ is hidden in the remainder $r(u)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in $u = t/\sqrt n$ and let $n$ grow.**
+
+$$
+\Bigl[1 - \frac{t^2}{2n} + r\bigl(\tfrac{t}{\sqrt n}\bigr)\Bigr]^n \longrightarrow e^{-t^2/2}
+$$
+
+<Why>
+
+Lesson 0.1 showed that $(1 + c/n)^n \to e^c$, here with $c = -t^2/2$. The remainder shrinks faster than $1/n$, so it does not change the limit. This also holds for the complex numbers that can appear here. **The shape of $Y$ has dropped out.**
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Recognise the limit.** $e^{-t^2/2}$ is the characteristic function of the standard normal.
+
+<Why>
+
+We computed it in lesson 2.11. The last link is Lévy's continuity theorem: if the functions converge at every $t$, and the limit is itself the characteristic function of some distribution, then $\mathbb P(Z_n \le z)$ converges to the chance under that distribution, at every $z$ where its distribution function has no jump. The normal has no jumps, so this covers every $z$. We use the theorem without proof.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Where 1.96 comes from
+
+For a standard normal $Z$:
+
+| Within | Chance |
+|---:|---:|
+| ±1 | 68.3% |
+| ±1.645 | 90% |
+| ±1.96 | 95% |
+| ±2.576 | 99% |
+| ±3 | 99.73% |
+
+So for large $n$, the average lies within $1.96\,\sigma/\sqrt n$ of the truth about 95% of the time. Turn that round and you have the range used all over this course: $\bar X_n \pm 1.96\,\hat\sigma/\sqrt n$, with the spread $\hat\sigma$ estimated from the same data.
+
+### How large is large enough?
+
+<Statement kind="Theorem" name="Berry-Esseen">
+
+If also $\mathbb E|X-\mu|^3$ is finite, then for every $n$ and every $z$
+
+$$
+\bigl|\mathbb P(Z_n \le z) - \Phi(z)\bigr| \le \frac{C}{\sqrt n}\;\frac{\mathbb E|X - \mu|^3}{\sigma^3},
+$$
+
+with a fixed number $C$ that is smaller than 0.5.
+
+</Statement>
+
+So the error shrinks at least as fast as $1/\sqrt n$. For lopsided pieces, and for whole numbers such as counts, it is no faster than that. There is no magic sample size. A common rule says that 30 is enough. The bars of a coin follow the curve after about 10 flips. For a claim that comes once in 20, even 40 policies are far too few.
+
+There is one more trap. The theorem limits the error of a *chance*. In the tail the chance itself is tiny, so a small error can be a large factor. Take the average of 30 exponential waiting times. It lands more than 3 standard errors above the mean 0.42% of the time. The normal curve says 0.135%, three times too little.
+
+</Maths>
+
+<Animation title="Watch the spikes close up">
+
+Everything here is exact. No draws, no luck: the bars are the true distribution of the sum, computed by adding one piece at a time.
+
+<SceneBySlug slug="sum-finds-its-shape" />
+
+So the ferry is overloaded on 7.5 of 1,000 full sailings. The normal curve says 5.5. Vans make the weights lopsided, and that pushes a little more chance into the upper tail than the bell allows. For the operator the answer is the same: it happens a few times in a thousand, so have a weighbridge for full sailings, and do not build a ferry for 100 vans.
+
+</Animation>
+
+<QuantUse title="A business built on losing 48% of the time">
+
+A <Term id="market-maker">market maker</Term> quotes a price to buy and a slightly higher price to sell. Most of the time the difference is earned. Often the price moves against the position first. Say that each trade wins 1 with chance 52% and loses 1 with chance 48%.
+
+One trade has an average of $0.52 - 0.48 = 0.04$ and a standard deviation of almost exactly 1. The luck is 25 times larger than the edge. Is this a business?
+
+<SceneBySlug slug="many-small-bets" />
+
+With 2,500 independent trades a day, the average day brings $2{,}500 \times 0.04 = 100$. The spread of a day is $\sqrt{2{,}500} \times 1 = 50$. By the theorem the day is close to normal, so a loss is a fall of 2 standard deviations below the average. That has a chance of about 2.2%, or 5 or 6 days a year.
+
+This is also how the desk decides how much to trade. To lose on fewer than 1% of days, it needs $0.04\sqrt n \ge 2.33$, which is about 3,400 trades a day. The edge per trade can stay as thin as it is.
+
+The same theorem stands behind every error bar in this course. In lesson 2.13 we quoted a simulated price as 10.62 ± 0.29. Single payoffs are nothing like a bell: nearly half of them are zero. The average of 10,000 of them is, and that is what makes 1.96 the right number.
+
+<InYourPapers>
+
+Your main test will divide an estimate by its standard error and compare the result with a number like 1.96. That number is this theorem. It assumes many independent pieces and none that dominates. How many pieces do you have, if you count expiry cycles and not rows? And is there one day in your sample that carries a large part of the estimate? Take it out and see what is left.
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A desk to keep, and a fund to avoid">
+
+<Compare title="The desk that loses 48% of its trades">
+
+<Without>
+
+"Nearly half of all trades lose money, and the average gain is 0.04. That is noise. Close the desk."
+
+</Without>
+
+<With>
+
+"2,500 independent trades a day turn an edge of 0.04 into $100 \pm 50$ a day. It loses on about 5 days in 250. Keep the desk, and watch the one thing that could break this: whether the trades are independent."
+
+</With>
+
+</Compare>
+
+<Compare title="The fund that never loses">
+
+<Without>
+
+"Twenty-four months, and every one of them made exactly +1. The average is 1.00 with a standard error of 0. I have never seen anything so certain. Invest."
+
+</Without>
+
+<With>
+
+"What pays the +1? If it is insurance against crashes that costs 15 once in 20 months, the true average is 0.20. And 29% of such funds show no loss in 24 months. With one or two expected losses, the bell curve does not apply yet. The error bar of 0 is a statement about the sample, not about the fund."
+
+</With>
+
+</Compare>
+
+The theorem is the same in both stories. In the first, thousands of small pieces add up. In the second, one rare piece decides everything, and it has not arrived yet.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when can you believe a 95% range?">
+
+<ModelStep step="modelling">
+
+<Look at="sum-finds-its-shape" step={2} />
+
+We are modelling the track record of a fund that sells crash insurance. The decision is whether to trust the range $\bar X \pm 1.96\,\hat\sigma/\sqrt n$ around its average result. If the range claims 95% and really holds the truth 70% of the time, we will invest in things that lose money.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The months are independent. Crashes tend to come in groups.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The variance is finite. The loss is limited to 15 in this contract. For someone who sells without a limit, it would be doubtful.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The chance of a crash stays the same from month to month.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The number of months is large enough for the bell curve. This is the assumption we are going to test.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+X &= \begin{cases} +1 & \text{with chance } 1-p \\ -15 & \text{with chance } p \end{cases} \\
+\text{range} &= \bar X_n \pm 1.96\,\frac{\hat\sigma}{\sqrt n}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Result of one month | % of capital | +1 or −15 |
+| $p$ | Chance of a crash in a month | none | 0.05 |
+| $n$ | Months in the record | months | 24 |
+| $\bar X_n$ | Average result | % per month | random |
+| $\hat\sigma$ | Standard deviation in the record | % | random |
+
+The true average is $0.95 \times 1 - 0.05 \times 15 = 0.20$. The <Term id="coverage">coverage</Term> is how often the range holds 0.20.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\text{range} = \htmlData{term=mean}{\bar X_n} \pm \htmlData{term=z}{1.96}\;\htmlData{term=se}{\frac{\hat\sigma}{\sqrt n}}`,
+    String.raw`\text{coverage} = \htmlData{term=cover}{\mathbb P(\text{range holds } \mu)}`,
+  ]}
+  terms={[
+    { id: 'mean', label: 'Average' },
+    { id: 'z', label: 'From the bell curve' },
+    { id: 'se', label: 'Standard error' },
+    { id: 'cover', label: 'How often it is right' },
+  ]}
+  lines={[
+    { code: 'm = x.mean(axis=-1)', term: 'mean' },
+    { code: 'e = x.std(axis=-1, ddof=1) / np.sqrt(n)', term: 'se' },
+    { code: 'low, high = m - 1.96 * e, m + 1.96 * e', term: 'z' },
+    { code: '' },
+    { code: 'holds = np.abs(m - truth) <= 1.96 * e', term: 'cover' },
+    { code: 'coverage = holds.mean()', term: 'cover' },
+  ]}
+/>
+
+New to Python? `np.where(condition, a, b)` picks `a` where the condition holds and `b` elsewhere. `many` is a table with 20,000 rows, one for each record, and 24 columns. `axis=-1` means "along the last direction", so each row gets its own average.
+
+<PythonCell cell={cells.record} />
+
+The first record is perfect, and it is worthless. Its range is a single point, and that point is five times the truth. It is no freak: 28.9% of all records look like this.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Because a month has only two outcomes, everything depends on the number of losses, and we can add up all cases exactly.
+
+<PythonCell cell={cells.check} before={[cells.record]} />
+
+The simulation agrees with the exact coverage of 70.7%. With even odds, 24 months give 93.6%, so the method is fine when the results are symmetric. And the theorem keeps its promise in the end: 95.0% with 20,000 months. That is more than 1,600 years.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.record, cells.check]} />
+
+The chance of a loss matters far more than the number of months. A loss of one in two needs a few dozen months. A loss of one in 100 is still not covered after 250. In the right-hand chart the horizontal axis is the number of losses you *expect* to see, and now the lopsided cases nearly fall on one line. **Count the rare events, not the months.** With fewer than about ten of them, do not believe the range.
+
+The curves are jagged because the number of losses is a whole number. That is not noise.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A longer record, made in the code and so <strong>synthetic</strong>, with a little ordinary noise added.
+
+<PythonCell cell={cells.fit} before={[cells.record]} />
+
+- After ten years the range runs from 0.10 to 1.08. It does hold the true 0.20, near its lower end. The average itself is three times too high, because fewer crashes came than expected.
+- The <Term id="skewness">skewness</Term> of −5.4 is the warning light. For symmetric results it would be near 0.
+- The histogram shows what the bell curve cannot explain. Two-year averages come in separate humps: no crash, one crash, two crashes. The bad 1-in-100 case is −1.80 and not −1.49.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the range** when many independent pieces of similar size are added: trades, simulated paths, policies.
+
+**Do not trust it** when a few rare events decide the result. A short record of such a strategy looks not only good but certain.
+
+**What I would do differently because of this:** before I read a standard error, look at the skewness and count how many of the rare events are in the sample. If the answer is none, the range means nothing.
+
+<SaveModel id="2.14" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.14 The central limit theorem" file="2-14-central-limit-theorem" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways it fails, and what each looks like">
+
+<Look at="many-small-bets" step={2}>
+
+**The pieces move together.** Blocks of 50 trades that win or lose as one turn 2,500 bets into 50. The losing days go from 5 to more than 80. It looks like daily results that swing far more than the trade count allows. Compare the spread you see with $\sigma\sqrt n$, and you will notice.
+
+</Look>
+
+<Look at="sum-finds-its-shape" step={3}>
+
+**You use it in the tail.** The middle of the curve fits long before the tail does. A risk number at 99.9% that is based on this theorem is often wrong by a factor, not by a few percent.
+
+</Look>
+
+**The variance is infinite.** Lesson 2.7 has examples. Then one single draw can be as large as all the others together, and the sum keeps the shape of its largest piece. It looks like a histogram of averages with a few bars far away from everything else, for every sample size you try.
+
+**One piece dominates.** There is a version of the theorem for independent pieces that are not identical. It needs more than finite variances: neither a single piece nor a very rare, very large result may carry a large share of the total variance. A portfolio with 60% in one stock is not a sum of many small things, however many other stocks it holds.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.14" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A full lift">
+
+People weigh 75 kg on average, with a standard deviation of 15 kg. A lift takes 16 people and is limited to 1,350 kg. How often is a full lift too heavy?
+
+<Hint>
+
+Find the mean and the standard deviation of the total. How many standard deviations above the mean is 1,350?
+
+</Hint>
+
+<Solution>
+
+The mean of the total is $16 \times 75 = 1{,}200$ kg. The standard deviation is $\sqrt{16} \times 15 = 60$ kg, not $16 \times 15 = 240$.
+
+The limit is $150/60 = 2.5$ standard deviations above. The chance is $1 - \Phi(2.5) = 0.62\%$, about 1 full ride in 160.
+
+That assumes strangers. A rugby team is not 16 independent draws.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Is the candidate ahead?">
+
+In a poll of 1,000 voters, 52% support a candidate. What is the 95% range? Can the candidate claim to be ahead? How many voters would a poll need so that 52% is just outside the error?
+
+<Hint>
+
+One voter is 1 or 0 with chance about one half. The standard deviation of that is 0.5.
+
+</Hint>
+
+<Solution>
+
+The standard error is $0.5/\sqrt{1{,}000} = 1.58\%$, so the range is $52\% \pm 3.1\%$, from 48.9% to 55.1%. It includes 50%. The poll does not show who is ahead.
+
+For an error of 2 points: $n = (1.96 \times 0.5/0.02)^2 = 2{,}401$ voters.
+
+And this is only the error from sampling. Voters who do not answer the phone are a different kind of error, and more calls do not shrink it. Lesson 3.1 calls it bias.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `mean_range(x)`, which returns the two ends of the 95% range for the true mean. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.interval} />
+
+<Hint>
+
+You need `x.mean()`, `x.std(ddof=1)` and the square root of the number of values.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.interval.solution} />
+
+`return a, b` gives back two numbers at once. The last test of the hidden check builds 400 ranges and counts how many hold the truth.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten thousand flips">
+
+You flip a fair coin 10,000 times. Without a computer: what is the chance of more than 5,100 heads? And of exactly 5,000?
+
+<Hint>
+
+The number of heads has mean 5,000 and standard deviation $\sqrt{10{,}000}/2 = 50$. For the second question, the chance of one value is about the height of the normal curve there.
+
+</Hint>
+
+<Solution>
+
+5,100 is 2 standard deviations above the mean, so the chance is about 2.3%.
+
+Exactly 5,000: the height of the standard normal at 0 is $1/\sqrt{2\pi} \approx 0.4$. Divide by the standard deviation, because one head is 1/50 of a standard deviation wide: $0.4/50 = 0.8\%$.
+
+A strong answer adds two things. The most likely single result still has a chance below 1%. And since the count is a whole number, 5,100.5 is a better cut than 5,100, which moves the first answer to 2.2%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why prices are lognormal">
+
+A stock starts at 100. Every day it moves up 1% or down 1%, with equal chances. What does the theorem say about the price after 250 days? Give a 95% range. The average price stays at 100. How likely is it to end below 100?
+
+<Hint>
+
+A price is a product, and the theorem is about sums. Take logarithms. One day adds $\log 1.01$ or $\log 0.99$.
+
+</Hint>
+
+<Solution>
+
+The log of the price is $\log 100$ plus a sum of 250 independent pieces. One piece has mean $\frac12\log(1.01 \times 0.99) = -0.00005$ and standard deviation 0.0100.
+
+The sum has mean $-0.0125$ and standard deviation $0.0100 \times \sqrt{250} = 0.158$, and is close to normal. So the price itself is close to <Term id="lognormal">lognormal</Term>.
+
+The 95% range is $100\,e^{-0.0125 \pm 1.96 \times 0.158}$, from 72 to 135. It is not symmetric around 100.
+
+The price ends below 100 if the sum is negative. That is $\Phi(0.0125/0.158) = \Phi(0.079)$, about 53%. The average is held up at 100 by the longer upper side.
+
+This is the usual stock model of lesson 8.2, reached from below: whatever a day looks like, many independent days multiply to a lognormal price. What it misses is the same as always. Real days are not independent, and some of them are far too large.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.14" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The theorem:** for independent draws from one distribution with a finite variance, $\dfrac{\bar X_n - \mu}{\sigma/\sqrt n}$ is close to a standard normal.
+- **The reason:** near zero, all characteristic functions look like $1 - u^2/2$. Only the mean and the variance survive.
+- **The number:** 95% of a normal lies within 1.96 standard deviations.
+- **The speed:** the error shrinks at least as fast as $1/\sqrt n$. It is larger for lopsided pieces, and does most harm in the tail.
+- **The habit:** count the rare events in your sample before you believe an error bar.
+
+This lesson builds on 2.13 (averages settle) and 2.11 (sums become products). Next, 2.15 looks at the largest of many draws, where a different set of curves appears. Lesson 3.1 uses the standard error for any estimate, 3.3 builds tests with it, 4.1 follows the sum as it grows, and 6.1 turns it into Brownian motion.
+
+<FinishLesson id="2.14" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

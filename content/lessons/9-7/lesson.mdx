@@ -1,0 +1,524 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One trader is sure that a share will crash. Another is sure that it will double. They disagree about the price of every option on it. There is one number in the option market on which both must agree. Which one, and why?
+
+</Question>
+
+<Intuition title="Two baskets, one content">
+
+A shop sells old gold coins, and two kinds of paper to go with them.
+
+- A **return certificate** lets you bring a coin back in exactly one year and get 500 for it.
+- A **price lock** lets you buy a coin in exactly one year for 500.
+
+Nobody has to use the paper. The first is a <Term id="put">put</Term>, the second a <Term id="call">call</Term>.
+
+<SceneBySlug slug="two-baskets" />
+
+What the coin will cost in a year is anybody's guess. But the two baskets hold the same thing on the last day, whatever happens. If one of them were cheaper today, everybody would buy that one and sell the other.
+
+So the two papers are tied together. You may think what you like about gold. **Once you know the coin, the interest and the price of one paper, you know the price of the other.**
+
+</Intuition>
+
+<RealWorld title="At the counter">
+
+A coin costs 500, a return certificate 20. Savings earn 5%, and a loan costs 5%. The shop asks 52 for a price lock. Should you pay it?
+
+Build your own. Buy a coin and a return certificate for 520, and borrow $500\,e^{-0.05} = 475.61$ from the bank. After a year you owe 500.
+
+| Coin after a year | You hold | You owe | Left |
+|---:|---:|---:|---:|
+| 400 | 500, by returning it | 500 | 0 |
+| 500 | 500 | 500 | 0 |
+| 650 | 650 | 500 | 150 |
+
+That is what the price lock gives you: nothing at 400, and 150 at 650. Your own version costs $520 - 475.61 = 44.39$. The shop wants 7.61 more for the same thing.
+
+You did not need a forecast for gold. You also did not need to know whether 20 is a good price for the return certificate. The sum only says what the lock must cost **if** the return certificate costs 20.
+
+</RealWorld>
+
+<Maths title="Why parity must hold">
+
+An <Term id="arbitrage">arbitrage</Term> is a trade that costs nothing today or even brings in money, can never lose later, and gains something today or in at least one possible future. "No arbitrage" means that no such trade exists at the quoted prices. Everything in this section follows from it. No model of the share is used.
+
+Let $S$ be the share price today and $S_T$ the price on the last day. $C$ and $P$ are the prices of a call and a put with the same strike $K$. The <Term id="discount-factor">discount factor</Term> $D = e^{-rT}$ is the value today of 1 paid at $T$.
+
+<Statement kind="Theorem" name="Put-call parity">
+
+Let the call and the put be <Term id="european-option">European</Term>, with the same strike and the same last day, both paying out against the same final price $S_T$, on a share that pays no dividend until then. Suppose everybody can lend and borrow at the rate $r$, buy, and <Term id="short-selling">sell short</Term>, all at the quoted prices and without costs. If there is no arbitrage, then
+
+$$
+C - P = S - K D.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare two baskets.** Basket A is one share and one put. Basket B is $KD$ in savings and one call.
+
+<Why>
+
+The savings grow to $K$ by the last day.
+
+| Last day | A: share + put | B: savings + call |
+|---|---|---|
+| $S_T \le K$ | $S_T + (K - S_T) = K$ | $K + 0 = K$ |
+| $S_T > K$ | $S_T + 0 = S_T$ | $K + (S_T - K) = S_T$ |
+
+Both end as the larger of $S_T$ and $K$. European options matter here: nothing can be used before the last day.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose A costs more today.** Sell A, buy B, and keep the difference.
+
+<Why>
+
+On the last day B pays exactly what you owe for A. The difference is yours, in every future. That is an arbitrage. Selling A means selling the share short and selling a put.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose B costs more today.** Do the opposite.
+
+<Why>
+
+Sell the call, borrow $KD$, and buy the share and the put. Again nothing is left open on the last day.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So both cost the same:** $S + P = KD + C$.
+
+<Why>
+
+Neither may be dearer. Sort the terms and you have the theorem.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**With dividends.** A buyer of the share gets the dividends, and the owner of an option does not. Replace the share by an agreement to buy it at $T$, the last day of the options, for the <Term id="forward">forward price</Term> $F$ of lesson 9.4. A call bought and a put sold pay $S_T - K$ together. The forward pays $S_T - F$. The difference $F - K$ is certain, so
+
+$$
+C - P = D\,(F - K).
+$$
+
+This form is handy in practice, because dividends and storage are already inside $F$. If there are none, $F = S/D$ and you are back at the theorem.
+
+### Bounds that need no model
+
+A <Term id="no-arbitrage-bound">no-arbitrage bound</Term> is a price that an option cannot pass. For European options on a share without dividends:
+
+$$
+\begin{aligned}
+\max(S - KD,\ 0) &\le C \le S \\
+\max(KD - S,\ 0) &\le P \le KD
+\end{aligned}
+$$
+
+- **From below:** no option costs less than nothing, so $P \ge 0$, and parity turns that into $C \ge S - KD$. The put works the same way.
+- **From above:** a call gives you at most the share. A put gives you at most $K$, and only on the last day.
+
+**Across strikes** there are three more rules for European calls with the same last day. A higher strike never makes a call dearer. The price falls by at most $D$ per point, because the payoffs of two calls differ by at most the difference of their strikes. And for equal distances $h$,
+
+$$
+C(K-h) - 2\,C(K) + C(K+h) \ge 0,
+$$
+
+because the left side is the price of a butterfly (lesson 9.6), which never pays less than zero.
+
+</Maths>
+
+<Animation title="Free money, and why you will not find it">
+
+With the share and the strike at 100, one year, 5% interest and 20% <Term id="volatility">volatility</Term>, a call is worth 10.45 and a put 5.57. The difference is 4.88, and $100 - 95.12$ is 4.88 too. Now somebody quotes 12 for the call.
+
+<SceneBySlug slug="same-profit" />
+
+Two of the four trades found a profit. Only one of them was an arbitrage. The test is not "do I gain on average?" but "is there **any** future in which I lose?"
+
+</Animation>
+
+<QuantUse title="A lie detector for quotes">
+
+A gap that can really be traded is worth money to whoever sees it first, so do not expect it to wait for you. What parity gives everybody is a test of the *data*. If a pair of quotes breaks it by a lot, the likely reason is not free money. One of the numbers is wrong or from another moment, or you have missed a dividend.
+
+<SceneBySlug slug="gaps-tell" />
+
+| Pattern across strikes | First suspect |
+|---|---|
+| One strike far out, the rest fine | An old price or a typing error |
+| Every strike, by the same amount | A dividend, or the share price itself is old |
+| Every strike, more at high strikes | The interest rate |
+| Small, in both directions | The <Term id="spread">bid-ask spread</Term> |
+
+**All pairs lie on one line.** By parity, $C - P = D\,(F - K)$. Drawn against $K$ this is a straight line. It falls by $D$ for each point of strike, and it is zero where the strike equals the forward price. So a single point beside the line is a bad quote, even if you do not know the dividends. The function that goes from a sheet of quotes to a forward price is one that you write yourself, in [the workshop](/research/workshop/).
+
+<InYourPapers>
+
+When did the last trade of each option on your sheet happen, and when was the level of the index taken? Which strikes would you trust to tell you the forward price, and which not? Where does your discount factor come from, and what would the gaps look like if it were wrong by one point? What do you do with a quote that breaks a bound: drop it, repair it, or keep it? Did you decide that before you saw what it does to your result?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two things a price does not say">
+
+<Compare title="The call costs twice as much as the put">
+
+<Without>
+
+"Share and strike are both at 100. The call costs 10.45 and the put 5.57. So the market thinks that a rise is much more likely than a fall."
+
+</Without>
+
+<With>
+
+"The difference is 4.88, exactly the interest on the strike. The buyer of the call pays the 100 a year later. At a strike of 105.13, the forward price, both cost the same. The difference says nothing about anybody's opinion."
+
+</With>
+
+</Compare>
+
+<Compare title="A bargain in the quote sheet">
+
+<Without>
+
+"The 90 call last traded at 13.50. My model says 16.70. It is 3.20 too cheap, so I put it down as a buy."
+
+</Without>
+
+<With>
+
+"The lowest possible price is $100 - 85.61 = 14.39$, with any model. So 13.50 cannot be a price of this moment. It would fit a share near 96. Look at the time of the trade. This row is an old price and I leave it out."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: put a quote sheet to the test">
+
+<ModelStep step="modelling">
+
+<Look at="gaps-tell" step={0} />
+
+We are modelling the link between a call and a put with the same strike. The decision is which rows of a quote sheet can be used and which have to go.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The options are European. This stands in the contract, so you can look it up.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+No dividend is paid before the last day. Many shares pay one, and then you need the form with $F$.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All prices belong to the same moment. In a list of last trades they do not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Everybody lends and borrows at one rate, and every share can be borrowed.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Trading costs nothing. So parity holds only up to a band, and the width of that band is part of the test.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+C &= D\;\mathbb E^{\mathbb Q}\bigl[\max(S_T - K, 0)\bigr] \\
+P &= D\;\mathbb E^{\mathbb Q}\bigl[\max(K - S_T, 0)\bigr] \\
+\text{gap} &= C - P - (S - KD)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$, $K$ | Share price and strike | currency | 100, 80 to 120 |
+| $D$ | Value today of 1 at $T$ | none | 0.9512 |
+| $S_T$ | Share on the last day | currency | random |
+| $\mathbb E^{\mathbb Q}$ | Average used for pricing (lesson 10.2) | | |
+| gap | How far a pair of quotes misses parity | currency | computed |
+
+Subtract the second line from the first. The two payoffs add up to $S_T - K$, so $C - P = D\,\mathbb E^{\mathbb Q}[S_T] - KD$. The gap is zero if the average of $S_T$ is $S/D$, whatever the shape of the distribution.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{gap} = \htmlData{term=pair}{C - P} - \htmlData{term=cash}{(S - KD)}`,
+    String.raw`C \ge \htmlData{term=low}{\max(S - KD,\, 0)}`,
+  ]}
+  terms={[
+    { id: 'pair', label: 'Call minus put' },
+    { id: 'cash', label: 'Share minus discounted strike' },
+    { id: 'low', label: 'Lowest price of a call' },
+  ]}
+  lines={[
+    { code: 'c - p', term: 'pair' },
+    { code: 'share_minus_cash = S - K * D', term: 'cash' },
+    { code: 'lowest = max(share_minus_cash, 0)', term: 'low' },
+  ]}
+/>
+
+We need fair option prices to test. As in the lessons before, they come from averaging the payoff over many final prices.
+
+<PythonCell cell={cells.quotes} />
+
+Columns four and five agree at every strike. The deeper the call is in the money, the closer it lies to its lowest price: at a strike of 80 it is only 0.69 above, and that is the price of the put.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Does it depend on the lognormal curve? Here are three worlds with very different shapes. All three have the same average, $S/D$.
+
+<PythonCell cell={cells.check} before={[cells.quotes]} />
+
+The call prices differ by a factor of three. The gap is zero in all of them. The last line shows what parity does need: a world whose average is not $S/D$ gives a gap of 3.05, and in that world the share itself is priced wrongly.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which fault matters most depends on the time that is left.
+
+<PythonCell cell={cells.sensitivity} before={[cells.quotes]} />
+
+With a month to go, a rate that is wrong by a whole point moves the gap by only 0.08 at strike 100, less than half a spread. A call that is one point of the share old moves it by 0.51. With a year to go, the rate is as bad as a forgotten dividend. **For short options worry about the clock on the prices. For long ones worry about the rate too.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> quote sheet with one month left. Every quote sits somewhere inside its spread, and three quotes are bad. The test knows how wide the spread is and flags every gap that two half spreads cannot explain.
+
+<PythonCell cell={cells.fit} before={[cells.quotes]} />
+
+- It finds two of the three. The call at 98 is only slightly old, and its error hides inside the spread.
+- The ordinary gaps suggest a half spread of 0.074 ± 0.031. The truth, 0.060, lies inside.
+- **Parity cannot say which of the two is wrong.** At 90 the call breaks its own bound, so it is the call. At 104 both prices are possible, and only the neighbours give the put away.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it to find bad pairs.** It uses no model of the share. So a large gap means a bad number or a broken condition, such as a dividend.
+
+**Doubt every small gap, and doubt free money.** If you can see it in a list of closing prices, it was probably never there to be traded.
+
+**What I would do differently because of this:** compute the gap for every pair before anything else touches the data. Write down the size at which a quote is dropped, and count how many were.
+
+<SaveModel id="9.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.7 Put-call parity and no-arbitrage bounds" file="9-7-put-call-parity" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the baskets are not the same">
+
+**American options.** They can be used early. Then the put you sold may come back to you before the last day, and the two baskets no longer match. Only an inequality is left. Without dividends, and with $r \ge 0$, it is $S - K \le C - P \le S - KD$. Lesson 10.5 deals with American options.
+
+<Look at="same-profit" step={3}>
+
+**A dividend you did not know about.** The trade looked free by 2.85 today, which is 3 on the last day. The dividend took exactly that. Before you believe in a gap, look for a payment.
+
+</Look>
+
+**Shares that cannot be borrowed.** If $C - P$ is too low, the arbitrage needs a short sale. If nobody lends the share, or only for a high fee, the gap can stay open. It can be as large as the fee.
+
+<Look at="same-profit" step={2}>
+
+**Costs.** With half a spread of 0.60 on each trade, a call that is 1.55 too dear earns you −0.25. Between two traders with different costs, one may see an arbitrage and the other not.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.7" />
+
+Try each problem in your notes before you open the hint. No share here pays a dividend, and rates are continuously compounded.
+
+<Problem level="Easy" title="1. The missing price">
+
+A share costs 50. A European call with strike 48 and half a year to go costs 4.20. The interest rate is 4%. What must the put with the same strike cost?
+
+<Hint>
+
+$KD = 48\,e^{-0.04\times 0.5}$. Then sort the four terms of parity.
+
+</Hint>
+
+<Solution>
+
+$KD = 47.05$, so $P = C - S + KD = 4.20 - 50 + 47.05 = 1.25$.
+
+You did not need the volatility. It is already inside the 4.20.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Below the floor">
+
+The share costs 100, the rate is 5%, and somebody sells you a one-year European call with strike 95 for 9.20. Show that this is an arbitrage. What do you do today, how much is left, and what happens if the share ends at 80 or at 130?
+
+<Hint>
+
+Compare 9.20 with $S - KD$. The call is too cheap, so you buy it. What must you sell to be safe if the share rises?
+
+</Hint>
+
+<Solution>
+
+$KD = 90.37$ and $S - KD = 9.63$, so the call is below its bound.
+
+Today: buy the call for 9.20, sell the share short for 100, put 90.37 into savings. Left: $100 - 9.20 - 90.37 = 0.43$.
+
+At 80: the savings are worth 95. Buy the share for 80, return it, and keep another 15. At 130: use the call, pay 95 from your savings, receive the share and return it. Nothing more is left, and the 0.43 is yours.
+
+So you gain at least 0.43, and more if the share falls below 95. That is why this is a *bound*, while parity is an equation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `quote_problem(kind, price, S, K, D)`. It says whether a single quote is possible at all. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.problem} />
+
+<Hint>
+
+Work out `low` and `high` first, one pair for a call and one for a put. For the put, share and discounted strike change places.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.problem.solution} />
+
+A quote that passes may still be wrong. The put at 104 in the synthetic sheet would pass.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is there free money here?">
+
+Share and strike are at 100, one year. You see these quotes, each as "somebody buys at, somebody sells at": share 99.95 and 100.05, call 10.20 and 10.70, put 5.30 and 5.80. You can borrow at 5.2% and lend at 4.8%. The middle prices miss parity by 0.02. Can you make money? How wrong would the call have to be?
+
+<Hint>
+
+There are two trades to try, one in each direction. In each of them you buy at the higher price and sell at the lower.
+
+</Hint>
+
+<Solution>
+
+**Sell the call and build it.** You receive 10.20, pay 5.80 for the put and 100.05 for the share, and borrow $100\,e^{-0.052} = 94.93$. Sum: $-0.72$.
+
+**Buy the call and undo it.** You pay 10.70, receive 5.30 for the put and 99.95 for the share, and lend $100\,e^{-0.048} = 95.31$. Sum: $-0.76$.
+
+Both lose. The call could be 0.72 dearer or 0.76 cheaper than now, and there would still be nothing to earn. With costs, parity is a band and not a line.
+
+A strong answer adds two questions before trading anything. Are the options really European, and does a dividend fall into this year? And are all six quotes from the same second?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A loan made of options">
+
+Take two strikes $K_1 < K_2$. Buy the call and sell the put at $K_1$. Sell the call and buy the put at $K_2$. This is a <Term id="box-spread">box spread</Term>. Show what it pays and what it must cost. With our prices, $C - P$ is 14.39 at 90 and $-4.64$ at 110, and the bank lends and borrows at 5%. Is there an arbitrage? Now only one month is left, and the same kind of box seems to lend at 8%. Each of the four quotes is off by a random error with a standard deviation of 0.05. Is this an arbitrage?
+
+<Hint>
+
+A call bought and a put sold at $K_1$ pay $S_T - K_1$ in every case. For the last part, work out what the box costs at 5% and at 8%. Errors that have nothing to do with each other add up as in lesson 2.4: the variances add.
+
+</Hint>
+
+<Solution>
+
+The payoff is $(S_T - K_1) - (S_T - K_2) = K_2 - K_1$, in every future. So the box is a certain payment and must cost $D\,(K_2 - K_1)$. If it cost less, you would buy it with money from the bank and keep the difference. If it cost more, you would sell it and put the money into the bank. The share has cancelled, and so have dividends and volatility.
+
+Here it costs $14.39 + 4.64 = 19.02$ (with unrounded prices) and pays 20. The bank asks $20\,e^{-0.05} = 19.02$ for the same 20. So there is no arbitrage: the options lend at 5%, the rate we put in.
+
+With one month left, the box costs $20\,e^{-0.05/12} = 19.92$ at 5% and $20\,e^{-0.08/12} = 19.87$ at 8%. The difference is 0.05. The errors of four quotes together have a standard deviation of $\sqrt4 \times 0.05 = 0.10$, twice as much. So the 8% may be nothing but noise. An error of 0.10 in the price looks like $0.10/20 \times 12 = 0.06$ in the rate, or **6 percentage points**.
+
+Over a short time, a tiny error in a price looks like a large difference in the rate. Check the quotes before you believe in a cheap loan.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Parity:** share plus put equals savings plus call, so $C - P = S - KD$. With dividends, $C - P = D\,(F - K)$.
+- **Why:** the two baskets end the same in every future. No model and no opinion is used.
+- **It needs** European options, prices from the same moment, and trading that costs little.
+- **Bounds:** a call lies between $\max(S - KD, 0)$ and $S$. A quote outside is a bad quote until proven otherwise.
+- **Patterns:** one strike means an old price, the same gap everywhere a dividend, a gap that grows with the strike the rate.
+
+This lesson builds on 9.4 and 9.5. Next, 9.8 turns to swaps, and 10.1 takes the idea of equal baskets one step further: it builds the option itself. Lesson 11.6 uses the form with $F$, and 14.4 asks a whole surface of option prices to respect the rules across strikes.
+
+<FinishLesson id="9.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

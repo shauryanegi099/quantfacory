@@ -1,0 +1,614 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A tram comes at some random moment in the next ten minutes. The chance that it comes after *exactly* seven minutes is zero, and the same is true of every other moment. So how can it come at all?
+
+</Question>
+
+<Intuition title="Zero at every point, one in total">
+
+<SceneBySlug slug="thinner-bars" />
+
+Think of a metre of rope that weighs 100 grams. How much does it weigh at the 40 centimetre mark? Nothing: a point has no length. Yet the rope has weight, because every *stretch* of it weighs something.
+
+Probability on a time axis is like that. It is spread along the line. A stretch holds some of it, a shorter stretch holds less, and a single point holds none. What does make sense at a point is how thickly the probability is spread there, as with grams per centimetre of rope. That number is called the density.
+
+Dice are different. Their probability sits in lumps: 1/36 on a total of 2, 6/36 on a total of 7, and nothing in between. And some quantities are both. The rain on one day has a big lump at exactly zero, and is spread out above it.
+
+One tool describes all three kinds, because it only ever asks about stretches: *how likely is a result up to here?*
+
+</Intuition>
+
+<RealWorld title="A drain for a campsite">
+
+A campsite wants to dig a drain. On 60% of days there is no rain at all. On the other days, suppose the chance of more than $x$ millimetres falls away like $e^{-x/8}$. Together, for any amount $x \ge 0$,
+
+$$
+\mathbb P(\text{more than } x \text{ mm}) = 0.4 \times e^{-x/8}.
+$$
+
+Three questions, three readings of one curve.
+
+**How likely is a day with more than 10 mm?** $0.4 \times e^{-10/8} = 11.5\%$.
+
+**How likely is exactly 10 mm?** Zero. It is a single point on the smooth part of the curve. Exactly 0 mm is different, and has a chance of 60%.
+
+**How large must the drain be to cope with 99 days in 100?** Now read the curve backwards. We need the amount that is passed on only 1% of days:
+
+$$
+\begin{aligned}
+0.4\, e^{-x/8} &= 0.01 \\
+x &= 8 \log 40 = 29.5 \text{ mm.}
+\end{aligned}
+$$
+
+| The drain copes with | Days without a flood |
+|---:|---:|
+| 3.2 mm, the average rain per day | 73.2% |
+| 11.1 mm | 90% |
+| 29.5 mm | 99% |
+
+A drain built for the average day floods on more than one day in four. The average is not the number that this decision needs. The question was about a *quantile*, and only the whole distribution has the answer.
+
+</RealWorld>
+
+<Maths title="One function that always exists, and two ways to build it">
+
+A <Term id="random-variable">random variable</Term> $X$ attaches a number to every outcome. "The total of two dice" is one: the outcome (3, 4) gets the number 7. The capital $X$ stands for the number we do not know yet, and a small $x$ for a value it might take.
+
+<Statement kind="Definition" name="Distribution function">
+
+$$
+F(x) = \mathbb P(X \le x) \quad\text{for every } x.
+$$
+
+</Statement>
+
+In words: $F(x)$ is the probability of a result at $x$ or below. Every random variable has a <Term id="distribution-function">distribution function</Term>, and it says all there is to say about its probabilities. For $a < b$,
+
+$$
+\mathbb P(a < X \le b) = F(b) - F(a),
+$$
+
+because "at most $b$" is made of "at most $a$" and "above $a$ but at most $b$", which do not overlap (rule 3 of lesson 2.1).
+
+It follows that $F$ never falls. It starts at 0 far to the left and ends at 1 far to the right. Where it jumps, it takes the upper value, since $X \le x$ includes $x$ itself.
+
+### Two ways to build it
+
+<Statement kind="Definition" name="Mass function and density">
+
+$X$ is *discrete* if its probability sits on separate values. Its <Term id="mass-function">mass function</Term> $p(k) = \mathbb P(X = k)$ lists them, with $\sum_k p(k) = 1$.
+
+$X$ is *continuous* if there is a function $f \ge 0$ with
+
+$$
+\mathbb P(a < X \le b) = \int_a^b f(x)\,dx
+$$
+
+for all $a < b$. Then $f$ is the <Term id="density">density</Term> of $X$, and the total area under it is 1.
+
+</Statement>
+
+A sum of lumps, or an area. The integral sign is the area under the curve between $a$ and $b$ (lesson 0.4).
+
+### What a density is, and what it is not
+
+<Derivation>
+
+<Step>
+
+**A single point has probability zero.**
+
+$$
+0 \le \mathbb P(X = x) \le \int_{x-h}^{x} f(u)\,du \longrightarrow 0
+$$
+
+<Why>
+
+"Exactly $x$" is part of "between $x - h$ and $x$", for every width $h > 0$. As $h$ shrinks, the area over that stretch shrinks to nothing. So for a continuous $X$ it makes no difference whether you write $<$ or $\le$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A short stretch has probability height times width.**
+
+$$
+\mathbb P(x < X \le x + h) \approx f(x)\, h
+$$
+
+<Why>
+
+If $f$ is continuous at $x$, it hardly changes over a short stretch, so the area is almost a rectangle of height $f(x)$ and width $h$. The smaller $h$, the better this gets.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The density is the slope of $F$.** Divide by $h$ and let it shrink:
+
+$$
+f(x) = \lim_{h\to0} \frac{F(x+h) - F(x)}{h} = F'(x)
+$$
+
+<Why>
+
+The left side of the previous line is $F(x+h) - F(x)$. This holds wherever $f$ is continuous. At a jump of $f$ the slope may not exist, and that does no harm, because single points carry no probability.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So $f(x)$ is probability *per unit*. Per minute, per millimetre, per euro. A height of 6 per hour is no problem: over a stretch of 0.03 hours it gives 18%. **Only areas are probabilities.**
+
+### The tent in the first animation
+
+Two independent waits, each anywhere between 0 and 10 minutes. Draw the first on one axis and the second on the other. All points of the 10 by 10 square are equally likely, so probability is area divided by 100. A total of at most $x \le 10$ is a triangle in the corner with area $x^2/2$. Therefore
+
+$$
+\begin{aligned}
+F(x) &= \frac{x^2}{200} \\
+f(x) &= F'(x) = \frac{x}{100}
+\end{aligned}
+\qquad (0 \le x \le 10).
+$$
+
+From 10 to 20 the same argument runs from the opposite corner and gives $f(x) = (20-x)/100$. That is the tent, with its top at 0.1 per minute. The chance of a total between 9 and 11 minutes is $1 - 2\times\frac{9^2}{200} = 19\%$.
+
+### Reading F backwards
+
+<Statement kind="Definition" name="Quantile">
+
+For $0 < u < 1$, the <Term id="quantile">quantile</Term> $q(u)$ is the smallest $x$ with $F(x) \ge u$.
+
+</Statement>
+
+If $F$ rises without jumps or flat parts, $q$ is the inverse of $F$. The words "the smallest $x$ with" settle the other cases.
+
+<Statement kind="Theorem" name="Inverse transform">
+
+Let $U$ be uniform on $(0,1)$, which means $\mathbb P(U \le u) = u$ for $0 \le u \le 1$. Then for **every** distribution function $F$, the random variable $q(U)$ has distribution function $F$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Two statements that say the same.** For $0 < u < 1$,
+
+$$
+q(u) \le x \quad\text{exactly when}\quad u \le F(x).
+$$
+
+<Why>
+
+If $u \le F(x)$, then $x$ is one of the points where $F$ has reached $u$, and $q(u)$ is the smallest of those, so $q(u) \le x$. The other way: $F$ has reached $u$ at $q(u)$ and never falls, so if $x \ge q(u)$ then $F(x) \ge u$. A smallest point exists because $F$ takes the upper value at a jump.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put a random number in.**
+
+$$
+\mathbb P\bigl(q(U) \le x\bigr) = \mathbb P\bigl(U \le F(x)\bigr) = F(x)
+$$
+
+<Why>
+
+The first equality is the step before. The second is the definition of a uniform random number.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is how a computer can draw from any distribution when all it can make are even random numbers between 0 and 1.
+
+</Maths>
+
+<Animation title="Sweep a line across the distribution">
+
+The two charts show the same thing twice. On the left, probability is an area or a stack of lumps. On the right, it is a height. Watch what a lump does to the curve.
+
+<SceneBySlug slug="area-becomes-height" />
+
+In the explore mode, choose the rain and stop at about 29.5 mm. The curve stands at 99%. That is the size of the drain.
+
+</Animation>
+
+<QuantUse title="How much cash does an option seller need?">
+
+A desk has sold a <Term id="call">call option</Term> on a share. It pays the amount by which the price at the end of the month is above the <Term id="strike">strike</Term> of 105, and nothing otherwise. A **risk manager** wants to know how much cash to hold.
+
+Suppose the price at the end of the month has a tent-shaped density between 80 and 120 with its top at 100. (A made-up shape, chosen so that every number below is the area of a triangle. These are real-world probabilities for a risk question. The *price* of an option is another matter, and lesson 10.2 starts it.)
+
+- The price ends above $s \ge 100$ with probability $\frac{(120-s)^2}{800}$.
+- So the desk pays something with probability $15^2/800 = 28.1\%$, and nothing in 71.9% of months.
+- The cash that covers 99 months in 100 comes from $\frac{(120-s)^2}{800} = 0.01$. This gives $s = 120 - \sqrt 8 = 117.17$, and a payout of **12.17**.
+
+The payout is neither discrete nor continuous. It has a lump of 71.9% at zero and a density above it, like the rain. The number 12.17 is a quantile of the loss, and risk managers call it the 99% <Term id="value-at-risk">Value at Risk</Term>. Lesson 18.9 is about it.
+
+<SceneBySlug slug="uniform-to-loss" />
+
+**A quant who builds simulators** uses the same curve in the other direction. Feed in even random numbers, read the curve backwards, and months come out with the right probabilities. The simulations of module 15 start with a step like this.
+
+<InYourPapers>
+
+Before you trust a histogram of your own data, such as daily gaps or pricing errors, ask three things. How wide are the bars, and does the picture survive bars of half that width? Is there a lump at one value, for example at the smallest price a contract can have? Would the distribution function show it more honestly?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Heights, areas and averages">
+
+<Compare title="A density of 40">
+
+<Without>
+
+"The fitted density of daily returns peaks at 39.9. A probability cannot be larger than 1, so the code has a bug. Divide everything by 39.9."
+
+</Without>
+
+<With>
+
+"The unit is 'per 1.00 of return', and returns spread over about 0.01. The area is 1, so nothing is wrong. A return between 0 and 0.1% has probability $39.9 \times 0.001 = 4\%$. Dividing would have ruined every probability read from the curve."
+
+</With>
+
+</Compare>
+
+<Compare title="Cash for the option">
+
+<Without>
+
+"The average payout is 1.41 a month. Hold 2, to be safe."
+
+</Without>
+
+<With>
+
+"The payout is zero in 72% of months and large in the rest. It is above 2 in 21% of months, so 2 is not enough in one month out of five. For 99% we need 12.17."
+
+</With>
+
+</Compare>
+
+In the second case both people used the right average. One of them asked the distribution, and the other asked only for its middle.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: cash for a sold option">
+
+<ModelStep step="modelling">
+
+<Look at="uniform-to-loss" />
+
+We are modelling what one sold option costs at the end of the month. The decision is how much cash to set aside, so that it covers 99 months out of 100.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price can be treated as continuous. In truth it moves in small steps, but they are tiny next to the range.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Next month has the same distribution as past months. Markets have calm and wild periods.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The middle of the distribution is today's price, 100.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price cannot leave the range from 80 to 120. A tent has hard edges and markets do not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+f(s) &= \frac{w - |s - 100|}{w^2} \\
+F(s) &= \int_{100-w}^{s} f(u)\,du \\
+c &= \max\bigl(q(0.99) - K,\; 0\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $s$ | Price of the share at the end of the month | currency | 80 to 120 |
+| $w$ | Half-width of the tent | currency | 20 |
+| $f$ | Density of that price | per unit of currency | at most 0.05 |
+| $F$, $q$ | Distribution function and quantile | none, currency | computed |
+| $K$ | Strike of the option | currency | 105 |
+| $c$ | Cash to hold | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`f(s) = \htmlData{term=tent}{\frac{w - |s - 100|}{w^2}}`,
+    String.raw`F(s) = \htmlData{term=area}{\int_{100-w}^{s} f(u)\,du}`,
+    String.raw`c = \htmlData{term=payout}{\max}\bigl(\htmlData{term=back}{q(0.99)} - K,\,0\bigr)`,
+  ]}
+  terms={[
+    { id: 'tent', label: 'Density' },
+    { id: 'area', label: 'Area so far' },
+    { id: 'back', label: 'Read F backwards' },
+    { id: 'payout', label: 'What the option pays' },
+  ]}
+  lines={[
+    { code: 'f = (w - np.abs(s - 100)) / w**2', term: 'tent' },
+    { code: 'F = np.cumsum(f * step)', term: 'area' },
+    { code: 'q = np.interp(0.99, F, s)', term: 'back' },
+    { code: 'cash = max(q - K, 0)', term: 'payout' },
+  ]}
+/>
+
+`np.linspace(80, 120, 40_001)` makes a row of evenly spaced prices. `np.cumsum` gives the running total: the first number, then the first two added, and so on. `np.interp(x, xs, ys)` reads a curve at `x`. Swap the last two and you read the same curve backwards.
+
+<PythonCell cell={cells.cash} />
+
+In half of all months the option costs nothing. The amount for 99% is far above the amount for 95%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The tent was chosen because its areas are triangles, so we have an exact answer to compare with. Then 200,000 simulated months.
+
+<PythonCell cell={cells.check} before={[cells.cash]} />
+
+The grid is off by 0.0005, because it adds up thin rectangles and not the true area. Half the step gives half the error.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.cash, cells.check]} />
+
+The half-width of the tent moves the cash most, from 3.6 to 20.8. The strike comes next, but it is written in the contract. So **the width is the number to argue about**, and the shape of the ends comes with it: near 99.9% the curve still climbs steeply.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now 600 <strong>synthetic</strong> months. They were made with the spread of a tent of half-width 20 but with fatter ends, so the tent is the wrong shape. Can we tell?
+
+<PythonCell cell={cells.fit} before={[cells.cash, cells.check, cells.sensitivity]} />
+
+- The half-width comes out as 19.2 ± 1.5, which agrees with the true spread. (With ends this fat, the ± itself is a little too narrow.) By that measure the model fits.
+- In the left chart the two curves lie close together. In the right chart, the last few percent, they part. The tent stops where the data goes on.
+- The tent promises that 11.5 covers 99% of months. It failed in 15 months out of 600, where 6 were expected, and the worst month cost 29.6. The spread was right and the shape was wrong, and the decision depends on the shape.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the method.** Density to area to quantile works for any distribution, and the check shows it.
+
+**Do not trust the tent beyond about 95%.** A model fitted to the middle says little about the ends.
+
+**What I would do differently because of this:** plot the distribution function of the data over the model, look at the last 5% first, and write the unit beside every density.
+
+<SaveModel id="2.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.3 Random variables: mass, density and distribution functions" file="2-3-distributions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the pictures mislead">
+
+<Look at="thinner-bars" step={1}>
+
+**A histogram depends on its bars.** Bars that are too wide hide a second peak, and bars that are too narrow show peaks that are only noise. The distribution function of the data needs no bars at all. When a conclusion depends on the bar width, it is not a conclusion.
+
+</Look>
+
+<Look at="area-becomes-height" step={3}>
+
+**There is a lump.** An option that pays nothing on most days, a day without rain, a price stuck at the smallest step: all have a value with positive probability. Then $X \le x$ and $X < x$ are different events. If you fit a smooth density over a lump, the probabilities around it are wrong.
+
+</Look>
+
+**A quantile is silent about what lies beyond.** The cash of 12.17 fails in one month out of 100, and the quantile does not say by how much. With the tent the worst case is 15. With fatter ends it could be 30 or 300. Lesson 2.7 looks at such ends, and 18.10 at a measure that includes them.
+
+**The distribution moves.** One curve $F$ assumes that all months are alike. If you mix calm and wild months in one histogram, it describes neither.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A lift that takes its time">
+
+A lift arrives at a random moment in the next 40 seconds, every moment equally likely. What is the density, per second and per minute? What is the probability that it takes between 10 and 25 seconds? And exactly 20 seconds?
+
+<Hint>
+
+The density is flat, and the area under it must be 1.
+
+</Hint>
+
+<Solution>
+
+The width is 40 seconds, so the height is $1/40 = 0.025$ per second. In minutes the width is $\tfrac23$, so the height is 1.5 per minute. It is larger than 1, and the area is still 1.
+
+Between 10 and 25 seconds: $15 \times 0.025 = 37.5\%$. Exactly 20 seconds: 0.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From F to everything else">
+
+The time to answer a call in a call centre, in minutes, has
+
+$$
+F(x) = 1 - \Bigl(1 - \frac{x}{12}\Bigr)^2 \qquad (0 \le x \le 12).
+$$
+
+Find the density, the time within which half of all calls are answered, and the time that covers 90%.
+
+<Hint>
+
+The density is the slope of $F$. For the others, set $F(x)$ equal to 0.5 and to 0.9 and solve for $x$.
+
+</Hint>
+
+<Solution>
+
+$f(x) = F'(x) = \frac{2}{12}\bigl(1 - \frac{x}{12}\bigr) = \frac16\bigl(1 - \frac{x}{12}\bigr)$. It is highest at 0 and falls in a straight line to 0 at 12 minutes.
+
+From $(1 - x/12)^2 = 1 - u$ we get $q(u) = 12\,(1 - \sqrt{1-u})$. So half of the calls are answered within $12(1 - \sqrt{0.5}) = 3.51$ minutes, and 90% within $12(1-\sqrt{0.1}) = 8.21$ minutes.
+
+A centre that advertises "typically three and a half minutes" keeps one caller in ten waiting for more than eight.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `quantile(values, probs, level)` for a discrete random variable. It returns the smallest value whose cumulative probability reaches the level. The values may come in any order.
+
+<PythonCell cell={cells.quantile} />
+
+<Hint>
+
+Put the values in order and carry the probabilities along: `np.argsort(values)` gives the positions in the right order. Then add up, and find the first place where the sum reaches the level. `np.argmax` of a list of True and False gives the position of the first True.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.quantile.solution} />
+
+The losses are 0, 10, 50 and 200, and their probabilities add up to 0.70, 0.95, 0.99 and 1. The first sum that reaches 0.97 belongs to 50.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The best of several quotes">
+
+You want to buy a bond and ask $n$ dealers. Each asks for the fair price plus an extra that is anywhere between 0 and 10, all values equally likely, independently of the others. You take the lowest quote. What is the density of the extra you pay? How large is the typical (median) extra with one dealer and with two? How many dealers do you need to pay at most 1 extra with probability 90%?
+
+<Hint>
+
+The lowest of several numbers is above $x$ exactly when all of them are above $x$.
+
+</Hint>
+
+<Solution>
+
+All $n$ extras are above $x$ with probability $(1 - x/10)^n$, because they are independent. So
+
+$$
+\begin{aligned}
+F(x) &= 1 - \Bigl(1 - \frac{x}{10}\Bigr)^n \\
+f(x) &= \frac{n}{10}\Bigl(1 - \frac{x}{10}\Bigr)^{n-1}.
+\end{aligned}
+$$
+
+The median solves $(1 - x/10)^n = \tfrac12$. With one dealer it is 5, with two it is $10(1-\sqrt{0.5}) = 2.93$.
+
+For the last part, $1 - 0.9^n \ge 0.9$ needs $n \ge \log(0.1)/\log(0.9) = 21.9$, so 22 dealers.
+
+A strong answer goes through $F$ and never tries to guess the density directly. For a maximum use "all are below $x$", for a minimum "all are above $x$". It then doubts the assumption: dealers look at the same market, so their quotes are not independent, and the 22nd dealer adds much less than this says.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A test for any risk model">
+
+Let $F$ be continuous and strictly rising over the range of $X$. Show that $F(X)$ is uniform on $(0,1)$. Then use it. A risk model gives a distribution function every month, and you record where the actual price landed in it, as a number between 0 and 1. What should a histogram of those numbers look like if the model is right? The model says "tent with half-width 10" and the truth is a tent with half-width 20. In what share of months does the price end above the model's 99% quantile?
+
+<Hint>
+
+For $0 < u < 1$, when is $F(X) \le u$? For the last part, first find the model's 99% quantile.
+
+</Hint>
+
+<Solution>
+
+Since $F$ is continuous and strictly rising, it has an inverse $q$, and $F(X) \le u$ exactly when $X \le q(u)$. So
+
+$$
+\begin{aligned}
+\mathbb P\bigl(F(X) \le u\bigr) &= \mathbb P\bigl(X \le q(u)\bigr) \\
+&= F\bigl(q(u)\bigr) = u,
+\end{aligned}
+$$
+
+which is the distribution function of a uniform number. If the model is right, the histogram is flat.
+
+The model's 99% quantile is $100 + 10\,(1 - \sqrt{0.02}) = 108.59$. The true chance of ending above it is
+
+$$
+\frac{(120 - 108.59)^2}{800} = 16.3\%,
+$$
+
+sixteen times what the model promises. The histogram piles up at both ends, near 0 and near 1. That U shape is the mark of a model whose range is too narrow. If the histogram is a hump in the middle, the range is too wide.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Distribution function:** $F(x) = \mathbb P(X \le x)$. It exists for every random variable, and differences of it are probabilities.
+- **Lumps or spread:** a mass function lists points, a density gives areas. Some quantities, such as option payouts, have both.
+- **A density has a unit** and may be larger than 1. Near $x$, probability is about $f(x)$ times the width.
+- **Quantile:** $F$ read backwards. It answers "how much is enough for 99 out of 100?"
+- **Inverse transform:** even random numbers into the quantile function, draws from $F$ out.
+
+Next, 2.4 sums up a distribution in two numbers, its average and its spread. Lessons 2.5 and 2.6 collect the distributions that come back all the time, 2.7 looks at fat ends, and 18.9 turns quantiles into risk limits.
+
+<FinishLesson id="2.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

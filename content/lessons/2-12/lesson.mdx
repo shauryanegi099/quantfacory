@@ -1,0 +1,616 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Someone tells you an average, and perhaps a standard deviation, and nothing else. What can you promise about the bad days, whatever the distribution looks like?
+
+</Question>
+
+<Intuition title="An average is a budget">
+
+<SceneBySlug slug="markov-budget" />
+
+An average of 8 minutes over 100 calls means 800 minutes in total. Think of those 800 minutes as money. A call that takes 20 minutes spends 20 of them. So at most 40 calls can be that slow, and only if all the others spend nothing.
+
+That is a real promise, and it needed no bell curve, no model and no data beyond the average. If you also know the spread, you can promise more. Far-away values cost a lot of spread, because distance counts squared. So there cannot be many of them either.
+
+The second idea of this lesson is about curves. If something you care about bends, then the average outcome is not the outcome of the average. Half your trips at 30 and half at 90 do not feel like all trips at 60. The direction of the bend tells you which of the two is larger, and that holds for every distribution as well.
+
+These results look weak next to an exact answer. Their strength is that nobody can take them away from you by changing the shape.
+
+</Intuition>
+
+<RealWorld title="An ambulance contract and a drive to the coast">
+
+**The contract.** An ambulance service promises that fewer than 10% of its calls take 20 minutes or longer. The manager says: "Our average is 8 minutes, so we are fine."
+
+From the average alone, the most we can say is $8/20 = 40\%$. The promise is not proven. Now the manager looks up the <Term id="standard-deviation">standard deviation</Term>: 3 minutes. Twenty minutes is 12 minutes above the average, which is 4 standard deviations. Below we show that at most one part in $1 + 4^2 = 17$ can lie that far above, which is 5.9%. Now the promise is proven, for every shape the times could have.
+
+**The drive.** You drive 60 km to the coast behind lorries at 30 km per hour, and return on an empty road at 90. The average of the two speeds is 60. Is that your average speed?
+
+<SceneBySlug slug="jensen-gap" />
+
+| Trip | Speed | Time for 60 km |
+|---|---:|---:|
+| There | 30 | 120 minutes |
+| Back | 90 | 40 minutes |
+| Average | 60 | 80 minutes |
+| At a steady 60 | 60 | 60 minutes |
+
+You need 160 minutes for 120 km, so your average speed is 45. The time for a trip, seen as a curve over speed, bends upwards. A slow trip loses more time than a fast one wins. Any mixture of speeds takes longer than the average speed would.
+
+</RealWorld>
+
+<Maths title="Three inequalities, each from one short argument">
+
+### Markov: from the average alone
+
+<Statement kind="Theorem" name="Markov's inequality">
+
+If $X \ge 0$ always, and $a > 0$, then
+
+$$
+\mathbb P(X \ge a) \le \frac{\mathbb E[X]}{a}.
+$$
+
+</Statement>
+
+$X$ is the random quantity, $a$ is a line you draw, and $\mathbb E[X]$ is the <Term id="expected-value">expected value</Term>. The condition that $X$ is never negative cannot be dropped.
+
+<Derivation>
+
+<Step>
+
+**Replace $X$ by something simpler and smaller.** Let $J$ be $a$ when $X \ge a$, and 0 otherwise. Then $J \le X$ always.
+
+<Why>
+
+If $X$ reaches the line, then $J = a$, and $X$ is at least that. If it does not, then $J = 0$, and $X$ is at least 0. This is the only place where $X \ge 0$ is used. It is the indicator trick of lesson 2.4.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average both sides.**
+
+$$
+a\;\mathbb P(X \ge a) = \mathbb E[J] \le \mathbb E[X]
+$$
+
+<Why>
+
+$J$ takes the value $a$ with probability $\mathbb P(X \ge a)$ and 0 otherwise. If one quantity is never larger than another, neither is its average. Divide by $a$ to finish.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In the animation, $J$ is the picture at the end: everything either at the line or at zero. There the two sides are equal, so nobody can improve the inequality without knowing more.
+
+### Chebyshev: add the spread
+
+<Statement kind="Theorem" name="Chebyshev's inequality">
+
+Let $X$ have mean $\mu$ and a finite variance $\sigma^2 > 0$. Then for every $k > 0$
+
+$$
+\mathbb P\bigl(|X - \mu| \ge k\sigma\bigr) \le \frac{1}{k^2}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at the squared distance.** Let $Y = (X - \mu)^2$.
+
+$$
+|X-\mu| \ge k\sigma \quad\Longleftrightarrow\quad Y \ge k^2\sigma^2
+$$
+
+<Why>
+
+Both sides of $|X-\mu| \ge k\sigma$ are at least 0, so squaring keeps the order.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use Markov on $Y$.**
+
+$$
+\mathbb P(Y \ge k^2\sigma^2) \le \frac{\mathbb E[Y]}{k^2\sigma^2} = \frac{\sigma^2}{k^2\sigma^2} = \frac{1}{k^2}
+$$
+
+<Why>
+
+A square is never negative, so Markov's condition holds for $Y$ even when $X$ itself can be negative. The average of $Y$ is the variance, by definition.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Often only one side can hurt you. Then there is a slightly better cap, called <Term id="cantelli-inequality">Cantelli's inequality</Term>. For every $k > 0$,
+
+$$
+\mathbb P(X \ge \mu + k\sigma) \le \frac{1}{1 + k^2}.
+$$
+
+The last practice problem proves it with the same trick. This is where the 5.9% in the ambulance contract came from.
+
+### What more knowledge buys
+
+Here is the chance of landing at least $k$ standard deviations from the mean, on either side.
+
+| $k$ | Cap for any shape | Bell curve | Fat tails, $t$ with 3 |
+|---:|---:|---:|---:|
+| 2 | 25% | 4.6% | 4.1% |
+| 3 | 11.1% | 0.27% | 1.4% |
+| 4 | 6.25% | 0.006% | 0.62% |
+
+At $k = 2$ the fat-tailed shape has *fewer* outsiders than the bell curve. At $k = 4$ it has about 100 times more. Both have the same spread. The cap covers both, and pays for it by being far above either.
+
+If you know even more, the same trick gives more. Use Markov on $e^{sX}$ and you get a cap from the moment generating function of lesson 2.11: $\mathbb P(X \ge a) \le e^{-sa}M_X(s)$ for every $s > 0$. You may pick the $s$ that makes it smallest.
+
+### Jensen: what a bend does to an average
+
+A function is <Term id="convex">convex</Term> if it bends upwards: a straight line between two points of its graph never passes below the graph. $x^2$, $e^x$ and $1/x$ for $x > 0$ are convex. The logarithm bends the other way. It is <Term id="concave">concave</Term>.
+
+<Statement kind="Theorem" name="Jensen's inequality">
+
+Let $X$ take its values in an interval, with a finite mean, and let $f$ be convex on that interval. Then
+
+$$
+f\bigl(\mathbb E[X]\bigr) \;\le\; \mathbb E\bigl[f(X)\bigr].
+$$
+
+For a concave $f$ the sign turns round. The two sides are equal only if $f$ is a straight line over the whole range of $X$, from its lowest to its highest value, or if $X$ is not random.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Lay a ruler under the curve at the mean $\mu$.** There is a slope $m$ with
+
+$$
+f(x) \ge f(\mu) + m\,(x - \mu) \quad\text{for all } x.
+$$
+
+<Why>
+
+This is what bending upwards means. At any point inside the interval, a convex curve has a straight line that touches it there and is nowhere above it. If the curve is smooth, the line is the tangent and $m = f'(\mu)$. At a corner, such as the strike of an option, several slopes work, and any one will do. If $\mu$ is an end of the interval, then $X$ is not random and nothing is left to prove.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put $X$ in and average.**
+
+$$
+\mathbb E[f(X)] \ge f(\mu) + m\,\bigl(\mathbb E[X] - \mu\bigr) = f(\mu)
+$$
+
+<Why>
+
+The first step holds for every value of $X$, so it holds on average. The last bracket is 0, because $\mu$ *is* the mean. The slope $m$ drops out, and that is why we never needed to know it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+How large is the gap? The Taylor series of lesson 0.3 answers that, for a smooth $f$ and a spread that is not too large:
+
+$$
+\mathbb E[f(X)] - f(\mu) \approx \tfrac12\,f''(\mu)\,\sigma^2.
+$$
+
+Half the curvature times the variance. Remember this shape. It comes back as the $-\sigma^2/2$ in every stock model, as the extra term in Itô's lemma (lesson 7.4), and as the value of gamma on an option desk (lesson 12.2).
+
+</Maths>
+
+<Animation title="One cap, four shapes">
+
+All four shapes here have the same mean and the same standard deviation. A report that lists only those two numbers cannot tell them apart.
+
+<SceneBySlug slug="tail-caps" />
+
+The worst case is not a real market. It is there to show that the cap is exact. If you want a smaller number than $1/k^2$, you have to know something about the shape, and then the question is how you know it.
+
+</Animation>
+
+<QuantUse title="What spread is worth, and a limit without a model">
+
+**An options trader** lives from Jensen's inequality. Take a <Term id="call">call</Term> with <Term id="strike">strike</Term> 100 on a stock at 100, with 5% interest, 20% volatility and one year. All averages here use the risk-neutral probabilities Q, which lesson 10.2 explains.
+
+Under Q the average price in a year is $100\,e^{0.05} = 105.13$. In that average world the call pays 5.13. Paid in a year, that is worth $5.13\,e^{-0.05} = 4.88$ today. But the real price of the call is 10.45.
+
+<Look at="jensen-gap" step={2}>
+
+The payoff $\max(S_T - 100, 0)$ is convex: flat, then a corner, then a slope. So the average payoff has to be at least the payoff of the average, and the difference, $10.45 - 4.88 = 5.57$, is the price of the bend. Traders call it <Term id="time-value">time value</Term>. We measure it from the forward price. Many people measure it from today's price, and then the interest on the strike is counted as well: here that would make it the whole 10.45. Our gap is zero if nothing can move. It grows with <Term id="volatility">volatility</Term>. When someone "buys volatility", this is what they buy.
+
+</Look>
+
+**A risk manager** holds a position of 1,000,000 with a daily spread of 1%, which is 10,000. How large a loss should the buffer cover, if it may be passed on one day in 100?
+
+| What you assume about the shape | Buffer |
+|---|---:|
+| A bell curve | 23,263 |
+| Fat tails, Student $t$ with 3 | 26,216 |
+| Nothing at all | 99,499 |
+
+The last row is Cantelli: solve $1/(1+k^2) = 0.01$ and get $k = \sqrt{99} = 9.95$. That is a tenth of the whole position, for one day. But the table says something useful. Between 23,263 and 99,499 lies the price of not knowing the shape. Everything you save against the last row, you save on the strength of an assumption, and you should be able to name it.
+
+<InYourPapers>
+
+A put far below the forward pays only in the tail. Two models can agree on the mean and the volatility of the index and still give that tail chances that differ a hundredfold, as the four shapes do. So which of the prices you study depends mostly on the spread, and which mostly on the shape? And how would you argue that a price far from the forward tells you about jumps, and not about a wrong guess of the spread?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A cheap-looking option, and a loss that cannot happen">
+
+<Compare title="Is this call too expensive?">
+
+<Without>
+
+"I expect the stock to end at 105.13. Then the call pays 5.13, which is worth 4.88 today. The market pays 10.45. That is more than double. Sell it."
+
+</Without>
+
+<With>
+
+"The payoff bends upwards, so its average is larger than the payoff at the average. At 20% volatility the average payoff is worth 10.45. The extra 5.57 is the value of not knowing where the price will end. So 10.45 is a fair price, and there is no reason to sell."
+
+</With>
+
+</Compare>
+
+<Compare title="Can we ignore a loss of four standard deviations?">
+
+<Without>
+
+"A move that large has a chance of 0.003%. It happens once in 31,574 trading days, or 125 years. Leave it out of the report."
+
+</Without>
+
+<With>
+
+"The 125 years come from the bell curve, not from our data. All we measured is the spread, and with that alone, such a day could come as often as one in 17. The truth depends on the shape, and with fat tails it lies between the two. So test what happens to us on such a day."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a loss limit for someone who trusts nobody">
+
+<ModelStep step="modelling">
+
+<Look at="tail-caps" step={0} />
+
+We are modelling the loss of one day when we know its spread but not its shape. The decision is how much money to set aside. If the shape is wrong, the buffer fails exactly when it is needed.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The average daily profit is 0. Over one day it is far smaller than the spread.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The variance is finite. For market returns this is usually accepted. For some insurance losses it is not.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We know the true spread. We have an estimate, and with fat tails it is a poor one. The fourth cell measures how poor.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The spread is the same tomorrow as it was in the sample. Lesson 3.11 is about how it changes.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb P(L \ge k\sigma) &\le \frac{1}{1+k^2} = p \\
+k &= \sqrt{\frac1p - 1} \\
+\text{buffer} &= k\,\sigma
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $L$ | Loss of one day, with mean 0 | currency | random |
+| $\sigma$ | Its standard deviation | currency | 10,000 |
+| $p$ | How often the buffer may be passed | none | 0.01 |
+| $k$ | Buffer in standard deviations | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`k = \htmlData{term=invert}{\sqrt{\frac1p - 1}}`,
+    String.raw`\text{buffer} = k \times \htmlData{term=spread}{\sigma}`,
+    String.raw`\text{cap}(k) = \htmlData{term=cap}{\frac{1}{1+k^2}}`,
+  ]}
+  terms={[
+    { id: 'spread', label: 'Spread of one day' },
+    { id: 'invert', label: 'How many spreads to cover' },
+    { id: 'cap', label: 'What the cap promises' },
+  ]}
+  lines={[
+    { code: 'sd = 0.01 * value', term: 'spread' },
+    { code: 'k_any = np.sqrt(1 / chance - 1)', term: 'invert' },
+    { code: 'buffer = k_any * sd' },
+    { code: 'cap = 1 / (1 + k_any**2)', term: 'cap' },
+  ]}
+/>
+
+`stats.norm.ppf(0.99)` answers the question "which value does a bell curve stay below 99% of the time?". `stats.t.ppf` does the same for the fat-tailed Student $t$.
+
+<PythonCell cell={cells.limits} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Two questions. Is there really a shape that needs so large a buffer? And does any ordinary shape break the cap?
+
+<PythonCell cell={cells.check} before={[cells.limits]} />
+
+The first check builds the worst case by hand. A tiny gain on 99 days, a loss of 9.95 spreads on the hundredth. Mean 0, spread 1, and the buffer is just reached. So the formula cannot be improved.
+
+The second check draws 400,000 values from five shapes. None comes near the cap: the largest uses 27% of it. Ordinary shapes are much kinder than the worst case.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.limits]} />
+
+The buffer grows in step with the spread. But look at the last column of the table. For a chance of 5%, not knowing the shape costs a factor of 2.7. For 0.1%, it costs a factor of 10. **The further out you look, the more your answer comes from the assumed shape and the less from anything you measured.**
+
+Notice the first row too. At 5% the fat-tailed buffer is *smaller* than that of the bell curve. A limit set at 5% can make a dangerous position look safe.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the spread has to come from data. This cell makes <strong>synthetic</strong> losses with a fat-tailed shape and a true spread of 1%, estimates the spread from two years, and then lives through twenty more.
+
+<PythonCell cell={cells.fit} before={[cells.limits]} />
+
+- The bell-curve buffer is passed on 1.20% of the days, where 1% was promised. At this distance the wrong shape does little harm.
+- The any-shape buffer is passed on 0.02% of the days. It keeps its promise fifty times over, and it costs four times as much.
+- The histogram is the real warning. From 500 fat-tailed days, the estimated spread came out anywhere between 0.76% and 2.22%. The inequality is a theorem about the true spread. It says nothing about the error in yours.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the cap** as a statement about the true mean and spread. It holds for every shape, and somewhere it is reached.
+
+**Do not use it as a forecast,** and do not forget that the spread that goes in is an estimate.
+
+**What I would do differently because of this:** next to every tail probability, write which part comes from data and which from the assumed shape.
+
+<SaveModel id="2.12" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.12 Markov, Chebyshev and Jensen" file="2-12-inequalities" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways to misuse a true theorem">
+
+**Markov on something that can be negative.** Daily profits average 0. Markov would then say that a profit above 1 has probability at most 0. That is nonsense, and the reason is that the losses pay for the gains. Use Chebyshev, which squares first.
+
+**A variance that is not finite.** For very heavy tails (lesson 2.7) there is no $\sigma$ to put in. The computer still prints a sample standard deviation. It looks like a number that jumps up, sinks slowly, jumps again, and never settles.
+
+<Look at="markov-budget" step={3}>
+
+**Reading a cap as an estimate.** "At most 40%" does not mean "about 40%". A service with the same average and exponential times has 8%. If you use the cap where you need a forecast, you will be wrong by a factor of five.
+
+</Look>
+
+**Jensen on something that bends both ways.** A digital option pays 1 above the strike and nothing below. That is neither convex nor concave, so more spread can help or hurt. With the numbers from above it is worth 0.532 at 20% volatility and 0.447 at 40%. The rule "options gain from volatility" fails here.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.12" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Heavy parcels">
+
+Parcels weigh 2 kg on average, with a standard deviation of 2 kg. What is the largest possible share of parcels of 10 kg or more, first from the average alone, and then with the standard deviation?
+
+<Hint>
+
+Weights are never negative, so Markov applies. For the second part, how many standard deviations is 10 above 2?
+
+</Hint>
+
+<Solution>
+
+From the average: at most $2/10 = 20\%$.
+
+With the spread: 10 is $(10-2)/2 = 4$ standard deviations above the mean. Cantelli gives at most $1/17 = 5.9\%$. Chebyshev gives $1/16 = 6.25\%$, which counts both sides, although nothing can weigh less than zero.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Enough bread">
+
+A bakery sells 200 loaves a day on average, with a standard deviation of 20. How many loaves should it bake so that it runs out on at most 5% of days, whatever the shape of the demand? What would the bell curve say, where 1.645 standard deviations are enough? Which number would you use?
+
+<Hint>
+
+Solve $1/(1+k^2) = 0.05$ for $k$.
+
+</Hint>
+
+<Solution>
+
+$1 + k^2 = 20$, so $k = \sqrt{19} = 4.36$. That gives $200 + 4.36 \times 20 = 287.2$, so 288 loaves.
+
+The bell curve says $200 + 1.645 \times 20 = 232.9$, so 233 loaves.
+
+The difference is 55 loaves a day. A bakery has thousands of past days, so it can look at the shape and does not have to fear the worst case. Something near 233 is sensible, after checking the busiest 5% of past days. The cap is for situations where you cannot look: a new shop, or a market that has never been through a crisis.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `jensen_gap(f, x)`. It takes a function and an array of equally likely values, and returns the average of $f$ minus $f$ of the average. Then predict its sign for $1/x$, for $\log x$ and for $3x - 1$ before you run it.
+
+<PythonCell cell={cells.gap} />
+
+<Hint>
+
+`f(x)` works on the whole array at once. You need two calls of `f` and two averages.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.gap.solution} />
+
+The gap is positive for $1/x$ (convex), negative for the logarithm (concave), and 0 for a straight line, whatever values you put in.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. One option on two stocks, or two options?">
+
+You may choose. Either one call on the average of two stocks, or half a call on each. All strikes are 100. Which is worth more? Then take two independent stocks that each end at 80 or 120 with chance one half, and compute both average payoffs.
+
+<Hint>
+
+$\max(x - 100, 0)$ is convex. Apply the definition of convex to the two end prices.
+
+</Hint>
+
+<Solution>
+
+Let the stocks end at $x$ and $y$. Convexity, with the point halfway between, says
+
+$$
+\begin{aligned}
+\max\Bigl(\tfrac{x+y}{2} - 100, 0\Bigr) \le{} &\tfrac12\max(x-100, 0) \\
++{} &\tfrac12\max(y-100, 0).
+\end{aligned}
+$$
+
+It holds in every outcome, so the two half options are worth at least as much under any probabilities. No model is needed.
+
+With the numbers: the average of the two stocks ends at 120, 100, 100 or 80, each with chance one quarter. The one option pays $20/4 = 5$ on average. Each half option pays $\frac12 \times 10 = 5$, so together 10.
+
+A strong answer names the reason. Averaging the stocks removes spread, and spread is what a convex payoff is paid for. The two are equal only if the stocks always end on the same side of the strike.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The one-sided cap">
+
+Prove Cantelli's inequality: if $Y$ has mean 0 and variance $\sigma^2$, then for $a > 0$
+
+$$
+\mathbb P(Y \ge a) \le \frac{\sigma^2}{\sigma^2 + a^2}.
+$$
+
+<Hint>
+
+For any $c \ge 0$, $Y \ge a$ implies $(Y + c)^2 \ge (a+c)^2$. Use Markov on that square, and then choose the best $c$.
+
+</Hint>
+
+<Solution>
+
+If $Y \ge a$, then $Y + c \ge a + c > 0$, and squaring keeps the order. So
+
+$$
+\mathbb P(Y \ge a) \le \frac{\mathbb E[(Y+c)^2]}{(a+c)^2} = \frac{\sigma^2 + c^2}{(a+c)^2}.
+$$
+
+The top is $\mathbb E[Y^2] + 2c\,\mathbb E[Y] + c^2$, and the middle term is 0.
+
+This holds for every $c \ge 0$, so pick the one that makes the right side smallest. Setting the derivative to zero gives $c\,(a+c) = \sigma^2 + c^2$, so $c = \sigma^2/a$. Put it in:
+
+$$
+\begin{aligned}
+\frac{\sigma^2 + \sigma^4/a^2}{(a + \sigma^2/a)^2} &= \frac{\sigma^2(a^2 + \sigma^2)/a^2}{(a^2+\sigma^2)^2/a^2} \\
+&= \frac{\sigma^2}{a^2 + \sigma^2}.
+\end{aligned}
+$$
+
+With $a = k\sigma$ this is $1/(1+k^2)$. The method is worth keeping: apply Markov to a family of functions, then choose the best member. The cap $e^{-sa}M_X(s)$ is found in the same way.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.12" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Markov:** $\mathbb P(X \ge a) \le \mathbb E[X]/a$, for $X$ that is never negative.
+- **Chebyshev:** at most $1/k^2$ beyond $k$ standard deviations, for any shape. One side only: $1/(1+k^2)$.
+- **Jensen:** for a convex $f$, the average of $f$ is at least $f$ of the average. The gap is about $\frac12 f''\sigma^2$.
+- **The habit:** ask which part of a tail probability was measured and which was assumed.
+
+This lesson builds on 2.4 (expectation and the indicator trick) and 2.11 (for the cap from $e^{sX}$). Next, 2.13 uses Chebyshev to prove the law of large numbers. Later, 7.4 turns the Jensen gap into Itô's lemma, 12.2 measures it as gamma, 18.1 uses concave functions to describe fear of risk, and 18.9 returns to loss limits.
+
+<FinishLesson id="2.12" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

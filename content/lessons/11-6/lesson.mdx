@@ -1,0 +1,609 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+An index stands at 2,000. The future on it, for delivery in three months, stands at 2,026. You are offered two calls with the same strike, both for exercise in three months only: one on the index, one on the future. Which of them is worth more?
+
+</Question>
+
+<Intuition title="One look, on one day">
+
+Think of a parcel that is waiting for you at a counter, and you may collect it on one day only. What it did on the days before is of no interest to you. You will see it once.
+
+An option that is exercised only at expiry is like this. Its holder looks at the market **once**, on the last day. The holder gets no dividends before that day, no interest on a foreign currency, no votes, nothing. So today's price is the wrong thing to look at. It is the price of something that starts now, with all its payments. The option is about something that starts later, without them.
+
+There is a price for exactly this: the <Term id="forward">forward price</Term> of lesson 9.4, fixed today for delivery on the last day. It already contains the interest, the dividends and the foreign rate. On the last day it is equal to the price itself.
+
+This lesson has one idea, and four famous formulas come out of it. **Price with the forward.**
+
+</Intuition>
+
+<RealWorld title="The right to buy an orchard">
+
+An orchard costs 400,000 today. The apples are sold in September, they bring 24,000, and that money belongs to whoever owns the orchard then. You want the right to buy the orchard on 1 October for 400,000. Money costs 4% until October. What is this right worth?
+
+Somebody who promises you the orchard for October can buy it now with a loan. The loan grows to 416,000, and the harvest pays back 24,000. So a fixed price for delivery in October would be
+
+$$
+400{,}000 \times 1.04 - 24{,}000 = 392{,}000 .
+$$
+
+Say the orchard will be worth 50,000 more or 50,000 less than this, with equal weights in the pricing. Then the right pays 42,000 or nothing. That is 21,000 on average, to be paid in October.
+
+A seller who forgets the harvest puts the middle at 416,000. The right then seems to pay 66,000 or nothing, 33,000 on average. **The swing of the prices is the same, and only the middle was wrong.** The buyer of this right would pay 12,000 too much, for apples that somebody else gets.
+
+</RealWorld>
+
+<Maths title="From four markets to one formula">
+
+$S_t$ is the price of the underlying at time $t$, and $S$ the price today. $r$ is the interest rate, $T$ the expiry in years, $K$ the strike. $D = e^{-rT}$ is the discount factor. All expectations are under the pricing measure $\mathbb Q$.
+
+### The forward price replaces the price
+
+Suppose the holder of the underlying receives a steady yield $q$. Reinvest it, and one unit becomes $e^{qt}$ units. It is this *whole* position that must grow at $r$ under $\mathbb Q$. So the price itself has the drift $r - q$:
+
+$$
+dS_t = (r-q)\,S_t\,dt + \sigma S_t\,dB_t .
+$$
+
+Now look at the forward price for the day $T$, $F_t = S_t\,e^{(r-q)(T-t)}$. It has two properties, and they are all we need. At expiry $F_T = S_T$. And by Itô's formula
+
+$$
+dF_t = \sigma F_t\,dB_t .
+$$
+
+It has **no drift**. This makes sense: nobody pays anything to enter a future, so there is no money in it that would have to earn interest.
+
+<SceneBySlug slug="one-appointment" />
+
+<Statement kind="Theorem" name="Black-76">
+
+Let the interest rate be known in advance, and let the forward price for the day $T$ follow $dF_t = \sigma F_t\,dB_t$ under $\mathbb Q$, with $F_0 = F > 0$ and a constant $\sigma > 0$. A call and a put with strike $K > 0$ that can be exercised only at $T$ are worth
+
+$$
+\begin{aligned}
+C &= D\,\bigl[F\,N(d_1) - K\,N(d_2)\bigr], \\
+P &= D\,\bigl[K\,N(-d_2) - F\,N(-d_1)\bigr],
+\end{aligned}
+$$
+
+$$
+d_{1,2} = \frac{\log(F/K) \pm \frac12\sigma^2T}{\sigma\sqrt T} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The option pays in $F_T$.** Its payoff is $\max(S_T - K, 0) = \max(F_T - K, 0)$.
+
+<Why>
+
+On the last day the forward price for that day is the price itself.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The price at expiry is lognormal with average $F$.** $F_T = F\,e^{-\frac12\sigma^2T + \sigma\sqrt T\,Z}$, with $Z$ standard normal.
+
+<Why>
+
+This is geometric Brownian motion (lesson 8.2) with drift 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average payoff is a sum that is already done.** In lesson 11.3 the share had the average $Se^{rT}$ at expiry. Write $F$ in its place, and nothing else changes.
+
+<Why>
+
+The calculation there used only a lognormal price with a given average and a given $\sigma\sqrt T$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Discount with $D$.** For the put, use $C - P = D(F-K)$.
+
+<Why>
+
+A call less a put pays $F_T - K$ in every future, and this is worth $D(F - K)$ (lesson 9.7).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Each market has its own way to get $F$. After that there is one formula.
+
+| Option on | Forward price | Known as |
+|---|---|---|
+| a share without dividends | $S\,e^{rT}$ | Black-Scholes |
+| an index with yield $q$ | $S\,e^{(r-q)T}$ | Merton |
+| a currency, rate $r_f$ abroad | $S\,e^{(r-r_f)T}$ | Garman-Kohlhagen |
+| a future | $F$, as quoted | Black |
+
+For a currency, $S$ is the price of one unit of foreign money in the money of your own country, and $r$ is the rate at home. Whoever holds the foreign money earns $r_f$ on it, so $r_f$ takes the place of $q$.
+
+For a share that pays known amounts $A_i$ in cash on the days $t_i$ before the expiry, take $F = \bigl(S - \sum_i A_i e^{-rt_i}\bigr)e^{rT}$. The share falls on every <Term id="ex-dividend-day">ex-dividend day</Term>, and $F_t$ does not. The $\sigma$ of the formula is then the volatility of the forward price.
+
+This model is called <Term id="black-76">Black-76</Term>. It is one of the functions that you write alone, in [the workshop](/research/workshop/).
+
+### Why the future is the better starting point
+
+So the two calls of the opening question are **worth the same**. Both pay $\max(S_T - K, 0)$ on the same day. That needs three things: the future expires with the option, both settle against the same official number, and the option can be exercised only then.
+
+Dealers in index options start from the future for three more reasons.
+
+- **It is quoted.** An index is a calculated number, and its dividends until expiry are a forecast. The future shows the forecast on which people trade.
+- **It is what they hedge with.** One trade in the future replaces a trade in every share of the index.
+- **It keeps errors apart.** With $F$ from the market, the interest rate is left with one small job, the discounting.
+
+If no future has the expiry of the option, the calls and puts of that expiry contain a forward price of their own. Lesson 9.7 has the relation, and the calculation is yours to write in the workshop.
+
+### Two deltas for one option
+
+The change of the call price per point of the *index* is $e^{-qT}N(d_1)$. Per point of the *future* it is $e^{-rT}N(d_1)$, the <Term id="futures-delta">futures delta</Term>. By the chain rule
+
+$$
+\frac{\partial C}{\partial S} = \frac{\partial C}{\partial F}\cdot\frac{\partial F}{\partial S} = \frac{\partial C}{\partial F}\,e^{(r-q)T} .
+$$
+
+A future gains $e^{(r-q)T}$ for each point of the index, as long as the rates stay where they are. So with $r > q$ you need slightly fewer futures than shares.
+
+### When the price may be negative
+
+Interest rates can be negative, and so can the difference between two prices. Then a move "in percent" has no meaning. The <Term id="bachelier-model">Bachelier model</Term> lets the forward price move in points:
+
+$$
+dF_t = \sigma_N\,dB_t .
+$$
+
+$\sigma_N$ is the <Term id="normal-volatility">normal volatility</Term>, in points per square root of a year.
+
+<Statement kind="Proposition" name="Bachelier">
+
+Let the interest rate be known, and let $dF_t = \sigma_N\,dB_t$ under $\mathbb Q$ with a constant $\sigma_N > 0$. Write $s = \sigma_N\sqrt T$ and $d = (F-K)/s$. For every $F$ and $K$, positive or not, a call for exercise at $T$ is worth
+
+$$
+C = D\,\bigl[(F-K)\,N(d) + s\,\varphi(d)\bigr] .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The price at expiry has a bell curve.** $F_T = F + sZ$, and the call pays if $Z > -d$.
+
+<Why>
+
+$F + sZ > K$ is the same as $Z > (K-F)/s = -d$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average each part over $Z > -d$.** The constant $F - K$ counts with the probability $N(d)$. The part $sZ$ gives $s\int_{-d}^\infty z\,\varphi(z)\,dz = s\,\varphi(d)$.
+
+<Why>
+
+The slope of $\varphi$ is $-z\,\varphi(z)$, so the integral is $\varphi(-d)$, and the bell is symmetric.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a strike at the forward price, both models give nearly the same if $\sigma_N \approx F\sigma$. A volatility of 20% on a future at 100 is about 20 points a year: the calls cost 7.5771 and 7.5897.
+
+</Maths>
+
+<Animation title="Change the axis">
+
+Three markets, three price lists. Watch what is left of the differences when the axis shows the forward price.
+
+<SceneBySlug slug="three-markets-one-curve" />
+
+The three calls cost 10.45, 8.65 and 5.71 while every market stands at 100. Nothing about the *options* differs. What differs is what the holder of the underlying earns until expiry, and the forward price has already settled that.
+
+</Animation>
+
+<QuantUse title="From a quote to a hedge">
+
+A desk that sells options on an index works in this order:
+
+1. Take the forward price for the expiry from the market, and the discount factor from the interest rate.
+2. Price with $F$, $K$, $T$, $D$ and a volatility.
+3. Work out the delta in the instrument that it really trades.
+
+Here is step 3 for 1,000 calls sold on an index at 100: strike 105, half a year, $r = 5\%$, dividend yield 3%, volatility 25%. One call costs 5.30.
+
+| Hedge with | Number | Why it differs |
+|---|---:|---|
+| Shares of the index | 441 | They earn dividends while you hold them |
+| Futures | 437 | One gains 1.01 points per point, paid the same day |
+| Forward contracts | 448 | The gain is paid only at expiry, so it is worth less today |
+
+All three earn the same amount if the index moves by one point. The differences look small here. For a currency with a high interest rate, or an expiry in five years, they are not.
+
+On currencies, people speak of *two* interest rates, on power and gas of a price difference and a volatility in points. The words change, and the steps do not.
+
+<InYourPapers>
+
+For each option expiry in your files, is there a future that expires on the same day? If there is none, where does your forward price come from, and what would a small error in it do to a call and to a put of the same strike? Are the prices of the option and of the future from the same moment of the day? The exchange's file gives one price per contract and day. What do you have to know about how it is made?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Cheap calls and dear puts">
+
+<Compare title="An index option after a change of software">
+
+<Without>
+
+"The index stands at 2,000 and money costs 6.5%. For three months, strike 2,050 and 15% volatility, our model gives 51.98 for the call and 68.94 for the put. The market pays 48.99 and 72.43. The call is cheap and the put is dear. **Buy 1,000 calls, sell 1,000 puts.**"
+
+</Without>
+
+<With>
+
+"The model puts the middle at 2,032.77, and the future stands at 2,026.17. The index pays dividends of 1.3% a year, and the model does not know them. With 2,026.17 I get 48.99 and 72.43. **Nothing is cheap, and I do not trade.** The two trades seem to earn 6,489. That is the value of the dividends, and they go to whoever holds the shares."
+
+</With>
+
+</Compare>
+
+<Compare title="Insurance against a negative difference">
+
+<Without>
+
+"The price difference between two fuels stands at 3. The client wants to be paid if it is negative in a year. Our option model works with percentages, and it says 0.00. **We add it to the contract for free.**"
+
+</Without>
+
+<With>
+
+"The difference moves by about 4 points a year. In points, it ends below zero in 23 of 100 futures, and the insurance is worth 0.50 per unit. **For 1,000 units I charge at least 499.** The 0.00 was a property of the model and not of the fuel."
+
+</With>
+
+</Compare>
+
+In the first example the sign gives the error away. A wrong volatility makes calls *and* puts look cheap. A wrong forward price makes one look cheap and the other dear.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the average payoff around the forward">
+
+<ModelStep step="modelling">
+
+<Look at="three-markets-one-curve" step={1}>
+
+We are modelling the price of an underlying on one day, the expiry, as the pricing measure sees it. The decision: what to charge for an option, and how much of which instrument to hold against it. The formula of Black-76 stays in the workshop. Here every price is an average over the bell curve, worked out on a fine grid.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The option can be exercised only at expiry, and the future expires with it. This is written in the contracts, and you can check it there.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Interest rates are known until expiry. For a few months the error is small. For options that run for years it is not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The dividends are known. Companies change them, and a future of the same expiry is the better source.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The moves have one known volatility, in percent or in points. In real option prices each strike has its own (lesson 14.3).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V &= D\int_{-\infty}^{\infty} \text{payoff}\bigl(F_T(z)\bigr)\,\varphi(z)\,dz \\[4pt]
+F_T(z) &= F\,e^{-\frac12\sigma^2T + \sigma\sqrt T z} \quad\text{or} \\
+F_T(z) &= F + \sigma_N\sqrt T\,z
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward price for the expiry | currency | from the market |
+| $S$, $K$ | Price today, strike | currency | 100, 100 |
+| $r$ | Interest rate | per year | 0.05 |
+| $q$ | Dividend yield, or the rate abroad | per year | 0, 0.03, 0.09 |
+| $\sigma$ | Volatility in percent | per square root of a year | 0.20 |
+| $\sigma_N$ | Volatility in points | currency per square root of a year | 4 or 19.97 |
+| $T$ | Time to expiry | years | 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`F = \htmlData{term=carry}{S\,e^{(r-q)T}}`,
+    String.raw`F_T = \htmlData{term=ends}{F\,e^{-\frac12\sigma^2T + \sigma\sqrt T z}}`,
+    String.raw`V = D\,\htmlData{term=average}{\textstyle\int \text{payoff}(F_T)\,\varphi(z)\,dz}`,
+  ]}
+  terms={[
+    { id: 'carry', label: 'Forward price' },
+    { id: 'ends', label: 'Prices at expiry' },
+    { id: 'average', label: 'Average payoff' },
+  ]}
+  lines={[
+    { code: 'F = S * np.exp((r - q) * T)', term: 'carry' },
+    { code: 'ends = F * np.exp(', term: 'ends' },
+    { code: '    -sigma**2 * T / 2', term: 'ends' },
+    { code: '    + sigma * np.sqrt(T) * z)', term: 'ends' },
+    { code: 'D * np.trapezoid(', term: 'average' },
+    { code: '    payoff(ends) * weight, z)', term: 'average' },
+  ]}
+/>
+
+<PythonCell cell={cells.price} />
+
+One function prices all four markets. Interest, dividends and the foreign rate appear in one line only, the line of the forward price. In the last market call and put cost the same, because the strike is the forward price.
+
+The second cell sells one call and asks for the hedge in three instruments.
+
+<PythonCell cell={cells.hedge} before={[cells.price]} />
+
+The three hedges earn the same 441.2. The calls cost 452.2 more. The missing 11 is the bend of the price (lesson 12.1), and no choice of instrument removes it.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+The reference values come from the closed formulas, computed separately. The simulation at the end takes nothing from the forward price: a share grows at the bank rate, falls by 4 on two days, and its average after a year is 97.00, give or take 0.10. The formula says 96.92.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+- **The forward price and the volatility matter most.** One point of volatility is worth 3.95 here, and half a percent of the forward price 4.38.
+- **The source of $F$ decides what can go wrong.** If you build it from the index, a forgotten dividend costs 2.99 and a wrong interest rate 2.16. With the quoted future, the first error cannot happen and the second shrinks to 0.12.
+- The chart shows two models with the *same* price at the forward. In points, low strikes are dearer and high strikes cheaper than in percent. So one quoted option cannot tell the two apart.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Points or percent? The data have an opinion. If a price moves in percent, its daily moves grow with its level. If it moves in points, they do not. The cell measures the slope between the two on logarithmic axes: 1 for percent, 0 for points. The price is <strong>synthetic</strong>, made with moves in points. You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} />
+
+- The slope is −0.02, give or take 0.10. Moves in points fit, and moves in percent do not.
+- **The price had to travel for this.** Here it went from 58 to 160. A price that stays within 10% of itself for a year gives a range so wide that both answers fit.
+- What the test cannot see: a volatility that changes for other reasons. If the calm years happened to be the years of low prices, the slope looks like percent.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the forward price** as the middle of the futures, and the exchange rate between a hedge in shares and one in futures. They follow from trades that anybody can make, if the rates are known.
+
+**Do not trust the shape** that is built around it. Percent and points are two choices, and the wings of a real market follow neither.
+
+**What I would do differently because of this:** before asking whether an option is cheap, I would compare a call and a put with the same strike. If they disagree about the forward price, I would repair that first.
+
+<SaveModel id="11.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.6 Dividends, currencies and futures" file="11-6-price-with-the-forward" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the forward is not enough">
+
+**Early exercise.** An option that may be exercised on any day looks at the market many times. Then the path matters. An American call on the index and one on the future are different contracts, because on a day before expiry $F_t$ and $S_t$ are not equal. Lesson 13.5 takes this up.
+
+**The expiries do not match.** Suppose the option expires this week and the nearest future at the end of the month. An option on the *index* then needs the forward price for this week. An option on that *future* needs the future itself. The two are not the same number.
+
+**The settlement number differs.** Some contracts settle against an average over the last part of the day, others against one closing price. If option and future use different numbers, they do not meet at expiry.
+
+**Interest rates move together with the price.** Then a future and a forward contract no longer have the same price (lesson 9.4), and for long expiries the discounting cannot be split off so easily.
+
+**Cash dividends and one volatility.** With dividends in cash, a share and its forward price cannot both have a constant volatility in percent. You have to say which of them does.
+
+<Look at="price-passes-zero">
+
+**The bell curve of Bachelier has a price too.** It lets a share price fall below zero, which cannot happen to the owner of a share. And its wings are as thin as those of any bell curve.
+
+</Look>
+
+<SceneBySlug slug="price-passes-zero" />
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A call and a put on a currency">
+
+A foreign currency costs 1.10. Money earns 4% at home and 2% abroad. (a) What is the forward price for half a year? (b) A call and a put with strike 1.10 expire in half a year. Which costs more, and by how much for 1,000,000 units? (c) At which strike do they cost the same?
+
+<Hint>
+
+A call less a put is worth $D(F-K)$.
+
+</Hint>
+
+<Solution>
+
+(a) $1.10 \times e^{(0.04-0.02)\times 0.5} = 1.1111$.
+
+(b) The call, because the strike lies below the forward price. The difference is $e^{-0.02}(1.11106 - 1.10) = 0.010836$ per unit, or 10,836 for the whole amount. No volatility is needed for this.
+
+(c) At the forward price, 1.1111. "At the money" for a currency often means this strike and not today's price.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A dividend on the way">
+
+A share stands at 50. In two months it pays 1.50 in cash. The interest rate is 6%, the volatility of the forward price 30%. A call with strike 50 expires in three months. (a) Find the forward price. (b) A colleague forgets the dividend. Which forward price does the colleague use? (c) The call costs 2.57 with the right forward price and 3.35 with the wrong one. By how many percent is the wrong one too high, and why is this so much more than the error in the forward price?
+
+<Hint>
+
+The dividend is paid after two months, so its value today is $1.50\,e^{-0.06/6}$. For (c) compare the error of the forward price with the price of the *option*.
+
+</Hint>
+
+<Solution>
+
+(a) $(50 - 1.485)\,e^{0.015} = 49.25$.
+
+(b) $50\,e^{0.015} = 50.76$, which is 3% too high.
+
+(c) The call is 31% too dear: 0.79 of 2.57. The forward price is wrong by 1.51, and the call moves by about half of that, since its delta is near one half. But the call costs only a twentieth of the share. The same money is ten times as many percent of it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `two_hedges(value, S, r, q, T, h)`. It gets a function that prices any option from the index, and gives back the hedge in shares and the hedge in futures of the same expiry.
+
+<PythonCell cell={cells.convert} />
+
+<Hint>
+
+First measure how much the option gains per point of the index. Then ask how much *one future* gains per point of the index.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.convert.solution} />
+
+The example pays the index itself less 100. Its hedge is $e^{-qT} = 0.985$ shares and not 1, because the dividends buy the rest until expiry. In futures it is $e^{-rT} = 0.975$: a gain of today can be invested until expiry.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Why off the future?">
+
+"You make prices in index options. Why do you look at the future and not at the index?"
+
+<Hint>
+
+Three parts: what the option pays, what you know, and what you can trade.
+
+</Hint>
+
+<Solution>
+
+The option pays the index level at expiry. On that day the future of the same expiry is the same number. So the forward price is the only thing about the index that a European option cares about, next to the volatility.
+
+The future is an observed price. To get the same number from the index I need the interest rate and a dividend forecast, and each can be wrong. With the future, a mistake in the rate only touches the discounting.
+
+And I hedge in the future. It is one trade, and its gains come the same day. My delta is then a number of futures, $e^{-rT}N(d_1)$ in Black-76.
+
+A strong answer names the limits: the expiry and the settlement number must match, exercise must be only at expiry, and quotes of option and future must be from the same moment.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Points and percent">
+
+(a) Show that a call with strike $K = F$ costs $D\,F\,[2N(\frac12\sigma\sqrt T) - 1]$ in Black-76 and $D\,\sigma_N\sqrt{T/2\pi}$ in the Bachelier model. (b) Use $N(x) \approx \frac12 + \varphi(0)\,(x - \frac{x^3}{6})$ to find the $\sigma_N$ that makes them equal. (c) Work it out for $F = 100$, $\sigma = 20\%$, $T = 1$. (d) Both models now agree at the forward. Why must the Bachelier model ask more for a put far below it?
+
+<Hint>
+
+(b) Put $x = \frac12\sigma\sqrt T$. (d) Give each model's typical move at a price of 60.
+
+</Hint>
+
+<Solution>
+
+(a) With $K = F$, $d_{1,2} = \pm\frac12\sigma\sqrt T$, and $N(d_1) - N(-d_1) = 2N(d_1) - 1$. In the Bachelier model $d = 0$, so $C = D\,s\,\varphi(0) = D\,\sigma_N\sqrt T/\sqrt{2\pi}$.
+
+(b) $2N(x) - 1 \approx 2\varphi(0)\,(x - \frac{x^3}{6})$. With $x = \frac12\sigma\sqrt T$ this is $\varphi(0)\,\sigma\sqrt T\,(1 - \frac{\sigma^2T}{24})$. Setting both prices equal gives
+
+$$
+\sigma_N \approx F\,\sigma\Bigl(1 - \frac{\sigma^2T}{24}\Bigr) .
+$$
+
+(c) $20 \times (1 - 0.04/24) = 19.967$ points. Both calls then cost 7.577.
+
+(d) In percent, the moves shrink as the price falls: at 60, a volatility of 20% means 12 points a year. In points they stay at 20. So the Bachelier model reaches low prices more often, and a put far below the forward price pays more often and more. Drawn as implied volatilities of Black-76, its prices form a <Term id="skew">skew</Term>: high for low strikes, low for high ones.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **An option that is exercised only at expiry sees its market once.** What counts is the forward price for that day.
+- **One formula for four markets.** $F = S\,e^{(r-q)T}$, with $q = 0$, a dividend yield, or the rate abroad. For an option on a future, $F$ is quoted.
+- **A future has no drift under $\mathbb Q$,** if interest rates are known, because it costs nothing to enter.
+- **The rate only discounts** once $F$ comes from the market.
+- **Shares, futures and forward contracts give three numbers for one hedge.** Futures are shares times $e^{-(r-q)T}$.
+- **Calls cheap and puts dear at the same strike:** suspect the forward price first.
+- **If the price may be negative, let it move in points.** At the forward, $\sigma_N \approx F\sigma$.
+
+This lesson builds on 9.4 (forward prices), 9.7 (calls less puts) and 11.5 (the two parts of the formula). Lesson 11.7 replaces money by another asset as the unit, 11.8 collects what the model leaves out, and 16.9 prices caps and swaptions with the same two formulas.
+
+<FinishLesson id="11.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,616 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A rule tells you what happens in the next moment: a small push, and how large the luck is. It says nothing about next year. Does such a rule lead to one path, to several, or to none?
+
+</Question>
+
+<Intuition title="A rule for the next moment">
+
+<SceneBySlug slug="herd-follows-a-rule" />
+
+Suppose you stand somewhere and are told two things. "From here you are pushed up by 48 a year. And your luck has a size of 120." You take a tiny step. Now you stand somewhere else, and you are told two new numbers. You take the next step.
+
+That is all there is to a <Term id="sde">stochastic differential equation</Term>. It never says where you will be in ten years. It says how to go on from wherever you are.
+
+Lesson 0.8 did the same without luck. Euler's method followed a rule in small steps, and finer steps settled on one curve. With luck there are new questions. Do the steps still settle? On one path or on many? And can a rule that looks harmless lead off the page?
+
+</Intuition>
+
+<RealWorld title="Deer on an island">
+
+A made-up island can feed 1,000 deer. A small herd grows by 20% a year. The closer it comes to 1,000, the less food there is, and the growth fades to zero. For a herd of $x$ deer the push is
+
+$$
+0.2 \times x \times \Bigl(1 - \frac{x}{1000}\Bigr)
+$$
+
+deer a year. Then there is luck: mild winters, dry summers. It hits the herd as a whole, with a size of 30% of the herd over a year.
+
+A month is $\frac1{12}$ of a year. The push of a month is the yearly push divided by 12. The luck of a month is the yearly luck times $\sqrt{1/12} = 0.289$ times a standard normal number (lesson 6.1). We start with 400 deer and draw 0.5, then $-1.0$, then 1.2.
+
+| Herd | Push a year | Luck a year | Push this month | Luck this month | New herd |
+|---:|---:|---:|---:|---:|---:|
+| 400.0 | 48.0 | 120.0 | $+4.0$ | $+17.3$ | 421.3 |
+| 421.3 | 48.8 | 126.4 | $+4.1$ | $-36.5$ | 388.9 |
+| 388.9 | 47.5 | 116.7 | $+4.0$ | $+40.4$ | 433.3 |
+
+Look at the second and third column. They change in every row, because they are read from the present herd. In a single month the luck is far larger than the push. Over the years the luck partly cancels, and the push shows.
+
+</RealWorld>
+
+<Maths title="From the rule to the path">
+
+<Statement kind="Definition" name="Stochastic differential equation">
+
+Let $a(t,x)$ and $b(t,x)$ be two functions, and $B$ a Brownian motion. The line
+
+$$
+dX_t = a(t, X_t)\,dt + b(t, X_t)\,dB_t
+$$
+
+with the start $X_0 = x_0$ is short for: with probability 1, for all $t$ up to $T$,
+
+$$
+\begin{aligned}
+X_t = x_0 &+ \int_0^t a(s, X_s)\,ds \\
+&+ \int_0^t b(s, X_s)\,dB_s .
+\end{aligned}
+$$
+
+</Statement>
+
+$a$ is the push, called the <Term id="drift">drift</Term>. $b$ is the size of the luck, called the diffusion coefficient. The first integral is an ordinary one. The second is the Itô integral of lesson 7.2. Both must exist, and $X$ must be continuous. A path without jumps that solves such an equation is called a <Term id="diffusion">diffusion</Term>.
+
+The unknown $X$ stands on both sides. So this is an equation to be solved, and not a formula for $X$.
+
+### Two meanings of "solution"
+
+<Statement kind="Definition" name="Strong and weak solutions">
+
+A <Term id="strong-solution">strong solution</Term> is built from a **given** Brownian motion $B$. At each time $t$, $X_t$ is determined by $x_0$ and the path of $B$ up to $t$.
+
+A <Term id="weak-solution">weak solution</Term> is a **pair** $(X, B)$ on some probability space. $B$ is a Brownian motion whose future moves are independent of everything known so far, the path of $X$ included, and the pair satisfies the equation.
+
+</Statement>
+
+Think of a machine. For a strong solution, noise goes in and a path comes out. For a weak solution, somebody shows you a path and a noise, and you check that they fit.
+
+There are also two meanings of "only one". <Term id="pathwise-uniqueness">Pathwise uniqueness</Term>: two solutions with the same noise and the same start are the same path, with probability 1. <Term id="uniqueness-in-law">Uniqueness in law</Term>: all solutions with the same start have the same probabilities.
+
+### When exactly one path comes out
+
+<Statement kind="Theorem" name="Existence and uniqueness">
+
+Let $a$ and $b$ be measurable, and let $x_0$ be a fixed number. Suppose that there is one constant $K$ such that for all $x$, $y$ and all $t$ in $[0, T]$:
+
+1. <Term id="lipschitz">Lipschitz condition</Term>
+
+$$
+\begin{aligned}
+|a(t,x) - a(t,y)| &+ |b(t,x) - b(t,y)| \\
+&\le K\,|x - y|
+\end{aligned}
+$$
+
+2. <Term id="linear-growth">Linear growth condition</Term>
+
+$$
+|a(t,x)| + |b(t,x)| \le K\,(1 + |x|)
+$$
+
+Then the equation has a strong solution on $[0, T]$. It is pathwise unique, and $\mathbb E[X_t^2]$ stays below a finite bound for all $t \le T$.
+
+</Statement>
+
+<Term id="measurable">Measurable</Term> functions are those of lesson 5.3, and every formula in this course is one. The start may also be random, if it is independent of $B$ and has a finite variance.
+
+In words: condition 1 says that two herds of nearly the same size get nearly the same push and luck. It gives **uniqueness**. Condition 2 says that push and luck grow no faster than a straight line. It keeps the path **finite**. If $a$ and $b$ do not depend on $t$, the first condition implies the second, if need be with a larger $K$.
+
+Here is why condition 1 leaves room for only one path.
+
+<Derivation>
+
+<Step>
+
+**Take two solutions $X$ and $Y$ with the same noise and the same start. Look at the average squared gap** $g(t) = \mathbb E[(X_t - Y_t)^2]$.
+
+$$
+\begin{aligned}
+X_t - Y_t ={}& \int_0^t \Delta a\,ds + \int_0^t \Delta b\,dB_s, \\
+\Delta a ={}& a(s, X_s) - a(s, Y_s)
+\end{aligned}
+$$
+
+and $\Delta b$ in the same way.
+
+<Why>
+
+Subtract one integral equation from the other. The starts cancel. We assume here that $g$ stays below a finite bound $M$. (Without that, one stops both paths when they first leave a large interval, and then lets the interval grow.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Bound the two integrals.**
+
+$$
+g(t) \le 2T\!\int_0^t \mathbb E[\Delta a^2]\,ds + 2\!\int_0^t \mathbb E[\Delta b^2]\,ds
+$$
+
+<Why>
+
+$(u+v)^2 \le 2u^2 + 2v^2$. The square of an integral over a time $t \le T$ is at most $T$ times the integral of the square. For the second integral, the Itô isometry (lesson 7.3) turns the square into $\int \mathbb E[\Delta b^2]\,ds$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use the Lipschitz condition.** With $C = 2K^2(T+1)$,
+
+$$
+g(t) \le C\int_0^t g(s)\,ds .
+$$
+
+<Why>
+
+$|\Delta a|$ and $|\Delta b|$ are both at most $K\,|X_s - Y_s|$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use this line again and again.** From $g \le M$ follows $g(t) \le MCt$, then $g(t) \le M\frac{(Ct)^2}{2}$, and after $n$ rounds
+
+$$
+g(t) \le M\,\frac{(Ct)^n}{n!} \longrightarrow 0 .
+$$
+
+<Why>
+
+Each round puts the newest bound under the integral. The factorial grows faster than any power. So $g(t) = 0$, and $X_t = Y_t$ with probability 1 at each time. Both paths are continuous, so they agree at all times.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Existence is proved in a similar way. Start with the constant path $x_0$, put it into the right side of the integral equation, put the result in again, and so on. The gaps between the rounds shrink like the terms above.
+
+### Three ways to leave the theorem
+
+The conditions are **sufficient, not necessary**. Without them the theorem promises nothing, and it is good to know one example of each thing that can happen.
+
+| Equation | What fails | What happens |
+|---|---|---|
+| $dX = 3X^{1/3}dt + 3X^{2/3}dB$, from 0 | 1, near 0 | several solutions |
+| $dX = X^3dt + X^2dB$, from $x_0 > 0$ | 1 and 2, for large $x$ | infinite in finite time |
+| $dX = \operatorname{sgn}(X)\,dB$, from 0 | 1, at 0 | weak solution, no strong one |
+| the deer | 1 and 2, for large $x$ | exactly one strong solution |
+
+**Several solutions.** Itô's lemma for $B^3$ gives $d(B^3) = 3B\,dt + 3B^2\,dB$. Write $X = B^3$, so $B = X^{1/3}$, and you have the first equation. But $X = 0$ for ever also solves it, since push and luck are both 0 there. One noise, two paths. The path may even wait at 0 for a while and leave later. Near 0 the function $x^{1/3}$ is as steep as you like, so no constant $K$ works. Growth is no problem.
+
+**Off to infinity.** Take $X = \frac{1}{c - B}$ with $c = 1/x_0$. Its derivatives with respect to $B$ are $X^2$ and $2X^3$, so Itô's lemma gives the second equation. When $B$ reaches $c$, the solution is infinite. This is an <Term id="explosion">explosion</Term>. The animation below shows it.
+
+**The deer** break both conditions, because the push contains $x^2$. But for a large herd this push points down. It brings the herd back and does not drive it away. The last practice problem finds the solution as a formula, and you will see that no other one exists. So if a condition fails, you have learned that the theorem is silent. You have not learned that the equation is bad.
+
+</Maths>
+
+<Animation title="A noise that does not contain the answer">
+
+The third row of the table is the strange one. Picture a walker in a long street who starts at a door. The noise never says "left" or "right". It says "3 metres further from the door" or "2 metres closer to it".
+
+<SceneBySlug slug="same-noise-finer-steps" />
+
+As an equation, with $\operatorname{sgn}(x) = 1$ for $x \ge 0$ and $-1$ for $x < 0$:
+
+$$
+dX = \operatorname{sgn}(X)\,dB, \qquad X_0 = 0 .
+$$
+
+<Statement kind="Proposition" name="Weak, but not strong">
+
+This equation has a weak solution, and all its solutions have the probabilities of a Brownian motion. Pathwise uniqueness fails, and there is no strong solution.
+
+</Statement>
+
+**A weak solution exists.** Begin at the other end. Let $X$ be any Brownian motion, and *define* the noise by $dB = \operatorname{sgn}(X)\,dX$. Its small moves are the moves of $X$, some of them with the sign turned. Turning a fair, symmetric move by a sign that is known beforehand changes nothing about the probabilities, so $B$ is a Brownian motion too. (Lesson 7.7 has the theorem that makes this exact.) And $\operatorname{sgn}(X)\,dB = \operatorname{sgn}(X)^2\,dX = dX$. The pair fits.
+
+**The path is not unique.** If $X$ fits a noise $B$, so does $-X$: the walker on the other side of the street makes the same moves away from the door and towards it. (The two disagree about the sign only while $X = 0$, and that takes no time in total.)
+
+**No strong solution.** The noise fixes the distance from the door, by the formula
+
+$$
+|X_t| = B_t - \min_{s \le t} B_s .
+$$
+
+And the distance fixes the noise. So knowing $B$ is the same as knowing $|X|$. The side is not in it: given all distances, each side has a chance of one half. No machine can turn $B$ into $X$.
+
+<Aside>
+
+The formula for $|X_t|$ needs a version of Itô's lemma for a function with a corner. It is called Tanaka's formula, and the equation is Tanaka's example. The animation uses the formula for its dashed curves, and you can see that the simulated distance settles on it.
+
+</Aside>
+
+</Animation>
+
+<QuantUse title="What a price needs, and what a comparison needs">
+
+**A price needs the probabilities.** The price of an option is an average of payments under the risk-neutral probabilities Q. If all solutions of an equation have the same probabilities, they all give the same average. So uniqueness in law is enough, and a weak solution will do. Whoever simulates a price uses noise of their own anyway.
+
+**A comparison on one noise needs the path.** You may want to compare two step sizes, or two models, on the same noise. Then the noise must lead to one path. A hedge is a different matter. Its position is worked out from the price that everybody sees, and nobody sees the noise. So for a hedge, too, a weak solution can be enough.
+
+**A new model needs both conditions checked.** Suppose a desk models a yearly volatility $v$, starting at 20%. High volatility tends to be wilder, so somebody writes
+
+$$
+dv = v^3\,dt + v^2\,dB .
+$$
+
+At the start the push is $0.2^3$ a year, which is $0.2^2 = 4\%$ of $v$. The luck is $0.2^2$, which is 20% of $v$. Nothing looks alarming. But $v^2$ and $v^3$ grow faster than any line, so condition 2 fails. From the formula above, $v$ is infinite when $B$ reaches $1/0.2 = 5$. By the reflection argument for Brownian motion (lesson 6.6), the chance of that within five years is
+
+$$
+2\,\Phi\Bigl(-\frac{5}{\sqrt 5}\Bigr) = 2.5\%.
+$$
+
+Within ten years it is 11.4%. So this model says that in one of forty futures the volatility is infinite before five years are over.
+
+<InYourPapers>
+
+Your second paper compares with curves from two models. Write down the equation of each. Which functions multiply the noise, and do they satisfy the two conditions? Where one fails, which other argument tells you that the solution exists? What does your program do with a path that returns no number, and would you notice?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="When the computer returns no number">
+
+<SceneBySlug slug="path-leaves-the-page" />
+
+A simulation takes finite steps, so it never reaches infinity exactly. The numbers grow until the computer gives up and returns `inf` or `nan`. The program does not say why. The next analyst has to.
+
+<Compare title="A claim on the volatility in five years">
+
+<Without>
+
+"We simulated $dv = v^3dt + v^2dB$ in daily steps. For 24 of 1,000 paths the result was `nan`. We removed them as numerical errors. The other 976 have an average of 25.2%. Quote 25.2%."
+
+</Without>
+
+<With>
+
+"The 24 paths are what the model says. Its luck and push grow faster than a line, and the chance of an explosion in five years is 2.5%. With them the average is infinite. There is no price to quote. Change the rule for high volatility first."
+
+</With>
+
+</Compare>
+
+The herd shows a quieter mistake: reading the push and leaving out the luck, because its average is 0.
+
+<Compare title="Winter feed for the island">
+
+<Without>
+
+"The push is zero at 1,000 deer, and the luck is zero on average. In the long run there will be 1,000. Sign a contract for feed for 1,000 a year."
+
+</Without>
+
+<With>
+
+"Luck multiplies the herd, and that costs $\tfrac12 \times 0.3^2 = 4.5\%$ of growth a year. The long-run average is 775. Order for 775, with an option on more in good years."
+
+</With>
+
+</Compare>
+
+Where does 775 come from? Itô's lemma for $\log X$ (lesson 7.4) gives
+
+$$
+d\log X = \Bigl(r - \frac{\sigma^2}{2} - \frac{r}{K}X\Bigr)dt + \sigma\,dB,
+$$
+
+with $r = 0.2$, $K = 1000$ and $\sigma = 0.3$. Once the herd has settled into its usual range, $\log X$ neither rises nor falls on average. So the average push on it is zero, and
+
+$$
+\mathbb E[X] = K\Bigl(1 - \frac{\sigma^2}{2r}\Bigr) = 775 .
+$$
+
+This needs $\sigma^2 < 2r$. With more luck the herd dies out. These are real-world probabilities, P.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how many deer to plan for?">
+
+<ModelStep step="modelling">
+
+<Look at="herd-follows-a-rule" step={0} />
+
+We are modelling the size of one herd over decades. The decisions are how much winter feed to order, and whether a herd below 200, which we take as the danger line, is likely enough to prepare for.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The luck is a share of the herd. Weather hits all deer alike. (In a small herd the luck of each single birth matters too, and the size of that luck goes with $\sqrt X$. Lesson 8.4 studies such equations.)
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Luck has no memory. A dry year is often followed by another one.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The size changes without jumps. A hard winter can kill half of a herd in weeks.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+dX = rX\Bigl(1 - \frac XK\Bigr)dt + \sigma X\,dB
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Size of the herd | deer | 400 at the start |
+| $r$ | Growth rate of a small herd | per year | 0.2 |
+| $K$ | What the island can feed | deer | 1000 |
+| $\sigma$ | Size of the luck, as a share | per $\sqrt{\text{year}}$ | 0.3 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} dX ={}& \htmlData{term=push}{rX\Bigl(1 - \frac XK\Bigr)dt} \\ &+ \htmlData{term=luck}{\sigma X\,dB} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'push', label: 'Push: rate times time' },
+    { id: 'luck', label: 'Luck: size times a Brownian move' },
+  ]}
+  lines={[
+    { code: 'push = r * X * (1 - X / K)', term: 'push' },
+    { code: 'luck = sigma * X', term: 'luck' },
+    { code: 'dB = rng.normal(0, np.sqrt(h), n)', term: 'luck' },
+    { code: 'X = X + push * h + luck * dB' },
+  ]}
+/>
+
+Both functions read `X` before the step. The new value appears on the left only after everything on the right is known. This is Euler's method with luck, and lesson 8.7 studies how good it is.
+
+<PythonCell cell={cells.herd} />
+
+Without luck, the herd ends at 1,000. With luck the average is near 775, and more than one herd in four falls below 200 at some time in twenty years.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+If the equation has a strong solution, finer steps on the *same* noise should close in on it. For the herd we know the solution as a formula. For the street we can only compare each path with the next finer one.
+
+<PythonCell cell={cells.check} before={[cells.herd]} />
+
+The error of the herd falls by about half whenever the steps are cut into four. In the street the distance settles as well. The position does not: with 4,096 steps in place of 2,048 it still moves by more than 100 metres, and the two walkers are on the same side about half of the time, like two strangers.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.herd]} />
+
+Two decisions, two different answers. For the feed, **what the island can support** matters most: the average moves in step with it. For the danger line, **the luck** matters most. With 20% less of it, about 8% of the herds fall below 200, and with 20% more about half of them.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can the rule be read back from data? The counts below are <strong>synthetic</strong>. They follow the rule, with one hard winter that the rule does not know. By Itô's lemma, the growth of $\log X$ over a year is roughly a straight line in the size of the herd, and its scatter is the luck.
+
+<PythonCell cell={cells.fit} />
+
+The luck is found well: 0.33, where the truth is 0.30. The growth rate is not. The estimate is 0.42, give or take 0.29, and the truth is 0.20. That is all that forty years of counting can say. The push is hidden behind the luck, and only more years help, not more counts within a year. The same holds for the average return of a stock.
+
+On the right, the hard winter stands out at 2.6 standard deviations below the line. A path without jumps has no place for it, so the fit books it as luck. Lesson 8.8 adds jumps.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape.** The equation has exactly one path for each noise, and luck lowers the average below what the push alone suggests.
+
+**Do not trust the growth rate**, or any plan that depends on it, such as how fast the herd recovers.
+
+**What I would do differently because of this:** before simulating a new equation, look at how its push and its luck behave for very large values and at the points where they are steep. And never delete a `nan` without knowing where it came from.
+
+<SaveModel id="8.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.1 What an SDE says" file="8-1-what-an-sde-says" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the theorem does not promise">
+
+<Look at="path-leaves-the-page" step={1}>
+
+**A path that explodes looks normal until shortly before.** From 0.5, only about 5 of 100 paths leave within a year. A test with 20 paths often shows none.
+
+</Look>
+
+**One solution is not a good model.** The theorem says that the equation makes sense. It does not say that deer, or prices, follow it.
+
+**A program returns something for every rule.** In the street, each number of steps gives a perfectly ordinary path. Only the comparison shows that they do not settle.
+
+**Exactly one path is not a known path.** Even with a strong solution you need the noise to work it out, and the noise of next year is not known. Uniqueness is not a forecast.
+
+**Between the two conditions there is a gap.** Square roots are too steep at 0 for the Lipschitz condition, and they appear in important models. A finer theorem covers them, and lesson 8.4 states it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.1" />
+
+<Problem level="Easy" title="1. Read the rule">
+
+A quantity follows $dX = 0.5\,(10 - X)\,dt + 2\,dB$, with time in years. It stands at 14. What is its push? Over the next month, what is the average change and the standard deviation, roughly? How likely is a rise?
+
+<Hint>
+
+For a month, treat push and luck as fixed. The luck of a month has the standard deviation $2\sqrt{1/12}$.
+
+</Hint>
+
+<Solution>
+
+The push is $0.5 \times (10 - 14) = -2$ a year, so $-0.167$ in a month. The luck of a month is $2 \times 0.289 = 0.577$.
+
+A rise needs a standard normal number above $0.167/0.577 = 0.289$. That has a chance of about 39%. Over a month the push is hard to see. Lesson 8.3 solves this equation exactly.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Trouble without any luck">
+
+Luck is not needed for either kind of trouble. (a) Solve $x' = x^2$ with $x(0) = 2$. How long does the solution exist? (b) Find two solutions of $y' = 3y^{2/3}$ with $y(0) = 0$. Which condition fails in each case?
+
+<Hint>
+
+For (a), look at the derivative of $1/x$. For (b), try a power of $t$, and do not forget the simplest function of all.
+
+</Hint>
+
+<Solution>
+
+(a) $\frac{d}{dt}\frac1x = -\frac{x'}{x^2} = -1$, so $\frac1x = \frac12 - t$ and $x = \frac{1}{1/2 - t}$. It is infinite at $t = \frac12$. At $t = 0.49$ it is already 100. The growth condition fails, and with it the Lipschitz condition for large $x$.
+
+(b) $y = t^3$ has $y' = 3t^2 = 3y^{2/3}$. And $y = 0$ is a solution too. Growth is no problem, but $y^{2/3}$ is infinitely steep at 0, so the Lipschitz condition fails there.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Follow any rule">
+
+Write `follow(a, b, x0, dB, h)`, which turns any push, any luck and a given noise into paths. The lines below it then run the volatility rule from this lesson. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.follow} />
+
+<Hint>
+
+Fill the array column by column. For step number $k$ the time at the beginning is $k\,h$, and the rule reads the value in column $k$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.follow.solution} />
+
+24 of 1,000 paths have no number at the end, and the exact chance of an explosion is 2.5%. The two agree. The average of the others, 0.252, answers a question that nobody asked: the average *given* that nothing exploded.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two colleagues, one equation">
+
+Two colleagues simulate the same equation, each with their own random numbers. Their paths differ, but their option prices agree. A third person uses the same random numbers as the first, a finer time step, and gets a path that looks nothing like the first one. Is something wrong? Which prices can you trust?
+
+<Hint>
+
+Which of the three comparisons is about paths, and which about probabilities?
+
+</Hint>
+
+<Solution>
+
+Different random numbers give different paths. That is no problem, and equal prices suggest that both have the right probabilities.
+
+The third comparison uses one noise. If the equation has a pathwise unique strong solution and the steps are fine enough, the two paths should be close. So look at the coefficients. Is there a point where they jump or are very steep? Then the noise may not determine the path, as in $dX = \operatorname{sgn}(X)\,dB$. Prices can still be right, because they need only the probabilities. A comparison of the two step sizes, path by path, is worth nothing here.
+
+A strong answer also names the dull explanation and tests it first: the third person may have drawn new numbers for the finer steps in place of splitting the old moves.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Solve the deer equation">
+
+Solve $dX = rX(1 - X/K)\,dt + \sigma X\,dB$ with $X_0 = x_0 > 0$. Use the formula to show that the herd never reaches 0 or infinity in finite time.
+
+<Hint>
+
+Look at $Y = 1/X$. Itô's lemma turns the equation into one that is linear in $Y$. Then multiply by $F_t = e^{(r - \sigma^2/2)t + \sigma B_t}$, the herd without any limit.
+
+</Hint>
+
+<Solution>
+
+Itô's lemma for $1/x$, with derivatives $-1/x^2$ and $2/x^3$:
+
+$$
+\begin{aligned}
+dY &= -\frac{dX}{X^2} + \frac{(dX)^2}{X^3} \\
+&= Y(\sigma^2 - r)\,dt - \sigma Y\,dB + \frac rK\,dt .
+\end{aligned}
+$$
+
+From lesson 7.5, $dF = rF\,dt + \sigma F\,dB$. By the product rule with its extra term $dF\,dY = -\sigma^2 FY\,dt$, everything that contains $Y$ cancels:
+
+$$
+d(FY) = \frac rK\,F\,dt .
+$$
+
+So $F_tY_t = \frac{1}{x_0} + \frac rK\int_0^t F_s\,ds$, and
+
+$$
+X_t = \frac{x_0\,F_t}{1 + \dfrac{r x_0}{K}\displaystyle\int_0^t F_s\,ds} .
+$$
+
+$F$ is positive and finite at every time. The numerator is then positive and finite, and the denominator is at least 1 and finite. So $X$ stays strictly between 0 and infinity. Every step can be read backwards, so this $X$ is a solution. Now take any other solution from the same start. As long as it is positive and finite, the steps above hold for it, and it is equal to this formula. The formula never comes to 0 or to infinity, so the two never part. That is existence and uniqueness, by hand, for an equation that breaks both conditions of the theorem.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **An SDE is a rule for the next moment:** a push times the time, plus luck times a Brownian move. Exactly, it is an equation with two integrals.
+- **Strong or weak:** a strong solution is worked out from the given noise. A weak solution brings its own noise. Prices need only the probabilities.
+- **Lipschitz and linear growth** together give exactly one strong solution. If they fail, the theorem is silent.
+- **Too steep at a point:** there may be several solutions. **Too fast for large values:** the path may reach infinity in finite time.
+- **Luck with mean zero is not harmless.** Where it multiplies, it lowers the average herd from 1,000 to 775.
+
+This lesson builds on 7.2 (the Itô integral), 7.4 (Itô's lemma) and 7.5 (the product rule). Next, 8.2 solves the equation of a stock price, 8.3 the one of a quantity that is pulled back to its usual level, and 8.4 looks at square roots. Lesson 8.7 measures the error of finite steps.
+
+<FinishLesson id="8.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

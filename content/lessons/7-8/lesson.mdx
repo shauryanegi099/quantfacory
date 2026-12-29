@@ -1,0 +1,630 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You can take the growth out of a share without changing a single one of its paths. You give each path a weight, and count again. How far does this go? Could you take out the volatility as well?
+
+</Question>
+
+<Intuition title="Nothing moves except the counting">
+
+Draw a thousand random paths that drift upwards. Now you want paths without a drift, and you are not allowed to draw new ones.
+
+Look at the paths that you have. Some of them hardly rose, by bad luck. In a world without drift, such paths would be common. Others shot up, and in that world they would be rare. So let the first kind count more and the second kind less.
+
+<SceneBySlug slug="paths-never-move" />
+
+If the weights are right, the weighted paths behave in every respect like paths without a drift. That is **Girsanov's theorem**. It says which weights are right.
+
+And it has a limit. Every path carries its wiggles with it. If all of them have the volatility 20%, no way of counting gives you a path with 30%. **Weights can change where paths go on average. They cannot change what is on the paper.**
+
+</Intuition>
+
+<RealWorld title="Savings jars of thrifty volunteers">
+
+A bank wants to know how often a household's savings jar runs empty. It asks volunteers to keep a diary for 12 weeks. Every week the jar gains 10 or loses 10, and it starts with 40.
+
+The volunteers are thriftier than the rest of the town. Their jar gains in 60% of the weeks. The town's jars gain in 50%. (Say that the weeks are independent and that this is the only difference.) Among the volunteers 10.2% of the jars were empty at some point. What about the town?
+
+Nobody has to ask the town. Weigh the diaries. A good week has the chance 0.5 in the town and 0.6 among volunteers, so it counts $0.5/0.6 = 0.833$. A bad week counts $0.5/0.4 = 1.25$. The weight of a diary is the product over its weeks.
+
+| Diary | Weight |
+|---|---:|
+| 8 good weeks, 4 bad ones | $0.833^8 \times 1.25^4 = 0.57$ |
+| 4 good weeks, 8 bad ones | $0.833^4 \times 1.25^8 = 2.87$ |
+
+Per week the weights average $0.6 \times 0.833 + 0.4 \times 1.25 = 1$ among the volunteers, and so do the products. Give each diary with an empty jar its weight, add up, and divide by the number of volunteers. With many volunteers the result comes out at the town's 26.7%.
+
+Two things are worth noticing. The question was about the *whole path*, and not only about its end. And the weight does not care about the order of the weeks, only about how many were good.
+
+**From weeks to a Brownian path.** Let the steps be $\pm\sqrt h$ in every short time $h$, and let a step up have the chance $\frac12(1 + \theta\sqrt h)$. Such a walk $X$ drifts at the rate $\theta$. To make it fair, a step up counts $1/(1 + \theta\sqrt h)$ and a step down $1/(1 - \theta\sqrt h)$. The logarithm of these is $\mp\theta\sqrt h + \frac12\theta^2h$, up to smaller terms. Over the time $T$ they add up to
+
+$$
+-\theta X_T + \tfrac12\theta^2T .
+$$
+
+In the limit $X_t = B_t + \theta t$. Put this in, and the weight is $e^{-\theta B_T - \frac12\theta^2T}$. The next section shows that this is exactly right.
+
+</RealWorld>
+
+<Maths title="The theorem, its condition, and what it leaves alone">
+
+$B$ is a <Term id="brownian-motion">Brownian motion</Term> under the real probabilities $\mathbb P$, and $\mathcal F_t$ is what is known at time $t$. The time runs from 0 to a **finite** $T$.
+
+### The weight as it becomes known
+
+Lesson 5.6 made new probabilities from a weight $L_T \ge 0$ with $\mathbb E^{\mathbb P}[L_T] = 1$, by $\mathbb Q(A) = \mathbb E^{\mathbb P}[L_T\mathbf 1_A]$. Before $T$ we know only a best guess of the weight,
+
+$$
+L_t = \mathbb E^{\mathbb P}[L_T \mid \mathcal F_t].
+$$
+
+This is the <Term id="density-process">density process</Term>. It starts at 1 and is a <Term id="martingale">martingale</Term> under $\mathbb P$. For something known at time $t$, the weight $L_t$ does the same job as $L_T$. So the rule of lesson 5.6 for best guesses reads, for $s \le t$ and $X$ known at time $t$ with a finite average under $\mathbb Q$,
+
+$$
+\mathbb E^{\mathbb Q}[X \mid \mathcal F_s] = \frac{\mathbb E^{\mathbb P}[L_tX \mid \mathcal F_s]}{L_s} .
+$$
+
+One consequence does most of the work below: **$M$ is a martingale under $\mathbb Q$ exactly if $L\,M$ is a martingale under $\mathbb P$.** If $\mathbb P$ and $\mathbb Q$ agree on what is impossible, the same holds for <Term id="local-martingale">local martingales</Term>, since "grows beyond every limit with probability one" means the same under both.
+
+### Girsanov's theorem
+
+<Statement kind="Theorem" name="Girsanov">
+
+Let $\theta_t$ be known at time $t$ (progressively measurable), with $\int_0^T\theta_t^2\,dt < \infty$ with probability one. Put
+
+$$
+L_t = \exp\Bigl(-\int_0^t\theta_s\,dB_s - \frac12\int_0^t\theta_s^2\,ds\Bigr).
+$$
+
+**If $\mathbb E^{\mathbb P}[L_T] = 1$**, then $d\mathbb Q = L_T\,d\mathbb P$ defines probabilities that agree with $\mathbb P$ on which events of $\mathcal F_T$ are impossible, and
+
+$$
+B^{\mathbb Q}_t = B_t + \int_0^t\theta_s\,ds, \qquad 0 \le t \le T,
+$$
+
+is a Brownian motion under $\mathbb Q$, for the same information.
+
+</Statement>
+
+**The sign.** We use one convention everywhere on this site. $\theta$ is what is *added* to $B$ to get $B^{\mathbb Q}$, and the weight has a *minus* in front of $\int\theta\,dB$. So $B$ itself drifts at the rate $-\theta$ under $\mathbb Q$. Some books turn both signs. The check is always the same: to remove an upward drift, paths that ended low must gain weight.
+
+<Derivation>
+
+<Step>
+
+**$L$ has no drift.** $dL_t = -\theta_tL_t\,dB_t$.
+
+<Why>
+
+Itô's formula for $e^Y$ with $dY = -\theta\,dB - \frac12\theta^2dt$ (lesson 7.4). The half of the squared move, $\frac12\theta^2dt$, cancels the second term. This is what the second term is for.
+
+So $L$ is a local martingale that is never negative. Its average can only fall (lesson 7.7). The condition $\mathbb E^{\mathbb P}[L_T] = 1$ says that it does not, and then $L$ is a true martingale.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The new probabilities agree on what is impossible.**
+
+<Why>
+
+$\mathbb Q(A)$ is an average of $L_T$ over $A$. The exponent is finite with probability one, so $L_T > 0$. Then $\mathbb Q(A) = 0$ exactly if $\mathbb P(A) = 0$ (lesson 5.6).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$B^{\mathbb Q}$ is continuous, starts at 0, and its clock shows $t$, under $\mathbb Q$ too.**
+
+<Why>
+
+The integral $\int\theta\,ds$ has no jumps and no quadratic variation. So under $\mathbb P$ the clock of $B^{\mathbb Q}$ is that of $B$, with probability one. What has probability one under $\mathbb P$ has it under $\mathbb Q$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$B^{\mathbb Q}$ is a local martingale under $\mathbb Q$.** For this we show that $L\,B^{\mathbb Q}$ has no drift under $\mathbb P$:
+
+$$
+\begin{aligned}
+d(LB^{\mathbb Q}) ={}& L\,dB^{\mathbb Q} + B^{\mathbb Q}\,dL + dL\,dB^{\mathbb Q} \\
+={}& L\,dB + L\theta\,dt \\
+&- B^{\mathbb Q}\theta L\,dB - \theta L\,dt \\
+={}& L\,(1 - \theta B^{\mathbb Q})\,dB .
+\end{aligned}
+$$
+
+<Why>
+
+The product rule of lesson 7.5, with $dB\,dB = dt$. The two $dt$ terms cancel. That is where the choice of the weight pays off.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $B^{\mathbb Q}$ is a Brownian motion under $\mathbb Q$.**
+
+<Why>
+
+Lévy's theorem (lesson 7.7): continuous, a local martingale from 0, and the clock $t$. We never had to compute a distribution.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With several independent Brownian motions, each has its own $\theta$. The exponents add up, and each gets its own drift.
+
+### When do the weights average 1?
+
+<Statement kind="Theorem" name="Novikov's condition">
+
+If
+
+$$
+\mathbb E^{\mathbb P}\Bigl[\exp\Bigl(\frac12\int_0^T\theta_t^2\,dt\Bigr)\Bigr] < \infty,
+$$
+
+then $\mathbb E^{\mathbb P}[L_T] = 1$. In particular this holds if $\lvert\theta_t\rvert \le c$ for a fixed number $c$.
+
+</Statement>
+
+We take it without proof. For a constant $\theta$ you can check $\mathbb E^{\mathbb P}[L_T] = 1$ directly: it is the average of a <Term id="lognormal">lognormal</Term> variable, as in lesson 5.6. The condition also settles a promise of lesson 7.7: a discounted price $dX = \sigma_tX\,dB$ whose volatility $\sigma_t$ has an upper limit is a true martingale. Take $\theta = -\sigma$, and $X/X_0$ is the weight.
+
+**It is enough, and not necessary.** Take $\theta_t = B_t$. For the average in Novikov's condition there is a known formula, $1/\sqrt{\cos T}$ if $T < \pi/2$, and it is infinite from $T = \pi/2 \approx 1.57$ on. So over two years the condition fails. But lesson 7.2 gives $\int_0^TB\,dB = \frac12(B_T^2 - T)$, and
+
+$$
+L_T = e^{-\frac12B_T^2 + \frac12T - \frac12\int_0^TB_t^2dt} \le e^{T/2} .
+$$
+
+A local martingale with a lid is a martingale. The weights average 1 for every $T$, whatever Novikov's condition says.
+
+**And the average can fall below 1.** The process of lesson 7.7, $dX = X^2\,dB$ from 1, is $dX = -\theta X\,dB$ with $\theta = -X$. As a weight it averages 0.683 after one unit of time. It defines no probabilities.
+
+### What changes and what does not
+
+Let $dX_t = a_t\,dt + b_t\,dB_t$ under $\mathbb P$. Replace $dB$ by $dB^{\mathbb Q} - \theta\,dt$:
+
+$$
+dX_t = (a_t - b_t\theta_t)\,dt + b_t\,dB^{\mathbb Q}_t .
+$$
+
+| Can change | Cannot change |
+|---|---|
+| The drift: $a$ becomes $a - b\,\theta$ | The volatility $b$, on every path |
+| Averages, also of random volatility | The quadratic variation $[X]_t$ of a path |
+| Chances between 0 and 1 | Which events are impossible or certain |
+
+The right column needs only that $\mathbb P$ and $\mathbb Q$ agree on what is impossible. Whatever can be read off a path with certainty is the same in both worlds.
+
+</Maths>
+
+<Animation title="Why there must be a last day">
+
+Take the share of lesson 11.3: it grows at 12% a year, the bank at 5%, and the volatility is 20%. The extra growth per unit of volatility is $\theta = 0.35$. Under $\mathbb P$ it is there, under $\mathbb Q$ it is gone. You see one path. Which world are you in?
+
+<SceneBySlug slug="two-worlds-part" />
+
+For any finite time the two worlds agree on what can happen, and the theorem holds. For a constant $\theta \ne 0$ and an endless time, $B_t/t$ tends to 0 under $\mathbb P$ and to $-\theta$ under $\mathbb Q$. What is certain in one world is impossible in the other, and no weight can lead from the first to the second.
+
+The picture has a second message. In this model the volatility can be read off a path exactly, given enough looks per day. The drift needs a lifetime. **What weights can change here is the part that is hard to see.**
+
+</Animation>
+
+<QuantUse title="Two worlds, one realised variance, two expected ones">
+
+Prices are averages under $\mathbb Q$ (lesson 10.2). History is drawn under $\mathbb P$. So it matters which numbers the two have in common.
+
+The *realised variance* of a period is the sum of the squared log returns, in the limit of many looks (lesson 6.4).
+
+<Statement kind="Proposition" name="Variance under two probabilities">
+
+Let the price follow $dS_t = a_tS_t\,dt + \sigma_tS_t\,dB_t$ without jumps, with a finite $V = \int_0^T\sigma_t^2\,dt$. Let $\mathbb Q$ and $\mathbb P$ agree on which events up to $T$ are impossible, and let $L_T$ be the weight from $\mathbb P$ to $\mathbb Q$.
+
+1. On every path, up to probability zero, the realised variance is $V$, under $\mathbb P$ and under $\mathbb Q$.
+2. If $V$ has a finite average under both, then
+
+$$
+\mathbb E^{\mathbb Q}[V] - \mathbb E^{\mathbb P}[V] = \operatorname{Cov}^{\mathbb P}(L_T, V) .
+$$
+
+</Statement>
+
+The first part repeats that weights do not alter a path. The second is one line: $\mathbb E^{\mathbb Q}[V] = \mathbb E^{\mathbb P}[L_TV]$ and $\mathbb E^{\mathbb P}[L_T] = 1$.
+
+So the two expected variances are equal if $V$ is a fixed number, or if it has nothing to do with the weight. Otherwise there is a gap. It is called the <Term id="variance-risk-premium">variance risk premium</Term>. Authors differ on what is subtracted from what, so always state the sign.
+
+<SceneBySlug slug="variance-counted-twice" />
+
+The model behind the animation has two independent noises, $B$ for the share and $B'$ for what volatility does on its own. The variance follows $dv = \nu v\,dW$ with $W = \rho B + \sqrt{1-\rho^2}\,B'$. The weights take $\theta$ out of $B$ and $\lambda$ out of $B'$. So under $\mathbb Q$ the noise $W$ gets the drift $-(\rho\theta + \sqrt{1-\rho^2}\,\lambda)$. For $\nu = 1$, one year, and an average variance of 0.0400 under $\mathbb P$:
+
+| Link $\rho$ | $\lambda$ | $\mathbb E^{\mathbb Q}[V]$ | As a volatility |
+|---:|---:|---:|---:|
+| 0 | 0 | 0.0400 | 20.0% |
+| −0.7 | 0 | 0.0453 | 21.3% |
+| −0.7 | −0.4 | 0.0528 | 23.0% |
+
+The second row surprises many people. Nobody pays for volatility risk there. The gap comes from the pay for share risk alone, because this share falls when its volatility rises.
+
+<InYourPapers>
+
+Go through the numbers that you plan to compute. Which of them are facts about a path, and which are averages? Under which of the two probabilities is each average taken?
+
+If a quantity from option prices differs between two periods, two things can have moved: how often something happens, and how it is weighted. What in your data could tell them apart? If nothing can, how will you word what you have measured?
+
+And if you ever put a number from option prices beside one counted from returns: which gap would you expect even if nobody has made a mistake?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A forecast that was a price, and paths that wear out">
+
+A fund plans its positions for a volatility of 20%, which is what its forecasts say. A contract on next year's realised variance costs 0.0528, or 23% as a volatility. (All numbers are those of the example.)
+
+<Compare title="Does the market expect a wilder year?">
+
+<Without>
+
+"The market expects 23% and it knows more than we do. To keep the risk where it was, we cut all positions by 13%."
+
+</Without>
+
+<With>
+
+"The 23% is an average under Q. It contains pay for bearing risk. Our forecast under P is 20%, and the contract does not contradict it. We keep the positions. A different question is whether protection that costs 0.0528 and returns 0.0400 on average is worth it to us."
+
+</With>
+
+</Compare>
+
+The second case is about computing. An insurer has 10,000 simulated paths of the share under $\mathbb P$, with $\theta = 0.35$ and 20% volatility. It must price a guarantee that pays, after 30 years and in today's money, whatever the share is short of 100.
+
+<Compare title="Old paths for a new purpose">
+
+<Without>
+
+"By Girsanov, real-world paths and weights give the right price. We reuse the 10,000 paths, get 47, and quote it."
+
+</Without>
+
+<With>
+
+"The theorem is right and the sample is too small. Of 10,000 weighted paths, about $10{,}000\,e^{-0.35^2\cdot30} = 253$ are of use (lesson 5.6). The standard error is 5.6, so 47 tells us little. We simulate 10,000 new paths under Q. The error falls to 0.34, and the price is 41.6."
+
+</With>
+
+</Compare>
+
+For a single year the old paths would have done well: 8,847 of 10,000 are of use.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one set of years, counted twice">
+
+<ModelStep step="modelling">
+
+<Look at="variance-counted-twice" step={2} />
+
+We are modelling a share with random volatility in the real world, and the weights that turn it into the world of prices. The decision is whether a variance read off prices may serve as a forecast.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The weights average 1. For constant $\theta$ and $\lambda$ and a finite time that is proved.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The pay per unit of risk is the same all year. It may well rise in bad times.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Share and volatility move without jumps. With jumps, weights can also change how often they come and how large they are.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We know $\theta$. The animation has shown how long it takes to measure it.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+d\tilde S_t &= \sqrt{v_t}\,\tilde S_t\,(dB_t + \theta\,dt) \\
+dv_t &= \nu v_t\,\bigl(\rho\,dB_t + \sqrt{1-\rho^2}\,dB'_t\bigr) \\
+L_T &= e^{-\theta B_T - \lambda B'_T - \frac12(\theta^2 + \lambda^2)T}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\tilde S$ | Share in today's money | currency | 100 at the start |
+| $v$ | Variance per year | per year | 0.04 at the start |
+| $\nu$ | How random the variance is | per root year | 1 |
+| $\rho$ | Link between share and volatility | none | −0.7 |
+| $\theta$, $\lambda$ | Pay per unit of risk | per root year | 0.35, −0.4 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`L_T = e^{\htmlData{term=gain}{-\theta B_T - \lambda B'_T} \htmlData{term=half}{\;-\; \frac12(\theta^2 + \lambda^2)}}`,
+    String.raw`\htmlData{term=avg}{\mathbb E^{\mathbb Q}[V] = \mathbb E^{\mathbb P}[L_T V]}`,
+  ]}
+  terms={[
+    { id: 'gain', label: 'Low paths count more' },
+    { id: 'half', label: 'Makes the average 1' },
+    { id: 'avg', label: 'Average under Q' },
+  ]}
+  lines={[
+    { code: 'tilt = -theta * B - lam * B2', term: 'gain' },
+    { code: 'half = (theta**2 + lam**2) / 2', term: 'half' },
+    { code: 'L = np.exp(tilt - half)', term: 'half' },
+    { code: 'under_Q = (L * V).mean()', term: 'avg' },
+  ]}
+/>
+
+The simulation runs once, under $\mathbb P$. Everything about $\mathbb Q$ comes from the weights.
+
+<PythonCell cell={cells.weigh} />
+
+The share earns its extra growth under $\mathbb P$ and only the bank's under $\mathbb Q$. The realised variances are the same 100,000 numbers in both columns, and their averages are 4.00 and 5.25.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.weigh]} />
+
+Under the weights $B_t + \theta t$ has the mean, the variance and the fourth power of a standard bell after one year. The last two rows are the case that Novikov's condition cannot judge. The weights average 1, and under $\mathbb Q$ the path is pulled back to 0: its average square after two years is 0.49 and not 2.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.weigh]} />
+
+- **Without randomness in the variance there is no gap**, whatever the pay for risk.
+- The link $\rho$ alone moves the answer from 3.80 to 4.53. If the volatility rose together with the share, the gap would turn round.
+- In the right-hand chart the useful paths melt away. Only $\theta\sqrt T$ matters for that.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can the gap be measured? Here are 240 <strong>synthetic</strong> months. At the start of each, a contract on the month's realised variance costs 1.30 times what is expected under $\mathbb P$.
+
+<PythonCell cell={cells.fit} />
+
+- The ratio comes out at 1.36, with a range from 1.24 to 1.48. The truth is 1.30.
+- Leave out the five worst months of twenty years, and the ratio is 1.45. These five hold 11% of all the variance. A constant ratio with ordinary luck around it does not explain them.
+- The price was above what came in 85% of the months. That is no proof of a wrong price. Insurance has the same record.
+- The average of the monthly ratios is 1.62. It answers another question, and it is far from 1.30 because small denominators count too much.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** an average under $\mathbb Q$ as the cost of a claim, and one under $\mathbb P$ as a forecast.
+
+**Doubt** every sentence of the form "the market expects a variance of …".
+
+**What I would do differently because of this:** before comparing two numbers for variance, write beside each one whether it was realised on a path, expected under P, or expected under Q.
+
+<SaveModel id="7.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.8 Girsanov's theorem and the Novikov condition" file="7-8-girsanov" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four walls">
+
+**The weights leak.** If $\theta$ can grow without limit, $\mathbb E^{\mathbb P}[L_T]$ may be below 1, as with $\theta = -X$ above. In a program the average weight then usually stays below 1, however many steps you take (lesson 7.7 shows why). Do not repair it by dividing by the average. That would define some probabilities, but not those under which $B + \int\theta\,dt$ is a Brownian motion.
+
+**The other volatility.** Two shares with different constant volatilities live in worlds without a common path. Lesson 5.6 showed it with many small steps: the overlap of the two worlds shrinks to nothing. So in a model without jumps, a number that you can read off a path must be the same under $\mathbb P$ and $\mathbb Q$: the volatility, the randomness $\nu$ of the volatility, their link $\rho$.
+
+**Jumps.** Then weights can change how often jumps come and how large they are, as long as no impossible jump becomes possible. Both parts of the proposition survive if $V$ is the whole quadratic variation, with the squared jumps in it. Lesson 8.8 has the tools.
+
+<Look at="paths-never-move" step={2}>
+
+**Too few useful paths.** The theorem is about all paths. A sample has only some, and with a large $\theta\sqrt T$ hardly any of them carry weight. Look at the number of useful paths before you believe a weighted average.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The weight of a bad year">
+
+A share grows at 9% a year, the bank at 4%, and the volatility is 25%. Find $\theta$ and the weights of a year with $B_1 = -1.5$ and of one with $B_1 = 1.5$. Say in words why the first is larger.
+
+<Hint>
+
+$\theta$ is the extra growth divided by the volatility. Mind the minus in the exponent.
+
+</Hint>
+
+<Solution>
+
+$\theta = 0.05/0.25 = 0.2$. The weights are $e^{0.3 - 0.02} = 1.32$ and $e^{-0.3 - 0.02} = 0.73$.
+
+In the world without extra growth a bad year is more common than in the real one, so each real bad year has to stand for more than one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Jars in another town">
+
+New volunteers fill their jar in 55% of the weeks. The town still has 50%. (a) What are the weights of a good and of a bad week? (b) What is the weight of a diary with 7 good and 5 bad weeks? (c) Which $\theta$ belongs to the volunteers if a step is $\sqrt h$ with $h = 1$ week?
+
+<Hint>
+
+For (c) compare $\frac12(1 + \theta\sqrt h)$ with 0.55.
+
+</Hint>
+
+<Solution>
+
+(a) $0.5/0.55 = 0.909$ and $0.5/0.45 = 1.111$.
+
+(b) $0.909^7 \times 1.111^5 = 0.87$.
+
+(c) $\theta = 0.1$ per root week. The formula for Brownian paths gives, with $X = 7 - 5 = 2$ and $T = 12$, the weight $e^{-0.1\times2 + 0.005\times12} = 0.87$. With steps of this size the two agree to two decimals.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. A pull out of nowhere">
+
+Use $\theta_t = B_t$. What does $B$ do under $\mathbb Q$? Is it still a Brownian motion? And why may you use Girsanov's theorem for $T = 2$, although Novikov's condition fails?
+
+<Hint>
+
+Write $dB = dB^{\mathbb Q} - \theta\,dt$ and put in $\theta$.
+
+</Hint>
+
+<Solution>
+
+$dB_t = -B_t\,dt + dB^{\mathbb Q}_t$. When $B$ is above 0 it is pulled down, and below 0 it is pushed up. This is the pull towards an average that lesson 8.3 studies. $B$ is not a Brownian motion under $\mathbb Q$: its average square after two years is $\frac12(1 - e^{-4}) = 0.491$ and not 2.
+
+The theorem asks for one thing only, $\mathbb E^{\mathbb P}[L_T] = 1$. Here $L_t \le e^{T/2}$ for all $t \le T$, so the local martingale $L$ has a lid and is a martingale. Novikov's condition is one way to get there, and not the only one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Write the weight">
+
+Write `girsanov_weights(dB, theta, h)` for a $\theta$ that changes from step to step and from path to path.
+
+<PythonCell cell={cells.density} />
+
+<Hint>
+
+First add up $\theta\,dB$ along each row, then $\theta^2h$. Only then take the exponential.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.density.solution} />
+
+`theta[:, i]` must be known at the start of step $i$. If it peeks at the move of its own step, the weights no longer average 1.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. Which gap can a premium explain?">
+
+In a model without jumps, a team measures from returns that the volatility of the share has a randomness of $\nu = 0.6$. From option prices, with the same model, it gets $\nu = 1.2$. "The difference is a risk premium", says the team. They also find a long-run level of the variance of 0.040 from returns and 0.052 from prices, and give the same reason. What do you say to each?
+
+<Hint>
+
+Which of the two numbers can be read off a single path, if you look often enough?
+
+</Hint>
+
+<Solution>
+
+The levels may differ. A long-run level sits in the drift of the variance, and a change of probabilities can move a drift. Pay for risk is a possible reason.
+
+The two values of $\nu$ may not. In a model without jumps $\nu$ belongs to the quadratic variation of the variance path. Every path shows it, and equivalent probabilities agree on it. So one of three things is true: an estimate is off, the model is wrong, for example because there are jumps, or option prices contain something that the model leaves out.
+
+A strong answer adds that the variance itself is not seen directly. $\nu$ from returns is an estimate from an estimate, so the first explanation has to be ruled out before the others get interesting.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Two risks that cancel">
+
+In the model of the lesson, derive $\mathbb E^{\mathbb Q}[V]$ for one year. For $\rho = -0.7$ and $\theta = 0.35$, which $\lambda$ makes the variance risk premium 0, although both risks are paid for?
+
+<Hint>
+
+Under $\mathbb Q$ write $W_t = W^{\mathbb Q}_t + m\,t$ and find $m$. Then $v_t = v_0\,e^{\nu W_t - \nu^2t/2}$ has an average that you know.
+
+</Hint>
+
+<Solution>
+
+With $dB = dB^{\mathbb Q} - \theta\,dt$ and $dB' = dB'^{\,\mathbb Q} - \lambda\,dt$, the drift of $W$ is $m = -(\rho\theta + \sqrt{1-\rho^2}\,\lambda)$. The rest of $W$ is a Brownian motion $W^{\mathbb Q}$, because its clock runs at the speed $\rho^2 + 1 - \rho^2 = 1$ (Lévy's theorem).
+
+$$
+\mathbb E^{\mathbb Q}[v_t] = v_0e^{\nu mt}\,\mathbb E^{\mathbb Q}\bigl[e^{\nu W^{\mathbb Q}_t - \nu^2t/2}\bigr] = v_0e^{\nu mt}
+$$
+
+Averages and time integral may change places, since $v \ge 0$. So
+
+$$
+\mathbb E^{\mathbb Q}[V] = v_0\,\frac{e^{\nu m} - 1}{\nu m},
+$$
+
+and $v_0$ if $m = 0$. The premium vanishes for $\rho\theta + \sqrt{1-\rho^2}\,\lambda = 0$, that is $\lambda = 0.7 \times 0.35/0.714 = 0.343$.
+
+So a premium of 0 does not show that nobody pays for risk. It shows that the weight and the variance are unrelated on average.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Girsanov:** with the weight $e^{-\int\theta\,dB - \frac12\int\theta^2dt}$, the process $B + \int\theta\,dt$ is a Brownian motion. The weights must average 1, and the time must be finite.
+- **Novikov** gives a condition that is enough. It is not necessary.
+- **Drifts can change. Volatility and impossibility cannot.**
+- **Realised variance** belongs to the path and is the same under P and Q. **Expected variance** belongs to the weights and may differ.
+- **The sign:** whoever swam against the drift that you remove must count more.
+
+This lesson builds on 5.6 (weights on outcomes) and 7.7 (Lévy's theorem and leaking averages). Next, 7.9 shows that in a world with one Brownian motion every change of probabilities has this form. Lesson 11.3 prices options with it, 14.1 and 14.10 come back to realised and expected variance, and 15.2 uses weights to save computing time.
+
+<FinishLesson id="7.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

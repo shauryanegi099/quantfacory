@@ -1,0 +1,549 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A government will pay you a fixed sum every year for thirty years, and nobody doubts that it will. How can you lose money on that promise?
+
+</Question>
+
+<Intuition title="Money loses size on the way back">
+
+<SceneBySlug slug="back-to-today" />
+
+Would you rather have 1,000 now or 1,000 next year? Now, even if you do not need it. Put it into savings, and next year you have 1,000 and the interest.
+
+Turn this round. If 1,000 grows on its way into the future, then a payment in the future shrinks on its way back to today. How much? To the amount that would grow into it. That is all that discounting means. It says nothing about risk, and nothing about being impatient.
+
+Once every payment stands at the same date, you may add them up. Before that you may not. 100 today and 100 in ten years are two different things that happen to have the same name.
+
+</Intuition>
+
+<RealWorld title="A landlord makes an offer">
+
+The rent is 1,000 a month, due at the start of each month. The landlord offers: "Pay the whole year today, and it costs you 11,700 instead of 12,000." Do you accept?
+
+<Look at="back-to-today" step={2}>
+
+The twelve payments are due after 0, 1, 2, … 11 months. Bring each one back to today with the rate you can get for your money.
+
+</Look>
+
+**Anna has savings that earn 4%.** For her, the payment due in $k$ months is worth $1{,}000\,e^{-0.04\,k/12}$ today. The twelve together are worth 11,782.78. The offer costs 11,700. She accepts and is 82.78 better off.
+
+**Ben owes money on a credit card at 18%.** Any money he keeps pays off that debt. For him the twelve payments are worth 11,064.56. The offer would cost him 635.44. He declines.
+
+It is the same offer and the same rent, and both of them are right. What differs is what a month of waiting is worth to them. **There is no value without a rate**, and the first question is always: whose rate, and for how long?
+
+</RealWorld>
+
+<Maths title="From one payment to a bond">
+
+<Statement kind="Theorem" name="The price of a certain payment">
+
+Suppose anybody can lend and borrow any amount until time $T$ at the continuously compounded rate $r$, and can buy or sell the promise itself, all without costs. Then a payment of $C$ that will certainly be made at time $T$ costs today
+
+$$
+V = C\,e^{-rT}.
+$$
+
+At any other price, somebody can make money without risk.
+
+</Statement>
+
+$T$ is measured in years. The factor $D(T) = e^{-rT}$ is the <Term id="discount-factor">discount factor</Term>, and $V$ is the <Term id="present-value">present value</Term>. Lesson 0.1 showed where $e^{rT}$ comes from: it is what 1 grows to when interest is added at every instant.
+
+<Derivation>
+
+<Step>
+
+**Suppose it is too expensive:** $V > C e^{-rT}$. Sell the promise for $V$. Put $Ce^{-rT}$ into savings and keep the rest.
+
+<Why>
+
+At time $T$ the savings have grown to $Ce^{-rT}\times e^{rT} = C$. That is exactly what you promised to pay. What you kept at the start is yours, and you took no risk.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose it is too cheap:** $V < Ce^{-rT}$. Borrow $Ce^{-rT}$, buy the promise for $V$ and keep the rest.
+
+<Why>
+
+At time $T$ the promise pays you $C$, and your debt has grown to exactly $C$. Again you keep the difference without risk.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So only one price is left.** Everybody would do one or the other until the price has moved to $Ce^{-rT}$.
+
+<Why>
+
+This is an argument from **no arbitrage**: two things that pay the same must cost the same. It needs no opinion about anybody's patience. Almost every price in the coming modules is found this way.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Anna and Ben are not a contradiction. The theorem needs one rate for lending and borrowing, and neither of them can borrow at 4%. Large banks come close to that condition. Private people do not.
+
+**Which rate is meant?** Rates are quoted in several ways, and mixing them up is a common error. A yearly rate $R$, with interest once a year, gives the same money as the continuous rate $r = \log(1+R)$. So 5% once a year is 4.88% continuously. For periods below a year, a simple rate is often quoted, where 1 grows to $1 + R\,T$. This course uses continuous rates, unless it says otherwise.
+
+### A bond is a bundle of payments
+
+A <Term id="bond">bond</Term> pays a fixed <Term id="coupon">coupon</Term> $c$ at the end of each year for $n$ years, and with the last coupon the <Term id="face-value">face value</Term> $N$. Each payment could be sold on its own, so the price is the sum:
+
+$$
+P = \sum_{k=1}^{n} c\,e^{-yk} + N e^{-yn}
+$$
+
+$y$ is the rate, the same for every payment. Read the other way round, the $y$ that makes this formula give the market price is called the <Term id="yield">yield</Term> of the bond. Finding it takes a search, and lesson 1.8 builds one.
+
+<Derivation>
+
+<Step>
+
+**Add up the coupons with a trick.** Let $x = e^{-y}$ and $S = x + x^2 + \dots + x^n$. Then
+
+$$
+S - xS = x - x^{n+1}.
+$$
+
+<Why>
+
+$xS$ is the same sum moved one place to the right, so all terms cancel except the first of $S$ and the last of $xS$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve for $S$.** For $y \neq 0$,
+
+$$
+S = \frac{x\,(1 - x^n)}{1 - x} = \frac{1 - e^{-yn}}{e^{y} - 1}.
+$$
+
+<Why>
+
+Divide by $1 - x$, which is not zero when $y \ne 0$. Then multiply top and bottom by $e^y = 1/x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it back.**
+
+$$
+P = c\,\frac{1 - e^{-yn}}{e^{y} - 1} + N e^{-yn}
+$$
+
+<Why>
+
+The coupons are $c$ times $S$. For $y = 0$ nothing shrinks, and $P = nc + N$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now choose the coupon $c = N(e^y - 1)$, which is one year of interest on $N$. The fraction cancels and $P = N(1 - e^{-yn}) + Ne^{-yn} = N$. **A bond whose coupon matches the rate costs its face value, however long it runs.** It is then <Term id="par">at par</Term>.
+
+### What a change in the rate does
+
+Write $A_k$ for the payment at time $t_k$. The price is $\sum_k A_k e^{-yt_k}$, and its derivative (lesson 0.2) is
+
+$$
+\frac{dP}{dy} = -\sum_k t_k\,A_k\,e^{-y t_k}.
+$$
+
+Every term carries its waiting time $t_k$ in front. If all payments are positive, the price falls when the rate rises, and the most distant payments lose the largest share of their value. Divide by the price:
+
+$$
+-\frac1P\frac{dP}{dy} = \frac{\sum_k t_k\,A_k e^{-yt_k}}{\sum_k A_k e^{-yt_k}}
+$$
+
+The right side is an average of the waiting times, weighted with what each payment is worth. It is called <Term id="duration">duration</Term>. For the three bonds of the next animation it is 1.96, 8.41 and 17.8 years. So one point more on the rate costs them roughly 2%, 8% and 18%. For the longest bond the true loss is a little smaller, 15.8%, because the curve is bent. Lesson 16.3 goes deeper.
+
+</Maths>
+
+<Animation title="A promise that did not change">
+
+Three bonds with a coupon of 4.08. At a rate of 4% that is the matching coupon, and all three cost 100. Then the rate moves.
+
+<SceneBySlug slug="bond-seesaw" />
+
+Nothing happened to the bonds. What happened is that something better came along. A new 30-year bond now pays 6.18 a year. To sell the old one, you must lower its price until a buyer is as well off with either.
+
+</Animation>
+
+<QuantUse title="What discounting does on two desks">
+
+**On a desk for government bonds** it is the main risk. A fund holds 100 million of the 30-year bond. If the rate moves by one basis point, from 4.00% to 4.01%, the holding loses 178,000.
+
+**On an options desk** it is a small correction, for short options. Suppose the average payoff of an option is 120 (under the probabilities of lesson 10.2), to be paid in 30 days, and the rate is 6.5%:
+
+$$
+\begin{aligned}
+D &= e^{-0.065 \times 30/365} = 0.99467 \\
+120 \times D &= 119.36
+\end{aligned}
+$$
+
+With a rate of 7% and the same average payoff it would be 119.31. Half a point on the rate moves this price by 0.05. (The rate can also move the average payoff itself, through the forward price of lesson 9.4. Here we look at the discounting alone.) Over five years it is a different matter: $D$ is 0.7225 at 6.5% and 0.7047 at 7%, a difference of 2.5%.
+
+So before you worry about a rate, multiply it by the time.
+
+<SceneBySlug slug="pull-to-par" />
+
+<InYourPapers>
+
+Your plan takes the discount factor from Treasury bill yields. How is such a yield quoted: once a year, simple, or continuous? What is $D$ for 7 days and for 90 days if the yield is wrong by half a point, and how does that error compare with the smallest price step of an option? Why does the plan not try to read $D$ from the option prices themselves?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Safe for whom, and until when?">
+
+<Compare title="The landlord's offer">
+
+<Without>
+
+"Twelve months at 1,000 are 12,000. The offer is 11,700, so I save 300. Everybody should take it."
+
+</Without>
+
+<With>
+
+"The rents are due later, so they are worth less than 12,000 today: 11,783 if I earn 4%, and 11,065 if I owe at 18%. With savings I accept. With card debt I decline and pay off the card."
+
+</With>
+
+</Compare>
+
+<Compare title="A bank full of safe bonds">
+
+<Without>
+
+"The bank has put its customers' deposits into 10-year government bonds, bought at 100. The government always pays, so the deposits are safe."
+
+</Without>
+
+<With>
+
+"Rates went from 4% to 6%, and each bond now sells for 84.66. If the customers stay for ten years and ask for no more interest than before, everybody gets everything. If they come tomorrow, there is 84.66 for every 100. The danger is in the difference between 'in ten years' and 'tomorrow'. The government has nothing to do with it."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what should this bond cost?">
+
+<ModelStep step="modelling">
+
+<Look at="back-to-today" step={3}>
+
+We are modelling the price of a bundle of certain payments. The decision is how much to pay for it, or whether to take money now instead.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payments are made in full and on time. For a strong government that borrows in its own currency, this comes close to the truth.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+You can lend and borrow at the same rate. Large banks nearly can.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One rate holds for every length of time. Lending for thirty years usually pays a different rate than lending for one.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+D_k &= e^{-r\,t_k} \\
+P &= \sum_{k=1}^{n} A_k\, D_k
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $t_k$ | Time until payment $k$ | years | 1 to 10 |
+| $A_k$ | Size of payment $k$ | currency | 5, and 105 at the end |
+| $r$ | Interest rate, continuously compounded | per year | 0.04 |
+| $D_k$ | Discount factor for payment $k$ | none | computed |
+| $P$ | Price today | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`D_k = \htmlData{term=factor}{e^{-r\,t_k}}`,
+    String.raw`P = \htmlData{term=sum}{\sum_{k=1}^{n}} \htmlData{term=each}{A_k\, D_k}`,
+  ]}
+  terms={[
+    { id: 'factor', label: 'Discount factors' },
+    { id: 'each', label: 'Each payment today' },
+    { id: 'sum', label: 'Add them up' },
+  ]}
+  lines={[
+    { code: 'times = np.arange(1, years + 1)' },
+    { code: 'D = np.exp(-r * times)', term: 'factor' },
+    { code: 'today = amounts * D', term: 'each' },
+    { code: 'price = np.sum(today)', term: 'sum' },
+  ]}
+/>
+
+`np.arange(1, 11)` gives the whole numbers from 1 to 10. The end is left out, which is why we ask for `years + 1`. `np.full(years, 5.0)` makes a row of fives, and `amounts[-1]` is the last one.
+
+<PythonCell cell={cells.price} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+The first check is the no-arbitrage argument, played out in full. A savings account that starts with the price of the bond can make every one of its payments, and then it is empty. So the account *is* the bond, and must cost the same.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+**The interest rate matters most.** From 2% to 8% it takes the price from 126.74 to 77.99. The coupon and the life are written in the contract. And the last lines show that the life decides how much the rate matters: one point costs 1.9% of a 2-year bond and 15.3% of a 30-year bond.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Twelve <strong>synthetic</strong> bonds with different lives and coupons, made from rates that rise with the length of the loan. First we pretend that one rate is enough.
+
+<PythonCell cell={cells.fit} before={[cells.price]} />
+
+- One rate gives 4.59% ± 0.22%, a precise answer to a wrong question. It typically misses a price by 2.75, though the prices were made with an error of only 0.15.
+- The misses are not random. The chart shows every bond up to 12 years above the line and every longer one below it. **A pattern in what is left over means that the model is wrong, not that the data is noisy.**
+- With two levels, the misses shrink to 0.18, close to the error we put in. The estimates are 1.99% and 5.01%, and the truth was 2% and 5%. Lesson 16.2 builds such a curve from real instruments.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the sum of discounted payments.** It rests on an account that makes the same payments.
+
+**Do not trust a single rate for all dates**, and do not use somebody else's rate for your own decision.
+
+**What I would do differently because of this:** write down the date of every payment before I compare two offers, and ask when I will need the money before I call an investment safe.
+
+<SaveModel id="9.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.2 Time value of money, discounting and bonds" file="9-2-discounting-and-bonds" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four promises that are worth less than the formula says">
+
+**The payer may fail.** Then the payment is not certain and the theorem does not apply. Such bonds cost less, and the difference is the price of that risk. Lesson 17.1 measures it.
+
+<Look at="pull-to-par" step={1}>
+
+**You may need the money early.** The formula gives today's price, and nobody promised you tomorrow's. A long bond can lose as much in a year as a share, and still pay every coupon.
+
+</Look>
+
+**Money itself loses value.** The bond promises 100 in thirty years. It does not promise what 100 will buy then. If prices rise by more than the rate you locked in, you are paid in full and are still poorer.
+
+**The rate depends on the length.** One $y$ for all payments is a way of quoting a price, and not a description of the market. Two bonds with the same yield and different payments can both be wrong when you price a third one with it.
+
+Rates can also be below zero. Then $D(T) > 1$, and a payment later is worth more than the same payment today. Every formula in this lesson still holds.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Now or in three years?">
+
+You are offered 900 today or 1,000 in three years, both certain. Savings earn 4%. Which do you take? At which rate would you not care?
+
+<Hint>
+
+Bring the 1,000 back to today. For the second part, solve $900\,e^{3r} = 1{,}000$ for $r$.
+
+</Hint>
+
+<Solution>
+
+$1{,}000\,e^{-0.12} = 886.92$, which is less than 900. Take the 900.
+
+$r = \log(1{,}000/900)/3 = 3.51\%$ a year. If your savings earn less than that, waiting is better.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The rate inside an offer">
+
+For which savings rate is the landlord's offer (11,700 today, or 1,000 at the start of each month) neither good nor bad? First find a quick estimate in your head, then check it.
+
+<Hint>
+
+The discount is 300 on 12,000. How long do the payments wait, on average?
+
+</Hint>
+
+<Solution>
+
+The payments wait 0 to 11 months, 5.5 months on average. Paying ahead saves 2.5% for having the money out for 5.5 months, so the rate is about $2.5\% / (5.5/12) = 5.45\%$ a year.
+
+Exactly: at 5.55% the twelve payments are worth 11,700. The shortcut is close, because over less than a year the curve $e^{-rt}$ is almost a straight line.
+
+So the landlord is borrowing from you at 5.55%. If your savings earn less, take the offer.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `monthly_payment(amount, r, months)`: the equal payment at the end of each month that pays back a loan. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.loan} />
+
+<Hint>
+
+What is a payment of 1 every month worth today? The loan is worth `amount` today. How many of those do you need?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.loan.solution} />
+
+The loan and the payments must have the same value today. In 36 months you pay 10,954 for a loan of 10,000.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A payment that never ends">
+
+A contract pays 5 at the end of every year, for ever. The rate is 4%. What is it worth? How much of that value comes from payments after year 30? What happens if the rate doubles?
+
+<Hint>
+
+Let $n$ grow without limit in the formula for the coupons. For the second part, stand at year 30: what does the contract look like from there?
+
+</Hint>
+
+<Solution>
+
+As $n\to\infty$, $e^{-yn}\to0$, so the value is
+
+$$
+\frac{c}{e^y - 1} = \frac{5}{e^{0.04}-1} = 122.52.
+$$
+
+After year 30, what is left is the same contract, worth 122.52 *at that time*. Brought back to today, that is a share of $e^{-0.04\times30} = 30.1\%$. So an endless contract has 70% of its value in the first 30 years.
+
+At 8% it is worth 60.03, about half, and the share after year 30 falls to 9.1%.
+
+A strong answer adds the consequence: anything whose value lies far in the future, such as a young company or a pension promise, reacts strongly to interest rates.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Is the bend free money?">
+
+A 30-year bond without coupons pays 100. The rate is 4% today. Tomorrow it will be 3% or 5%, equally likely, for all lengths at once. Compare the average price tomorrow with the price today. Show that the average is higher for any size of move. Why does this not mean that everybody should buy long bonds?
+
+<Hint>
+
+With a move of $\pm\delta$ the two prices are $100\,e^{-yT}e^{\mp\delta T}$. The average of $e^{x}$ and $e^{-x}$ is called $\cosh x$, and it is at least 1.
+
+</Hint>
+
+<Solution>
+
+At 3% the bond costs 40.66, at 5% it costs 22.31. The average is 31.48, against 30.12 today: 4.5% more, for one day.
+
+In general
+
+$$
+\begin{aligned}
+&\tfrac12\bigl(100\,e^{-(y-\delta)T} + 100\,e^{-(y+\delta)T}\bigr) \\
+&\quad = 100\,e^{-yT}\cosh(\delta T),
+\end{aligned}
+$$
+
+and $\cosh x = \frac{e^x + e^{-x}}{2} \ge 1$, because $e^x + e^{-x} - 2 = (e^{x/2} - e^{-x/2})^2 \ge 0$. Here $\cosh(0.3) = 1.045$.
+
+If this were a description of a real market, a trader could buy the long bond, sell three times its value in 10-year bonds without coupons, and keep the money left over in cash. The slopes then cancel, and what is left is the bend: a gain, whichever way the rate went. Everybody would do that, and the long bond would become more expensive **today**. So one flat rate that jumps up and down for all lengths at once cannot exist in a market without free money. Long bonds give up some yield in return for the bend.
+
+The same trade comes back with options. A bent payoff gains from movement, and somebody has to pay for it. In lesson 12.2 that payment is called theta.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Discount factor:** $D(T) = e^{-rT}$ is the price today of 1 paid for certain at $T$.
+- **Bond:** bring every payment back to today and add them up.
+- **The seesaw:** rates up, prices down. The loss for one point is about the duration, in percent.
+- **Par:** a bond with the matching coupon costs its face value, whatever its life.
+- **Safe** means safe until the date on which you need the money.
+
+This lesson builds on 0.1. Next, 9.3 looks at things that pay no fixed amounts, such as shares and indices. Lesson 9.4 uses $e^{rT}$ to find the fair price of a purchase in the future, and module 16 replaces the single rate by a whole curve.
+
+<FinishLesson id="9.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

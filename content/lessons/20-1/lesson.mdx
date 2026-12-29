@@ -1,0 +1,562 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have twenty signals for tomorrow's return. All of them are real. You fit their slopes on ten years of data, and the forecasts lose against "always zero". What went wrong?
+
+</Question>
+
+<Intuition title="A curve through the greenhouse">
+
+A greenhouse warms up in the morning and cools down in the evening. You read a cheap thermometer every hour from 7 to 18. Each reading is off by about 2 degrees. Now you want a curve of the day, so that you know when to open the windows tomorrow.
+
+A straight line has two numbers. It cannot bend, so it misses the warm afternoon. A curve with twelve numbers can go through all twelve readings. It has no miss at all today. Which one is better tomorrow?
+
+<SceneBySlug slug="greenhouse-worlds" />
+
+Neither. The line is wrong in the same way each day. The wild curve is wrong in a new way each day, because it has learned the errors of the thermometer. The best curve lies between them.
+
+The readings that make the curve are the <Term id="training-data">training data</Term>. Learning their errors along with the pattern is called <Term id="overfitting">overfitting</Term>. You cannot see it on the training data, because there the wild curve looks best.
+
+This would be a small matter if returns were like a greenhouse. They are not. In the greenhouse, 80% of the variation over the day is the day itself and 20% is the thermometer. For daily returns we shall assume a set of signals that explains half a percent, and that is already a good set.
+
+</Intuition>
+
+<RealWorld title="The bill for each number">
+
+Here is the arithmetic of the greenhouse. The error of the thermometer is 2 degrees, so its variance is 4. There are 12 readings.
+
+| Numbers | Too stiff | Followed errors | Squares, new | Miss today | Miss, new |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 3.88 | 0.67 | 8.55 | 2.69° | 2.92° |
+| 3 | 0.17 | 1.00 | 5.17 | 1.78° | 2.27° |
+| 4 | 0.01 | 1.33 | 5.34 | 1.64° | 2.31° |
+| 9 | 0.00 | 3.00 | 7.00 | 1.00° | 2.65° |
+| 12 | 0.00 | 4.00 | 8.00 | 0.00° | 2.83° |
+
+The second and third columns are averages of squares. The fourth is their sum, plus 4 for the errors of tomorrow's thermometer. The last column is its square root. "New" stands for tomorrow's readings.
+
+Read the third column. Every number in the curve costs the same: $4/12 = 0.33$. It does not matter what the number is good for. **A free number in a model has a price, and it is the variance of the noise divided by the number of readings.** The second column says what the number brings. The third number brings 3.71 and costs 0.33. The fifth brings less than 0.01 and costs 0.33.
+
+The column "today" falls all the way to zero. It never warns you.
+
+</RealWorld>
+
+<Maths title="Two errors, and the gap between them">
+
+### What a fit shows and what it will do
+
+We have $n$ rows. Row $i$ holds known inputs and a result $y_i = f_i + e_i$. Here $f_i$ is the true average result for these inputs, and $e_i$ is noise. We fit $p$ columns by <Term id="least-squares">least squares</Term>, as in lesson 3.5.
+
+<Statement kind="Theorem" name="Own rows and new rows">
+
+Let the inputs be fixed and the $p$ columns linearly independent, with $p \le n$. Let the errors $e_i$ have average 0 and the same variance $\sigma^2$, and be uncorrelated. Let $B$ be the average squared distance between $f$ and the closest vector that the columns can form. Then the average squared miss of the fit is, in expectation,
+
+$$
+\begin{aligned}
+\text{on its own rows:}&\quad B + \sigma^2\Bigl(1 - \frac pn\Bigr), \\
+\text{on new results:}&\quad B + \sigma^2\Bigl(1 + \frac pn\Bigr).
+\end{aligned}
+$$
+
+New results have the same inputs and new errors, uncorrelated with the old ones and with the same variance.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the fit as a projection.** The fitted values are $\hat y = Hy$ with $H = X(X^\top X)^{-1}X^\top$. So
+
+$$
+\hat y - f = \underbrace{-(I - H)f}_{\text{stiffness}} + \underbrace{He}_{\text{followed errors}}.
+$$
+
+<Why>
+
+$\hat y = Hf + He$. Least squares finds the closest vector that the columns can form, and $Hf$ is the one closest to $f$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average the squares.** Per row this gives $B + \sigma^2 p/n$.
+
+<Why>
+
+The mixed term has average 0 because $e$ has. For the second part, $\mathbb E\lVert He\rVert^2 = \sigma^2 \operatorname{tr}(H)$, since the errors are uncorrelated with equal variance. The trace of a projection is the dimension it projects on, here $p$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**New results** $f + e'$ miss the fit by $(f - \hat y) + e'$. This adds $\sigma^2$.
+
+<Why>
+
+The fit was made without $e'$ and is uncorrelated with it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Own results** miss the fit by $(I-H)(f + e)$. This gives $B + \sigma^2(n-p)/n$.
+
+<Why>
+
+$I - H$ is a projection too, on the remaining $n - p$ dimensions.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The gap between the two lines is $2\sigma^2 p/n$. It holds whether the columns are useful or not.
+
+The same split works for any method, also for the trees of lesson 20.3. At one input, let $\hat f$ be the forecast of a method that has been trained on random data. By lesson 3.1 its average squared distance from the truth is <Term id="bias">bias</Term>² plus variance. If the new error has average 0 and variance $\sigma^2$ and is uncorrelated with $\hat f$, and $\hat f$ has a finite variance, then
+
+$$
+\begin{aligned}
+&\mathbb E\bigl[(y_{\text{new}} - \hat f)^2\bigr] \\
+&\quad = \sigma^2 + \text{bias}^2 + \operatorname{Var}(\hat f).
+\end{aligned}
+$$
+
+This is the <Term id="bias-variance">bias-variance trade-off</Term>. A more flexible method usually lowers the second term and raises the third. No choice of method lowers the first.
+
+### In shares of the variance
+
+Returns are easier to discuss with $R^2$. We measure it against the forecast zero, since the average daily return is tiny beside its spread. On rows that the model has not seen, the <Term id="new-data-r2">R² on new data</Term> is
+
+$$
+R^2_{\text{new}} = 1 - \frac{\sum (y_i - \hat y_i)^2}{\sum y_i^2}.
+$$
+
+It is not a square of anything, and it can be negative.
+
+<Statement kind="Theorem" name="What is left on new rows">
+
+Let the conditions above hold, let the columns contain the whole signal ($B = 0$), and let $R^2$ be the share of the average square of $y$ that comes from $f$. If we divide the expected squares, then
+
+$$
+\begin{aligned}
+R^2_{\text{own}} &= R^2 + (1-R^2)\,\frac pn, \\
+R^2_{\text{new}} &= R^2 - (1-R^2)\,\frac pn.
+\end{aligned}
+$$
+
+So the fit beats the forecast zero, in expected squares, exactly if $n > n^* = p\,(1-R^2)/R^2$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Divide both lines of the first theorem** by the average square of $y$, and subtract from 1.
+
+<Why>
+
+With $B = 0$ the new miss is $\sigma^2(1 + p/n)$, and the share of the noise in the average square of $y$ is $\sigma^2/(\overline{f^2} + \sigma^2) = 1 - R^2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+New days also bring new inputs. If the inputs are normal with average 0 and drawn anew each day, $p/n$ in the second line becomes $p/(n - p - 1)$. For ten years of days this hardly matters. For 20 useless columns on 250 days it turns −8.0% into −8.7%. The check below tests it.
+
+The number $n^*$ is the <Term id="break-even-record">break-even record</Term>. For an $R^2$ of 0.5% and 20 signals it is $20 \times 199 = 3{,}980$ days, or 15.8 years.
+
+### Which columns pay?
+
+Let one column stand at a right angle to the others, with average square 1, and let its true slope be $\beta_j$. Leaving it out adds $\beta_j^2$ to $B$. Keeping it costs $\sigma^2/n$. So it pays only if
+
+$$
+|\beta_j| > \frac{\sigma}{\sqrt n} = \operatorname{SE}(\hat\beta_j).
+$$
+
+**A true signal that is weaker than its own standard error should stay out of a least-squares fit**, although it is true.
+
+</Maths>
+
+<Animation title="Columns of nothing">
+
+The wild curve had twelve numbers for twelve readings. Few people would do that with returns. But the price per number is paid in smaller amounts too.
+
+<SceneBySlug slug="one-more-column" />
+
+The upper line and the lower line are the same regression. Only the days differ. For useless columns they are mirror images, apart from the small extra cost of new inputs. So a rising $R^2$ on the training data tells you nothing about usefulness until you subtract $p/n$, and then you should still subtract it once more.
+
+</Animation>
+
+<QuantUse title="Twenty true signals">
+
+**A research desk** has 20 signals. Suppose that together they explain 0.5% of the variance of daily returns. By the rule of lesson 19.1, a correlation of $\sqrt{0.005} = 0.071$ is worth a yearly ratio of $0.071\sqrt{252} = 1.1$ before costs. That would be a fine set.
+
+The desk fits 20 slopes on 2,520 days. The price is $0.995 \times 20/2{,}520 = 0.79\%$. On new days it expects
+
+$$
+0.50\% - 0.79\% = -0.29\%.
+$$
+
+<SceneBySlug slug="years-until-it-pays" />
+
+There are four ways out.
+
+1. **Fewer free numbers.** Suppose the desk is ready to assume that all signals are equally strong and point the right way. It adds them up and fits one slope to the sum. The price falls to 0.04%, and 0.46% is left. The assumption does the work of 19 slopes. If it is wrong, it comes back as bias.
+2. **More rows.** One stock has 252 days a year. A thousand stocks have more rows, though linked ones. Lesson 19.6 counts what they are worth.
+3. **Smaller slopes.** What ruins the score is mostly the size of the forecasts. They still have a correlation of about 0.044 with the returns on new days. Pull all slopes towards zero by the right amount, and the expected score turns positive. That is the next lesson.
+4. **A curve only where it pays.** Trees look for bends and combinations, at a price of their own (lesson 20.3).
+
+Published results have the same shape. Gu, Kelly and Xiu (2020, *Review of Financial Studies*) forecast monthly returns of individual US stocks. On years kept aside, a linear regression with all 920 inputs scores −3.46% against the forecast zero, even with a loss that damps extreme returns. With three inputs it scores 0.16%. Their best neural network reaches 0.40%.
+
+**The score is uncertain too.** For independent days and a small true $R^2$, the error of a measured $R^2_{\text{new}}$ is about $2\sqrt{R^2/n}$. For 0.5% and ten *new* years that is 0.28%. This holds for forecasts with the true slopes. The 20 fitted slopes make larger forecasts, and their error is about 0.45%. You need ten years to learn, and another ten to see roughly whether it worked.
+
+<InYourPapers>
+
+Neither paper forecasts returns, and neither trains a model. One question carries over all the same. A curve through the option prices of a day has free numbers too. How many does yours have, and for how many prices? What would you look at to see whether it follows single noisy quotes, and what would you look at to see whether it is too stiff?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that turn around">
+
+<Compare title="The regression with twenty slopes">
+
+<Without>
+
+"On ten years of days the regression explains 1.29% of the variance. That is a yearly ratio of $\sqrt{0.0129 \times 252} = 1.8$. We trade it."
+
+</Without>
+
+<With>
+
+"Of the 1.29%, the 20 slopes would show 0.79% on pure noise. That leaves a true share of about 0.5%, and on new days the noise in the slopes costs 0.79% again. We expect −0.29%. We do not trade these slopes. We fit one slope to the sum of the signals and test that."
+
+</With>
+
+</Compare>
+
+<Compare title="How many years for one signal?">
+
+<Without>
+
+"We have 40 years of data. More data are always better, so we use all of them."
+
+</Without>
+
+<With>
+
+"Suppose the true slope changes, and loses half of its link with today every 5 years. Then 40 years give 0.02% on new days: the slope is exact, and it belongs to the past. With 3.5 years we expect 0.25%, half of the 0.5% that is there. We use the last 3 or 4 years."
+
+</With>
+
+</Compare>
+
+The length of the window is a bias-variance choice like the number of slopes. A short window has noise, and a long one has bias. Set the third animation to one signal with changing slopes, and you see the hill.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when true signals lose">
+
+<ModelStep step="modelling">
+
+<Look at="years-until-it-pays" step={0} />
+
+We are modelling the forecasts of a regression whose signals are real and weak. The decision is how many of them get a slope of their own.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The signals are known the evening before, and the columns contain the whole signal that we hope to find.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Errors have the same variance every day and are uncorrelated. Real returns have calm and wild times, so the wild days count too much in the fit.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The slopes stay the same for ten years and for the ten years after.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The columns were chosen before anybody saw the data. Usually many more were tried.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat\beta &= (X^\top X)^{-1}X^\top y \\
+R^2_{\text{new}} &= 1 - \frac{\sum (y_i - x_i^\top\hat\beta)^2}{\sum y_i^2} \\
+n^* &= p\,\frac{1-R^2}{R^2}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X,\ y$ | Signals, and the returns that follow | usual moves | data |
+| $p,\ n$ | Signals, days in the fit | none | 20, 2,520 |
+| $R^2$ | True share of the signals | none | 0.5% |
+| $\hat\beta$ | Fitted slopes | none | computed |
+| $R^2_{\text{new}}$ | Share explained on new days | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat\beta = \htmlData{term=inverse}{(X^\top X)^{-1}}\,\htmlData{term=link}{X^\top y}`,
+    String.raw`R^2_{\text{new}} = 1 - \frac{\htmlData{term=ours}{\sum (y_i - \hat y_i)^2}}{\htmlData{term=rival}{\sum y_i^2}}`,
+  ]}
+  terms={[
+    { id: 'inverse', label: 'Undo the links between columns' },
+    { id: 'link', label: 'Link of each column with y' },
+    { id: 'ours', label: 'Our misses on new days' },
+    { id: 'rival', label: 'Misses of the forecast zero' },
+  ]}
+  lines={[
+    { code: 'G = X.T @ X', term: 'inverse' },
+    { code: 'c = X.T @ y', term: 'link' },
+    { code: 'b = np.linalg.solve(G, c)', term: 'inverse' },
+    { code: 'miss = y_new - X_new @ b', term: 'ours' },
+    { code: 'ours = np.sum(miss**2)', term: 'ours' },
+    { code: 'rival = np.sum(y_new**2)', term: 'rival' },
+    { code: 'score = 1 - ours / rival' },
+  ]}
+/>
+
+<PythonCell cell={cells.slopes} />
+
+Every true slope is 0.0159, and its standard error is 0.0199. So the estimates are mostly luck: among the first five, two have the wrong sign. The fit claims 0.69% on its own days. On the next ten years it loses against zero, and the true slopes would have earned 0.62% there.
+
+This is one world. The next cell asks for the average.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.slopes]} />
+
+- **The greenhouse** agrees with the theorem in all ten places. The largest distance is 1.6 standard errors.
+- **One year of returns** shows 8.4% on its own days and −8.1% on new ones. With $p/n$ alone the theory for new days would be −7.5%. New inputs make it −8.2%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.slopes]} />
+
+The break-even record grows in proportion to the number of signals and almost in inverse proportion to the $R^2$. Neither input matters more in itself. **But you choose only one of them.** Nobody can raise the $R^2$ of the market. Anybody can fit fewer slopes.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the signals are not equal. On <strong>synthetic</strong> returns, each signal has 80% of the slope of the one before it, and the analyst knows this order. How many should get a slope?
+
+<PythonCell cell={cells.fit} before={[cells.slopes, cells.sensitivity]} />
+
+- **On average three or four signals are best,** with 0.26%. The strongest five have true slopes above the standard error or close to it, and the rest do not. All 20 give −0.26%.
+- **The own days never say so.** Their average rises up to the last signal.
+- **One world tells you little.** Four signals beat all 20 in 91% of the worlds, although each test covers ten years. The single best number in a world was four in only 22% of them.
+- The model misses what a real desk lacks: here the order of the signals is known in advance. An order found in the data has its own luck in it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the price per slope.** It depends on $p$ and $n$, which you can count.
+
+**Do not trust an $R^2$ from the days of the fit,** and do not trust a comparison of two methods on a single stretch of new days either.
+
+**What I would do differently because of this:** before I fit anything, I write down $p$, $n$ and the $R^2$ that I can believe in, and I compute $n^*$.
+
+<SaveModel id="20.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.1 Bias, variance and weak signals" file="20-1-bias-variance" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the bill is larger">
+
+<Look at="years-until-it-pays" step={2}>
+
+**The slopes change.** Then more rows do not cure everything. For 20 signals whose slopes lose half of their link in 5 years, no window length beats zero.
+
+</Look>
+
+**The rows are linked.** If each row is the return of the next 20 days and rows start every day, neighbours share 19 of 20 days. The noise is no longer uncorrelated, and $n$ rows count like far fewer. Lesson 3.9 has the count for averages, and lesson 20.4 shows what it does to tests.
+
+**The search was not counted.** Take the best of 100 useless columns on 250 days, and fit that one. The model has one slope. Its expected $R^2$ on its own days is not 0.4% but 3.1%, as much as nearly eight columns chosen blindly. The price depends on **all the columns you looked at**. This is lesson 19.3 in other clothes.
+
+**More columns than rows.** The rising bill is a theorem for $p \le n$. With $p > n$ and no exact links among the rows, endless sets of slopes fit the training data perfectly. If you take the smallest one, the damage falls again as $p$ grows, because the noise is spread over many small slopes. With 250 rows and useless normal columns, the followed noise is 4.1 times $\sigma^2$ for 200 columns, and 0.11 times for 2,500. So "more numbers, worse forecasts" is no law of nature. What counts is how strongly a method can follow the noise, and lesson 20.7 meets this again.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Eight random columns">
+
+You regress 500 daily returns on 8 columns of random numbers. What $R^2$ do you expect on these days, and what do you expect on new results for the same inputs? Which yearly ratio would the first number suggest?
+
+<Hint>
+
+The true share is 0. Each slope follows $1/n$ of the noise. For the ratio take $\sqrt{252\,R^2}$.
+
+</Hint>
+
+<Solution>
+
+On its own days $8/500 = 1.6\%$, on new results −1.6%. The ratio would be $\sqrt{252 \times 0.016} = 2.0$. A ratio of 2 is what eight columns of noise look like on two years of data.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Thirty or ten?">
+
+Thirty signals together have a true $R^2$ of 0.8%. The ten strongest hold 0.6% of it, and you know which they are. The signals are unrelated to each other, and you have 2,520 days. Which set do you fit? How many days would the thirty need to break even?
+
+<Hint>
+
+For the ten, the other twenty signals are part of the noise: their true share is 0.6%, and $p = 10$.
+
+</Hint>
+
+<Solution>
+
+Thirty: $0.8\% - 0.992 \times 30/2{,}520 = 0.8\% - 1.18\% = -0.38\%$.
+
+Ten: $0.6\% - 0.994 \times 10/2{,}520 = 0.6\% - 0.39\% = 0.21\%$.
+
+Fit the ten. The thirty break even at $30 \times 0.992/0.008 = 3{,}720$ days, or 14.8 years. The twenty weak signals hold 0.2% and cost 0.79%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `new_r2(y_new, forecast, y_old)`. This time the rival is not zero but the average of the old rows. The hidden check knows the usual mistakes: the average of the new rows, a squared correlation, and a ratio that is upside down.
+
+<PythonCell cell={cells.score} />
+
+<Hint>
+
+Three lines: the plain forecast from `y_old`, the two sums of squares, and one minus their ratio.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.score.solution} />
+
+The average of `y_new` was not known when the forecasts were made. A rival that uses it is too strong. A squared correlation is never negative, so it hides forecasts that point the wrong way or are far too large.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The network that learned">
+
+A candidate shows a model for daily returns: "6% on the training data, and 0.3% on 500 new days. So it works, though it overfits a little." What do you say?
+
+<Hint>
+
+Ask about both numbers. Which part of the 6% can be noise? How exact is an $R^2$ from 500 days?
+
+</Hint>
+
+<Solution>
+
+The 6% says almost nothing. It shows how flexible the model is.
+
+The 0.3% would be worth having: $\sqrt{0.003 \times 252} = 0.87$ a year, before costs. But if 0.3% is the truth, the error of the measurement is about $2\sqrt{0.003/500} = 0.49\%$, or more if the forecasts are too large. So the result is less than one standard error from zero. The candidate cannot say that it works.
+
+A strong answer asks further. Is 0.3% measured against zero or against an average, and against which one? How often were the 500 days looked at before this version? If ten versions were tried on them, the days are not new any more. What would a regression with three columns have scored on the same days?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A fair score from the training data">
+
+Let the conditions of the first theorem hold, with $\sigma$ known. Let $T$ be the average squared miss on the own rows. Show that $C = T + 2\sigma^2 p/n$ has the same average as the squared miss on new results.
+
+Then add one column at a right angle to the others, with average square 1. Show that $C$ gets smaller exactly if the estimate has $|t| > \sqrt2$, where $t = \hat\beta_j/(\sigma/\sqrt n)$. Is this rule too strict or too loose, if you search among 100 columns?
+
+<Hint>
+
+The new column lowers the sum of squares of the own rows by $n\hat\beta_j^2$.
+
+</Hint>
+
+<Solution>
+
+The first part is the gap of the theorem: $\mathbb E[T] + 2\sigma^2p/n = B + \sigma^2(1 + p/n)$.
+
+The new column lowers $T$ by $\hat\beta_j^2 = t^2\sigma^2/n$, and it raises the second term by $2\sigma^2/n$. So $C$ falls exactly if $t^2 > 2$.
+
+Why 2, when a column pays as soon as its true slope is above one standard error? The average of $t^2$ is $1$ plus the square of the true ratio $\beta_j/\operatorname{SE}$. At the border, where the true ratio is 1, it is 2.
+
+If the errors are normal, a useless column passes with probability $\mathbb P(|Z| > 1.41) = 16\%$. Among 100 useless columns about 16 pass. For a single column that was chosen in advance the rule is fair. For a search it is far too loose.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two faults:** a stiff model misses the truth, and a flexible one follows the noise. The squared miss on new data is noise, plus bias², plus variance.
+- **The price of a slope** is $\sigma^2/n$, whether the column is useful or not. On its own rows a fit looks better by $p/n$ of the noise, and on new rows it is worse by the same.
+- **Break-even record:** $n^* = p\,(1-R^2)/R^2$. For 20 signals and 0.5% it is 15.8 years of days.
+- **True is not enough.** A column pays only if its true slope is larger than its standard error.
+- **A negative $R^2$ on new data** means that saying nothing would have been better.
+
+This lesson builds on 3.1 (bias and variance of an estimate), 3.5 (least squares) and 19.2 (honest tests). Lesson 20.2 makes slopes cheaper by pulling them to zero, and lesson 20.4 shows how to measure the score on new data.
+
+<FinishLesson id="20.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

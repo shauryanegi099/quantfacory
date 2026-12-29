@@ -1,0 +1,614 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A contract has no formula. Twenty lines of code give you a price and a 95% range around it. What has to be true before you may believe the range?
+
+</Question>
+
+<Intuition title="Two ways to be wrong, and only one of them shows">
+
+Lesson 11.3 ended with a recipe. Let the share grow at the bank rate, work out what the contract pays, discount, and average. The recipe asks for no formula. It works for a payoff that nobody has ever written down before, as long as you can say what it pays on one path.
+
+What comes out is an average over the paths you happened to draw. So it is wrong, and it can be wrong in two ways.
+
+- **Luck.** Other paths would have given another average. The spread of the payoffs tells you how much this matters, and more paths make it smaller.
+- **Something every path gets wrong.** A price that is checked too rarely, a step that is too coarse, a forgotten term. This sits in all paths alike. More paths repeat it.
+
+The first error prints itself next to the price. The second does not, and it is the one that costs money.
+
+</Intuition>
+
+<RealWorld title="How full does the museum get?">
+
+A museum needs to know its busiest moment, for the fire exits. A guard counts the visitors every full hour and writes down the highest count of the day.
+
+<SceneBySlug slug="busiest-minute" />
+
+The numbers in the picture come from a made-up museum. Its true daily peak varies by about 52 visitors from day to day. The highest hourly count lies on average 23 below the peak, because the peak falls between two counts.
+
+Now the guard has time for 960 counts in all. How should they be spent? For each plan there are two errors. The gap is the same on every day. The luck of the days is $52/\sqrt{\text{days}}$. Independent errors add up as squares, so the typical error in all is the root of the sum of the two squares.
+
+| Plan | Days | Gap | Luck | Both |
+|---|---:|---:|---:|---:|
+| Every hour | 120 | 23 | 4.7 | 23.5 |
+| Every 15 minutes | 30 | 9.3 | 9.5 | 13.3 |
+| Every 5 minutes | 10 | 4.0 | 16.4 | 16.9 |
+
+The plan with the most days is the worst one. The plan with the most careful days is not the best either. **The best plan lets neither error dominate.**
+
+A simulation of an option has the same guard in it. He looks at the price path at certain moments, and what happens in between he does not see.
+
+</RealWorld>
+
+<Maths title="What the range promises, and what it leaves out">
+
+Write $X_1, \dots, X_n$ for the discounted payoffs of $n$ simulated paths. All averages in this lesson are under the pricing probabilities $\mathbb Q$. The estimate is their average, $\hat C_n$, and $\hat s_n$ is their standard deviation, measured from the same $n$ numbers.
+
+<Statement kind="Theorem" name="The range of a simulated price">
+
+Let $X_1, X_2, \dots$ be independent and from one distribution with average $C'$ and a finite <Term id="standard-deviation">standard deviation</Term> $s > 0$. Then $\hat C_n$ has the average $C'$ and the standard deviation $s/\sqrt n$, and as $n$ grows
+
+$$
+\mathbb Q\Bigl(\bigl|\hat C_n - C'\bigr| \le 1.96\,\frac{\hat s_n}{\sqrt n}\Bigr) \longrightarrow 0.95 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**With the true spread $s$ this is known.** $\dfrac{\hat C_n - C'}{s/\sqrt n}$ has average 0 and variance 1, and its law tends to the standard normal.
+
+<Why>
+
+The average and the variance are those of lesson 2.13, and the shape is the <Term id="central-limit-theorem">central limit theorem</Term> of 2.14. Both need the finite variance.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The measured spread settles on the true one:** $\hat s_n \to s$ with probability 1.
+
+<Why>
+
+$\hat s_n^2$ is made of the average of the $X_i^2$ and the square of the average of the $X_i$. The law of large numbers holds for both, because $X_i^2$ has a finite average. This is the second place where the finite variance is needed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $\hat s_n$ may stand in the place of $s$.**
+
+<Why>
+
+The ratio $s/\hat s_n$ tends to 1. If one quantity settles in distribution and is multiplied by another that tends to 1, the limit does not change. We use this fact without proof. It is known as Slutsky's theorem.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read the statement once more. It is about $C'$, the average payoff of *what the program computes*. It would like to be about $C$, the price of the contract. Whether $C' = C$ is a question about the program, and no number of paths answers it.
+
+### How many paths?
+
+Turn the range round. For a half-width $h$ you need
+
+$$
+n = \Bigl(\frac{1.96\,s}{h}\Bigr)^2 .
+$$
+
+You do not know $s$ before you start. So run a few hundred or a thousand paths first, measure the spread, and put it in. This first run is called a <Term id="pilot-run">pilot run</Term>. Half the range costs four times the paths.
+
+### Which contracts need steps?
+
+A payoff that depends on more than the last price is called <Term id="path-dependent">path-dependent</Term>. For a share with constant $r$ and $\sigma$, the step from one date to the next is known exactly:
+
+$$
+S_{t+u} = S_t\,e^{(r - \sigma^2/2)\,u + \sigma\sqrt u\,Z} ,
+$$
+
+for a step $u$ of any length. So nothing is lost between dates, unless the contract looks there.
+
+| The contract looks at | Steps per path | Error from the steps |
+|---|---|---|
+| The last price | 1 | none |
+| Twelve month ends | 12 | none |
+| Every moment, such as a barrier | the more, the better | touches that nobody saw |
+
+If the model itself has no exact step, there is one more error of this kind. Lesson 8.7 is about that one.
+
+### Two errors, one budget
+
+<Statement kind="Theorem" name="Error of a simulation">
+
+Under the conditions above, for a contract with the price $C$,
+
+$$
+\mathbb E\bigl[(\hat C_n - C)^2\bigr] = \underbrace{(C' - C)^2}_{\text{bias}^2} + \underbrace{\frac{s^2}{n}}_{\text{luck}^2} .
+$$
+
+</Statement>
+
+To see it, write $\hat C_n - C = (\hat C_n - C') + (C' - C)$ and square. The first bracket has average 0 and the second is a fixed number, so the mixed term has average 0. The first part is the <Term id="bias">bias</Term> of lesson 3.1. Only the second part contains $n$.
+
+Now suppose that you can afford $W$ random numbers. With $m$ steps per path there are $n = W/m$ paths. Suppose further that the bias falls like $b/m^\beta$, with $b, \beta > 0$, and that the spread $s$ is the same for every $m$.
+
+<Derivation>
+
+<Step>
+
+**Write the squared error as a function of $m$.**
+
+$$
+E(m)^2 = \frac{b^2}{m^{2\beta}} + \frac{s^2 m}{W}
+$$
+
+<Why>
+
+This is the theorem with $n = W/m$. We treat $m$ as if it could be any positive number and round at the end.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set the slope to zero.**
+
+$$
+\begin{aligned}
+\frac{2\beta\,b^2}{m^{2\beta+1}} &= \frac{s^2}{W} , \\
+m^* &= \Bigl(\frac{2\beta\,b^2\,W}{s^2}\Bigr)^{1/(2\beta+1)}
+\end{aligned}
+$$
+
+<Why>
+
+The slope of the first part is negative and rises towards 0. The slope of the second part is a positive constant. So the sum falls before $m^*$ and rises after it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At this point luck² $= 2\beta \times$ bias².**
+
+<Why>
+
+Multiply the first line by $m$. The right side becomes $s^2m/W$, which is the squared luck. The left side becomes $2\beta$ times the squared bias.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the smallest error is proportional to $W^{-\beta/(2\beta+1)}$.**
+
+<Why>
+
+Both parts are multiples of $(m^*)^{-2\beta}$, and $m^*$ grows like $W^{1/(2\beta+1)}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+| Error from the steps | At the best split | Work for half the error |
+|---|---|---:|
+| none | | 4 times |
+| falls like $1/m$ | luck is 1.4 times the bias | 8 times |
+| falls like $1/\sqrt m$ | luck equals the bias | **16 times** |
+
+"Four times the work for half the error" is true for luck alone.
+
+</Maths>
+
+<Animation title="Looks or paths?">
+
+A call with strike 100 dies as soon as the share touches 90. The share is watched at every moment. The true price is 8.67. (It is the price of module 11's call, 10.45, less what the barrier takes away. The formula belongs to lesson 13.2.)
+
+<SceneBySlug slug="one-budget-two-errors" />
+
+For missed touches the bias falls about like one over the root of the looks: 0.46 with 64 looks, 0.25 with 256 and 0.13 with 1,024. That is the expensive row of the table.
+
+But look at the dashed line in the last step. With the formula of lesson 6.7 for the chance of a touch between two known prices, a single step per path is enough, and no touch is missed. For 100,000 random numbers the error is then 0.043 in the place of 0.59. It is 14 times smaller, for the same work.
+
+</Animation>
+
+<QuantUse title="A dear month, or a dear year?">
+
+A bus company buys fuel at the end of every month. One dear month is no problem. A dear year is. So it asks a bank for a call on the *average* of the twelve month-end prices. Such an option is called an <Term id="asian-option">Asian option</Term>. The sum of twelve lognormal prices has no simple law, so there is no formula like the one for an ordinary call.
+
+Suppose that the fuel price behaves like the share of module 11: 100 today, 5% interest, 20% volatility.
+
+<SceneBySlug slug="price-of-an-average" />
+
+**The pricing desk** has to quote for a contract on 10,000 units, and it wants to earn 0.10 per unit.
+
+1. A pilot run of 1,000 paths gives 6.22 ± 0.53, with a spread of 8.62 for one payoff. The ± is five times the margin, so this is no quote yet.
+2. A range of ±0.02 needs $(1.96 \times 8.62/0.02)^2 = 713{,}598$ paths. With twelve random numbers each, that makes 8.6 million. A laptop does this in a second or two.
+3. The full run gives 6.17 ± 0.02.
+
+### What another seed can tell you
+
+A <Term id="seed">seed</Term> picks one list of random numbers. If you change it, only the luck changes. So:
+
+- **It shows** how large the luck is. Prices from several seeds should differ about as much as the printed ranges say. If they differ much more, do not trust the ranges.
+- **It cannot show** a forgotten $-\sigma^2/2$, a barrier checked too rarely, a wrong volatility or a wrong model. These are the same for every seed.
+
+For the second group you need cases whose answer you know. The share itself must cost 100. A call on the last price must cost 10.45. With a volatility of almost zero, the payoff can be worked out by hand.
+
+<InYourPapers>
+
+You will test your own programs on made-up data whose truth you know, and repeat this with many seeds. Which mistakes would show up as a spread between the seeds, and which would sit in all of them alike? If a test should fire in 5% of the made-up samples, how many samples do you need to tell 5% from 7%? For which input do you know the right output without any simulation?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A narrow range around the wrong number">
+
+<Compare title="Buy the barrier call at 9.20?">
+
+<Without>
+
+"A client sells us a call that dies at 90, for 9.20. Our simulation has a million paths, and each path is checked at the twelve month ends. It says 9.57 ± 0.03. The offer is far below the range. Buy."
+
+</Without>
+
+<With>
+
+"The range covers the luck and nothing else. Twelve looks miss many touches, so dead options are paid out as if they lived. With the formula for the gaps we get 8.66 ± 0.02. At 9.20 we would pay 0.53 too much. Do not buy."
+
+</With>
+
+</Compare>
+
+<Compare title="May the new pricer go into use?">
+
+<Without>
+
+"I ran it with ten seeds. All ten prices lie between 9.54 and 9.60. Such a small spread cannot be an accident. Release it."
+
+</Without>
+
+<With>
+
+"The ten prices agree because they share the same mistake. I ask the program for a case that I know: the same call, watched all the time, costs 8.67. It fails. Back to the workshop."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how much computing does a quote deserve?">
+
+<ModelStep step="modelling">
+
+<Look at="price-of-an-average" step={0}>
+
+We are modelling today's price of a call on the average of twelve month ends. There are two decisions: what to quote, and when to stop computing.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The random numbers behave like independent draws from a normal distribution.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+One payoff has a finite variance. In this model every power of the price has a finite average, so it does.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is known. It has to be measured, and step 7 shows what that costs.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is constant and there are no jumps.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_{t_k} &= S_{t_{k-1}}\,e^{(r-\sigma^2/2)\,u_k + \sigma\sqrt{u_k}\,Z_k} \\
+X &= e^{-rT}\max\Bigl(\tfrac1{12}\textstyle\sum_k S_{t_k} - K,\ 0\Bigr) \\
+\hat C_n &= \frac1n\sum_{i=1}^n X_i \;\pm\; 1.96\,\frac{\hat s_n}{\sqrt n}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $t_k$ | Date $k$ of the contract, $t_0 = 0$ | years | $k/12$ |
+| $u_k$ | Time from date $k-1$ to date $k$ | years | $1/12$ |
+| $Z_k$ | Standard normal draws, independent | none | random |
+| $r$, $\sigma$ | Bank rate, volatility | per year | 5%, 20% |
+| $K$, $T$ | Strike, last date | money, years | 100, 1 |
+| $X$ | Discounted payoff of one path | money | random |
+| $\hat s_n$ | Spread of one payoff | money | about 8.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S_{t_k} = S_{t_{k-1}}\,e^{\htmlData{term=drift}{(r-\sigma^2/2)\,u_k} + \htmlData{term=random}{\sigma\sqrt{u_k}\,Z_k}}`,
+    String.raw`X = e^{-rT}\max\bigl(\htmlData{term=mean}{\tfrac1{12}\textstyle\sum_k S_{t_k}} - K,\,0\bigr)`,
+    String.raw`\hat C_n \pm \htmlData{term=range}{1.96\,\frac{\hat s_n}{\sqrt n}}`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Known part of a step' },
+    { id: 'random', label: 'Chance' },
+    { id: 'mean', label: 'Average along the path' },
+    { id: 'range', label: 'The range' },
+  ]}
+  lines={[
+    { code: 'drift = (r - sigma**2 / 2) * dt', term: 'drift' },
+    { code: 'moves = drift + sigma*np.sqrt(dt)*z', term: 'random' },
+    { code: 'S = S0 * np.exp(moves.cumsum(axis=1))' },
+    { code: 'A = S.mean(axis=1)', term: 'mean' },
+    { code: 'x = np.exp(-r*T) * np.maximum(A-K, 0)' },
+    { code: 'half = 1.96 * x.std(ddof=1) / n**0.5', term: 'range' },
+  ]}
+/>
+
+`np.diff(dates, prepend=0.0)` puts a 0 in front and takes the differences, so it gives the time since the date before. `cumsum(axis=1)` adds up the moves along each row. The full run at the end makes its paths in blocks of 50,000, because a table of 750,000 rows needs a lot of memory.
+
+<PythonCell cell={cells.engine} />
+
+The pilot decides the size of the real run. Its own price, 6.22, is thrown away.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+First the engine, on cases whose answer is known.
+
+<PythonCell cell={cells.check} before={[cells.engine]} />
+
+All three are less than two standard errors away. The last line tests the range itself: 938 of 1,000 small ranges hold the price, close to the 950 that were promised.
+
+Now a contract for which the same engine is wrong. The cell gives each line the same amount of work.
+
+<PythonCell cell={cells.looks} before={[cells.engine]} />
+
+Read the last column from top to bottom. With more looks the error falls, while the range grows. With 240 looks the range is wide enough to hide what is left of the bias. The last line has one look per path and the formula for the gap. It has the smallest range and the smallest error.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.engine]} />
+
+**Over these ranges the strike moves the price most.** The volatility and the number of dates come next, and each moves it by about 4.6. From one date to 52, the price falls from 10.45 to 5.83.
+
+The last column answers another question: how much work does it take to know the price to 1%? For a strike of 80 it takes 12,000 paths, and for a strike of 130 it takes 2.8 million. At 130 only a few paths pay anything at all. The price is small, and it hangs on these few. Lesson 15.2 sends more paths to where they are needed.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The volatility comes from data. This cell uses one year of <strong>synthetic</strong> daily returns with a true volatility of 20%. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.engine]} />
+
+- The simulation leaves an error of ±0.05. The volatility, known to ±2.0 points after a year, moves the price between 5.86 and 6.80. **That is about ten times as much.** Another million paths would polish the wrong digit.
+- The made-up returns have fatter tails than the normal model. So it is tempting to draw the whole year from a Student t. The second part of the cell does it, with four seeds. Three give sensible prices with sensible ranges. Seed 2 gives millions.
+
+What has happened? The chance of a huge log return $x$ falls only like a power of $x$ under a Student t. The price grows like $e^x$, which beats every power. So the average payoff is **infinite**. The law of large numbers has nothing to find, and the range has no meaning. Three of the four outputs do not show it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the range** as a statement about the luck of these paths, if the payoff has a finite variance and is not rare.
+
+**Do not trust it** as a statement about the price. It does not contain the bias, nor the error of the volatility, nor the choice of the model.
+
+**What I would do differently because of this:** before I run more paths, I would write the three errors next to each other, and work on the largest one.
+
+<SaveModel id="15.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.1 Monte Carlo pricing" file="15-1-monte-carlo-pricing" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the range is worth nothing">
+
+**The average does not exist.** You have seen it with the Student t. Before you simulate, ask whether the payoff has a finite average and a finite variance in your model. For calls, shares with fat-tailed log returns are the case to watch. A put cannot pay more than its strike, so there the question does not arise.
+
+**The payoff is rare.** If one path in a thousand pays, a run of 1,000 paths may hold no such path. It prints 0.00 ± 0.00. The finite variance is there, but "many paths" has to mean many *paying* paths.
+
+<Look at="one-budget-two-errors" step={1}>
+
+**The steps are too few.** With 100,000 random numbers and twelve looks, the bias is 0.91 and the luck 0.16. The range is honest and misses the price every time.
+
+</Look>
+
+**Two books, one seed.** Two desks simulate with the same seed and somebody adds up the results. The two errors are then not independent, and the range of the sum cannot be found by adding squares. That can be a mistake. It can also be used on purpose, as in lesson 1.6, when it is a difference that you want.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. After the pilot">
+
+A pilot run of 400 paths gives a price of 12.00, and one payoff spreads by 18. (a) What is the 95% range? (b) How many paths do you need for ±0.10? (c) Each path has 50 steps. How many random numbers is that?
+
+<Hint>
+
+The standard error is the spread divided by the root of the number of paths.
+
+</Hint>
+
+<Solution>
+
+(a) $1.96 \times 18/\sqrt{400} = 1.76$, so 12.00 ± 1.76.
+
+(b) $(1.96 \times 18/0.10)^2 = 352.8^2 = 124{,}468$ paths.
+
+(c) $124{,}468 \times 50 = 6.2$ million.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Share out a million">
+
+A barrier option is simulated with $m$ looks per path. The bias is $4/\sqrt m$, and one payoff spreads by 16. You can afford one million random numbers. What is the best number of looks, how many paths are left, and how large is the typical error? How large would it be with one step per path and no bias?
+
+<Hint>
+
+$\beta = \frac12$, so the bias and the standard error are equal at the best split.
+
+</Hint>
+
+<Solution>
+
+$m^* = \sqrt{16 \times 10^6/256} = 250$, and 4,000 paths are left.
+
+The bias is $4/\sqrt{250} = 0.253$ and the standard error $16/\sqrt{4{,}000} = 0.253$. Together $\sqrt{0.253^2 + 0.253^2} = 0.358$.
+
+Without bias and with one step per path there would be a million paths and an error of $16/1{,}000 = 0.016$. That is 22 times better. Look for a way to remove a bias before you spend work on it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+The dates of a contract are rarely spaced evenly. Write `prices_at(S, r, sigma, dates, z)`, which turns standard normal numbers into prices at any list of dates. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.dates} />
+
+<Hint>
+
+Each step needs its own length: the time since the date before. The drift of a step is proportional to that length, and the noise to its root.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.dates.solution} />
+
+`gaps` has one entry per date, and NumPy uses it for every row. So one line handles all paths and all dates.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A pricer from somebody else">
+
+"A colleague has left. Here is their Monte Carlo pricer for path-dependent options, and you may not see the code. You can only run it. How do you find out whether it is right?"
+
+<Hint>
+
+Separate what a seed can show from what it cannot. Then look for inputs with a known output.
+
+</Hint>
+
+<Solution>
+
+**The luck.** Run it with 50 seeds. The prices should spread as much as the printed ranges say, and about 95% of the ranges should hold the average of all the runs.
+
+**Known cases.** A payoff equal to the share must cost the share price. A call on the last price must match the formula. With a volatility near zero the payoff can be computed by hand. An average over one date must give the ordinary call.
+
+**Relations.** A call on the average must fall when the strike rises. A call that dies at a barrier costs at most as much as one without it, and the two must agree when the barrier is far away.
+
+**The steps.** Run it with $m$, $4m$ and $16m$ steps. If the price keeps drifting to one side by more than the ranges, there is a bias.
+
+A strong answer adds the order: known cases first, because they find the large mistakes at once. And it says what none of this can show, which is whether the model fits the market.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. An option on an option">
+
+In half a year you may buy a certain option for 5. Its value $V$ on that day depends on the share price then, and there is no formula for it. So you simulate $n$ share prices for that day, and for each of them $m$ further paths, whose average is an estimate $\hat V$ of $V$. The payoff is $\max(\hat V - 5,\,0)$, averaged over the $n$ outer paths.
+
+(a) Show that this is too high on average, for every $m$. (b) Suppose that the excess falls like $b/m$. How much more work halves the total error, if each budget is split in the best way?
+
+<Hint>
+
+For (a), hold the outer path fixed and use Jensen's inequality (lesson 2.12). For (b), count the work as $n \times m$ inner paths.
+
+</Hint>
+
+<Solution>
+
+(a) Fix the outer path. Then $\hat V$ is random with average $V$, because it is an average of $m$ simulated payoffs. The function $\max(v - 5, 0)$ is convex. By Jensen's inequality
+
+$$
+\mathbb E\bigl[\max(\hat V - 5, 0) \mid V\bigr] \ge \max(V - 5, 0) .
+$$
+
+Average over the outer paths, and the simulated price is at least the true one. It is strictly larger if $\hat V$ can fall on both sides of 5. The noise of the inner paths does not cancel. It is read as if it were a chance to gain.
+
+(b) The work is $W = n\,m$ and the bias falls with $\beta = 1$. (The spread of one outer payoff also depends a little on $m$. We ignore that, as in the text.) The error falls like $W^{-1/3}$, so half the error costs $2^3 = 8$ times the work.
+
+The lesson of (a) reaches further than this contract. Whenever a noisy estimate goes through a bent function, the noise turns into bias.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The price** is the average discounted payoff under $\mathbb Q$. The range $\pm1.96\,\hat s_n/\sqrt n$ needs independent paths and a finite variance.
+- **The number of paths** is $(1.96\,s/h)^2$. A pilot run measures $s$.
+- **Two errors:** luck, which the range shows, and bias, which it does not. Their squares add up.
+- **One budget:** the best split makes the two about equal. If the bias falls like $1/\sqrt m$, half the error costs 16 times the work.
+- **A seed** shows the luck. Known cases show the mistakes.
+
+This lesson builds on 11.3 (prices as averages), 2.14 (where 1.96 comes from) and 1.6 (seeds and runs). Next, 15.2 makes $s$ smaller, 15.3 replaces the random numbers, and 15.4 finds the hedge from the same paths. Lesson 8.7 treats models without an exact step.
+
+<FinishLesson id="15.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,530 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A formula for the fair rate of a swap has worked for years. In one summer it starts to be wrong, although nobody has changed it. What has changed?
+
+</Question>
+
+<Intuition title="One rate with two jobs">
+
+A swap pays a floating rate that nobody knows yet. To value it today you ask two questions about every payment:
+
+1. **How large is it?** What fixed rate would somebody accept today in its place?
+2. **What is it worth today?** How much money now equals one unit at that date?
+
+In lesson 9.8 one curve answered both. The floating rate was the overnight rate, and overnight lending was also the way to carry money through time. The two jobs cancelled, and the whole floating side was worth $1 - D_n$.
+
+Now let the floating rate be the interest on a loan to a bank for a full year. Such a loan pays more than overnight lending, because the bank could fail during the year and the money is out of reach until its end. This is a <Term id="term-rate">term rate</Term>. Discounting has not changed. The size of the payments has.
+
+<SceneBySlug slug="floating-side-and-its-extra" />
+
+The blue part still adds up to $1 - D_n$. The orange part needs a second curve.
+
+</Intuition>
+
+<RealWorld title="Rent for a school roof">
+
+A school lets its roof to a solar company for five years. The rent is paid once a year and follows the price of electricity. It would be 100 today, the first payment comes in a year, and people agree today on a growth of 5% a year. Money in the bank earns 3%. The numbers are made up, in hundreds of euros.
+
+The company offers 510 now if the school gives up all five payments. Is that a good offer?
+
+- **One rate for both jobs.** Whoever lets the rent grow with 3% and discounts with 3% finds $5 \times 100 = 500$. With 5% for both, the answer is again 500. The offer looks generous.
+- **Two rates.** The payment in year $k$ is $100 \times 1.05^k$ and is worth $100 \times (1.05/1.03)^k$ today: 101.94, 103.92, 105.94, 108.00 and 110.09. Together that is **529.89**. The offer is about 20 too low.
+
+The growth of the rent and the growth of money are two different things. When they are equal, everything cancels and looks easy. When they are not, a single rate is wrong, whichever of the two you take.
+
+</RealWorld>
+
+<Maths title="What still cancels and what does not">
+
+The letters are those of lesson 9.8. Payment dates are $t_1 < \dots < t_n$, period $i$ is $\tau_i > 0$ years long, $N$ is the notional and $K$ the fixed rate. $D_i > 0$ is the value today of 1 paid at $t_i$, in a contract like this one. The floating payment at $t_i$ is $N\tau_i\ell_i$, where the term rate $\ell_i$ becomes known at $t_{i-1}$.
+
+<Statement kind="Definition" name="Forward term rate">
+
+$L_i$ is the fixed rate for which the exchange of $\tau_i\,\ell_i$ against $\tau_i\,L_i$ at $t_i$ costs nothing today.
+
+</Statement>
+
+So the floating payment, unknown as it is, can be swapped at no cost into the known payment $N\tau_i L_i$. The discounting curve has forward rates of its own:
+
+$$
+1 + \tau_i F_i = \frac{D_{i-1}}{D_i}, \qquad D_0 = 1 .
+$$
+
+The difference $L_i - F_i$ is the <Term id="rate-basis">basis</Term> between the two rates.
+
+<Statement kind="Theorem" name="A swap with two curves">
+
+Suppose nobody fails to pay, and there are no costs. With the <Term id="annuity">annuity</Term> $A = \sum_i \tau_i D_i$, the swap is worth to the payer of the fixed rate
+
+$$
+V = N\sum_{i=1}^n \tau_i\,(L_i - K)\,D_i .
+$$
+
+It is worth zero for the fixed rate
+
+$$
+S = \frac{1 - D_n}{A} + \frac1A\sum_{i=1}^n \tau_i\,(L_i - F_i)\,D_i .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Replace each floating payment.** The payment at $t_i$ is worth $N\tau_i L_i D_i$ today.
+
+<Why>
+
+By the definition of $L_i$, exchanging it for the known amount $N\tau_i L_i$ costs nothing, so both have the same value. A known amount at $t_i$ is multiplied by $D_i$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take away the fixed payments** $N\tau_i K$, and add over all dates. This is $V$. It is zero for
+
+$$
+S = \frac{\sum_i \tau_i L_i D_i}{\sum_i \tau_i D_i} .
+$$
+
+<Why>
+
+$V = N\bigl(\sum_i \tau_i L_i D_i - KA\bigr)$ is a straight line in $K$, and $A > 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split $L_i = F_i + (L_i - F_i)$.** The first part collapses:
+
+$$
+\sum_{i=1}^n \tau_i F_i D_i = \sum_{i=1}^n (D_{i-1} - D_i) = 1 - D_n .
+$$
+
+<Why>
+
+The definition of $F_i$ gives $\tau_i F_i D_i = D_{i-1} - D_i$. In the sum each $D_i$ appears once with plus and once with minus, except the first and the last.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The identity $S = (1-D_n)/A$ belongs to the single-curve case.** It holds for every length $n$ only if $L_i = F_i$ in every period. The overnight swap is such a case. A swap on a term rate is not.
+
+Take the curve of lesson 9.8, with overnight forward rates of 2, 3, 4 and 5%, and a term rate that lies 0.30 points higher each year. With $D = 0.9804,\ 0.9518,\ 0.9152,\ 0.8716$ and $A = 3.7191$:
+
+$$
+\begin{aligned}
+\text{short cut:}\quad & \frac{1 - 0.8716}{3.7191} = 3.45\% \\
+\text{true:}\quad & 3.45\% + 0.30\% = 3.75\%
+\end{aligned}
+$$
+
+### Which curve discounts?
+
+Suppose both sides post <Term id="variation-margin">variation margin</Term> in cash, at every moment and in full. Whoever holds the cash pays interest at the rate $c_t$ on it. In formulas this cash is called collateral.
+
+<Statement kind="Theorem" name="The margin sets the discount rate">
+
+Under these conditions, let a contract pay $X$ at time $T$, and let the average below be finite. Then it is worth
+
+$$
+V_0 = \mathbb{E}^{Q}\Bigl[e^{-\int_0^T c_t\,dt}\,X\Bigr] .
+$$
+
+</Statement>
+
+The idea of the proof: buy the contract for $V_t$. The other side at once posts $V_t$ in cash, so you have spent nothing. A moment later you have gained $dV_t$ and owe the interest $c_t V_t\,dt$. A position that costs nothing has an expected gain of zero under $Q$ (lesson 10.2). So $\mathbb{E}^Q[dV_t] = c_t V_t\,dt$, and $e^{-\int c\,dt}\,V$ has no drift.
+
+If the margin earns the overnight rate, then **the <Term id="discounting-curve">discounting curve</Term> is the overnight curve**, whatever the contract pays. The clearing house CME works like this. A [filing of August 2020](https://www.cftc.gov/filings/orgrules/rule082620cmedco001.pdf) on its dollar swaps uses the same overnight rate twice, for the cost of the cash margin and for discounting, and moves both to SOFR on the same day.
+
+The curve of the $L_i$ is the <Term id="forecasting-curve">forecasting curve</Term>. Working with both is called <Term id="multi-curve">multi-curve pricing</Term>.
+
+### Building the second curve
+
+First build $D$ from overnight swaps, as in lesson 16.2. Then take the quoted rates $K_1, K_2, \dots$ of swaps on the term rate. A new swap is worth zero, so with $A_n = \sum_{i\le n}\tau_i D_i$
+
+$$
+L_n = \frac{K_n A_n - \sum_{i<n} \tau_i L_i D_i}{\tau_n D_n} .
+$$
+
+One quote after the other gives one more forward rate. The order matters: without $D$ there is no $L$.
+
+<Aside>
+
+$L_i$ is not a forecast, despite the name of its curve. In the language of lesson 11.7 it is the average of the later term rate under the forward measure for $t_i$. Under $P$ the average may be another one.
+
+</Aside>
+
+</Maths>
+
+<Animation title="New swaps agree, old swaps do not">
+
+Is there a cheaper repair? Take the swaps on the term rate, pretend that they are overnight swaps, and build one curve from them. This curve gives back every quoted swap rate. So what is wrong with it?
+
+<SceneBySlug slug="old-swap-two-curves" />
+
+The single curve makes two mistakes, in the forward rates and in the discount factors. For a new swap they cancel. For any other contract they do not. **Giving back the quotes is not enough.** Problem 5 finds the exact size of the error.
+
+</Animation>
+
+<QuantUse title="Two curves, two risks">
+
+**Before and after a summer.** In a [speech of June 2012](https://www.bis.org/speeches/20120619-importance-money-markets.pdf) Benoît Cœuré of the European Central Bank described the gap between the three-month rate for unsecured loans among banks and the rate of an overnight index swap over the same three months. The bank rate is Euribor in the euro area and LIBOR in the United States. Before August 2007 the gap was fairly stable at around 5 basis points in the euro area and 8 in the United States. With so small a gap, one curve was a good approximation. In August 2007 it jumped. After the collapse of the bank Lehman in autumn 2008 it reached its highest values, 186 and 365 basis points. The speech explains the gap by the risk that a bank fails and by the price of having cash at hand.
+
+**Is it history?** LIBOR has ended (lesson 16.2). Euribor, a rate for unsecured loans to banks over five terms, is [still published](https://www.emmi-benchmarks.eu/faq/euribor/). A swap on it with overnight margin needs both curves. A swap on an overnight rate that is margined at the same rate needs one.
+
+**Two kinds of DV01.** The value depends on two sets of quotes, so there are two sets of sensitivities. For a new swap on 100 million over our four years, the payer gains 37,191 if the term quotes rise by one basis point, and nothing if only the overnight quotes rise. For an old swap both count.
+
+What happens if a desk hedges one kind with the other?
+
+<SceneBySlug slug="extra-walks-away" />
+
+In lesson 16.3 a DV01 of zero hid a twist of the curve. Here it hides a second curve.
+
+<InYourPapers>
+
+An option formula that is written with the forward price uses interest twice: once inside the forward price, and once to bring the payoff back to today. From where does your plan take each of the two rates? Who holds the margin for the options in your market, and does it earn interest?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The sign can change">
+
+<Compare title="A client offers 3.60% against the term rate">
+
+<Without>
+
+"Our overnight curve says that the fair rate is 3.45%. We would receive 3.60% for four years on 100 million. That is a gain of 553,000. We sign."
+
+</Without>
+
+<With>
+
+"The floating side is the term rate, and we have to pay it. The fair rate is 3.75%. At 3.60% we lose 562,000 on the first day. We decline, or ask for more than 3.75%."
+
+</With>
+
+</Compare>
+
+<Compare title="An old swap for sale">
+
+<Without>
+
+"In an old swap we pay 1%. A dealer offers 10.19 million for it. Our single curve gives back all quoted swaps, and it says 10.16 million. We sell."
+
+</Without>
+
+<With>
+
+"A test on new swaps says nothing about an old one. With two curves the swap is worth 10.23 million. The offer is 42,000 too low. We keep the swap, or ask for more."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: build both curves and test the short cuts">
+
+<ModelStep step="modelling">
+
+<Look at="old-swap-two-curves" step={0} />
+
+We are modelling the value of swaps on a term rate. The decision is at which fixed rate to sign a new swap, and at which price to sell an old one.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Margin is paid every day in cash and earns the overnight rate. Read the contract, because the margin rate decides the discounting curve.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nobody fails to pay, and no money is lost between the last margin payment and a failure. Lesson 17.5 puts a price on what is left.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There is a quote for every payment date. In a market there are gaps, and both curves need a rule for them (lesson 16.2).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V &= N\sum_i \tau_i\,(L_i - K)\,D_i \\
+L_n &= \frac{K_n A_n - \sum_{i<n} \tau_i L_i D_i}{\tau_n D_n}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $D_i$ | Discount factor, from overnight swaps | none | 0.98 to 0.87 |
+| $L_i$ | Forward term rate | per year | 2.3% to 5.3% |
+| $F_i$ | Forward overnight rate | per year | 2% to 5% |
+| $K_n$ | Quoted swap rate, term rate | per year | 2.30% to 3.75% |
+| $A_n$ | Annuity up to year $n$ | years | 3.72 for four years |
+| $N$ | Notional | money | 100 million |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`L_n = \htmlData{term=rest}{\frac{1}{D_n}}\Bigl(\htmlData{term=fixed}{K_n A_n} - \htmlData{term=known}{\sum_{i<n} L_i D_i}\Bigr)`,
+    String.raw`V = N\sum_i \htmlData{term=gap}{(L_i - K)}\,\htmlData{term=disc}{D_i}`,
+  ]}
+  terms={[
+    { id: 'fixed', label: 'Value of the fixed side' },
+    { id: 'known', label: 'Floating payments already known' },
+    { id: 'rest', label: 'The last payment covers the rest' },
+    { id: 'gap', label: 'Net payment, from the forecasting curve' },
+    { id: 'disc', label: 'Value today, from the discounting curve' },
+  ]}
+  lines={[
+    { code: 'fixed = K[n] * D[:n + 1].sum()', term: 'fixed' },
+    { code: 'known = L[:n] @ D[:n]', term: 'known' },
+    { code: 'L[n] = (fixed - known) / D[n]', term: 'rest' },
+    { code: 'net = L - K', term: 'gap' },
+    { code: 'V = N * (net @ D)', term: 'disc' },
+  ]}
+/>
+
+<PythonCell cell={cells.curves} />
+
+The two values for the same contract have opposite signs. (The quotes have four decimals, so the values differ by a few units from exact ones.)
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Every method should give back the quotes that it claims to know. And without a basis the sum must collapse to $1 - D_n$.
+
+<PythonCell cell={cells.check} before={[cells.curves]} />
+
+Only the two curves give back both sets of quotes. Each single curve gives back its own set and misses the other one by 0.30 points. The last two lines show how small the difference in the forward rates is, less than 0.01 points. Nobody would find it by looking.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How does each error depend on the contract? And how does the value react to each set of quotes?
+
+<PythonCell cell={cells.sensitivity} before={[cells.curves, cells.check]} />
+
+The overnight curve is wrong by the same 1.12 million for every contract. The single term curve is right for a new swap and wrong for old ones, with a sign that depends on the side. **What matters most is the basis, and after it the distance between the old fixed rate and today's.**
+
+In the second table, the payer of 1% loses 2,453 when the overnight quotes rise and the term quotes stay. That swap is an asset, and its future gains are discounted more.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A desk learns its hedge from a quiet year. We make <strong>synthetic</strong> days: the overnight rates move by 4 basis points a day, the basis by 0.4 in the first year and by 4 in the second.
+
+<PythonCell cell={cells.fit} before={[cells.curves]} />
+
+- The first year says: hedge one for one. The ratio is $1.001 \pm 0.005$, and 99.3% of the variance is gone.
+- In the second year the same hedge leaves a standard deviation of 142 thousand a day, more than ten times as much. Half of the variance is still there.
+- More data from the quiet year would not have helped. **The estimate was right about a year in which the second risk was asleep.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** the split into size and value today. It needs only that the payments can be locked in and that margin is posted.
+
+**Do not trust:** a curve because it gives back today's quotes. Test it on an old swap too.
+
+**What I would do differently:** I would report the DV01 to the overnight quotes and to the term quotes in two lines, never as one sum.
+
+<SaveModel id="16.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.4 Swaps and multi-curve discounting" file="16-4-multi-curve-discounting" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When two curves are not enough">
+
+- **No margin.** Then the other side may fail while it owes you money, and you must fund the position yourself. The clean discounting argument is gone. Lesson 17.5 treats the correction.
+- **Margin at another rate.** If the cash earns something else, or is posted in another currency, then that rate discounts. The same swap can have two values under two margin agreements.
+- **Several term rates.** A loan for three months and one for a year carry different risks. Each floating rate needs a forecasting curve of its own. Discounting stays the same for all of them.
+- **Gaps between quotes.** Two curves mean two choices of interpolation. A rough choice shows up in the basis first, because the basis is a small difference of two large numbers.
+- **A calm sample.** The size of the basis in a quiet period says little about a bank crisis. The numbers of 2007 and 2008 above are the warning.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two years by hand">
+
+A swap over two years on 10 million pays once a year. The forward term rates are 3.0% and 3.6%, the discount factors 0.975 and 0.945. Find the fair fixed rate, the result of the short cut $(1-D_2)/A$, and the value to somebody who pays 3.0%.
+
+<Hint>
+
+Average the forward rates with the discount factors as weights. For the value, look at each year alone.
+
+</Hint>
+
+<Solution>
+
+$A = 1.92$. The fair rate is $\frac{0.030 \times 0.975 + 0.036 \times 0.945}{1.92} = 3.295\%$. The short cut gives $0.055/1.92 = 2.865\%$, which is 0.43 points too low.
+
+The payer of 3.0% breaks even in the first year and gains 0.6 points in the second: $10{,}000{,}000 \times 0.006 \times 0.945 = 56{,}700$. The short cut would call this swap a loss, because 2.865% is below 3.0%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Find the second curve">
+
+The overnight discount factors are 0.97 and 0.94 for one and two years. Swaps on the term rate are quoted at 3.2% for one year and 3.5% for two, with yearly payments. Find $L_1$ and $L_2$, and the basis in each year.
+
+<Hint>
+
+For one year the swap has a single payment, so $L_1$ is the quote itself. For the basis you need $F_i = D_{i-1}/D_i - 1$.
+
+</Hint>
+
+<Solution>
+
+$L_1 = 3.2\%$. Then
+
+$$
+L_2 = \frac{3.5 \times 1.91 - 3.2 \times 0.97}{0.94} = 3.810\% .
+$$
+
+The overnight forward rates are $1/0.97 - 1 = 3.093\%$ and $0.97/0.94 - 1 = 3.191\%$. The basis is 0.107 points in the first year and 0.618 in the second. A jump like this is a reason to look at the quotes again before using the curve.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. A valuer that cannot mix up the curves">
+
+Write `swap_value`, with the length of each period as an input. It must not use the short cut.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Each net payment is $N\tau_i(L_i - K)$. Multiply by $D_i$ and add.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`L` and `D` come in as two arguments. Nothing in the function assumes that they are related, and that is the point of it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. It is worth zero, so who cares?">
+
+<Look at="notebook" />
+
+Today you enter a swap over four years on 100 million at the fair rate, on a term rate. A colleague says: "It is worth zero. Zero discounted with any curve is zero. So the choice of the discounting curve does not matter for new swaps." What do you answer?
+
+<Hint>
+
+What is the swap worth tomorrow, if all quoted term swaps rise by one point? Use $V = N(S - K)A$, and the two annuities 3.719 and 3.693.
+
+</Hint>
+
+<Solution>
+
+For today's value the colleague is right. But the swap will not stay at zero, and the curve decides how fast it moves away.
+
+If the fair rate rises by one point and the annuities stay about the same, the swap is worth $0.01 \times 3.719 \times 100 = 3.72$ million with overnight discounting and 3.69 million with the single term curve. The difference is about 27,000. The hedge is wrong by the same 0.7% from the first day.
+
+There are also contracts that are new and are not on the list of quotes, such as a swap that starts in three years. The single curve has other forward rates, so it gives another fair rate for them.
+
+A good answer names all three: today's value, the hedge, and contracts between the quotes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The error in one line">
+
+Payments are yearly. The quoted rates of overnight swaps are $S_1, S_2, \dots$, those of term swaps $K_1, K_2, \dots$, all positive, with $K_i > S_i$ for every $i$. Let $A_n$ be the annuity from the overnight curve, and $A_n^*$ the one from the single curve that treats the term swaps as overnight swaps. A swap over $n$ years has the fixed rate $K$. Show that the single curve is wrong by
+
+$$
+N\,(K_n - K)\,(A_n^* - A_n),
+$$
+
+and that $A_n^* < A_n$. Which side of an old swap is shown too good a value?
+
+<Hint>
+
+For both methods the value is a straight line in $K$. Where is it zero, and what is its slope? For the second part, write $1 - D_n = S_n A_n$ and $D_n = A_n - A_{n-1}$, and use induction.
+
+</Hint>
+
+<Solution>
+
+Both methods give back the quote, so both lines are zero at $K = K_n$. The slope is $-N A_n$ with two curves and $-N A_n^*$ with the single curve. So the values are $N(K_n - K)A_n$ and $N(K_n - K)A_n^*$, and the difference is as stated.
+
+From $1 - D_n = S_n A_n$ and $D_n = A_n - A_{n-1}$ follows
+
+$$
+A_n = \frac{1 + A_{n-1}}{1 + S_n}, \qquad A_n^* = \frac{1 + A_{n-1}^*}{1 + K_n} .
+$$
+
+Start with $A_0 = A_0^* = 0$. If $A_{n-1}^* \le A_{n-1}$, then the second fraction has a numerator that is not larger and a denominator that is larger. So $A_n^* < A_n$.
+
+The single curve makes every value too small in size. For the side that has a gain, the gain is shown too small. **The side with a loss is shown too good a value**, because its loss looks smaller than it is. For our numbers and $K = 1\%$: $100 \times 0.02751 \times (3.6925 - 3.7191) = -0.073$ million.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- Every floating payment has a size and a value today. The forecasting curve gives the first, the discounting curve the second.
+- $S = (1 - D_n)/A$ holds if the floating rate belongs to the discounting curve. Otherwise the discounted basis must be added.
+- With full cash margin, the rate that the margin earns is the rate that discounts.
+- Build the discount factors first, then the forward rates of the term rate, one quote after the other.
+- A single curve can give back every quote and still be wrong for an old swap, for the hedge, and for a swap that starts later.
+
+<FinishLesson id="16.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

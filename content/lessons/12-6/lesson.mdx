@@ -1,0 +1,608 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You bought an option at a volatility of 20%. You hedged it every day, and the share really moved with 25%. You were right. How much did you earn?
+
+</Question>
+
+<Intuition title="When the sun shines matters as much as how long">
+
+<SceneBySlug slug="sun-and-shade" />
+
+Two people rent a solar panel under the same sky. The rent is based on a forecast, and the forecast is right on average. One gains and the other loses.
+
+The sky treated them alike. The tree did not. Each hour of sun counts with the power that the panel has *at that moment*, and so does each hour that is missing.
+
+A hedged option is such a panel. The sun is the squared move of the share. The forecast in the rent is the volatility in the price. And the power is the bend, which is large while the share is near the strike and gone when it is far away.
+
+So the question "was there more movement than I paid for?" is only half of the question. The other half is: **where was the share when it moved?**
+
+</Intuition>
+
+<RealWorld title="One sky in numbers">
+
+The rented panels again. The sun shines 7 hours a day on the first 50 days and 3 hours on the last 50. The rent is paid for 5 hours. In the shade a panel has 40% of its power, and only 40% of the rent is due.
+
+| | Sunny half | Dark half | Result |
+|---|---:|---:|---:|
+| Panel A, shade in the dark half | $50 \times 1 \times 2 = 100$ | $50 \times 0.4 \times (-2) = -40$ | +60 |
+| Panel B, shade in the sunny half | $50 \times 0.4 \times 2 = 40$ | $50 \times 1 \times (-2) = -100$ | −60 |
+| Never in the shade | 100 | −100 | 0 |
+
+Suppose somebody shows you only the results, +60 and −60, and asks how the weather was. You cannot tell. The last row could: its weight is the same every day.
+
+Keep the last row in mind. A contract that works like it would measure the weather, and an option does not.
+
+</RealWorld>
+
+<Maths title="The whole life of a hedged option">
+
+You buy one European call or put. The price contains the volatility $\sigma_i$, the <Term id="implied-volatility">implied volatility</Term> of that day. You hedge at every moment with the delta $\Delta_h$ of the Black-Scholes formula at a volatility $\sigma_h$ that you may choose. $V_h(S,t)$ and $\Gamma_h(S,t)$ are the value and the gamma at $\sigma_h$, and $V_i$ is the price you paid.
+
+<Statement kind="Theorem" name="Paid at one volatility, hedged with another">
+
+Let the share move under $\mathbb P$ like
+
+$$
+dS_t = \mu_t S_t\,dt + \sigma_t S_t\,dB_t .
+$$
+
+The growth $\mu_t$ and the volatility $\sigma_t$ may be random and may change at any time, but the price does not jump. Let the rate $r$ be constant, let there be no dividends and no fees, and let the integral below be finite. Then your account at expiry, after the payoff, is $\Pi_T$ with
+
+$$
+\begin{aligned}
+&e^{-rT}\,\Pi_T = V_h(S_0,0) - V_i \\
+&\quad + \int_0^T e^{-rt}\,\tfrac12 S_t^2\,\Gamma_h\,\bigl(\sigma_t^2 - \sigma_h^2\bigr)\,dt ,
+\end{aligned}
+$$
+
+with $\Gamma_h$ taken at $(S_t, t)$. The seller of the option who hedges in the same way has the opposite.
+
+</Statement>
+
+This is not an average. It holds path by path, with probability one.
+
+<Derivation>
+
+<Step>
+
+**Write the option into your books at $\sigma_h$.** You paid $V_i$ and write down $V_h(S_0,0)$. The difference is your account on the first day.
+
+<Why>
+
+What you write down on the way is up to you. At expiry it makes no difference, because then the value is the payoff at every volatility.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A short time $dt$.** With $\Pi$ for the whole account,
+
+$$
+\begin{aligned}
+d\Pi - r\Pi\,dt = {}& dV_h - \Delta_h\,dS \\
+&- r\,(V_h - S\Delta_h)\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+You own the option and are short $\Delta_h$ shares. In the bank there is $\Pi - V_h + S\Delta_h$, and it earns $r$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Itô's lemma, with the real volatility:**
+
+$$
+dV_h = \Theta_h\,dt + \Delta_h\,dS + \tfrac12\sigma_t^2S^2\,\Gamma_h\,dt .
+$$
+
+<Why>
+
+$V_h$ is a smooth function of price and time before expiry. The squares of the *real* path are $\sigma_t^2S^2dt$, whatever number you put into the formula (lesson 7.5).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The Black-Scholes equation, with your volatility:**
+
+$$
+\Theta_h - r\,(V_h - S\Delta_h) = -\tfrac12\sigma_h^2S^2\,\Gamma_h .
+$$
+
+<Why>
+
+$V_h$ was computed with $\sigma_h$, so it solves the equation with $\sigma_h$ (lesson 12.2).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put them together.** The $dS$ cancel, and
+
+$$
+d\Pi - r\Pi\,dt = \tfrac12S^2\,\Gamma_h\,\bigl(\sigma_t^2 - \sigma_h^2\bigr)\,dt .
+$$
+
+Multiply by $e^{-rt}$ and add up from 0 to $T$.
+
+<Why>
+
+The left side times $e^{-rt}$ is the change of $e^{-rt}\,\Pi$. No $dB$ is left, so nothing had to be averaged.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Everything else in this lesson is a choice of $\sigma_h$.
+
+### Hedge with the volatility you paid
+
+Take $\sigma_h = \sigma_i$. The first part disappears, and in money of the last day
+
+$$
+\boxed{\;\Pi_T = \int_0^T e^{r(T-t)}\,\tfrac12 S_t^2\,\Gamma_i\,\bigl(\sigma_t^2 - \sigma_i^2\bigr)\,dt\;}
+$$
+
+This is <Term id="realised-against-implied">realised against implied</Term>: the squares that came, less the squares that were paid for, each moment with the weight $\frac12S^2\Gamma$.
+
+- **The sign is certain** if $\sigma_t > \sigma_i$ all the time. A bought call or put has $\Gamma > 0$, so its owner gains, wherever the share goes.
+- **The size is not.** The weight depends on the path, and this <Term id="gamma-weighting">gamma weighting</Term> is chosen by the share and not by you.
+
+</Maths>
+
+<Animation title="Sixty buyers who were all right">
+
+All shares in this picture move with exactly the same volatility. Before you start, decide what you expect of the results.
+
+<SceneBySlug slug="same-volatility-other-result" />
+
+Now press *New random paths* a few times and compare the orange and the teal share. Which of the two ends closer to 100?
+
+In the last step the squares of the year are the ones that were paid for, and yet some buyers lose. If $\sigma_t$ is sometimes above and sometimes below $\sigma_i$, **even the sign of the result is open**. It can differ from the sign of the average gap.
+
+</Animation>
+
+<QuantUse title="Explaining a result, and choosing a delta">
+
+### One day in the books
+
+A desk owns 1,000 of these calls, delta-hedged. In one day the share rises from 100 to 101.50, and the quote rises from 20% to 20.4%. The <Term id="pnl-explain">explanation of the result</Term>:
+
+| Part | Formula | Money |
+|---|---|---:|
+| Bend | $\frac12\Gamma(\Delta S)^2$ | +21.11 |
+| Rent | $-\frac12\Gamma S^2\sigma_i^2\Delta t$ | −14.89 |
+| Quote | $\mathcal V\,\Delta\sigma_i$ | +150.10 |
+| Rest | | −2.86 |
+| **Priced again** | | **+153.46** |
+
+The first two lines are this lesson. The third one is by far the largest, and yet it is of another kind. It comes from <Term id="mark-to-model">marking</Term> the option at a new quote. If the desk keeps the option until expiry and goes on hedging with 20%, the formula above holds, and **no quote on the way appears in it**.
+
+So a gain from the quote is an advance. It says that others now pay more for the movement still to come. Whether that movement comes will show in the first two lines, day by day.
+
+### Which delta?
+
+<SceneBySlug slug="which-volatility-to-hedge-with" />
+
+With the volatility you paid, the result only grows as long as the share moves more than that. You do not know where it ends. With the true volatility the end is fixed, but you have to know that volatility. With a wrong guess you have neither.
+
+### Hedge with the volatility that comes
+
+Suppose the share has a constant volatility $\sigma_{\text{real}}$ and you know it. Take $\sigma_h = \sigma_{\text{real}}$. Now the integral disappears:
+
+$$
+e^{-rT}\,\Pi_T = V(\sigma_{\text{real}}) - V(\sigma_i) .
+$$
+
+The result is known on the first day. For the call of module 11, bought at 20% with a real volatility of 25%, it is $12.34 - 10.45 = 1.89$.
+
+On the way it is less calm. Until expiry others value your option at $\sigma_i$, and at that value your hedge does not fit. The gap between $\Delta_i$ and $\Delta_h$ leaves a small open position in the share.
+
+### The average, and the rule of thumb
+
+If the share grows with the rate $r$ and has the constant volatility $\sigma_{\text{real}}$, the *average* result is $V(\sigma_{\text{real}}) - V(\sigma_i)$ for every choice of $\sigma_h$. The reason is that the shares of the hedge then earn nothing on average beyond interest. For a small gap this is about
+
+$$
+\mathcal V\,(\sigma_{\text{real}} - \sigma_i) ,
+$$
+
+here $37.52 \times 0.05 = 1.88$. With another growth rate the average moves, because the share then spends its time at other places.
+
+### What the result measures
+
+Suppose somebody buys options only to bet on the volatility of a share. The result is the bet times a weight that wanders with the share. Being right is then not enough. For a clean bet the weight $\frac12S^2\Gamma$ would have to be the same at each price and on each day. No single call or put has that. Lesson 14.10 builds it out of many.
+
+<InYourPapers>
+
+Paper 1 compares averages of quoted volatility before and after a date. If a quote lies above the volatility that follows, who has earned something, holding what, and hedged how? Which weight would each day have in that person's result, and which weight does it have in your measure? What would you have to compute before the word "profit" may appear, and does your question need that word at all?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Right, and what it was worth">
+
+<Compare title="Right about the volatility, and hardly any money">
+
+<Without>
+
+"We paid 20%, and the share moved with 25%. By the rule of thumb that is 1.88 per call. We have 0.47. Somebody has made a mistake with the hedge. Find out who, and hedge twice as often."
+
+</Without>
+
+<With>
+
+"The share fell to 55. After that our options had no bend, and its moves brought nothing. Weighted with the gamma, the squares explain 0.47. The hedge was fine. If we want to bet on the volatility again, we move to strikes near the share as it falls."
+
+</With>
+
+</Compare>
+
+<Compare title="Hedge with your own forecast?">
+
+<Without>
+
+"I expect 35%. Hedged with 35%, the result is fixed at $16.13 - 10.45 = 5.68$ per call. I use my forecast for the delta."
+
+</Without>
+
+<With>
+
+"It is fixed only if 35% comes. If 25% comes, the average is 1.9 with any delta. With 35% in the delta one path in twenty loses money, though I was right to buy. With the 20% I paid, no path loses as long as the share moves more than that. I hedge with 20%."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the account and the squares">
+
+<ModelStep step="modelling">
+
+<Look at="sun-and-shade" step={1} />
+
+We are modelling the result of somebody who buys an option, hedges it and keeps it to the end. The decisions are whether to buy at a given quote, and which volatility to use for the delta.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The option is held until expiry. Then quotes on the way do not matter for the final result.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trades are free and happen all the time. Here they happen once a day, which adds the error of lesson 12.5.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The share does not jump. The check shows what a jump does to the formula.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There is one volatility for the whole year. The theorem does not need it, but the difference of two prices does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+With daily steps, the integral becomes a sum over the days:
+
+$$
+\begin{aligned}
+e^{-rT}\,\Pi_T \approx \sum_i e^{-rt_i}\,&\tfrac12 S_i^2\,\Gamma_i \\
+&\times\bigl(R_i^2 - \sigma_i^2\Delta t\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Pi_T$ | Account at expiry | money | the result |
+| $S_i^2\Gamma_i$ | Cash gamma on day $i$ | money | 187.6 at the start |
+| $R_i$ | Move of the share on day $i$ | none | about 0.0157 at 25% |
+| $\sigma_i$ | Volatility that was paid | per root of a year | 0.20 |
+
+(In $S_i$, $\Gamma_i$ and $R_i$ the $i$ counts days. In $\sigma_i$ it stands for "implied".)
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sum_i \htmlData{term=weight}{\tfrac12 S_i^2\Gamma_i}\,\bigl(\htmlData{term=square}{R_i^2} - \htmlData{term=rent}{\sigma_i^2\Delta t}\bigr)`,
+  ]}
+  terms={[
+    { id: 'weight', label: 'Weight of the day' },
+    { id: 'square', label: 'What the share did' },
+    { id: 'rent', label: 'What was paid for' },
+  ]}
+  lines={[
+    { code: 'for i in range(n):' },
+    { code: '    w = gamma[i] * S[i]**2 / 2', term: 'weight' },
+    { code: '    R = S[i + 1] / S[i] - 1', term: 'square' },
+    { code: '    rent = vol**2 * day', term: 'rent' },
+    { code: '    total += w * (R**2 - rent)' },
+  ]}
+/>
+
+The cell does the work twice. `account` buys the option, trades the shares and collects the payoff. It knows no gamma. `squares` uses the formula and never looks at the payoff. Six shares are drawn so that each has exactly 25%.
+
+<PythonCell cell={cells.years} />
+
+Two very different ways, and nearly the same number on each line. What is left between them is the third order of the daily moves. And six shares with the same volatility bring anything from 0.81 to 4.17.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.years]} />
+
+- **The average** is 1.9 for all three deltas, as it should be for a share that grows with the rate $r$.
+- **The spread** is smallest for the true 25%. It is not zero, because the hedge is adjusted only once a day.
+- **With a jump** of −20% after 60 days the formula with the squares is too low, 3.73 instead of 4.13. A square knows only the bend at the start of the jump. The exact gain of that day is found by pricing again.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.years, cells.check]} />
+
+**The volatility decides about the average, the place decides about the rest.** All paths in the chart have exactly 25%. Shares that end between 90 and 115 bring 2.53 on average, those above 150 only 0.89.
+
+**The order of the days matters too.** With 20% over the year, but wild first and calm later, four buyers in ten lose. The spread is about 0.7, although the volatility was the one that was paid for.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now two years of prices. The volatility of the first year is the price of twelve options with one month each, bought one after the other in the second year. In each month we measure three things: the volatility of the share, what the hedged option earned, and what it would have earned if the weight of its first day had stayed.
+
+The built-in prices are **synthetic**, with 20% in the first year and 23% in the second.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.years]} />
+
+Look at months 2 and 4. In month 2 the share moved with 18.5%, less than the 19.8% that were paid, and the option gained. In month 4 it moved with 20.4% and the option lost.
+
+The last column cannot do this. Its weight is constant, so it is positive exactly when the squared moves add up to more than was paid for.
+
+At a true volatility of 23% twelve such months bring about 4.4 on average. We got 2.44, with an uncertainty of 3.6. A year of monthly options is a short time to find out whether somebody was right.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the formula** as an explanation, path by path, as long as there are no jumps.
+
+**Do not trust the result of a hedged option as a measurement** of the gap between realised and implied volatility.
+
+**What I would do differently because of this:** report each result beside its weighted squares, keep gains from the quote on a line of their own, hedge with the volatility I paid unless I have a very good reason, and look for a contract with a constant weight when the volatility itself is the bet.
+
+<SaveModel id="12.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.6 Realised against implied volatility" file="12-6-realised-against-implied" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the integral leaves out">
+
+**A jump.** When the price jumps by $J$, the owner of the hedged option gains
+
+$$
+V(S+J,t) - V(S,t) - \Delta\,J ,
+$$
+
+and not $\frac12\Gamma J^2$ (lesson 8.8). For a call or a put this is never negative, because the curve lies above its tangent. At the start of our call a jump of −20% brings 4.15, and the half square says 3.75. The sum of these gains is added to the integral. For the seller they are losses, and no hedge in shares reduces both directions.
+
+This also spoils the word "realised volatility". A jump of −20% adds 0.04 to the sum of squared simple returns, which is a whole year at 20%. What it brings to the option depends on the curve and not on that number.
+
+**Hedging now and then.** With daily steps the error of lesson 12.5 is added. In the check it is what is left of the spread when the true volatility is used.
+
+**Bends of both signs.** A position of several options can have $\Gamma > 0$ at some prices and $\Gamma < 0$ at others. The theorem still holds. The rule "more movement, more money" does not.
+
+<Look at="which-volatility-to-hedge-with" step={2}>
+
+**Selling on the way.** The formula is about the last day. Whoever sells the option earlier gets the value at the quote of that day, and then the quote decides after all.
+
+</Look>
+
+**Dividends, moving interest rates and fees** all add terms. Fees are never on your side.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The month from lesson 6.4">
+
+In lesson 6.4 a trader sold 10,000 options, each with a gamma of 0.02, on a share near 100, and asked for the squares of one month at 20%: 3,333. Suppose that the share stays near 100 and the gamma does not change. What is the result after the month if the share moves with 25%? With 15%? There is no interest.
+
+<Hint>
+
+The weight is $\frac12 \times 0.02 \times 100^2 = 100$ per option, for $T = 1/12$.
+
+</Hint>
+
+<Solution>
+
+At 25% the squares cost $10{,}000 \times 100 \times 0.0625/12 = 5{,}208$. The trader received 3,333 and loses 1,875.
+
+At 15% they cost $10{,}000 \times 100 \times 0.0225/12 = 1{,}875$, and the trader keeps 1,458.
+
+Five points more cost more than five points less bring, because the squares count.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Wild first or wild last">
+
+A share stays very close to 100 for a year. In one half of the year it moves with 25%, in the other half with 13.2%. Over the whole year that is 20% (check it). You bought a one-year call with strike 100 at 20% and hedge at 20%. Without interest the weight at the strike is about $\frac12S^2\Gamma \approx 100/\sqrt\tau$. What do you earn if the wild half comes first, and if it comes last?
+
+<Hint>
+
+The gap is $\pm0.0225$. You need $\int 100/\sqrt\tau\,d\tau$ over $\tau$ from 0.5 to 1, and from 0 to 0.5.
+
+</Hint>
+
+<Solution>
+
+$(0.25^2 + 0.132^2)/2 = (0.0625 + 0.0175)/2 = 0.04$. That is 20%.
+
+The weights of the halves:
+
+$$
+\begin{aligned}
+\int_{0.5}^{1}\frac{100}{\sqrt\tau}\,d\tau &= 200\,(1 - 0.707) = 58.6 , \\
+\int_0^{0.5}\frac{100}{\sqrt\tau}\,d\tau &= 141.4 .
+\end{aligned}
+$$
+
+Wild first: $0.0225 \times 58.6 - 0.0225 \times 141.4 = -1.86$.
+
+Wild last: $+1.86$.
+
+At the strike the last half counts more than twice as much as the first. The same year, the same volatility, and a difference of 3.7 on an option that costs 8.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `gamma_result(prices, gammas, paid_vol, dt)`: the sum of the weighted squares, less the rent, for the owner of an option. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.weighted} />
+
+<Hint>
+
+There are $n + 1$ prices and $n$ steps. Each step uses the price and the gamma at its start.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.weighted.solution} />
+
+In the example the moves are +2% and −2.94%, far more than the 1.26% that were paid for. The two days bring 0.139.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Right and poor">
+
+You bought a three-month call at the strike at 20% and hedged it with 20%. Over the three months the share realised 30%. You earned next to nothing. Give three possible reasons, and say how you would tell them apart.
+
+<Hint>
+
+Look at each piece of $\sum\frac12S^2\Gamma\,(R^2 - \sigma_i^2\Delta t)$, and then at what the formula leaves out.
+
+</Hint>
+
+<Solution>
+
+- **The weight.** The share left the strike early, and the 30% happened where the option had no bend. Test: put the measured $R_i$ and the gamma of each day into the sum. If it gives your result, this is the reason.
+- **The rhythm.** You hedged once a week, and the 30% was measured with daily prices. If daily moves are partly taken back within the week, the weekly squares are smaller (lesson 12.5). Test: compute the realised volatility from your own hedging dates.
+- **The costs.** Fees and spreads on each trade. Test: add up what was paid. Do it before anything clever.
+
+One more candidate is a single large day. If one jump makes up most of the 30%, and it came after the share had left the strike, then a "realised volatility of 30%" describes one day and not three months.
+
+A strong answer starts with the sum, because it separates "the formula explains it" from "something else went wrong". It ends with a remark on the bet: to earn the gap itself, the weight must not depend on where the share goes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A weight that does not move">
+
+There is no interest. Find a payoff $g(S_T)$ for which the cash gamma $S^2\Gamma$ is the same constant $c$ at each price and time, in the Black-Scholes model with volatility $\sigma_i$. What does its hedged owner earn, if the share really moves with $\sigma_t$ and does not jump?
+
+<Hint>
+
+$S^2V_{SS} = c$ says what $V$ looks like as a function of $S$. Then the Black-Scholes equation with $r = 0$ gives the part that depends on time.
+
+</Hint>
+
+<Solution>
+
+From $V_{SS} = c/S^2$ follows $V = -c\log S + aS + b$, where $a$ and $b$ may depend on time. We may leave out $aS$: it is a number of shares.
+
+With $r = 0$ the equation says $V_t = -\frac12\sigma_i^2S^2V_{SS} = -\frac12\sigma_i^2c$. So
+
+$$
+V(S,t) = -c\log S + \tfrac12\,c\,\sigma_i^2\,(T-t) ,
+$$
+
+and at expiry the payoff is $g(S_T) = -c\log S_T$.
+
+By the theorem with $\sigma_h = \sigma_i$, the owner earns
+
+$$
+\Pi_T = \frac c2\int_0^T\bigl(\sigma_t^2 - \sigma_i^2\bigr)\,dt ,
+$$
+
+on each path, wherever the share goes. This is the panel that never stands in the shade: the result *is* the gap between the realised and the paid variance.
+
+The logarithm of a price is a strange thing to sell. But a payoff that bends can be put together from options at many strikes, with $g''(K) = c/K^2$ of them near the strike $K$. That is the idea of lesson 14.10.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A hedged option earns the squares that came, less the squares that were paid for**, each moment with the weight $\frac12S^2\Gamma$. This holds on every path without jumps.
+- **Hedged with the volatility you paid**, the direction is safe as long as the share moves more than that, and the amount is open.
+- **Hedged with the true constant volatility**, the amount is $V(\sigma_{\text{real}}) - V(\sigma_i)$ in money of today, and the way there is rough.
+- **On average** it is about $\mathcal V(\sigma_{\text{real}} - \sigma_i)$, for a small gap and a share that grows with the rate $r$. A single path can be far from it.
+- **The result is no clean measure of the gap**, because the weight moves with the share. Quotes on the way are only advances.
+
+This lesson closes a line that began with the squares of 6.4 and went through 11.2, 12.2 and 12.5. Lesson 12.7 runs a whole book of such options, and 14.10 builds a contract whose weight stays the same.
+
+<FinishLesson id="12.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

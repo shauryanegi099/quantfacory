@@ -1,0 +1,609 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+In lesson 10.2 there was one set of weights Q, and it priced everything. Does such a Q always exist? Is there only one? And if there are many, which price is the right one?
+
+</Question>
+
+<Intuition title="Prices are either consistent, or somebody gets rich">
+
+Suppose that you see a list of prices: a share, a bond, some options. You did not make them, and you do not know how they came about. There are three possibilities.
+
+- **No set of positive weights fits.** Then the prices contradict each other, and there is free money.
+- **Exactly one set fits.** Then the list already contains the price of every other claim. You only have to read it off.
+- **Many sets fit.** Then there is no free money, but the list does not settle everything. Some claims have a range of prices and not one price.
+
+The two theorems of this lesson say that this is all. They connect three things that look unrelated: free money, weights, and the question whether a claim can be copied.
+
+</Intuition>
+
+<RealWorld title="A wheel with three colours">
+
+At the end of the summer fair a wheel is turned. It stops on red, blue or green. The stalls sell tickets months before. Each ticket names two colours and pays 10 if the wheel stops on one of them. The stalls also buy tickets back at the same price.
+
+| Ticket | Stall 1 | Stall 2 |
+|---|---:|---:|
+| red or blue | 5 | 3 |
+| blue or green | 4 | 3 |
+| red or green | 7 | 9 |
+
+Nobody sells a ticket on one colour. But its price is hidden in the list. "Red or blue" plus "blue or green" less "red or green" pays 20 on blue and nothing on the others. So "blue" must cost half of the three prices together.
+
+- **Stall 1:** blue costs $(5 + 4 - 7)/2 = 1$, red 4 and green 3. Nothing is wrong here.
+- **Stall 2:** blue costs $(3 + 3 - 9)/2 = -1.50$. No single price looks odd. But buy the first two tickets for 6 and sell the third for 9. You have 3 today, and at the fair you lose nothing on red or green and win 20 on blue.
+
+Now stall 1 stops selling "red or green". What does "blue" cost? With 5 and 4 alone, anything between 0 and 4 is possible. **One price less, and one answer turns into a range.**
+
+</RealWorld>
+
+<Maths title="Two theorems about a finite market">
+
+### The market
+
+There is today, and there is the time $T$. At $T$ one of $m$ outcomes happens, and each has a real chance above zero. There are finitely many instruments. Instrument $i$ costs $S_0^i$ today and is worth $S_T^i$ at $T$, a number for each outcome. One of them is the bank: 1 grows to $e^{rT}$. All can be bought and sold in any amount, without costs.
+
+The **gain** of a trade is its value at $T$, discounted, less what it cost. It is a list of $m$ numbers, one for each outcome. Twice the trade gives twice the gain, and two trades together add their gains. So all possible gains form a line, a plane, or its likeness in more dimensions, and it passes through zero. Call it $\mathcal G$.
+
+An <Term id="arbitrage">arbitrage</Term> is then a point of $\mathcal G$ with no number below zero and at least one above. (The bank lends what the trade costs, so it needs no money today.)
+
+<Statement kind="Theorem" name="First fundamental theorem, one period">
+
+In this market there is no arbitrage exactly when there are weights $\mathbb Q$ that
+
+1. give every outcome a weight **above zero**, and add up to 1, and
+2. price every instrument:
+
+$$
+S_0^i = e^{-rT}\,\mathbb E^{\mathbb Q}[S_T^i] \quad \text{for all } i .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**If Q exists, there is no free money.** By condition 2, every gain has the average 0 under Q.
+
+<Why>
+
+This holds for each instrument, and an average of a sum is the sum of the averages. Now take a gain that is nowhere below zero and somewhere above. Its average under Q is above zero, because every weight is. So it is not in $\mathcal G$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If there is no free money, two sets do not touch.** One is $\mathcal G$. The other is the set $\mathcal W$ of all lists of $m$ numbers that are not negative and add up to 1.
+
+<Why>
+
+A point of $\mathcal W$ has no number below zero and at least one above. If it were a gain, it would be an arbitrage.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So there is an arrow $q$ at a right angle to $\mathcal G$ that points towards $\mathcal W$:**
+
+$$
+q \cdot g = 0 \text{ on } \mathcal G, \qquad q \cdot w > 0 \text{ on } \mathcal W .
+$$
+
+<Why>
+
+Take the point $g^*$ of $\mathcal G$ and the point $w^*$ of $\mathcal W$ that are closest to each other. They exist, because both sets are closed and $\mathcal W$ is bounded. Let $q = w^* - g^*$. It stands at a right angle to $\mathcal G$, or another point of $\mathcal G$ would be closer. And $\mathcal W$ is convex: the straight way from $w^*$ to any other of its points stays in it. So no point of $\mathcal W$ lies further back than $w^*$ in the direction of $q$, or the way to it would come closer to $g^*$. So $q \cdot w \ge q \cdot w^* = q \cdot q > 0$. The flat set at a right angle to $q$ is called a <Term id="separating-hyperplane">separating hyperplane</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This arrow is Q.** All its coordinates are above zero. Divide them by their sum.
+
+<Why>
+
+"All on outcome $k$" is a point of $\mathcal W$, and there $q \cdot w = q_k$. So $q_k > 0$. And $q \cdot g = 0$ for the gain of instrument $i$ says $e^{-rT}\,\mathbb E^{\mathbb Q}[S_T^i] - S_0^i = 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With two outcomes you can see the whole proof. $\mathcal G$ is a line, $\mathcal W$ is the dashed piece in the corner, and the arrow holds the weights.
+
+<SceneBySlug slug="miss-the-corner" />
+
+### One Q, or many
+
+A claim has a **copy** if some portfolio is worth exactly as much as the claim in every outcome. The market is <Term id="complete-market">complete</Term> if every claim has a copy.
+
+<Statement kind="Theorem" name="Second fundamental theorem, one period">
+
+Suppose that this market has no arbitrage. It is complete exactly when there is only one $\mathbb Q$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Complete, so only one Q.** Take the claim that pays 1 in outcome $k$ and nothing else. It has a copy, which costs $c_k$. So every Q must have $q_k = e^{rT}c_k$.
+
+<Why>
+
+Q prices all instruments, so it prices the copy: $c_k = e^{-rT}\,\mathbb E^{\mathbb Q}[\text{claim}] = e^{-rT}q_k$. The right side has no freedom left.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Not complete, so many Q.** If some claim has no copy, there is a list $z \ne 0$ that stands at a right angle to the final values of all portfolios. Then $\mathbb Q + \varepsilon z$ is a second set of weights, for every small enough $\varepsilon$.
+
+<Why>
+
+The final values of portfolios do not fill all $m$ dimensions, so one direction $z$ is left over. The bank is among them, so $z$ adds up to 0, and the new weights still add up to 1. For every instrument, $z$ adds 0 to the price. And all weights of Q are above zero, so a small change leaves them there.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This gives a test by counting. In one period the market is complete exactly when the number of **independent** instruments, with the bank, equals the number of outcomes. An instrument that is a mixture of others does not count.
+
+### The range of fair prices
+
+<Statement kind="Proposition" name="Prices of a claim without a copy">
+
+Suppose that the market has no arbitrage, and let $V$ be a claim.
+
+- If $V$ has a copy, its only price without arbitrage is the cost of the copy. Every $\mathbb Q$ gives this same number.
+- If not, the prices without arbitrage are exactly the numbers $e^{-rT}\,\mathbb E^{\mathbb Q}[V]$, over all $\mathbb Q$. They fill an interval, and **its two ends do not belong to it**.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A price $c$ is free of arbitrage if some Q gives it.** This is the first theorem, for the market with the claim as one more instrument at the price $c$.
+
+<Why>
+
+The weights must price the old instruments and the new one. So they are among the old Q, with $c = e^{-rT}\,\mathbb E^{\mathbb Q}[V]$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Without gaps.** If two Q give the prices $a$ and $b$, a mixture of them gives any price in between.
+
+<Why>
+
+A mixture of two Q has positive weights that add up to 1, and it prices all instruments. So it is a Q again.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Without ends.** Whatever Q gives, another Q gives a little more, and another one a little less.
+
+<Why>
+
+Let $z$ be the part of $V$ that is at a right angle to all final values of portfolios. It is not zero, since $V$ has no copy. $\mathbb Q \pm \varepsilon z$ are weights as in the second theorem, and they change the average of $V$ by $\pm\varepsilon\, z \cdot z$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**Our example.** The share of lesson 10.1 at 100, a bank at 5%, and now three outcomes: 90, 105 and 120. There are two independent instruments and three outcomes. So the market is incomplete. The weights must satisfy
+
+$$
+\begin{aligned}
+q_{90} + q_{105} + q_{120} &= 1 \\
+90\,q_{90} + 105\,q_{105} + 120\,q_{120} &= 105.13
+\end{aligned}
+$$
+
+Two equations leave one freedom. All solutions have $q_{120} - q_{90} = 0.0085$, and $q_{105}$ can be anything between 0 and 0.9915. The call with <Term id="strike">strike</Term> 100 then costs between **4.88** and **9.59**.
+
+The upper end is also the cost of the cheapest cover, two thirds of a share and a loan of 57.07. That is <Term id="super-replication">super-replication</Term>. One half of this is quick: whatever covers $V$ in every outcome costs at least $e^{-rT}\,\mathbb E^{\mathbb Q}[V]$ for each Q. That a cover for exactly the upper end exists is the duality theorem of linear programming. We take it from there, and the code checks it.
+
+<Aside>
+
+**Many steps.** On a tree with finitely many steps and outcomes both theorems hold too. Condition 2 then says that every discounted price is a <Term id="martingale">martingale</Term> under Q. You can check it node by node: at each node compare the independent instruments with the branches. That is why the tree of lesson 10.3 is complete with only a share and a bank.
+
+**Infinitely many outcomes.** Condition 1 then says that Q and P agree on which events are impossible. With finitely many trading dates and instruments the first theorem still holds, but the proof is much harder. In continuous time "no arbitrage" is not enough. Debts must have a limit (lesson 4.7), and there must be no series of trades whose largest possible loss shrinks to nothing while a chance of a gain remains. This is called *no free lunch with vanishing risk*. And the discounted prices are then martingales under Q only in a weaker sense.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Where the weights live">
+
+For three outcomes all weights fit into a triangle. Each corner puts everything on one outcome. The middle gives all three the same. Every price that you know draws a line through the triangle.
+
+<SceneBySlug slug="weights-in-a-triangle" />
+
+Here are both theorems in one picture. **A line inside** the triangle: no free money, many Q, incomplete. **One point:** complete. **No point:** free money. The option added no information about the real world. It only added an equation.
+
+</Animation>
+
+<QuantUse title="What quotes tell you, and what they do not">
+
+**A model is a choice among many Q.** In the tree of lesson 10.3, or in the model of module 11, the share and the bank are enough to copy an option. That is an assumption about how the share moves. As soon as the share can also jump, or its volatility has a randomness of its own, there are many Q again. The model then needs option prices as an input, to pick one.
+
+**Each quote can remove some Q.** How fast does the range close?
+
+<SceneBySlug slug="every-quote" />
+
+**What remains is a choice.** Between two quotes, a desk uses a curve or a model. All sensible choices agree at the quotes. Between them they may differ by the whole range, and no trade can prove one of them wrong today. This is one form of **model risk**.
+
+<InYourPapers>
+
+Your data has prices at some strikes and not at others. Which steps of your plan need a price or a slope between two strikes? Which part of that number follows from the quotes alone, and which part from a curve that you chose? How would you show a reader the difference?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two prices that need another sentence">
+
+<Compare title="A call on a share with three outcomes: 90, 105 and 120">
+
+<Without>
+
+"I have no reason to prefer one outcome. So I give each a third. The call pays 0, 5 or 20, which is 7.93 after discounting."
+
+</Without>
+
+<With>
+
+"With a third each, the share itself would cost 99.88 and not 100. So these weights are wrong already. Those that fit give 4.88 to 9.59. I can cover the call for 9.59 at most. If the 110 call trades at 3.80, I hedge with it, and the price is 8.60."
+
+</With>
+
+</Compare>
+
+<Compare title="Two models fit all quotes and disagree by 0.90 on an option without a quote">
+
+<Without>
+
+"One of them must have a mistake. Until we have found it, we use the average."
+
+</Without>
+
+<With>
+
+"Both may be right. Each is one Q that fits, and the quotes cannot tell them apart. The 0.90 belongs to a risk that we cannot hedge with what is traded. I report it, and I look for one more option to trade."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: let the computer look for Q">
+
+<ModelStep step="modelling">
+
+We are modelling a market with finitely many outcomes and a list of prices. The decision: is there free money in the list, and if not, how much freedom is left for the price of a new claim?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The interest rate for the time until $T$ is known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All instruments can be traded at the listed price, in both directions. Real quotes have a spread.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nobody trades between today and $T$. Trading in between lets you copy more claims.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The list of outcomes is complete. A real share can end where the list has no entry.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&\text{find } q \text{ with } \sum_k q_k = 1,\ \ q_k > 0, \\
+&e^{-rT}\sum_k q_k\,S_T^i(k) = S_0^i \ \text{ for all } i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $m$ | Number of outcomes | none | 2 to 60 |
+| $S_0^i$ | Price of instrument $i$ today | currency | given |
+| $S_T^i(k)$ | Its value in outcome $k$ | currency | given |
+| $q_k$ | Weight of outcome $k$ | none | wanted |
+| $r$ | Interest rate | per year | 5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+A computer cannot search for "above zero", but it can search for "as large as possible". So we look for the weights whose **smallest** one is as large as it can be. If even the best smallest weight is not above zero, no Q exists.
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=goal}{\max_{q,\,t}\ t}`,
+    String.raw`\htmlData{term=above}{q_k \ge t} \quad \text{for all } k`,
+    String.raw`\htmlData{term=price}{e^{-rT}\sum_k q_k\,S_T^i(k) = S_0^i} \quad \text{for all } i`,
+  ]}
+  terms={[
+    { id: 'goal', label: 'The smallest weight, as large as possible' },
+    { id: 'above', label: 'No weight below it' },
+    { id: 'price', label: 'Every price fits' },
+  ]}
+  lines={[
+    { code: 'c = np.append(np.zeros(m), -1.0)', term: 'goal' },
+    { code: 'A_ub = np.hstack([-np.eye(m), np.ones((m, 1))]); b_ub = 0', term: 'above' },
+    { code: 'A_eq = np.hstack([D * ends.T, np.zeros((n, 1))]); b_eq = prices', term: 'price' },
+  ]}
+/>
+
+`linprog` finds the smallest value of a straight-line function under straight-line conditions. So the goal has a minus sign. That the weights add up to 1 is the price condition for the bank.
+
+<PythonCell cell={cells.weights} />
+
+The four cases are the four pictures of this lesson: one Q, many, one, none.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The first theorem says that two very different searches must agree. One looks for weights. The other looks for a trade that never loses and sometimes gains. Run both on 200 random markets, some of them with bad prices.
+
+<PythonCell cell={cells.check} before={[cells.weights]} />
+
+In 39 markets there is free money. In exactly these markets there is no Q. The weight for two outcomes is the 0.5042 of lesson 10.2.
+
+Now the range of prices, computed from both sides: over all Q, and as the cost of the cheapest cover and the dearest floor.
+
+<PythonCell cell={cells.interval} before={[cells.weights]} />
+
+- Both ways give the same ends, for each claim.
+- The agreement to buy the share for 100 has a copy. Its range is one number.
+- The cover for the call has 5 left over if the share ends at 105. Whoever sells the call for 9.59 loses nothing in any outcome and gains in one. **So 9.59 is already free money**, and the end does not belong to the range.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much do more quotes help? The share now has sixteen outcomes, from 50 to 200. The quotes are **synthetic**.
+
+<PythonCell cell={cells.quotes} before={[cells.weights, cells.interval]} />
+
+- With share and bank alone the 100 call can cost anything from 4.88 to 34.96. Six quotes leave 8.83 to 11.37.
+- Not every quote helps every claim. The first one, at 150, leaves the lower end where it was. The one at 110 moves it from 6.69 to 8.83.
+- A claim with a jump is harder to pin down. After six quotes the payment of 1 above 100 can still cost between 0.28 and 0.53.
+
+Eight independent instruments for sixteen outcomes: the market is still far from complete.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Take past months of a share as the possible outcomes for the next month, all equally likely. Then ask what a call with one month left may cost. Use your own prices, or the <strong>synthetic</strong> share in the code.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.weights]} />
+
+- **P is not a Q.** With equal weights the share would cost 100.64 and not 100. In these five years it earned more than the bank.
+- **All Q together** allow 0.42 to 6.03. That is too wide to trade on.
+- **Two choices** of Q that stay close to the real chances give 2.06 and 2.05. The first is the tilt from lesson 5.6. The second multiplies the chances with a straight line, which works only as long as no weight falls below zero.
+
+The two agree because both change the chances as little as they can, each in its own sense. That is a preference and not a law. A market that fears a crash may give the low outcomes much more weight, and this share cannot prove it wrong.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the verdict "free money"** if the prices can really be traded at the same moment. It needs no opinion about chances.
+
+**Trust the range** as a limit for every model with these outcomes.
+
+**Do not trust one price** out of an incomplete market without asking who chose the Q, and how.
+
+**What I would do differently because of this:** first count instruments and outcomes. Then give a price together with the range, or together with the option that would close it.
+
+<SaveModel id="10.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.4 The two fundamental theorems" file="10-4-fundamental-theorems" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the list of outcomes lies">
+
+**An outcome is missing.** The cover for the call works at 90, 105 and 120. If the share ends at 60, two thirds of a share are worth 40 and the loan has grown to 60. You lose 20. The theorems speak about the outcomes on the list, and about no others.
+
+**Prices have a spread.** Then you buy at one price and sell at another. A Q must only put each instrument *between* its two prices. The range gets wider, and small contradictions in a list of quotes are no longer free money.
+
+**Quotes are not from the same moment.** A share price from noon and an option price from ten o'clock may show free money that nobody could ever have traded.
+
+**Short sales are forbidden.** Then the gains no longer form a whole line or plane, but only a part of it. The first theorem changes: a price may be too high without giving anyone free money.
+
+<Look at="weights-in-a-triangle" step={2}>
+
+**A weight falls below zero.** A program that solves the equations and does not look at the sign will go on and give prices. With the 110 call at 5.20 it would price a claim that pays 1 at 105 at −0.08.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Back to the wheel">
+
+Another stall sells "red or blue" for 6, "blue or green" for 5 and "red or green" for 4. Each pays 10 at the fair if one of its colours comes. What do the three single colours cost? What do 10 for certain cost? Then the stall raises "red or blue" to 10. Find the free money.
+
+<Hint>
+
+Add two tickets and take away the third. Half of that is the ticket for the colour that the first two share.
+
+</Hint>
+
+<Solution>
+
+Blue: $(6 + 5 - 4)/2 = 3.50$. Red: $(6 + 4 - 5)/2 = 2.50$. Green: $(5 + 4 - 6)/2 = 1.50$. All are above zero, so there is no free money. Ten for certain cost $3.50 + 2.50 + 1.50 = 7.50$.
+
+With "red or blue" at 10, green costs $(5 + 4 - 10)/2 = -0.50$. So buy "blue or green" and "red or green" for 9 and sell "red or blue" for 10. You keep 1 today. On red and on blue you get 10 and pay 10. On green you get 20.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Three outcomes by hand">
+
+A share costs 50 and can end at 40, 50 or 70. The interest rate is zero. Which weights price the share? Which prices can a call with strike 50 have? Now this call trades at 4. What does a put with strike 45 cost, and what is its copy?
+
+<Hint>
+
+Call the weights $a$, $b$, $c$. The share gives one condition between $a$ and $c$. All three must be above zero.
+
+</Hint>
+
+<Solution>
+
+$40a + 50b + 70c = 50$ and $a + b + c = 1$ give $a = 2c$ and $b = 1 - 3c$. All weights are above zero for $0 < c < \frac13$.
+
+The call pays 20 at 70. So it costs $20c$, anything **between 0 and 6.67**, without the ends.
+
+At a price of 4, $c = 0.2$, $a = 0.4$ and $b = 0.4$. The put pays 5 at 40, so it costs $5 \times 0.4 = 2$.
+
+The copy: sell half a share short, put 25 into the bank and buy half a call. At 40 you have $25 - 20 = 5$, at 50 you have $25 - 25 = 0$, at 70 you have $25 - 35 + 10 = 0$. It costs $25 - 25 + 2 = 2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Only share and bank are traded, and the share can end at any number of prices. Write `price_interval(outcomes, S0, r, T, payoff)`. You need no `linprog`: the extreme prices come from weights that sit on only two outcomes, one below the forward price and one above. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+For each such pair the weight is the $q$ of lesson 10.2. Collect all prices, and give back the smallest and the largest.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Why two outcomes are enough: with share and bank there are two equations. If three or more weights are above zero, you can move them in some direction and back without breaking the equations. The average of the claim then grows in one direction, or stays the same. So you can go on until only two are left.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Two models, one market">
+
+Two models price share and bank correctly. For an exotic claim one says 8 and the other 9. The claim trades at 8.60. Which model is wrong? Is there free money? And if it traded at 9.80?
+
+<Hint>
+
+Each model is one Q. What is a mixture of 40% of the first and 60% of the second?
+
+</Hint>
+
+<Solution>
+
+Neither has to be wrong. They are two Q for the same incomplete market. A mixture of 40% and 60% is again a Q, and it gives $0.4 \times 8 + 0.6 \times 9 = 8.60$. So the price is consistent with share and bank, and **there is no free money** in it.
+
+For 9.80 the two models alone cannot decide. The range goes at least from 8 to 9, but other Q may give more. Compute the cheapest cover. If it costs less than 9.80, sell the claim and buy the cover. If not, 9.80 is only another opinion.
+
+A strong answer adds what to do with the 8.60: it is information. Use it to choose between the Q, and to price the next claim.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The top of the range">
+
+A claim $V$ has no copy, and there is no arbitrage in the market. Let $c$ be the cost of a portfolio that is worth at least $V$ in every outcome. Show that $c$ is larger than $e^{-rT}\,\mathbb E^{\mathbb Q}[V]$ for every Q. Show that whoever sells the claim for $c$ has free money. Check both for the call with strike 100 and the outcomes 90, 105 and 120.
+
+<Hint>
+
+What is the portfolio worth less the claim, at $T$? Can this be zero in every outcome?
+
+</Hint>
+
+<Solution>
+
+Let $X$ be the final value of the portfolio. Then $X - V \ge 0$ in every outcome. It is not zero in all of them, or $X$ would be a copy. So it is above zero somewhere.
+
+All weights of Q are above zero, so $\mathbb E^{\mathbb Q}[X - V] > 0$. And $e^{-rT}\,\mathbb E^{\mathbb Q}[X] = c$, because Q prices the portfolio. Together $c > e^{-rT}\,\mathbb E^{\mathbb Q}[V]$.
+
+If you sell the claim for $c$ and buy the portfolio, you pay nothing today. At $T$ you own $X - V$, which is never below zero and sometimes above. That is an arbitrage.
+
+**Check.** $\frac23$ of a share and a loan of 57.07 cost 9.59. At $T$ they are worth 0, 10 and 20. The call pays 0, 5 and 20. If the share ends at 105, you keep 5. And the largest average under Q comes close to 9.59 without reaching it, when the weight of 105 goes to zero.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **First theorem:** no free money exactly when some weights, all above zero, price every traded instrument.
+- **Second theorem:** every claim has a copy exactly when there is only one such Q.
+- **Count:** in one period you need as many independent instruments as outcomes.
+- **In an incomplete market** a claim without a copy has a range of prices. The ends are the cheapest cover and the dearest floor, and they are not part of it.
+- **Quotes choose Q.** Each new one narrows the range. What is left over is a choice, and you should say who made it.
+
+This lesson builds on 10.1 to 10.3 and 5.6. Module 11 works in a model where share and bank are enough. Jumps (14.9) and random volatility bring the many Q back.
+
+<FinishLesson id="10.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

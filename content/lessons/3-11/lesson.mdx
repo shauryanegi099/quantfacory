@@ -1,0 +1,589 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share fell by 4% yesterday. Nobody knows whether it goes up or down today. Do you know anything at all about today?
+
+</Question>
+
+<Intuition title="The size has a memory">
+
+<SceneBySlug slug="calm-and-wild" />
+
+You know something about the *size*. Wild days come in groups, and so do calm days. After a large move the next one is likely to be large too, up or down. This is called <Term id="volatility-clustering">volatility clustering</Term>.
+
+So volatility is not one number for all times. Think of it as a level that is pushed up by every wild day and sinks back when nothing happens. Then two questions remain. How strong is the push? And how fast does the level sink back?
+
+This lesson turns that picture into a rule with three numbers. With it you can say each evening how large tomorrow's move is likely to be. You can also split the ups and downs of a measured volatility into two parts, luck and real change. Lesson 3.1 had to leave that open.
+
+</Intuition>
+
+<RealWorld title="How many people should be on standby?">
+
+A call centre forecasts every morning how many people will ring. On normal days the forecast misses by about 20 calls. The manager keeps staff on standby for twice that, 40 calls.
+
+On Monday something breaks at a customer, and the forecast misses by 60. What is a sensible standby for Tuesday? Not 40, because trouble rarely ends overnight. And not 120, because one bad day is only one day. The manager mixes three things, all in *squares*: a fixed base, a tenth of the last miss, and eight tenths of what was expected before.
+
+$$
+\begin{aligned}
+\text{new square} = 40 &+ 0.1 \times \text{miss}^2 \\
+&+ 0.8 \times \text{old square}
+\end{aligned}
+$$
+
+| Day | Expected size | Real miss | Square for the next day |
+|---|---:|---:|---:|
+| Monday | 20.0 | 60 | 40 + 360 + 320 = 720 |
+| Tuesday | 26.8 | 10 | 40 + 10 + 576 = 626 |
+| Wednesday | 25.0 | 40 | 40 + 160 + 501 = 701 |
+| Thursday | 26.5 | | |
+
+The numbers are made up. Tuesday was calm, and the expected size went down only from 26.8 to 25.0. The rule stays careful for a while. If the misses are of the expected size from then on, the square returns to its base level of $40/(1 - 0.9) = 400$, and that is the 20 calls of a normal day.
+
+</RealWorld>
+
+<Maths title="A variance that is new every day">
+
+Let $r_t$ be the return of day $t$, with its small average taken out. Write
+
+$$
+r_t = \sigma_t\,z_t,
+$$
+
+where the shocks $z_t$ are independent draws from one distribution with average 0 and variance 1. The spread $\sigma_t$ is known the evening before. So $\sigma_t^2$ is the <Term id="conditional-variance-model">expected variance</Term> of day $t$, given everything up to day $t-1$. What is left to choose is the rule for $\sigma_t$.
+
+<Statement kind="Definition" name="GARCH(1,1)">
+
+With $\omega > 0$ and $\alpha, \beta \ge 0$,
+
+$$
+\sigma_{t+1}^2 = \omega + \alpha\,r_t^2 + \beta\,\sigma_t^2 .
+$$
+
+</Statement>
+
+This is the <Term id="garch-model">GARCH model</Term>. The name stands for *generalised autoregressive conditional heteroskedasticity*, a long way to say "a variance that depends on the past". Two rules are close relatives:
+
+- **ARCH(1)** has $\beta = 0$. Only the last day counts. The <Term id="arch-model">ARCH model</Term> came first, and needs many past days to give a long memory.
+- **EWMA** has $\omega = 0$, $\beta = \lambda$ and $\alpha = 1-\lambda$, so its weights add up to 1:
+
+$$
+\sigma_{t+1}^2 = \lambda\,\sigma_t^2 + (1-\lambda)\,r_t^2 .
+$$
+
+Put the <Term id="ewma">EWMA</Term> rule into itself again and again. The square from $k$ days ago then has the weight $(1-\lambda)\lambda^{k-1}$. A window of 250 days forgets a day all at once. EWMA lets it fade.
+
+### The long-run level
+
+<Statement kind="Theorem" name="Long-run variance">
+
+A GARCH(1,1) with $\omega>0$ has a <Term id="stationary">stationary</Term> version with finite variance exactly if $\alpha + \beta < 1$. Its variance is then
+
+$$
+\bar\sigma^2 = \frac{\omega}{1-\alpha-\beta}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The square has the expected size $\sigma_t^2$:** $\mathbb E[r_t^2 \mid \text{past}] = \sigma_t^2$.
+
+<Why>
+
+$\sigma_t$ is known from the past, and $z_t$ is independent of it with $\mathbb E[z_t^2] = 1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the average of the rule.** With $m_t = \mathbb E[\sigma_t^2]$,
+
+$$
+m_{t+1} = \omega + (\alpha+\beta)\,m_t .
+$$
+
+<Why>
+
+By the tower property (lesson 2.10), the average of $r_t^2$ is the average of $\sigma_t^2$. So $\alpha$ and $\beta$ multiply the same number.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look for a level that stays.** $m = \omega + (\alpha+\beta)m$ has a positive solution only if $\alpha+\beta<1$, and it is $\omega/(1-\alpha-\beta)$. In that case $m_t$ goes there from any start.
+
+<Why>
+
+The distance to the level is multiplied by $\alpha+\beta$ each day. If the sum is 1 or more, $m_t$ grows without limit, because $\omega$ is added every day.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The sum $\alpha+\beta$ is the <Term id="persistence">persistence</Term>. In our example $\omega = 0.02$, $\alpha = 0.08$ and $\beta = 0.90$, for returns in percent. So the long-run variance is $0.02/0.02 = 1$, a spread of 1% a day.
+
+### Stationary, although the variance is infinite
+
+A finite variance is more than you need for a series that does not run away.
+
+<Statement kind="Theorem" name="Strict stationarity">
+
+For $\omega$, $\alpha$ and $\beta$ above 0, a GARCH(1,1) has a strictly stationary version exactly if
+
+$$
+\mathbb E\bigl[\ln(\beta + \alpha z^2)\bigr] < 0 .
+$$
+
+</Statement>
+
+This is a result of Nelson (1990). For an ARCH(1) with normal shocks ($\beta = 0$) it holds as well. We do not prove all of it, but we show why the condition keeps the variance under control. Write the rule as $\sigma_{t+1}^2 = \omega + A_t\,\sigma_t^2$ with $A_t = \beta + \alpha z_t^2$. After $n$ days, the start has the weight $A_1A_2\cdots A_n = e^{\ln A_1 + \cdots + \ln A_n}$. By the law of large numbers (2.13) the exponent is about $n\,\mathbb E[\ln A]$. If this average is negative, the start is forgotten.
+
+By Jensen's inequality (2.12), $\mathbb E[\ln A] \le \ln\mathbb E[A] = \ln(\alpha+\beta)$. So $\alpha+\beta<1$ is enough, and it is not necessary:
+
+- With $\alpha + \beta = 1$ and all three numbers above 0, the series is strictly stationary, and its variance is infinite. (Only shocks that always have the size 1 are an exception.)
+- An ARCH(1) with normal shocks is strictly stationary up to $\alpha = 3.56$, and has a finite variance only for $\alpha < 1$.
+
+**EWMA is a special case with a surprise.** Without $\omega$, $\ln\sigma_t^2$ is a random walk with the step $\ln A_t$, and for $\lambda = 0.94$ and normal shocks its average step is $-0.0032$ a day. If returns really followed this rule, the variance would shrink to a typical 4% of its start within 1,000 days, and in the end to nothing. The *average* variance would stay where it started, carried by fewer and fewer very wild paths. So use EWMA as a rule for tomorrow, and not as a model of a market.
+
+### What the returns look like
+
+**The returns are uncorrelated.** For $\ell \ge 1$, $\mathbb E[r_t\,r_{t-\ell}] = 0$, because the average of $r_t$ given the past is 0. (For a correlation the variance must be finite.) The past does not tell you the direction.
+
+**The squares are an ARMA(1,1).** Let $\nu_t = r_t^2 - \sigma_t^2$, the surprise in the square. Replace each $\sigma^2$ in the rule by $r^2 - \nu$:
+
+$$
+r_{t+1}^2 = \omega + (\alpha+\beta)\,r_t^2 + \nu_{t+1} - \beta\,\nu_t .
+$$
+
+This is the <Term id="arma-model">ARMA model</Term> of lesson 3.9. So, if the fourth moment is finite, the correlations of the squares fall by the factor $\alpha+\beta$ from day to day. In our example the first one is only 0.205, but it fades by just 2% a day.
+
+**The tails are fat, even with normal shocks.** Wild and calm days are mixed, and a mix of normals has fat tails. For normal shocks the <Term id="kurtosis">kurtosis</Term> is
+
+$$
+3\,\frac{1-(\alpha+\beta)^2}{1-(\alpha+\beta)^2-2\alpha^2},
+$$
+
+as long as the bottom is positive. Here it is 4.43, against 3 for the normal. Problem 5 derives it.
+
+### Looking ahead
+
+Apply the averaging step $h-1$ times, starting from tomorrow's variance:
+
+$$
+\mathbb E_t[\sigma_{t+h}^2] = \bar\sigma^2 + (\alpha+\beta)^{h-1}\bigl(\sigma_{t+1}^2-\bar\sigma^2\bigr).
+$$
+
+A jump fades by the factor $\alpha+\beta$, so its <Term id="half-life">half-life</Term> is $\ln 2/(-\ln(\alpha+\beta))$. For 0.98 that is 34 days. For the volatility over the next $H$ days, average these *variances* and take the root at the end. For EWMA the factor is 1, and the forecast is flat.
+
+### Fitting
+
+The method is the one of lesson 3.2. Given $\omega,\alpha,\beta$ and a start, for example the long-run variance, run through the days and compute each $\sigma_t^2$. If the shocks are normal, the <Term id="log-likelihood">log-likelihood</Term> is
+
+$$
+\ell = -\frac12\sum_t\Bigl(\ln 2\pi + \ln\sigma_t^2 + \frac{r_t^2}{\sigma_t^2}\Bigr).
+$$
+
+Each day is judged by the spread that was expected for it. A large $\sigma_t$ costs $\ln\sigma_t^2$, and one that is too small is punished by $r_t^2/\sigma_t^2$. Then search for the three numbers with the highest total.
+
+Real shocks are not normal. The estimates still go to the true values in long samples, if the rule for $\sigma_t$ is right, the shocks are independent draws with average 0 and variance 1, the series is strictly stationary and $\alpha$ is not 0. (Used without proof. The method is then called quasi-maximum likelihood.) The error bars from the curvature of $\ell$ do not survive. With fat tails they are too narrow. In the Python section we get them by simulation.
+
+</Maths>
+
+<Animation title="The push, and the way back">
+
+The spread was 1% a day. Then the price falls by 4%. Follow what the rule expects for the days after.
+
+<SceneBySlug slug="one-wild-day" />
+
+In Explore, set the size of the move to 0. Then the expected variance *falls* a little: a very calm day is news as well.
+
+</Animation>
+
+<QuantUse title="Tomorrow's limit, and next year's volatility">
+
+**A risk desk** sets a loss limit for tomorrow that should be broken on 1 day in 100. With normal shocks that is $2.326\,\sigma$. In calm times $\sigma = 1\%$, and for a position of 10 million the limit is 233,000. After a fall of 4%,
+
+$$
+\sigma^2 = 0.02 + 0.08 \times 16 + 0.90 \times 1 = 2.2,
+$$
+
+so $\sigma = 1.48\%$, and the limit is 345,000. To stay within the old limit, the desk has to cut the position by a third.
+
+**An option seller** needs the volatility over the life of the option, and not that of tomorrow. The usual level is 15.9% a year.
+
+| Forecast after the fall | GARCH | EWMA, λ = 0.94 |
+|---|---:|---:|
+| Tomorrow | 23.5% | 21.9% |
+| Next 30 days | 21.9% | 21.9% |
+| Next 252 days | 17.7% | 21.9% |
+
+For a month the two rules agree. For a year only GARCH knows that wild times end.
+
+**A researcher** who averages squared returns has linked data (lesson 3.6). In our example the variance of such an average is, in long samples, $1 + 2 \times 0.205/0.02 = 21.5$ times what independent days would give. Ten years of 2,520 days are worth 117. An error bar must allow for that: with blocks as in lesson 3.7, or with the <Term id="newey-west">Newey-West</Term> error that you write in [the workshop](/research/workshop/).
+
+<InYourPapers>
+
+The level of a smile is a volatility. If there was a wild day shortly before a date you study, what would the model of this lesson expect for the level on the following days, with no other cause at all? How would you notice that in your data? Do neighbouring days give you separate pieces of evidence, or one? And if a date is known in advance, what does a rule that only looks back know about it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="One number, or a new one each day">
+
+<SceneBySlug slug="limits-that-move" />
+
+We picked these four years because the groups are easy to see. On average the slow limit is broken 15 times in 1,000 days, and here it was 20 times.
+
+<Compare title="Reviewing a loss limit">
+
+<Without>
+
+"In four years the limit was broken 20 times, and 10 were expected. We raise it by a fixed amount, so that it is broken 10 times."
+
+</Without>
+
+<With>
+
+"12 of the 20 breaches were followed by another within 10 days. The limit is not too small, it is too slow. A higher limit would be too strict in calm years and still fail in wild ones. We let it follow the expected variance, and 9 breaches are left, none of them in a group."
+
+</With>
+
+</Compare>
+
+<Compare title="A client wants protection for one year, a day after the fall">
+
+<Without>
+
+"Our volatility rule says 21.9% a year. We use that for the one-year contract."
+
+</Without>
+
+<With>
+
+"The 21.9% is right for the coming weeks. Half of the jump is gone after 34 days. Over the whole year we expect 17.7%. At 21.9% we would ask too much and lose the client."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how wild will it be?">
+
+<ModelStep step="modelling">
+
+<Look at="one-wild-day" step={0} />
+
+We are modelling how large the next moves of a share will be, given the moves so far. Two decisions depend on it: tomorrow's loss limit, and the volatility to expect over the coming year.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The average return of a day is close to zero, compared with its spread.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The three numbers stay the same for ten years.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The shocks are normal. After dividing by the expected spread, some days are still far too large.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A fall and a rise of the same size have the same effect here. [Engle and Ng](https://www.nber.org/papers/w3681) tested this on daily Japanese share returns. The two did not act alike, and the best models were those that treat them apart. A fall that raises the volatility more than a rise is called the <Term id="asymmetry-of-volatility">leverage effect</Term>. The `fit` step shows how you would see it.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+r_t &= \sigma_t z_t \\
+\sigma_{t+1}^2 &= \omega + \alpha r_t^2 + \beta\sigma_t^2 \\
+\bar\sigma^2 &= \frac{\omega}{1-\alpha-\beta} \\
+\mathbb E_t[\sigma_{t+h}^2] &= \bar\sigma^2 + (\alpha+\beta)^{h-1}(\sigma_{t+1}^2-\bar\sigma^2)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_t$ | Return of day $t$ | % | data |
+| $\sigma_t^2$ | Variance expected before day $t$ | %² a day | computed |
+| $\omega$ | Constant part | %² a day | 0.02 |
+| $\alpha$ | Weight of the last square | none | 0.08 |
+| $\beta$ | Weight of the last variance | none | 0.90 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sigma_{t+1}^2 = \htmlData{term=base}{\omega} + \htmlData{term=news}{\alpha\,r_t^2} + \htmlData{term=memory}{\beta\,\sigma_t^2}`,
+    String.raw`\begin{aligned}\mathbb E_t[\sigma_{t+h}^2] &= \bar\sigma^2 \\ &+ \htmlData{term=fade}{(\alpha+\beta)^{h-1}(\sigma_{t+1}^2-\bar\sigma^2)}\end{aligned}`,
+  ]}
+  terms={[
+    { id: 'base', label: 'The constant pull' },
+    { id: 'news', label: 'News: the last square' },
+    { id: 'memory', label: 'Memory: the last variance' },
+    { id: 'fade', label: 'The jump, fading' },
+  ]}
+  lines={[
+    { code: 'for t in range(len(r)):' },
+    { code: '    v[t + 1] = (omega', term: 'base' },
+    { code: '                + alpha * r[t]**2', term: 'news' },
+    { code: '                + beta * v[t])', term: 'memory' },
+    { code: 'jump = keep ** np.arange(days) * (v_next - long_run)', term: 'fade' },
+  ]}
+/>
+
+Look at the index. The variance in place `t + 1` uses the return of day `t`. If you compare a day with a variance that already contains this day, every limit looks better than it is.
+
+<PythonCell cell={cells.recursion} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.recursion]} />
+
+- **The formulas hold.** In 20,000 simulated markets the long-run variance, the fourth moment and the variance 20 days after a fall agree with the formulas within the simulation error.
+- **No direction.** The product of today's and yesterday's return is 0 on average.
+- **Two ways to compute.** The loop is easy to read. A filter from SciPy does the same much faster, and the fit below calls it thousands of times.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.recursion]} />
+
+**For tomorrow, the last move and its weight decide.** A move of 8% takes the forecast from 15% to 39% a year. After a normal day, and with the weight of the last move fixed, the persistence does nothing to tomorrow.
+
+**For a year, the long-run level decides,** and that is the input that no single day can tell you. The persistence matters only when it is very close to 1. From 0.985 to 0.998 it moves the yearly forecast more than in the whole range below.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> returns, and again they break the model on purpose. The shocks have fat tails, and falls raise the variance more than rises. The error bars come from 60 series that are made by the fitted model itself.
+
+<PythonCell cell={cells.fit} before={[cells.recursion, cells.check, cells.sensitivity]} />
+
+- **The persistence** is 0.974, with a range from 0.932 to 0.987. In days that is a half-life between 10 and 52. (With only 60 series the ends of the range are rough.) Ten years of data do not pin it down any better.
+- **Luck or change?** This settles the question of lesson 3.1. The volatilities of single months spread by 4.7 points. If volatility were constant and returns normal, luck alone would give 2.0. The same days in random order keep the fat tails and lose the clusters, and they give 3.0. Only a moving volatility reaches the rest, and the fitted model gives 5.3.
+- **The clusters are explained.** The correlation of neighbouring squares falls from 0.22 to 0.04, the limit of luck.
+- **What is missing.** After division by the expected spread the kurtosis is still 4.7, not 3. And the day after a large fall, one of more than the expected spread, is wilder than expected: 1.27 in place of 1. The day after an equally large rise is calmer, 0.82. The model treats both alike and is wrong both times.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the forecast for the next days.** It moves in the right direction at once, and it removes nearly all of the clusters.
+
+**Do not trust the exact half-life,** and do not trust the far tail if you use a normal shock.
+
+**What I would do differently because of this:** state for every volatility how far ahead it looks. "The volatility is 22%" is half a sentence.
+
+<SaveModel id="3.11" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.11 Volatility clustering: EWMA, ARCH and GARCH" file="3-11-garch" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What a rule that looks back cannot know">
+
+**Events with a date.** The day before an election or a budget, the market expects a large move. GARCH expects a normal day, because yesterday was calm. It learns about the event one day late. After the event it expects more wild days, even if everything is now settled. Option prices look ahead, and this rule does not.
+
+**A jump is not a cluster.** One bad piece of news about a company can move its price by 15% in a day and change little about the days after. The rule reads the square of 15 and expects weeks of storm.
+
+**The level itself moves.** If the long-run volatility was 10% in the first five years and 25% in the last five, the fit sees a level that never comes back. It then reports a persistence close to 1. So a sum of 0.999 can be the sign of a break as well as of a long memory.
+
+**Several speeds.** Some of the memory of volatility lasts days, some lasts months. A single factor $\alpha+\beta$ can only fit one of them well.
+
+**The fit sits at an edge.** With calm or short data the best $\alpha$ can come out as 0. Then $\beta$ cannot be found at all, because nothing ever pushes the variance. Look at the likelihood before you believe such a $\beta$.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.11" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One evening">
+
+A model for returns in percent has $\omega = 0.05$, $\alpha = 0.10$ and $\beta = 0.85$. The variance expected for today was 1.2, and the return was −3%. What spread do you expect for tomorrow? What is the long-run spread, and the half-life of a jump?
+
+<Hint>
+
+Square the return. Its sign does not matter.
+
+</Hint>
+
+<Solution>
+
+$0.05 + 0.10 \times 9 + 0.85 \times 1.2 = 1.97$, a spread of 1.40%.
+
+The long-run variance is $0.05/0.05 = 1$, a spread of 1%. The half-life is $\ln 2/(-\ln 0.95) = 13.5$ days.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Ten days ahead">
+
+Continue problem 1. What variance do you expect for the tenth day from now? What volatility a year do you expect over the ten days together? Which persistence would give a half-life of 10 days?
+
+<Hint>
+
+The jump is $1.97 - 1 = 0.97$. It has faded nine times by the tenth day. For the ten days together, average the ten variances.
+
+</Hint>
+
+<Solution>
+
+Tenth day: $1 + 0.95^9 \times 0.97 = 1.61$, a spread of 1.27%.
+
+The average of the factors $0.95^0$ to $0.95^9$ is $\frac{1-0.95^{10}}{10 \times 0.05} = 0.803$. So the average variance is $1 + 0.803 \times 0.97 = 1.78$, and $\sqrt{252 \times 1.78} = 21.2\%$ a year.
+
+For the half-life: $(\alpha+\beta)^{10} = \frac12$ gives $0.5^{0.1} = 0.933$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `yearly_forecast(v_next, days, omega, alpha, beta)`. It gives back the volatility a year, in percent, that the model expects over the next `days` days, when `v_next` is the variance expected for tomorrow. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.arange(days)` gives 0, 1, 2, and so on, and 0 belongs to tomorrow. Average the variances first. Take the root last.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+After a fall of 4% the four forecasts are 23.55, 23.29, 22.38 and 17.65. The longer the time, the closer you come to the long-run 15.87.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. No correlation">
+
+"I tested the daily returns of a share, and the correlation from one day to the next is zero. So the days are independent, and I can use $\sqrt{252}$ for the yearly volatility and a normal distribution for the 1% quantile of tomorrow." Which of these three conclusions hold?
+
+<Hint>
+
+Take the GARCH model as an example. Check each claim in it.
+
+</Hint>
+
+<Solution>
+
+**Independent: no.** In a GARCH model the returns are uncorrelated, and their squares are linked. Test it with the correlation of the squares.
+
+**The $\sqrt{252}$: yes, for the average over all times.** Variances of uncorrelated returns add up, and independence is not needed. But it does not hold for the coming year, given today. After a wild day, the expected variance of the year is lower than 252 times tomorrow's.
+
+**The normal quantile: no.** Two things are wrong with it. Tomorrow's spread is not the average one, and even with the right spread the shocks have fat tails.
+
+A strong answer names the order of the steps: first the spread for tomorrow, then the distribution of what is left after dividing by it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Fat tails from normal shocks">
+
+Let $z_t$ be normal, so $\mathbb E[z^4] = 3$, and let $\phi = \alpha + \beta$. Assume that the series is stationary with a finite fourth moment. Show that
+
+$$
+\frac{\mathbb E[r^4]}{(\mathbb E[r^2])^2} = 3\,\frac{1-\phi^2}{1-\phi^2-2\alpha^2}.
+$$
+
+<Hint>
+
+Start with $\mathbb E[r^4] = 3\,\mathbb E[\sigma^4]$. Square the rule $\sigma_{t+1}^2 = \omega + A_t\sigma_t^2$ with $A_t = \beta + \alpha z_t^2$ and take averages.
+
+</Hint>
+
+<Solution>
+
+$A_t$ is independent of $\sigma_t$. Its average is $\phi$. The average of its square is $\beta^2 + 2\alpha\beta + 3\alpha^2 = \phi^2 + 2\alpha^2$.
+
+Square the rule and average, with $m = \mathbb E[\sigma^2] = \omega/(1-\phi)$ and $M = \mathbb E[\sigma^4]$:
+
+$$
+M = \omega^2 + 2\omega\phi\,m + (\phi^2+2\alpha^2)\,M .
+$$
+
+Put in $\omega = (1-\phi)m$. The first two terms become
+
+$$
+\begin{aligned}
+m^2\bigl((1-\phi)^2 &+ 2\phi(1-\phi)\bigr) \\
+&= m^2(1-\phi^2).
+\end{aligned}
+$$
+
+So $M = m^2\,\frac{1-\phi^2}{1-\phi^2-2\alpha^2}$, and the kurtosis is $3M/m^2$. This needs $\phi^2 + 2\alpha^2 < 1$. Otherwise there is no finite $M$.
+
+The fraction is above 1 whenever $\alpha > 0$. With $\alpha = 0$ the variance is constant and the 3 of the normal comes back. For our example: $3 \times 0.0396/0.0268 = 4.43$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.11" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Returns** are nearly uncorrelated, and their sizes are not. Wild days come in groups.
+- **GARCH(1,1):** tomorrow's variance is a constant, plus $\alpha$ times the last square, plus $\beta$ times the last variance.
+- **The long-run variance** is $\omega/(1-\alpha-\beta)$ and exists exactly for $\alpha+\beta<1$. A jump fades by that sum each day.
+- **EWMA** is the case without a long-run level. It is fine for tomorrow and wrong for next year.
+- **Fitting** is maximum likelihood, with a new spread for each day. What is left after dividing by the spread shows what the model misses.
+
+This lesson builds on 3.2 (likelihood) and 3.9 (memory). It adds the moving volatility to the fat tails of 2.7, and separates it from the luck of 3.1. Lesson 6.5 shows how a second number in the state brings the Markov property back.
+
+<FinishLesson id="3.11" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

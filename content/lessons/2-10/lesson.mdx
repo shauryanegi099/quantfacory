@@ -1,0 +1,580 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your best estimate is 96 minutes. An hour from now you will know more, and your estimate will change. Can you say today in which direction?
+
+</Question>
+
+<Intuition title="A guess that learns">
+
+<SceneBySlug slug="arrival-updates" />
+
+A navigation app shows an arrival time. After every stretch of road it knows a little more, and the number changes. For one driver it jumps up and down.
+
+Now look at all drivers together. The bad surprises of some are balanced by the good surprises of others, and the average of the new estimates is the old estimate. It has to be. If the app could expect its own number to go up, it should have shown a higher number already.
+
+**A best guess has no direction.** It changes when news arrives, but on average the changes cancel. A small fall may be likelier than a large rise, and the two still balance. This one idea carries a large part of finance: it is why today's price is hard to beat, and it is how options are priced.
+
+</Intuition>
+
+<RealWorld title="A drive to the airport">
+
+A made-up route has three parts.
+
+- **City:** 20 minutes, or 40 in a jam. A jam has a chance of 40%.
+- **Bridge:** 10 minutes. With a chance of 20% it is closed, and the way around takes 35.
+- **Motorway:** 30 minutes. After a jam in the city it is busy too, and takes 45.
+
+On average the parts take 28, 15 and 36 minutes. So before you leave, the best estimate is 79. Then you drive through the city.
+
+| What you found | Chance | Time so far | Still ahead, on average | New estimate |
+|---|---:|---:|---:|---:|
+| Clear | 60% | 20 | $15 + 30$ | 65 |
+| Jam | 40% | 40 | $15 + 45$ | 100 |
+
+Nobody arrives after exactly 79 minutes. After the city you know whether your number is 65 or 100. And the average of the two new numbers is $0.6 \times 65 + 0.4 \times 100 = 79$.
+
+Look at the jam once more. It cost 20 minutes in the city, but the estimate rose by 35 compared with a clear road. The jam also told you something about the motorway. That is what conditioning does: it uses the news for everything it says about the rest.
+
+</RealWorld>
+
+<Maths title="Averages over what is still possible">
+
+<Statement kind="Definition" name="Conditional expectation">
+
+Let $X$ and $Y$ take separate values, and let $X$ have a finite average. Given $Y = y$, for a $y$ that has a chance above 0, the average of $X$ is
+
+$$
+\begin{aligned}
+g(y) &= \mathbb E[X \mid Y = y] \\
+&= \sum_x x\;\mathbb P(X = x \mid Y = y).
+\end{aligned}
+$$
+
+The <Term id="conditional-expectation">conditional expectation</Term> $\mathbb E[X \mid Y]$ is the random quantity $g(Y)$.
+
+</Statement>
+
+Two things have almost the same name here. $\mathbb E[X \mid Y = y]$ is a number, such as 65. $\mathbb E[X \mid Y]$ is what the app will show after the city: 65 or 100, and today you do not know which.
+
+With densities, the average runs over the slice of lesson 2.9 and works the same way. Lesson 5.5 gives the general definition.
+
+<Statement kind="Theorem" name="Tower property">
+
+If $X$ has a finite average, then
+
+$$
+\mathbb E\bigl[\,\mathbb E[X \mid Y]\,\bigr] = \mathbb E[X].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Average the updates over what $Y$ can be.**
+
+$$
+\mathbb E[g(Y)] = \sum_y g(y)\,\mathbb P(Y = y)
+$$
+
+<Why>
+
+$g(Y)$ takes the value $g(y)$ whenever $Y = y$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in what $g(y)$ is.**
+
+$$
+\sum_y\sum_x x\;\mathbb P(X = x \mid Y = y)\,\mathbb P(Y = y)
+$$
+
+<Why>
+
+This is the definition. The factor $\mathbb P(Y=y)$ may be moved inside the inner sum because it does not depend on $x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The two probabilities multiply to $\mathbb P(X = x,\, Y = y)$. Add over $y$ first.**
+
+$$
+\begin{aligned}
+\sum_x x \sum_y &\mathbb P(X = x,\, Y = y) \\
+&= \sum_x x\;\mathbb P(X = x)
+\end{aligned}
+$$
+
+<Why>
+
+The first part is the rule for conditional probability from lesson 2.2. Adding a row of the joint table gives the margin, as in lesson 2.8. The order of the two sums may be changed because $X$ has a finite average.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The property is called the <Term id="tower-property">tower property</Term> because it can be stacked. If you learn $Y$ first and $Z$ later, then
+
+$$
+\mathbb E\bigl[\,\mathbb E[X \mid Y, Z] \bigm| Y\,\bigr] = \mathbb E[X \mid Y].
+$$
+
+The proof is the same, inside the world where $Y = y$. In words: **today's guess about tomorrow's guess is today's guess.**
+
+One more rule is used all the time. Once $Y$ is known, anything computed from $Y$ is a plain number and can be taken out of the average, as long as $h(Y)\,X$ has a finite average:
+
+$$
+\mathbb E[\,h(Y)\,X \mid Y\,] = h(Y)\;\mathbb E[X \mid Y].
+$$
+
+### No rule beats a fair game
+
+<Statement kind="Theorem" name="A stake chosen from the past">
+
+Let $R$ be the gain of the next round per unit of stake, with $\mathbb E[R \mid \text{past}] = 0$. Let the stake $H$ be computed from the past only, and let its size have an upper limit. Then $\mathbb E[H R] = 0$.
+
+</Statement>
+
+The proof uses both rules. $H$ is known, so $\mathbb E[HR \mid \text{past}] = H\,\mathbb E[R \mid \text{past}] = 0$. Average over the past with the tower property, and $\mathbb E[HR] = 0$. It holds for every rule, however clever. **The one way around it is an $H$ that is not computed from the past only.** We will meet that mistake below.
+
+### Where the uncertainty goes
+
+<Statement kind="Theorem" name="Total variance">
+
+If $X$ has a finite variance, then
+
+$$
+\begin{aligned}
+\operatorname{Var}(X) ={}& \mathbb E[\operatorname{Var}(X \mid Y)] \\
+&+ \operatorname{Var}(\mathbb E[X \mid Y]).
+\end{aligned}
+$$
+
+</Statement>
+
+$\operatorname{Var}(X \mid Y)$ is the <Term id="conditional-variance">conditional variance</Term>: the spread that is still open once $Y$ is known.
+
+<Derivation>
+
+<Step>
+
+**The first part.** Write $g(Y)$ for $\mathbb E[X \mid Y]$. Then
+
+$$
+\mathbb E[\operatorname{Var}(X \mid Y)] = \mathbb E[X^2] - \mathbb E[g(Y)^2].
+$$
+
+<Why>
+
+For each $Y$, $\operatorname{Var}(X \mid Y) = \mathbb E[X^2 \mid Y] - g(Y)^2$. Take the average, and use the tower property on $X^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second part.**
+
+$$
+\operatorname{Var}(g(Y)) = \mathbb E[g(Y)^2] - (\mathbb E[X])^2
+$$
+
+<Why>
+
+This is the variance of $g(Y)$, and its mean is $\mathbb E[X]$ by the tower property.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add them.** $\mathbb E[g(Y)^2]$ cancels, and $\mathbb E[X^2] - (\mathbb E[X])^2$ is left.
+
+<Why>
+
+That is $\operatorname{Var}(X)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Try it on the drive. After the city only the bridge is open, with variance $0.8 \times 0.2 \times 25^2 = 100$. The two updates 65 and 100 have variance $0.6 \times 0.4 \times 35^2 = 294$. The total is 394, a standard deviation of 19.8 minutes. So three quarters of the uncertainty is gone once the city is behind you.
+
+</Maths>
+
+<Animation title="The fair price now">
+
+A <Term id="claim">claim</Term> pays an amount that depends on a price on a later day. Its fair price is the conditional expectation of what it pays, given everything known today. (We leave out interest. Which probabilities to use is a question of its own, and lesson 10.2 answers it.)
+
+<SceneBySlug slug="fair-price-now" />
+
+Nothing in the cone knows where the path came from. The fair price depends on today's price and the days that are left, and not on what the claim cost at the start.
+
+</Animation>
+
+<QuantUse title="Working backwards from the end">
+
+**An options desk** does not list all the futures. There are more than a million paths over twenty days. It uses the tower property instead: the fair price today is the average of the fair prices tomorrow. On the last day the claim is worth what it pays. So start there and go backwards, one day at a time.
+
+Take the claim of the animation, and suppose that on day 12 the price is 102. Tomorrow it is 103 or 101, and the claim is then worth 3.14 or 1.59. So today it is worth
+
+$$
+\tfrac12 \times 3.14 + \tfrac12 \times 1.59 = 2.37.
+$$
+
+Module 10 prices options in this way.
+
+**A risk manager** uses the second law. A market is calm on 90% of days, with a volatility of 0.8%, and wild on 10%, with 3%. Both have an average move of 0. What is the volatility of a day of unknown type? The updates have no variance here, so only the first part counts:
+
+$$
+0.9 \times 0.8^2 + 0.1 \times 3^2 = 1.476,
+$$
+
+and $\sqrt{1.476} = 1.21\%$. Averaging the two volatilities gives 1.02%, which is too low. One day in ten brings 61% of the variance.
+
+<InYourPapers>
+
+For every column in your data, can you write down the moment at which it became known? Is there a number that is dated today but uses a price from later in the day? If your test compares days before and after a change, could a trader on one of those days have computed each of your inputs?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Only what was known at the time">
+
+<SceneBySlug slug="one-day-too-early" />
+
+The mistake is called <Term id="look-ahead">look-ahead</Term>. The stake $H$ was not computed from the past only, so the theorem does not protect you, and noise turns into profit.
+
+<Compare title="A backtest that looks too good">
+
+<Without>
+
+"The rule earned 89,200 a year on 100,000, in all sixty histories. The line is almost straight. Start trading on Monday."
+
+</Without>
+
+<With>
+
+"The signal for each day contains that day's close. With yesterday's signal the average is zero and half the histories lose. There is no rule here. Fix the code, and do not trade."
+
+</With>
+
+</Compare>
+
+<Compare title="An offer for the claim">
+
+<Without>
+
+"We paid 1.76 and we are offered 2.10. That is a gain of 19% in twelve days. Take it."
+
+</Without>
+
+<With>
+
+"What we paid does not matter. Given today's price of 102, the claim is worth 2.37. Selling 100,000 claims at 2.10 gives away 27,000. Refuse, or ask for 2.37."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: take the offer or keep the claim?">
+
+<ModelStep step="modelling">
+
+<Look at="fair-price-now" />
+
+We are modelling a price over twenty days and a claim on its last value. The decision on day 12 is whether to accept 2.10 for the claim.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Up and down are equally likely, whatever came before. Over a few weeks the average move of a price is tiny next to its swings.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+A day has only two outcomes, 1 up or 1 down. With many days this matters less than it seems.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Moves have the same size every day.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_{20}(s) &= \max(s - 100,\ 0) \\
+V_k(s) &= p\,V_{k+1}(s+m) \\
+&\quad + (1-p)\,V_{k+1}(s-m)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $s$ | Price today | money | 100 at the start |
+| $k$ | Day | days | 0 to 20 |
+| $V_k(s)$ | Fair price of the claim on day $k$ | money | the answer |
+| $m$ | Size of a move | money per day | 1 |
+| $p$ | Chance of an up move | none | 0.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=end}{V_{20}(s) = \max(s - 100,\ 0)}`,
+    String.raw`\begin{aligned} V_k(s) ={}& \htmlData{term=up}{p\,V_{k+1}(s+m)} \\ &+ \htmlData{term=down}{(1-p)\,V_{k+1}(s-m)} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'end', label: 'What it pays at the end' },
+    { id: 'up', label: 'If the price goes up' },
+    { id: 'down', label: 'If the price goes down' },
+  ]}
+  lines={[
+    { code: 'value = np.maximum(final - strike, 0.0)', term: 'end' },
+    { code: 'for _ in range(days):' },
+    { code: '    value = (up * value[1:]', term: 'up' },
+    { code: '             + (1 - up) * value[:-1])', term: 'down' },
+  ]}
+/>
+
+`value` holds the claim's price for every possible number of up moves. `value[1:]` leaves out the first entry and `value[:-1]` the last, so entry by entry they are "one more up" and "one more down".
+
+<PythonCell cell={cells.claim} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Both laws of this lesson can be tested on simulated paths.
+
+<PythonCell cell={cells.check} before={[cells.claim]} />
+
+Read the columns downwards. The average does not move. The variance wanders from "still open" to "known", and the sum stays at 6.9. The last line freezes one state and averages over the paths that pass through it. That is the definition of a conditional expectation, carried out by hand.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.claim]} />
+
+**The size of a move matters most.** Double it and the claim costs twice as much. The chance of an up move comes next, and that is worrying, because nobody knows it well: 0.55 in place of 0.50 raises the price by more than half. Lesson 10.1 shows how to price without knowing it. More days raise the price too, but more slowly, like a square root.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The model says that the past tells you nothing about the next move. Is that true in data? This cell uses <strong>synthetic</strong> moves whose average is always 0 and whose size comes in waves. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.claim, cells.sensitivity]} />
+
+Look at three things.
+
+- The rule that is one day too early earns a fortune, almost 15 standard errors from 0. The honest one is within one standard error of 0. If you ever see 15 standard errors in daily data, look for the mistake.
+- In the left chart, the average next move is about 0 in all five groups. Given the past, the best guess for the move is 0. The model is right about that.
+- In the right chart the model fails. After wild days the next move is nearly four times as large as after calm ones. The past says nothing about the *direction* and a lot about the *size*. A claim should cost more on a wild day, and our tree does not know it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the logic.** Average over the futures that are left, and forget what you paid.
+
+**Do not trust the numbers after a wild day.** The size of a move is itself something to be updated.
+
+**What I would do differently because of this:** write next to every input the time at which it was known, and rerun every good backtest with the signal one day older.
+
+<SaveModel id="2.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.10 Conditional expectation" file="2-10-conditional-expectation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where updating goes wrong">
+
+**No direction is not no information.** $\mathbb E[R \mid \text{past}] = 0$ says nothing about $\mathbb E[R^2 \mid \text{past}]$. You may be unable to guess the sign of a move and still know a lot about its size.
+
+<Look at="arrival-updates" step={2}>
+
+**A guess is only as good as its model.** The hopeful app follows all the rules. Its estimates drift because it averages with the wrong probabilities. When your own forecasts are always revised the same way, do not wait for the next revision.
+
+</Look>
+
+**Conditioning on the future without noticing.** Take today's list of funds and compute their returns over the last ten years. The funds that closed are missing. You have conditioned on "still there today", which nobody knew ten years ago.
+
+**No average, no tower.** Everything here needs a finite average. For the Cauchy of lesson 2.7 there is nothing to update.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A die and some coins">
+
+Roll a fair die. Toss as many fair coins as the die shows. How many heads do you expect? What is the variance of the number of heads?
+
+<Hint>
+
+Given that the die shows $N$, the average is $N/2$ and the variance is $N/4$. The variance of a die is $35/12$.
+
+</Hint>
+
+<Solution>
+
+Tower property: $\mathbb E[N/2] = 3.5/2 = 1.75$.
+
+Total variance: still open is $\mathbb E[N/4] = 0.875$. Already known after the roll is $\operatorname{Var}(N/2) = \frac14 \times \frac{35}{12} = 0.729$. Together 1.604. The coins and the die matter about equally.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `mean_and_variance(chance, mean, sd)` for a day that is of one of several types. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.mixture} />
+
+<Hint>
+
+The mean is the average of the means, weighted with the chances. The variance has two parts. One of them needs the overall mean.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.mixture.solution} />
+
+With an average move of $-1\%$ on wild days, the volatility is 1.251%. The second part adds only 0.09 to 1.476. For daily moves the averages differ little and the variances a lot, so nearly everything comes from the first part.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Orders of a day">
+
+A broker gets a random number $N$ of orders a day, with mean 50 and standard deviation 10. Each order has a mean size of 200 and a standard deviation of 150, independent of each other and of $N$. Find the mean and standard deviation of the total. Is it more useful to forecast the number of orders or their sizes?
+
+<Hint>
+
+Given $N$, the total has mean $200N$ and variance $150^2 N$.
+
+</Hint>
+
+<Solution>
+
+Mean: $200 \times 50 = 10{,}000$.
+
+Still open once $N$ is known: $50 \times 150^2 = 1{,}125{,}000$. From $N$ itself: $200^2 \times 10^2 = 4{,}000{,}000$. The total is 5,125,000, a standard deviation of 2,264.
+
+78% of the variance comes from the number of orders. Forecast the number first.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The die game">
+
+You roll a die and are paid what it shows. After the first roll you may take the money or roll again, and then you must take the second result. What is the game worth? What if you may roll up to three times?
+
+<Hint>
+
+Start at the end. What is the last roll worth before you make it? When would you give up a roll for it?
+
+</Hint>
+
+<Solution>
+
+The last roll is worth 3.5. So on the roll before, keep 4, 5 and 6, and roll again after 1, 2 and 3. The game is worth $\mathbb E[\max(X, 3.5)] = \frac{3 \times 3.5 + 4 + 5 + 6}{6} = 4.25$.
+
+With three rolls, the first is compared with 4.25: keep only 5 and 6. The value is $\frac{4 \times 4.25 + 5 + 6}{6} = 4.67$.
+
+A strong answer names the pattern: go backwards, and at each step take the larger of "stop now" and "the average if I go on". An American option, which may be used on any day, is priced in the same way in lesson 10.5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two heads in a row">
+
+You toss a fair coin until two heads come in a row. How many tosses do you expect? And until a head is followed by a tail? Why are the answers different?
+
+<Hint>
+
+Let $a$ be the average number still needed from the start, and $b$ the number still needed when the last toss was a head. Condition on the next toss.
+
+</Hint>
+
+<Solution>
+
+**Two heads.** From the start: $a = 1 + \frac12 b + \frac12 a$. After a head: $b = 1 + \frac12 \times 0 + \frac12 a$. The first gives $a = 2 + b$, the second $b = 1 + a/2$. So $a = 3 + a/2$ and $a = 6$.
+
+**Head, then tail.** From the start, again $a = 2 + b$. After a head, a tail ends it, and another head leaves you where you are: $b = 1 + \frac12 b$, so $b = 2$ and $a = 4$.
+
+Both patterns have a chance of 1/4 at any given place. The difference is what a failure costs. When you wait for two heads, a tail sends you back to the start. When you wait for head and tail, a second head costs nothing, because you still have a head.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Conditional expectation:** the average over what is still possible, given what you know. It is random until you know it.
+- **Tower property:** the average of the updates is today's guess. A best guess has no direction.
+- **Fair price now:** go backwards from the end. Each price is the average of the prices one step later.
+- **Total variance:** what is still open plus what is already known.
+- **Only the past:** a stake computed from the past earns nothing on average in a fair game. A signal that peeks earns a fortune, on paper.
+
+This lesson builds on 2.2 (conditional probability) and 2.8 (joint distributions). Lesson 4.5 describes what is known at each time, 4.6 turns "a best guess has no direction" into martingales, 5.5 gives the general definition, and 10.3 prices options on a tree.
+
+<FinishLesson id="2.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

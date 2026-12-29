@@ -1,0 +1,580 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The explicit grid of lesson 15.6 needs 401 time steps for a one-year put, or it breaks. Is there a scheme that takes 40 long steps, cannot break, and is still right to a cent? There is, and it brings two new problems. The price is right while gamma jumps from node to node. And the right to exercise early has to go into the step, and not behind it.
+
+</Question>
+
+<Intuition title="The speed at the start, at the end, or both">
+
+A body removes a medicine at a speed of 50% an hour of what is there. With 100 mg in the blood that is 50 mg an hour, with 10 mg it is 5. You want to know how much is left, and you compute in long steps.
+
+Which speed do you use for a whole step? The one at the start is known, so it is easy. But the speed falls on the way, and you remove too much. The one at the end would be more careful. You do not know it yet, because it depends on the answer.
+
+<SceneBySlug slug="medicine-in-long-steps" />
+
+The speed at the start is the **explicit** way of lesson 15.6. The speed at the end is the <Term id="implicit-scheme">implicit</Term> way. It cannot go past zero, for any length of the step. The average of the two is the most accurate for short steps, and it swings for long ones. The rest of this lesson is these three sentences, for a whole grid of prices.
+
+</Intuition>
+
+<RealWorld title="One step for a medicine">
+
+Let $x$ be the amount at the end of a step of $h$ hours, from 100 mg at the start.
+
+- **Start:** $x = 100 - 0.5h \cdot 100$.
+- **End:** $x = 100 - 0.5h \cdot x$. The unknown stands on both sides. Solve for it: $x = 100/(1 + 0.5h)$.
+- **Average:** $x = 100 - 0.25h \cdot (100 + x)$, so $x = 100\,(1 - 0.25h)/(1 + 0.25h)$.
+
+| One step of | Start | End | Average | Truth |
+|---:|---:|---:|---:|---:|
+| 1 hour | 50 | 66.7 | 60.0 | 60.7 |
+| 2 hours | 0 | 50.0 | 33.3 | 36.8 |
+| 4 hours | **−100** | 33.3 | 0 | 13.5 |
+| 6 hours | **−200** | 25.0 | **−20** | 5.0 |
+
+For one hour the average is by far the best. For six hours only the end gives a number that could be an amount of medicine. For one unknown the equation was solved in one line. A grid has hundreds of unknowns, and each one needs its two neighbours.
+
+</RealWorld>
+
+<Maths title="Three schemes, one system, one floor">
+
+Take the grid of lesson 15.6: log price $x$, time left $\tau$, distance $\Delta x$, time step $\Delta\tau$, and $m = r - \frac12\sigma^2$. Write $LV$ for the right side of the pricing equation at a node, made from its neighbours:
+
+$$
+\begin{aligned}
+\Delta\tau\,(LV)_j &= (\lambda-\mu)V_{j-1} + (\lambda+\mu)V_{j+1} \\
+&\quad - (2\lambda + r\Delta\tau)V_j
+\end{aligned}
+$$
+
+with $\lambda = \sigma^2\Delta\tau/(2\Delta x^2)$ and $\mu = m\Delta\tau/(2\Delta x)$ as before. Now mix the two moments:
+
+$$
+V^{\text{new}} = V + \Delta\tau\,\bigl[\theta\,LV^{\text{new}} + (1-\theta)\,LV\bigr] .
+$$
+
+$\theta = 0$ is explicit, $\theta = 1$ is implicit, and $\theta = \frac12$ is the <Term id="crank-nicolson">Crank-Nicolson scheme</Term>.
+
+**Why the average gains an order.** Taylor's formula around the start and around the end of the step gives
+
+$$
+\frac{V^{\text{new}} - V}{\Delta\tau} = \frac{V_\tau + V_\tau^{\text{new}}}{2} - \frac{\Delta\tau^2}{12}V_{\tau\tau\tau} ,
+$$
+
+with the last term taken somewhere within the step. With one end only, the error is $\frac12\Delta\tau V_{\tau\tau}$, with plus or minus. In the average these two cancel.
+
+<Statement kind="Theorem" name="The implicit scheme holds for every step">
+
+Let $r \ge 0$ and $\lvert m\rvert\,\Delta x \le \sigma^2$, and let the edges be 0. Then for every $\Delta\tau > 0$
+
+$$
+\max_j\lvert V_j^{\text{new}}\rvert \le \frac{1}{1 + r\Delta\tau}\,\max_j\lvert V_j\rvert .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the scheme with all new values on one side but one.**
+
+$$
+\begin{aligned}
+&(1 + 2\lambda + r\Delta\tau)\,V_j^{\text{new}} \\
+&\quad = V_j + (\lambda-\mu)V_{j-1}^{\text{new}} + (\lambda+\mu)V_{j+1}^{\text{new}}
+\end{aligned}
+$$
+
+<Why>
+
+This is $\theta = 1$, sorted. The two weights on the right are not negative, because $\lvert\mu\rvert \le \lambda$. That is the condition on $\Delta x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at the node where $\lvert V^{\text{new}}\rvert$ is largest,** and call this size $E$. Then
+
+$$
+(1 + 2\lambda + r\Delta\tau)\,E \le \max_i\lvert V_i\rvert + 2\lambda E .
+$$
+
+<Why>
+
+Both neighbours are at most $E$ in size, and their weights add up to $2\lambda$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take away $2\lambda E$ on both sides.** The step length is gone from the condition.
+
+<Why>
+
+What is left is $(1 + r\Delta\tau)E \le \max\lvert V_i\rvert$. We never asked that $\Delta\tau$ is small.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The error obeys the same scheme, so it cannot grow either. The argument of lesson 15.6 then gives a total error of at most $T(c_1\Delta\tau + c_2\Delta x^2)$ where the solution is smooth. Stable does not mean accurate: the first term is still there.
+
+**And Crank-Nicolson?** Its step is an explicit step of length $\frac12\Delta\tau$, followed by an implicit one of the same length. So it has no negative weight as long as its explicit half has none, which is up to **twice the limit** of the explicit scheme. Beyond that the theorem says nothing, and we ask the waves.
+
+### What happens to a wave
+
+For the heat equation, $LV$ of the wave $\cos(\theta_w j)$ is the wave times $-4\lambda s/\Delta\tau$, with $s = \sin^2(\theta_w/2)$. This is lesson 15.6. Put it into the three schemes:
+
+$$
+\begin{aligned}
+\text{explicit:}\quad & 1 - 4\lambda s \\
+\text{implicit:}\quad & \frac{1}{1 + 4\lambda s} \\
+\text{Crank-Nicolson:}\quad & \frac{1 - 2\lambda s}{1 + 2\lambda s}
+\end{aligned}
+$$
+
+The last two always lie between $-1$ and $1$. This is meant when people call them *unconditionally stable*. But let the step get long. For the shortest wave, $s = 1$, the implicit factor goes to 0, as it should. That of Crank-Nicolson goes to **$-1$**. The zigzag neither grows nor dies.
+
+### Solving the system in one pass down and one pass up
+
+Each step with $\theta > 0$ is a system in which row $j$ contains only $x_{j-1}$, $x_j$ and $x_{j+1}$. This is a <Term id="tridiagonal-system">three-diagonal system</Term>:
+
+$$
+a_jx_{j-1} + b_jx_j + c_jx_{j+1} = d_j .
+$$
+
+The top row has only two unknowns. Use it to remove $x_n$ from the row below. That row then has two unknowns as well, and so on down to the lowest row, which has one:
+
+$$
+\begin{aligned}
+w &= c_j/b_{j+1}, \\
+b_j &\leftarrow b_j - w\,a_{j+1}, \qquad d_j \leftarrow d_j - w\,d_{j+1} .
+\end{aligned}
+$$
+
+Then go back up: $x_j = (d_j - a_jx_{j-1})/b_j$. That is about 8 operations for each node, and an explicit step takes 5. Nothing is divided by zero here. Each $b_j$ is larger than $\lvert a_j\rvert + \lvert c_j\rvert$ if $\lvert m\rvert\Delta x \le \sigma^2$, and what the pass takes away from it is less than $\lvert c_j\rvert$.
+
+### Early exercise is a floor inside the system
+
+Lesson 13.5 gave three conditions for the American put. In one time step they read, with $g$ for the payoff and $A$ for the matrix of the system:
+
+$$
+\begin{aligned}
+&x \ge g, \qquad Ax \ge d, \\
+&(x - g)_j\,(Ax - d)_j = 0 \text{ at each node } j .
+\end{aligned}
+$$
+
+At each node the option is used, or the equation holds. There are three ways to deal with it.
+
+1. **The maximum afterwards.** Solve $Ax = d$ and take $\max(x, g)$. Within the step nobody could exercise, so this is the Bermudan option of lesson 10.5 with one date per step. Its value is too low.
+2. **The floor on the way back up.** In the second pass set $x_j = \max\bigl(g_j, (d_j - a_jx_{j-1})/b_j\bigr)$. Fabien Le Floc'h describes this [algorithm of Brennan and Schwartz](https://arxiv.org/abs/2203.08794) in a paper of 2022. The paper cites a proof that it is exact under two conditions. First, no neighbour in $A$ has a positive number, and the diagonal outweighs both. That is so if $r \ge 0$ and $\lvert m\rvert\Delta x \le \sigma^2$. Second, there is a single exercise line. For a put the floor goes into the pass that begins at the lowest price, where the option is used.
+3. **Sweeps.** Take one node after the other, solve its row for $x_j$ with the newest neighbours, go $\omega$ times as far, and never below $g_j$. Repeat until nothing moves. This is <Term id="projected-sor">projected SOR</Term>. It needs no knowledge about the exercise line. Problem 6 proves that it converges for $\omega = 1$. For other values of $\omega$ we have no proof here and only count the sweeps.
+
+</Maths>
+
+<Animation title="Nothing explodes, and something stays">
+
+<SceneBySlug slug="three-schemes-on-every-wave" />
+
+A put has a kink at the strike on the day of expiry. A kink is a sum of many waves, and the shortest ones are among them. So a grid that starts at expiry starts with a zigzag inside, and Crank-Nicolson with long steps carries it all the way to today. At $\lambda = 10$ and after 20 steps, 13.5% of it is left.
+
+<SceneBySlug slug="the-kink-that-stays" />
+
+The repair is to begin with a few implicit steps. At $\lambda = 10$ an implicit *half* step multiplies the shortest wave by $1/21$. After four of them five millionths are left. And the order does not suffer: each implicit step makes an error of order $\Delta\tau^2$, and their number is fixed.
+
+The idea is not ours. Pooley, Vetzal and Forsyth describe it in [a paper of 2002](https://cs.uwaterloo.ca/~paforsyt/report.pdf) as a method of Rannacher from 1984. We know Rannacher's paper only through theirs. They make two implicit steps and then go on with Crank-Nicolson. Their plots, for a digital option, show the same jumping gamma, and how it becomes smooth.
+
+</Animation>
+
+<QuantUse title="An American put for the hedging book">
+
+A desk holds American puts. For each it needs the value, the gamma and the price below which it should exercise. A tree gives all three, but it has to be built again for each share price. A grid has them all in one run.
+
+With the distance 0.01 the explicit scheme needs 401 steps with 5 operations per node, about 2,000. Crank-Nicolson with 40 steps needs 5 for the known side and 8 for the solving, so 520. That is a quarter of the work. Halve the distance, and the explicit scheme needs 1,601 steps, while the other one can stay at 40 or go to 80.
+
+What remains is the floor. The picture shows a single long step, a quarter of a year, so that the difference can be seen.
+
+<SceneBySlug slug="sweep-by-node" />
+
+For the whole year with 40 steps the maximum afterwards is 0.018 too low, and the floor inside the solving is 0.006 too low. Forsyth and Vetzal [study this in detail](https://cs.uwaterloo.ca/~paforsyt/con7.pdf). They write that the maximum afterwards can only be of first order in time. They also find that the better treatment does not reach second order with equal steps, and they propose steps of changing length. Their own way to the floor is a penalty: a large extra payment into the equation wherever the value falls below the payoff.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that depend on the scheme">
+
+<Compare title="How many shares does the hedge need after a move?">
+
+<Without>
+
+"Crank-Nicolson cannot explode, so 20 steps are fine. The price is within 1.5 cents. Gamma at 100 is 0.064. If the share moves by 1, we have to trade 6.4 shares for 100 options. **Prepare for that.**"
+
+</Without>
+
+<With>
+
+"Gamma is 0.064 at one node and −0.015 at the next. No put has that. It is the zigzag of the kink. With four implicit half steps it is 0.0188 and smooth. **We trade 1.9 shares,** not 6.4."
+
+</With>
+
+</Compare>
+
+<Compare title="The share is at 77, the day before its report">
+
+<Without>
+
+"Our grid uses one volatility, 22%. The exercise line is at 79 on this day. The share is below it. **Exercise now** and earn interest on the strike."
+
+</Without>
+
+<With>
+
+"After reports this share moves three times as much. The grid can use a volatility for each day, and then the line is at 76 before the report. **Wait.** A week later the line is above 80, and we look again."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: long steps with a floor">
+
+<ModelStep step="modelling">
+
+<Look at="the-kink-that-stays" step={1}>
+
+We are modelling the value of a put that can be used at any time, at all share prices and all dates up to expiry. The decisions: the price for a client, the gamma for the hedge, and on which day to exercise.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The volatility is a known function of the date. Step 7 measures it from few report weeks.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+There is a single exercise line, and below it the put is used. Lesson 13.5 shows this for a positive rate and no dividends.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price moves without jumps. In real report weeks a good part of the move comes overnight, in one piece.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+d &= V + (1-\theta)\,\Delta\tau\,LV \\
+x - \theta\,\Delta\tau\,Lx &\ge d, \qquad x \ge g \\
+\text{at each node } & \text{one of the two is } =
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Delta x$ | Distance of the nodes in log price | none | 0.01 |
+| $\Delta\tau$ | Time step | years | 1/40 |
+| $\theta$ | Part of the end of the step | none | 1, then 0.5 |
+| $\lambda$ | Weight from the bend | none | 5 |
+| $g$ | Payoff, the floor | currency | a put |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`d = \htmlData{term=known}{V + (1-\theta)\,\Delta\tau\,LV}`,
+    String.raw`w = c_j/b_{j+1}, \quad \htmlData{term=down}{b_j \leftarrow b_j - w\,a_{j+1}}`,
+    String.raw`x_j = \htmlData{term=back}{(d_j - a_j x_{j-1})/b_j}`,
+    String.raw`x_j \leftarrow \htmlData{term=floor}{\max(x_j,\, g_j)}`,
+  ]}
+  terms={[
+    { id: 'known', label: 'The known side' },
+    { id: 'down', label: 'Remove the upper neighbour' },
+    { id: 'back', label: 'Fill in the values' },
+    { id: 'floor', label: 'Early exercise' },
+  ]}
+  lines={[
+    { code: 'd[1:-1] += (1 - theta) * (a * V[:-2] + b * V[1:-1] + c * V[2:])', term: 'known' },
+    { code: 'mid[i] -= w * low[i + 1]', term: 'down' },
+    { code: 'x[i] = (d[i] - (low[i] * x[i - 1] if i else 0)) / mid[i]', term: 'back' },
+    { code: 'x[i] = max(x[i], floor[i])', term: 'floor' },
+  ]}
+/>
+
+<PythonCell cell={cells.grid} />
+
+The function `plan` writes the list of steps: four implicit halves first, then Crank-Nicolson. `march` follows any such list, also one with a different volatility for each step.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.grid]} />
+
+- **The solver** agrees with a general one on random equations.
+- **The orders.** Twice as many steps halve the time error of the implicit scheme and quarter the one of Crank-Nicolson. The nodes stay the same here, so only the error of the time steps is seen.
+- **The three conditions** hold at every node, to within rounding. That is a better test than one price, because it needs no reference.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.grid]} />
+
+- **The first steps decide about gamma.** Without implicit ones it is 0.0641 at the strike and has the wrong sign nearby. Two halves nearly repair it, and four do. The price hides the problem.
+- **All steps implicit** give a smooth gamma too, but the price is 0.049 too low.
+- **Where the maximum is taken** matters at every number of steps. With 40 steps the errors are 0.018 and 0.006. The last few thousandths come from the distance between the nodes and stay in both columns.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share with three years of history. It reports every 63 days, and on the five days after a report it moves much more. A grid can take this in: each day gets its own volatility. We measure one volatility for all days, and then two.
+
+<PythonCell cell={cells.fit} before={[cells.grid]} />
+
+- **The price hardly changes,** 6.75 against 6.79. Over a year the calm days and the report weeks add up to nearly the same variance.
+- **The exercise line does change.** It falls before each report, because waiting is worth more, and jumps up after it. With one volatility you would give the option away just before the interesting days.
+- **The range is wide.** Sixty days after reports give 0.52 ± 0.09, and the price is uncertain by 0.74. The truth, 7.03, is inside. An error of 0.006 from the grid does not matter next to that.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the grid** if half the time step hardly changes the price, and if gamma is smooth from node to node.
+
+**Do not trust** a long step only because nothing explodes. And do not trust the pass with a floor if there may be two exercise lines.
+
+**What I would do differently because of this:** I would plot gamma for every new grid before I look at the price.
+
+<SaveModel id="15.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.7 Implicit schemes and early exercise" file="15-7-implicit-schemes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the long step fails">
+
+**The step is too long for the answer.** With five implicit steps for a year the put is 0.19 too cheap. Nothing on the grid looks strange. The explicit scheme at least tells you, loudly, when the step is too long.
+
+**The payoff has a cliff.** A digital option holds much more of the short waves than a put. The paper of 2002 finds that for such payoffs the implicit start is not enough for second order. The payoff itself has to be smoothed on the nodes as well, or the strike has to lie halfway between two of them.
+
+<Look at="sweep-by-node" step={1}>
+
+**There are two exercise lines.** Le Floc'h shows that this can happen for a put when the interest rate is negative. Then a single pass with a floor gives a wrong answer without a warning. The sweeps still work, since they never ask where the line is.
+
+</Look>
+
+**The drift is strong.** The implicit scheme has no limit on $\Delta\tau$, but the one on the distance is still there: $\Delta x \le \sigma^2/\lvert m\rvert$. With a volatility of 2% a long step does not help.
+
+**There are two shares.** Each node then has neighbours in two directions. The system no longer has three diagonals, and one pass down and up does not solve it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three hours of medicine">
+
+The speed is again 50% an hour, and one step takes three hours. (a) By which factor does each of the three rules multiply the amount? (b) Which one is closest to the truth? (c) From which step on does the average give a negative amount? (d) From which step on do the swings of the start rule grow?
+
+<Hint>
+
+Use the three lines of the table with $h = 3$. For (d) ask when the factor is below $-1$.
+
+</Hint>
+
+<Solution>
+
+(a) Start: $1 - 1.5 = -0.5$. End: $1/2.5 = 0.4$. Average: $0.25/1.75 = 0.143$.
+
+(b) The truth is $e^{-1.5} = 0.223$. The average misses it by 0.080, the end by 0.177, the start by 0.723.
+
+(c) $1 - 0.25h < 0$ for more than 4 hours.
+
+(d) $1 - 0.5h < -1$ for more than 4 hours too. It is the same limit twice: where the average begins to swing, the start rule explodes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Three equations by hand">
+
+Solve this system with one pass and one pass back:
+
+$$
+\begin{aligned}
+3x_1 - x_2 &= 5 \\
+-x_1 + 3x_2 - x_3 &= -2 \\
+-x_2 + 3x_3 &= 8
+\end{aligned}
+$$
+
+(a) Remove $x_3$ from the second row and then $x_2$ from the first. (b) Find $x_1$, $x_2$, $x_3$. (c) Now $x_1$ may not be below 2.5. Put the floor into the pass back. (d) Compare with the maximum taken afterwards.
+
+<Hint>
+
+Add one third of the last row to the second one. Then the second row has only $x_1$ and $x_2$.
+
+</Hint>
+
+<Solution>
+
+(a) The second row becomes $-x_1 + \frac83x_2 = \frac23$. Add $\frac38$ of it to the first: $\frac{21}{8}x_1 = \frac{21}{4}$.
+
+(b) $x_1 = 2$, then $x_2 = (\frac23 + 2)/\frac83 = 1$, then $x_3 = (8 + 1)/3 = 3$.
+
+(c) $x_1 = 2.5$, then $x_2 = (\frac23 + 2.5)/\frac83 = 1.1875$, then $x_3 = 9.1875/3 = 3.0625$.
+
+(d) The maximum afterwards gives $2.5$, $1$, $3$. The neighbours have not heard that $x_1$ is worth more. In the option these are the nodes just above the exercise line, and their values are too low.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `sweep(x, low, mid, up, d, floor, omega)`, one projected sweep over all inner nodes. The loop around it is already there and counts how many sweeps are needed.
+
+<PythonCell cell={cells.first} />
+
+<Hint>
+
+Row $i$ solved for $x_i$ is $y = (d_i - a_ix_{i-1} - c_ix_{i+1})/b_i$. The new value is $x_i + \omega(y - x_i)$, but at least the floor.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.first.solution} />
+
+All four values of $\omega$ lead to 2.964. Only the number of sweeps differs. It is higher than in the picture, because this loop stops only when no node moves by more than a millionth. The frequent mistakes are to use the old value of the left neighbour, and to apply the floor once at the end of the sweep. Then the neighbours do not hear of it in time.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. Fifty steps on a fine grid">
+
+$\sigma = 20\%$, one year, 50 time steps, $\Delta x = 0.005$, and take $r = 0$ for the waves. (a) Compute $\lambda$. (b) By which factor does each of the three schemes multiply the shortest wave? (c) How much of it is left after 50 steps of Crank-Nicolson? (d) How much is left after four implicit half steps alone?
+
+<Hint>
+
+An implicit half step has $\frac12\lambda$ in the place of $\lambda$.
+
+</Hint>
+
+<Solution>
+
+(a) $\lambda = 0.04 \times 0.02/(2 \times 0.000025) = 16$.
+
+(b) Explicit $1 - 64 = -63$. Implicit $1/65 = 0.015$. Crank-Nicolson $-31/33 = -0.939$.
+
+(c) $0.939^{50} = 0.044$. More than 4% of the zigzag reaches today.
+
+(d) Each half step gives $1/(1 + 2\lambda) = 1/33$, and four give $8.4 \times 10^{-7}$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. A good price and a wild gamma">
+
+"Your Crank-Nicolson pricer matches the reference to a cent, but gamma jumps up and down around the strike. Crank-Nicolson is unconditionally stable. So what is wrong, and what do you do?"
+
+<Hint>
+
+What does stable promise about a wave? What does it not promise? Where do short waves come from?
+
+</Hint>
+
+<Solution>
+
+Stable promises that no wave grows. It does not promise that short waves die. For long steps the factor of the shortest wave is close to $-1$, so the zigzag from the kink of the payoff survives with changing sign. In the price it is small. Gamma divides it by the square of the distance between two nodes, and there it is large.
+
+First check: does the pattern change sign from node to node, and does it shrink with more time steps? Then replace the first two steps by four implicit half steps. The order stays two. Shorter steps, up to twice the explicit limit, work as well and cost more.
+
+I would not smooth gamma afterwards. That hides the pattern and also changes the true gamma near expiry, where it really is steep. A strong answer adds that all steps implicit would cure it too, at the price of an error of first order.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Why the sweeps arrive">
+
+Take $\omega = 1$ and $\lvert\mu\rvert \le \lambda$. Let $x^*$ be the solution with the floor. (a) Show that $\lvert\max(a, g) - \max(b, g)\rvert \le \lvert a - b\rvert$. (b) Let $E$ be the largest error on the grid before a sweep. Show that after it no error is larger than $qE$, with $q = 2\lambda/(1 + 2\lambda + r\Delta\tau)$. (c) For $\lambda = 12.5$, $r = 5\%$ and $\Delta\tau = 0.25$, how many sweeps are surely enough to bring an error of 3 below 0.001? (d) The picture needed 71. Why fewer? (e) What happens to $q$ if you halve $\Delta x$ and keep $\Delta\tau$?
+
+<Hint>
+
+At each node $x_j^* = \max(g_j, y_j^*)$, where $y_j^*$ is its row solved with the right neighbours. Go through the nodes in the order of the sweep.
+
+</Hint>
+
+<Solution>
+
+(a) If both are above $g$, the gap is $\lvert a - b\rvert$. If both are below, it is 0. If $a > g \ge b$, the left side is $a - g \le a - b$.
+
+(b) By (a) the new error at node $j$ is at most the error of $y_j$. That is made of the errors of both neighbours with the weights $(\lambda \mp \mu)/(1 + 2\lambda + r\Delta\tau)$. These are not negative and add up to $q$. The right neighbour still has an error of at most $E$. The left one is already new, with an error of at most $qE \le E$. So the new error is at most $qE$.
+
+(c) $q = 25/26.0125 = 0.961$. From $3q^n \le 0.001$ follows $n \ge 201.7$, so 202 sweeps.
+
+(d) The bound takes the largest error at both neighbours of every node. In truth the errors are small near the edges and on the floor, and the left neighbour is already better.
+
+(e) $\lambda$ grows four times, to 50, and $q$ moves closer to 1: $100/101.0125 = 0.990$. So the sweeps get slower on finer grids. The pass down and up always takes the same work per node.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Explicit, implicit, Crank-Nicolson:** the changes at the start of the step, at its end, or the average.
+- **Implicit steps never explode,** but the time error is of first order.
+- **Crank-Nicolson is of second order,** and with long steps it keeps the zigzag of the kink. Look at gamma.
+- **Begin with four implicit half steps.** The zigzag is gone and the order stays.
+- **Three diagonals** are solved in one pass down and one pass up, about 8 operations per node.
+- **Early exercise belongs into the step.** The maximum afterwards prices a Bermudan option.
+- **One exercise line and no positive neighbour in the matrix:** put the floor into the pass. Otherwise use sweeps.
+
+This lesson builds on 15.6 (the grid and its waves), 13.5 (the three conditions) and 10.5 (exercise on a few dates).
+
+<FinishLesson id="15.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

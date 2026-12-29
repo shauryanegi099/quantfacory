@@ -1,0 +1,661 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have a handful of points and want to draw the best line through them. Everybody squares the misses and makes the sum as small as possible. Why squares? And when does that rule lead you to a bad line?
+
+</Question>
+
+<Intuition title="Ask the model how surprised it is">
+
+Draw a line through some dots with a ruler. You will hold it so that the dots are close on both sides. To let a computer do this, you must say what "close" means for all dots together.
+
+One answer is geometry. Put a square on every miss, and turn the line until the total area is as small as possible.
+
+<SceneBySlug slug="squares-on-a-line" />
+
+The other answer is probability. A model does not only draw a line. It also says how far the dots usually lie from it. So it can tell you how surprised it would be by the dots that came. Choose the line that is the least surprised.
+
+The second answer is the better one, because it tells you what the first one takes for granted. Squares are right if the misses follow a bell curve. If they do not, the least surprised line is another one.
+
+</Intuition>
+
+<RealWorld title="Five bills from the electrician">
+
+An electrician came to your house five times. The numbers are made up.
+
+| Hours of work | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| Bill | 80 | 105 | 155 | 170 | 215 |
+
+Next month you need a visit of four hours. What will it cost? And what does the electrician charge for coming, and what for an hour?
+
+The bills do not lie on a line, because small parts and rounding come on top. Let us find the best line by hand.
+
+- The averages are 3 hours and 145.
+- Multiply, for each visit, "hours minus 3" by "bill minus 145", and add up: $130 + 40 + 0 + 25 + 140 = 335$.
+- Square "hours minus 3" and add up: $4 + 1 + 0 + 1 + 4 = 10$.
+
+The slope is $335/10 = 33.5$ for an hour. The line goes through the averages, so coming costs $145 - 3 \times 33.5 = 44.5$. A visit of four hours should cost $44.5 + 4 \times 33.5 = 178.5$.
+
+The misses are $2,\, -6.5,\, 10,\, -8.5$ and $3$. Their squares add up to 227.5. No other line does better, and the next part shows why.
+
+</RealWorld>
+
+<Maths title="From squares to likelihood">
+
+### The line with the smallest squares
+
+Point $i$ has the known value $x_i$ and the measured value $y_i$. The line is $a + bx$, and its <Term id="residual">misses</Term> are $y_i - a - bx_i$. We look for the lowest point of
+
+$$
+S(a,b) = \sum_{i=1}^n (y_i - a - b x_i)^2 .
+$$
+
+<Statement kind="Theorem" name="Least squares line">
+
+If the $x_i$ are not all equal, $S$ has exactly one lowest point:
+
+$$
+\hat b = \frac{\sum (x_i - \bar x)(y_i - \bar y)}{\sum (x_i - \bar x)^2}, \quad \hat a = \bar y - \hat b\,\bar x .
+$$
+
+</Statement>
+
+The hat means "computed from data". This rule is called <Term id="least-squares">least squares</Term>.
+
+<Derivation>
+
+<Step>
+
+**Both slopes of $S$ are zero at a lowest point.** Write $m_i$ for the misses there. Then
+
+$$
+\begin{aligned}
+\frac{\partial S}{\partial a} &= -2 \sum m_i = 0 \\
+\frac{\partial S}{\partial b} &= -2 \sum m_i\,x_i = 0
+\end{aligned}
+$$
+
+<Why>
+
+If a slope were not zero, a small step against it would make $S$ smaller (lesson 0.5). The factor $x_i$ comes from the chain rule.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve.** The first equation says $\bar y = \hat a + \hat b \bar x$. Put this into the second one:
+
+$$
+\sum \bigl((y_i - \bar y) - \hat b\,(x_i - \bar x)\bigr)\,x_i = 0 .
+$$
+
+<Why>
+
+You may replace the last $x_i$ by $x_i - \bar x$, because the brackets add up to zero. Solving for $\hat b$ gives the formula. The sum below the line is not zero, since the $x_i$ are not all equal.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It is the lowest point, and the only one.** For any other line,
+
+$$
+\begin{aligned}
+S(a,b) = {}& S(\hat a,\hat b) \\
+&+ \sum \bigl(\hat a - a + (\hat b - b)x_i\bigr)^2 .
+\end{aligned}
+$$
+
+<Why>
+
+Its misses are $m_i + (\hat a - a) + (\hat b - b)x_i$. When you square and add up, the mixed terms vanish, because $\sum m_i = 0$ and $\sum m_i x_i = 0$. What is left cannot be negative. It is zero only if both lines agree at all $x_i$, and at two different places only equal lines do.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Try it on the bills. Lift the best line by 10, and the extra sum is $5 \times 10^2 = 500$.
+
+### The likelihood
+
+Now the second answer. The model says
+
+$$
+y_i = a + b x_i + m_i ,
+$$
+
+where the $m_i$ are independent and come from a density $f_s$ with a spread $s$.
+
+<Statement kind="Definition" name="Likelihood">
+
+The <Term id="likelihood">likelihood</Term> of the parameters is the density that the model gives to the data that came:
+
+$$
+L(a,b,s) = \prod_{i=1}^n f_s(y_i - a - b x_i).
+$$
+
+Its logarithm $\ell = \log L$ is the <Term id="log-likelihood">log-likelihood</Term>. The parameters with the largest $\ell$ are the <Term id="maximum-likelihood">maximum likelihood</Term> estimate.
+
+</Statement>
+
+The sign $\prod$ means "multiply all of these". The densities are multiplied because the misses are independent. The data is fixed, and the parameters move. So $L$ is not a probability of the parameters. It says how well each choice explains what you saw.
+
+<Statement kind="Theorem" name="Why squares">
+
+Let the misses be independent and normal, with mean 0 and the same spread $s$ for all points. Then
+
+$$
+\ell = -n \log\bigl(s\sqrt{2\pi}\bigr) - \frac{S(a,b)}{2 s^2}.
+$$
+
+So for every $s$ the most likely line is the least squares line. The most likely spread is $\hat s = \sqrt{S(\hat a,\hat b)/n}$, if the points do not lie exactly on a line.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take the logarithm of one bell curve.**
+
+$$
+\log f_s(m) = -\log\bigl(s\sqrt{2\pi}\bigr) - \frac{m^2}{2s^2}
+$$
+
+<Why>
+
+The normal density is $\frac{1}{s\sqrt{2\pi}}\,e^{-m^2/(2s^2)}$. The logarithm undoes the exponential function. This is where the square comes from.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up over the points.** The sum of the $m_i^2$ is $S(a,b)$. It is the only place where $a$ and $b$ appear, and it has a minus sign. The largest $\ell$ needs the smallest $S$.
+
+<Why>
+
+The logarithm turns the product into a sum. It is increasing, so the highest point stays in the same place.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The spread.** With $S$ at its smallest value,
+
+$$
+\frac{\partial \ell}{\partial s} = -\frac ns + \frac{S}{s^3} = 0
+\quad\Rightarrow\quad s^2 = \frac Sn .
+$$
+
+<Why>
+
+For small $s$ the slope is positive and for large $s$ it is negative, so this is the highest point. If all points lie on a line, $S = 0$, and $\ell$ grows without limit as $s \to 0$. Then there is no best $s$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the bills $\hat s = \sqrt{227.5/5} = 6.75$. This is a little too small on average, because the line was chosen to be close to these very points. Two parameters were fitted, so divide by $n - 2$ instead: $\sqrt{227.5/3} = 8.71$. Use that when you want to know how uncertain the line is.
+
+### Other misses, other lines
+
+The same steps work for other densities. If you change the density, you change the rule.
+
+| Misses | What gets small |
+|---|---|
+| normal, same spread | $\sum m_i^2$ |
+| normal, spread $s_i$ | $\sum m_i^2/s_i^2$ |
+| Laplace | $\sum \lvert m_i \rvert$ |
+| Student t, given $\nu$ | $\sum \log\bigl(1 + \tfrac{m_i^2}{\nu s^2}\bigr)$, for given $s$ |
+
+The <Term id="laplace-distribution">Laplace</Term> density falls like $e^{-|m|/c}$, slower than the bell curve. Compare a miss of 10 with a miss of 2. In squares it weighs 25 times as much, in absolute size 5 times. With the <Term id="student-t">Student t</Term>, a very large miss counts hardly more than a large one.
+
+### How sure is the slope?
+
+<Statement kind="Proposition" name="Error of the slope">
+
+If the misses are independent with mean 0 and the same finite variance $s^2$, then $\hat b$ is right on average, and its <Term id="standard-error">standard error</Term> is
+
+$$
+\frac{s}{\sqrt{\sum (x_i - \bar x)^2}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The slope is a weighted sum of the misses.**
+
+$$
+\hat b = b + \frac{\sum (x_i - \bar x)\,m_i}{\sum (x_i - \bar x)^2}
+$$
+
+<Why>
+
+Put $y_i = a + b x_i + m_i$ into the formula for $\hat b$. The $a$ drops out, because $\sum (x_i - \bar x) = 0$, and $b$ is multiplied by 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the variances.** The variance of the fraction is $s^2 \sum (x_i - \bar x)^2$ divided by $\bigl(\sum (x_i - \bar x)^2\bigr)^2$.
+
+<Why>
+
+The variances of independent parts add up, each with its factor squared. The bell curve is not needed here.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the bills this is $8.71/\sqrt{10} = 2.75$. If you want a precise slope, choose points that are far apart in $x$.
+
+</Maths>
+
+<Animation title="Multiply the heights">
+
+Here is the likelihood at work. On the line stands a bell curve at each hour, lying on its side. The mark shows how high the bell is at the bill that came.
+
+<SceneBySlug slug="bells-on-a-line" />
+
+The factor 104 comes from the theorem. The line with 40 an hour has a sum of squares of 650 and not 227.5. The difference divided by $2\hat s^2 = 91$ is 4.64, and $e^{4.64} = 104$.
+
+A thousand points would multiply a thousand such heights. The result is usually too small or too large for a computer to store. That is the practical reason for the logarithm.
+
+</Animation>
+
+<QuantUse title="What does it cost to trade a lot?">
+
+If you buy a large amount of a share, you push the price up while you buy. This is called <Term id="market-impact">market impact</Term>. An analyst of trading costs collects past trades. For each trade she has the size, in percent of the volume traded that day, and the cost in <Term id="basis-point">basis points</Term>. A line through these points says what the next trade will cost:
+
+$$
+\text{cost} = a + b \times \text{size}.
+$$
+
+The height $a$ is what even a tiny trade pays, and $b$ is the price of being large. Portfolio managers use the line before they trade. If an idea should earn 20 basis points and the trade costs 14, it is worth doing. If it costs 26, it is not.
+
+Now suppose that one of the trades took place in the minute when bad news came out. The price ran away, and the trade cost 44 basis points. The news did that, and not the size of the trade. The line does not know it.
+
+<InYourPapers>
+
+You will fit parameters to many prices or changes at once there. What does your fit take for granted about the misses: one spread for all, or a larger one where the prices are less certain? Which points stand so far out that a single wrong price among them could turn the result? How would you find out, before you look at the result, whether your answer depends on squares?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same points, another decision">
+
+<Compare title="Is the electrician cheating?">
+
+<Without>
+
+"The electrician says it is 40 for coming and 35 an hour. The five bills add up to 725 for 15 hours. That is 48.3 an hour, 38% more than agreed. I will complain."
+
+</Without>
+
+<With>
+
+"The line says 44.5 for coming and 33.5 an hour. The errors of these two numbers are about 9.1 and 2.75. Both agreed prices are half an error away. The bills are what was agreed. I pay."
+
+</With>
+
+</Compare>
+
+Eight trades, made up: sizes of 1% to 8%, and costs of 3.4, 5.2, 6.3, 8.2, 9.4, 11.1, 12.3 and 44 basis points. The last one met the news. An idea needs a trade of 8% and should earn 20 basis points.
+
+<Compare title="Trade or not?">
+
+<Without>
+
+"Least squares gives $-5.5 + 3.99 \times \text{size}$. At 8% the trade costs 26 basis points, more than the idea earns. We drop it."
+
+</Without>
+
+<With>
+
+"That line says we are *paid* 1.5 basis points for a trade of 1%. Something is wrong. The line with the smallest absolute misses is $1.86 + 1.54 \times \text{size}$. It passes close to seven of the eight trades, and at 8% it says 14. We trade, and we write down that news can cost us 30 more."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: fit a line and question the misses">
+
+<ModelStep step="modelling">
+
+We are modelling a cost that grows with size, first a bill and later a trade. The decision is what to expect from the next one. Both functions below are the formulas from above, line by line. The first one gives back two numbers, and `a, b = best_line(...)` takes them apart.
+
+<PythonCell cell={cells.bills} />
+
+A slope of 36 is only half as likely as the best one. Nobody could tell these two apart with five bills. A slope of 40 is 104 times less likely. And 48.3, the average price of an hour, is out of the question.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The average lies on a straight line. For the electrician that is nearly true by contract. The costs of trading bend, as step 7 shows.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The misses are independent. Two visits have little to do with each other. Two trades on the same wild day do.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The misses are normal. For trades, a few very large misses are part of life.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+m_i &= y_i - (a + b x_i) \\
+\ell &= -n\log\bigl(s\sqrt{2\pi}\bigr) - \frac{\sum m_i^2}{2s^2}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_i$ | Hours of visit $i$ | hours | 1 to 5 |
+| $y_i$ | Bill | money | 80 to 215 |
+| $a$ | Price of coming | money | 44.5 |
+| $b$ | Price of an hour | money per hour | 33.5 |
+| $s$ | Spread of the misses | money | 6.75 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=miss}{m_i = y_i - (a + b x_i)}`,
+    String.raw`\ell = \htmlData{term=width}{-n\log\bigl(s\sqrt{2\pi}\bigr)}`,
+    String.raw`\qquad \htmlData{term=fit}{-\;\frac{\sum m_i^2}{2s^2}}`,
+  ]}
+  terms={[
+    { id: 'miss', label: 'Miss' },
+    { id: 'width', label: 'Price of wide bells' },
+    { id: 'fit', label: 'Price of missing' },
+  ]}
+  lines={[
+    { code: 'miss = y - (a + b * x)', term: 'miss' },
+    { code: 'width = -n * np.log(s * np.sqrt(2 * np.pi))', term: 'width' },
+    { code: 'fit = -(miss**2).sum() / (2 * s**2)', term: 'fit' },
+  ]}
+/>
+
+The two parts pull against each other. A small $s$ makes the first part large, but then every miss is punished hard. A large $s$ forgives every miss, but gives no point a high density. The best $s$ lies in between.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Four different methods must find the same line.
+
+- The formula.
+- `np.linalg.lstsq`, which you met in lesson 1.2. It takes a table with one column for each parameter. The column of ones belongs to $a$.
+- Steps downhill. `walk_downhill` starts at the line $0 + 0x$ and moves $a$ and $b$ a little against the two slopes from the derivation. This is <Term id="gradient-descent">gradient descent</Term>.
+- `minimize` from `scipy.optimize`. You give it a function and a start, and it looks for the lowest point. We want the *highest* log-likelihood, so we hand it over with a minus sign. The place it finds is in `search.x`.
+
+The search uses `log_s`, the logarithm of the spread, because $e^{\text{anything}}$ is positive. So the search can never try a negative spread.
+
+`a += c` is short for `a = a + c`, and `a = b = 0.0` fills two names with the same value. In `for _ in range(rounds)` the name `_` says that nobody needs the counter. `roads` is a dictionary, as in lesson 1.5. The names `a_` and `b_` have a line at the end so that they do not overwrite `a` and `b`.
+
+<PythonCell cell={cells.check} before={[cells.bills]} />
+
+They agree to about seven digits. The last lines draw 20,000 new sets of bills from a known line. The slopes spread by 2.760, and the formula says 2.751.
+
+Try `step=0.02` in `walk_downhill`. The numbers explode. Each step then jumps over the lowest point and lands higher up on the other side. Lesson 1.8 looks at such failures.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much harm does one <Term id="outlier">strange value</Term> do? `fit_line` finds the most likely line for any kind of misses. `kind.logpdf` is the logarithm of a density, and `method="Nelder-Mead"` is a search that needs no slopes. It starts from two different lines and keeps the better result.
+
+`[*line, 1.0]` is a list with everything from `line` and then 1.0. `lambda result: result.fun` is a small function without a name. It gives back the lowest value that a search has found, and `min(found, key=...)` uses it to pick the best search. `kinds.values()` holds the three densities.
+
+<PythonCell cell={cells.sensitivity} before={[cells.bills, cells.check]} />
+
+**With normal misses, one trade out of 40 can turn the slope from 1.42 into 5.17.** It is the size *and* the place of the strange value that matter. In the middle, the same 250 basis points change the slope only from 1.42 to 1.52. With Laplace or Student t misses it hardly matters here where it stands and how large it is. (A point that stands much further out in $x$ than all others can turn those lines too.)
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now 400 <strong>synthetic</strong> trades. The true cost bends. It is 1 plus 4 times the square root of the size. The misses have fat tails. We pretend not to know any of this and fit three models.
+
+`lambda q: q` gives back what it gets, so the first two models are straight lines in the size. The third one is a straight line in the *root* of the size, and that is why the same `fit_line` can fit it. `np.array_split` cuts the sorted trades into five groups, and the ± in the table is one standard error.
+
+<PythonCell cell={cells.fit} before={[cells.bills, cells.check, cells.sensitivity]} />
+
+- **The log-likelihood compares the models.** All three have two parameters for the curve and one for the spread, so the comparison is fair. Fat tails gain 74 points over normal misses, and the root gains 24 more.
+- **The best model finds the truth.** Its slope is 3.98 with a standard error of 0.12, and the true value is 4. The factor $\sqrt{1.5}$ in the error belongs to the Student t with $\nu = 3$. Lesson 3.2 derives it.
+- **The misses of the lines have a pattern.** They are negative for small trades, positive for larger ones, and near zero at the end. No choice for the misses can repair that. The line is the wrong curve.
+- **Inside the data the wrong curve does little harm.** At 12% it says 15.4, and the truth is 14.9. At 40%, where there are no trades, it says 42, and the truth is 26.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a fitted line inside the range of its data**, after you have looked at the misses.
+
+**Do not trust it outside that range,** and do not trust a slope that hangs on one point.
+
+**What I would do differently because of this:** fit every line twice, with squares and with a fat-tailed likelihood. If the two agree, use squares. If they do not, find the points that make the difference before you decide anything.
+
+<SaveModel id="1.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.7 Fitting a model: least squares and maximum likelihood" file="1-7-fitting" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="One lamp on the bill">
+
+<SceneBySlug slug="one-strange-bill" />
+
+**A strange value far from the middle.** Least squares follows it. Here the line ends with an electrician who pays you 55.5 for ringing the bell. A nonsense parameter like this is a gift, because it tells you to look.
+
+**A strange value that is the truth.** Do not remove the lamp without a thought. If lamps are part of your life, the average bill does contain them, and least squares is the method that aims at the average. A line with the smallest absolute misses aims at the middle bill. For a budget over many visits you want the average. For "what will this visit probably cost" you want the middle.
+
+**The wrong curve.** The likelihood compares only the models that you give it. The best line is still a line. Draw the misses against $x$ and look for a pattern.
+
+**Too many parameters.** A curve with five parameters can go through all five bills. The misses are zero, the likelihood has no upper limit, and the next bill will be a surprise. One more parameter never lowers the largest likelihood and nearly always raises it, so it cannot be used alone to compare a small model with a large one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three points by hand">
+
+Fit a line to the points $(0, 1)$, $(1, 3)$ and $(2, 4)$. What are the misses, and what do they add up to? How large is the sum of their squares?
+
+<Hint>
+
+The averages are $\bar x = 1$ and $\bar y = \tfrac83$. Below the line in the formula stands $1 + 0 + 1 = 2$.
+
+</Hint>
+
+<Solution>
+
+Above the line stands $(-1)(1 - \tfrac83) + 0 + (1)(4 - \tfrac83) = \tfrac53 + \tfrac43 = 3$. So $\hat b = \tfrac32$ and $\hat a = \tfrac83 - \tfrac32 = \tfrac76$.
+
+The line has the values $\tfrac76, \tfrac{16}{6}, \tfrac{25}{6}$. The misses are $-\tfrac16, +\tfrac26, -\tfrac16$. They add up to 0, as they must. The squares add up to $\tfrac{1 + 4 + 1}{36} = \tfrac16$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A model without a line">
+
+The model is $y_i = a + m_i$, one level plus misses. Show that the level with the smallest squared misses is the average, and that a level with the smallest absolute misses is the <Term id="median">median</Term>. Compute both for 2, 3, 4, 5 and 36. Which one do you use if you want to know what to pay in total for a hundred such things?
+
+<Hint>
+
+For the absolute misses, move the level a little to the right. How many misses grow, and how many shrink?
+
+</Hint>
+
+<Solution>
+
+**Squares.** The slope of $\sum (y_i - a)^2$ is $-2 \sum (y_i - a)$. It is zero for $a = \bar y$. The sum is a parabola that opens upwards, so this is the lowest point.
+
+**Absolute misses.** Move $a$ up by a small amount $e$. For each value below $a$ the miss grows by $e$, and for each value above it shrinks by $e$. The sum falls as long as more values lie above than below. It stops falling when half of them lie on each side, at the median.
+
+The average is 10 and the median is 4. For the total of a hundred such things you need the average, because $100 \times 10$ counts the large ones as well. The median says what a typical one costs. If the 36 is a typing mistake for 3.6, the median hardly cares.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Some points are measured well and others badly. Point $i$ has a normal miss with its own known spread $s_i$. Then the most likely line has the smallest $\sum m_i^2/s_i^2$. Its formula is the old one with weights $w_i = 1/s_i^2$ in every sum and in both averages:
+
+$$
+\begin{aligned}
+\bar x_w &= \frac{\sum w_i x_i}{\sum w_i} \\
+\hat b &= \frac{\sum w_i (x_i - \bar x_w)(y_i - \bar y_w)}{\sum w_i (x_i - \bar x_w)^2}
+\end{aligned}
+$$
+
+Write `weighted_line(x, y, s)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Start with `w = 1 / s**2`. Then compute the two weighted averages, then the slope, then the height.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The first three points lie on the line $8 + 2x$. The rough last point says 26 where this line says 16. The answer is $7.84 + 2.10x$, so it moves the line only a little. Ordinary least squares would give $3 + 5x$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The other way round">
+
+You fit the returns of share B on those of share A and get a slope of 0.8. Both shares have the same volatility. A colleague fits A on B and expects a slope of $1/0.8 = 1.25$. What slope comes out, and what is wrong with the idea?
+
+<Hint>
+
+Write both slopes with the sums $\sum (x_i-\bar x)(y_i - \bar y)$, $\sum (x_i-\bar x)^2$ and $\sum (y_i-\bar y)^2$. What is their product?
+
+</Hint>
+
+<Solution>
+
+Call the three sums $C$, $V_x$ and $V_y$. The first slope is $C/V_x$ and the second is $C/V_y$. With equal volatilities $V_x = V_y$, so the second slope is also 0.8.
+
+The product of both slopes is $C^2/(V_xV_y) = \rho^2$, the squared correlation. It is 1 only if all points lie on a line. Here $\rho = 0.8$.
+
+The two fits answer different questions. One makes the misses in B small, the other the misses in A. "If A rises by 1%, B rises by 0.8% on average" cannot be turned around, because part of each move belongs to one share alone. The electrician's bills lie close to a line, and there the product is 0.98.
+
+A strong answer adds the use. To hedge B with A, fit B on A, because the misses in B are the risk that is left.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two quotes for one price">
+
+Two dealers tell you what they think a bond is worth. The first says 100, with a typical error of 1. The second says 103, with a typical error of 2. The errors are independent and normal with mean 0. Find the most likely true value, and the standard error of your answer, for any number of dealers. What changes if both dealers read the same newsletter?
+
+<Hint>
+
+Write the log-likelihood of the level $a$. Leave out everything that does not contain $a$.
+
+</Hint>
+
+<Solution>
+
+With values $y_i$ and spreads $s_i$,
+
+$$
+\ell(a) = \text{constant} - \sum \frac{(y_i - a)^2}{2 s_i^2}.
+$$
+
+Its slope is $\sum (y_i - a)/s_i^2$. Set it to zero, with $w_i = 1/s_i^2$:
+
+$$
+\begin{aligned}
+\hat a &= \frac{\sum w_i y_i}{\sum w_i} \\
+\operatorname{Var}(\hat a) &= \frac{\sum w_i^2 s_i^2}{(\sum w_i)^2} = \frac{1}{\sum w_i}
+\end{aligned}
+$$
+
+Here $w = (1, \tfrac14)$. The most likely value is $(100 + 25.75)/1.25 = 100.6$, and the standard error is $1/\sqrt{1.25} = 0.89$. The second dealer is three points higher and moves the answer by only 0.6. Still, the result is more precise than the better dealer alone.
+
+If both read the same newsletter, their errors are not independent. The densities may then not be multiplied, and the true error is larger than 0.89. In the extreme case the second quote contains no news at all. Counting it as news makes you too sure.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The least squares line** goes through the averages, with the slope $\sum (x_i-\bar x)(y_i-\bar y) / \sum (x_i-\bar x)^2$.
+- **The likelihood** is the density that the model gives to the data that came. Choose the parameters that make it largest.
+- **Squares belong to the bell curve.** Laplace misses lead to absolute values, known spreads $s_i$ to weights $1/s_i^2$, and fat tails to a rule that lets wild values go.
+- **One strange value far from the middle** turns the least squares line. In the middle it lifts it.
+- **After every fit, look at the misses.** A pattern means the wrong curve.
+
+This lesson builds on 0.5 (the slopes of a function of several variables) and 1.5 (the shape of the misses). Next, 1.8 shows how a search finds a lowest point, and how it fails. Lesson 1.9 fits a full model of a stock, 3.2 says how precise a maximum likelihood estimate is, and 3.5 goes deeper into regression.
+
+<FinishLesson id="1.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

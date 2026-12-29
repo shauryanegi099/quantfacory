@@ -1,0 +1,564 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A desk has a loss limit that is passed on only one day in 100. Last year it was passed on three days. Is the limit wrong?
+
+</Question>
+
+<Intuition title="How high is the wall?">
+
+A fishing village wants a wall against the sea. A wall that the water never passes would cost more than the village. So they choose a rule: on 99 days out of 100 the water stays below it.
+
+That sounds like a promise. It is a frequency, and it says that one day in 100 will be wet.
+
+<SceneBySlug slug="sea-wall" />
+
+In a year of 250 days a correct 99% wall brings 2.5 wet days on average, so three are no surprise. If the days are independent, a year without any wet day has a chance of only 8%.
+
+Replace the water by the loss of a day, and the wall is called <Term id="value-at-risk">Value at Risk</Term>. It is a <Term id="quantile">quantile</Term> of the loss, nothing more.
+
+</Intuition>
+
+<RealWorld title="Three builders">
+
+Nobody knows the true 99% height. Three builders offer to find it.
+
+| Builder | Method | Height | Weak point |
+|---|---|---:|---|
+| The clerk | sorts the log of 250 days, takes the third-highest water | 2.64 m | rests on three days |
+| The teacher | takes average 2.00 m and spread 0.30 m, fits a bell curve | 2.70 m | the sea may have another shape |
+| The engineer | invents 100,000 days from tides and winds, sorts them | as good as the model | knows only winds that were put in |
+
+The clerk's height is from the first animation. The teacher computes $2.00 + 2.326 \times 0.30 = 2.70$.
+
+All three look for the **same number**. They differ in what they trust: the past, a curve, or a model. Risk managers have the same three builders: *history*, *formula* and *simulation*.
+
+</RealWorld>
+
+<Maths title="The number, and three ways to it">
+
+### The definition, with its sign
+
+Let $L$ be the loss over a fixed period. A positive $L$ is bad, so $L$ is minus the profit. Choose a level $\alpha$, for example 0.99.
+
+<Statement kind="Definition" name="Value at Risk">
+
+$$
+\mathrm{VaR}_\alpha(L) = \inf\{x : \mathbb P(L \le x) \ge \alpha\}
+$$
+
+This is the smallest level $x$ that the loss does not pass with probability $\alpha$ or more.
+
+</Statement>
+
+A full statement has three parts: the amount, the level and the period. "Our Value at Risk is one million" has only one of them.
+
+- **The sign.** If the profits $X = -L$ have a density that is positive around the quantile, the same number is *minus* the 1% quantile of $X$. Forgetting this minus is the most common mistake in code.
+- **It can be negative.** A bank account that gains 5 every day has a Value at Risk of $-5$.
+- **Shift and scale.** For $b > 0$ we have $\mathrm{VaR}(a + bL) = a + b\,\mathrm{VaR}(L)$. Twice the position has twice the limit.
+- **The "or more"** matters if the loss can take only a few values. Problem 2 shows it.
+
+### First way: history
+
+Take the moves of the last $n$ days. Compute what *today's* position would have lost on each of them. Sort the losses, $L_{(1)} \le \dots \le L_{(n)}$, and read
+
+$$
+\hat q = L_{(k)}, \qquad k = \lceil \alpha n \rceil.
+$$
+
+This is <Term id="historical-simulation">historical simulation</Term>. For $n = 250$ and 99% we have $k = \lceil 247.5 \rceil = 248$, which is the third-largest loss.
+
+### Second way: a normal formula
+
+<Statement kind="Theorem" name="Value at Risk of a normal loss">
+
+If the profit is normal with average $\mu$ and standard deviation $\sigma > 0$, then
+
+$$
+\mathrm{VaR}_\alpha = -\mu + z_\alpha\,\sigma,
+\qquad z_\alpha = \Phi^{-1}(\alpha).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Standardise.** $\mathbb P(L \le x) = \Phi\!\left(\dfrac{x + \mu}{\sigma}\right)$.
+
+<Why>
+
+The loss is normal with average $-\mu$ and the same standard deviation. Subtract the average and divide by $\sigma$ (lesson 2.6).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set it equal to $\alpha$.** $\dfrac{x+\mu}{\sigma} = z_\alpha$, so $x = -\mu + z_\alpha\sigma$.
+
+<Why>
+
+$\Phi$ rises without jumps, so the smallest $x$ with probability $\alpha$ or more is the one with exactly $\alpha$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Shares worth 1,000,000 with a daily volatility of 1% and no average gain have a 99% Value at Risk of $2.3263 \times 10{,}000 = 23{,}263$ a day.
+
+For positions with options one often uses the slope of their value and the same formula. That is a second approximation, and it can go badly wrong.
+
+### Third way: simulation
+
+Write a model of the moves and draw many of them. Compute the loss of the position for each draw, sort, and read the quantile as before. Options are no problem, because each draw goes through the full position. The error from the number of draws can be made as small as you like. The error of the model stays.
+
+### How sure is the number?
+
+<Statement kind="Theorem" name="Error of a quantile">
+
+Let the $n$ losses be independent with the same distribution, and let its density $f$ be continuous and positive at the true quantile $q$. Then for large $n$ the estimate $\hat q$ is about normal around $q$, with
+
+$$
+\mathrm{SE}(\hat q) \approx \frac{1}{f(q)}\sqrt{\frac{\alpha(1-\alpha)}{n}}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Count.** The share of losses at or below $q$ has average $\alpha$ and standard error $\sqrt{\alpha(1-\alpha)/n}$.
+
+<Why>
+
+Each day is below $q$ with probability $\alpha$, independently. The count is binomial (lesson 2.5).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn an error in the share into an error in money.** Divide by $f(q)$.
+
+<Why>
+
+Near $q$ the distribution function is a line with slope $f(q)$. A step of $\Delta$ in height is a step of $\Delta/f(q)$ to the side.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In the tail $f$ is small, and that is the whole trouble. For a bell curve it is 15 times smaller at the 99% point than in the middle. For our shares and 250 days the error is **2,361**, a tenth of the limit.
+
+The formula way has the error $z_\alpha\,\sigma/\sqrt{2n} = 1{,}040$, because it uses all days for one standard deviation (lesson 3.1). To be as precise, history would need about five times as many days.
+
+One more fact about 250 days. With the chance $0.99^{250} = 8.1\%$ the true limit lies **beyond the worst day of the record**. So there is no upper end that is right in 97.5% of cases, whatever you do with the sorted list. That needs 368 days.
+
+### From one day to ten
+
+<Statement kind="Theorem" name="Square root of time">
+
+If the daily losses are independent and normal with average 0 and the same standard deviation, then
+
+$$
+\mathrm{VaR}(h\text{ days}) = \sqrt h\;\mathrm{VaR}(1\text{ day}).
+$$
+
+</Statement>
+
+The reason is short: the sum of $h$ such days is normal with the standard deviation $\sigma\sqrt h$ (lesson 4.1). For our shares ten days give $23{,}263 \times \sqrt{10} = 73{,}566$.
+
+Every one of the conditions can fail. The table gives the true ten-day limit at 99%, divided by what the rule says.
+
+| World | True / rule | Why |
+|---|---:|---|
+| Independent, bell curve | 1.00 | the theorem |
+| Independent, fat tails | 0.92 | sums look more normal than single days |
+| Average gain of a tenth of the spread | 0.90 | the average grows with $h$, not $\sqrt h$ |
+| Each day keeps 20% of the last | 1.20 | losses follow losses |
+| Calm today, may turn wild | 1.63 | the one-day limit knows only today |
+| Hedged options, sold | 0.74 | the loss is bent, and one day is far from a bell curve |
+
+The fat tails are those of a Student t with 4 degrees of freedom. In the fifth row a calm day has the spread 0.7 and a wild one 2.3, and each day the calm ends with a chance of 2%. The Python section simulates all six rows, so its numbers can differ by about 0.02.
+
+The rule can be too high or too low. **The dangerous row is the fifth one:** a limit measured in calm weather, stretched to ten days, on the day before a storm.
+
+</Maths>
+
+<Animation title="The limit is a random number too">
+
+<SceneBySlug slug="limit-with-luck" />
+
+A limit from 250 sorted days falls between 19,018 and 28,094 in 95% of all years, although the risk never changes. Print the error next to the limit, or do not print the third digit.
+
+</Animation>
+
+<QuantUse title="Where each way sees nothing">
+
+**A risk manager** looks after a desk that sells options and hedges them. For small moves of the share, the hedge cancels the options. The book has almost no slope. Suppose that a day with a move of $x$ percent costs it $10{,}000\,(x^2 - 1)$. On a quiet day it earns up to 10,000, and a large move costs money in both directions (lesson 12.2).
+
+<SceneBySlug slug="three-ways" />
+
+The formula with the slope reports 0. The true limit is 56,349, more than twice that of a million in shares. The loss is a square of the move here, and a slope knows nothing about squares.
+
+So the choice of the way depends on the position and on what you know.
+
+| Way | Sees bent positions | Sees fat tails | Fast to react | Error |
+|---|---|---|---|---|
+| History | yes | if the record has them | no | large |
+| Formula with the slope | no | no | with a fresh spread | small, if the shape is right |
+| Simulation | yes | if the model has them | with a fresh model | that of the model |
+
+**A treasurer** uses the same number for another question: how much cash must be at hand for ten days? Then the period is the time it takes to sell, and the square root rule comes in with all its conditions.
+
+<InYourPapers>
+
+If you read a 95% limit from results on fake dates, that limit is an estimated quantile. How many fake results stand beyond it? How far would it move with another set of fake dates? Do neighbouring fake dates share days, and what does that do to the number of results that really count? Which of these questions can you answer before you look at the true date?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two memos">
+
+<Compare title="The limit went up">
+
+<Without>
+
+"The Value at Risk of the desk rose from 22,000 to 25,000 in a year. The desk takes more risk. Tell them to cut the position."
+
+</Without>
+
+<With>
+
+"Both numbers are the third-worst of 250 days, with an error of about 2,300 each. Two years with the same risk differ by 2,600 on average. I compare the positions and the measured spread before I speak to the desk."
+
+</With>
+
+</Compare>
+
+<Compare title="The book without risk">
+
+<Without>
+
+"The slope of the book is zero, so the 99% limit is zero. No cash is needed."
+
+</Without>
+
+<With>
+
+"The slope is zero because of the hedge. I push the moves of the last years, and some larger ones, through the full position. The limit is about 56,000, and I ask what a move of 5% would cost: 240,000."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one limit, three ways">
+
+<ModelStep step="modelling">
+
+<Look at="three-ways" step={1} />
+
+We are modelling the loss of today's position over the next day. The decision is how much cash to hold, or how large a position may be.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The position does not change during the day, and its loss can be computed for every move of the share.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The next day is drawn from the same distribution as the days of the record. After a change in the market this fails first.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The days are independent. The direction of the moves is nearly so, their size is not (lesson 3.9).
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The tail is that of the bell curve which fits the middle.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat q &= L_{(k)}, \quad k = \lceil \alpha n \rceil \\
+\mathrm{VaR}_\alpha &= z_\alpha\,\sigma
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $L$ | Loss of a day, positive is bad | money | from the position |
+| $\alpha$ | Level | none | 0.99 |
+| $n$ | Days in the record | days | 250 to 2,000 |
+| $k$ | Place in the sorted record, from the smallest | none | 248 for 250 days |
+| $\sigma$ | Spread of a day in money | money | 10,000 |
+| $z_\alpha$ | Normal quantile | none | 2.326 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\hat q = \htmlData{term=sort}{L_{(}}{}_{\htmlData{term=place}{\lceil \alpha n \rceil}}\htmlData{term=sort}{{}_{)}}`,
+    String.raw`\mathrm{VaR}_\alpha = \htmlData{term=z}{z_\alpha}\;\htmlData{term=sigma}{\sigma}`,
+  ]}
+  terms={[
+    { id: 'sort', label: 'Sorted losses' },
+    { id: 'place', label: 'Which place' },
+    { id: 'z', label: 'Normal quantile' },
+    { id: 'sigma', label: 'Spread' },
+  ]}
+  lines={[
+    { code: 'losses = loss(moves)' },
+    { code: 'k = math.ceil(level * len(losses))', term: 'place' },
+    { code: 'ordered = np.sort(losses)', term: 'sort' },
+    { code: 'history = ordered[k - 1]', term: 'sort' },
+    { code: 'spread = abs(slope) * sd', term: 'sigma' },
+    { code: 'formula = norm.ppf(level) * spread', term: 'z' },
+  ]}
+/>
+
+The `k - 1` is there because Python counts from 0. The cell also takes a tiny number from `level * n` before it rounds up, so that a rounding error in the last digit cannot move the place.
+
+<PythonCell cell={cells.ways} />
+
+For shares the three ways lie within about a tenth of each other. For the hedged options the formula says 0.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.ways]} />
+
+The two standard errors agree with their long-record formulas within about 2%. The truth lies beyond the worst day in 8% of the records, as computed by hand.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.ways]} />
+
+**What matters most is what the rule leaves out: that tomorrow may be wilder than today.** Then the true ten-day limit is about 60% larger. The fat tails move it by less than a tenth.
+
+Look at the line "wild for the whole time, or not". Here a period is wild for its whole length or not at all. The one-day limit has seen both kinds, and the rule works. So wild spells alone do not break it. It breaks if the one-day limit was measured in the calm.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now we use the limits for seven years. The results are <strong>synthetic</strong>: 2,000 days, calm, with three wild spells of 60 days. Each limit uses only days before its own day. A day with a larger loss than its limit is an <Term id="var-exception">exception</Term>.
+
+<PythonCell cell={cells.fit} before={[cells.ways]} />
+
+- **Both slow limits have about twice as many exceptions as expected,** 31 and 37 instead of 17.5. Most of them come in the wild spells. Those are 10% of the days.
+- **After a spell the slow limit is too high for months.** In the plot it stays up until the wild days leave the window.
+- **The fast formula is much closer,** with 20. It still has 7 exceptions on the wild days, where 1.8 are expected, because each spell surprises it.
+
+The last lines ask how well even 2,000 days fix the 99% loss. Redrawing single days gives the range 25,425 to 34,257. With blocks of 50 days (lesson 3.7) it is **twice as wide**. Wild days come together, so there are really only three wild spells in this record, not 180 separate wild days.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it as a common ruler:** it puts shares, bonds and options into one unit, and you can check it, because exceptions can be counted.
+
+**Do not trust it as a worst case,** and do not trust the third digit.
+
+**What I would do differently because of this:** I print the limit with its error and with the average loss beyond it. And I look at *when* the exceptions came, not only at how many.
+
+<SaveModel id="18.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.9 Value at Risk three ways" file="18-9-value-at-risk" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the number does not say">
+
+<Look at="sea-wall" step={2}>
+
+**How bad a bad day is.** Two bays have the same wall of 2.70 m. On a wet day the water stands at 2.80 m on average in one and at 3.89 m in the other. The limit marks where the bad days begin. It is silent about where they end.
+
+</Look>
+
+**When the bad days come.** One day in 100 can mean 25 days in ten years, spread out. It can also mean 25 days in one bad season.
+
+**What a mixture of risks does.** You would hope that two risks together never have a larger limit than the two limits added. For Value at Risk this can fail. Problem 5 shows it. (If the losses are jointly normal and the level is above 50%, it cannot fail, because standard deviations have this property.)
+
+**What has never happened.** History replays the past with today's position. A move that is not in the record has the chance zero.
+
+**What somebody does with it.** A trader who is paid for profit and held to a 99% limit can sell bets that lose on 0.9% of days. The limit does not see them. A number that is used as a target stops being a good measure.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Twenty days">
+
+A desk has results for 20 days. The five worst are $-8$, $-5$, $-4$, $-2$ and $-1$ (in thousands). The other 15 days brought gains. Read the historical Value at Risk at 90%, 95% and 99%.
+
+<Hint>
+
+The place from the smallest loss is $\lceil 20\alpha \rceil$. Count how many losses are then above it.
+
+</Hint>
+
+<Solution>
+
+At 90% the place is 18, the third-worst day: **4**. At 95% it is 19, the second-worst: **5**. At 99% it is $\lceil 19.8 \rceil = 20$, the worst day: **8**.
+
+With 20 days the 99% limit is just the worst day, and so is the 99.9% limit. The record cannot tell them apart.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A lump at the edge">
+
+A loan loses 100 with probability exactly 1%, and nothing otherwise. What is its Value at Risk at 99% and at 99.5%? A colleague takes minus the 1% quantile of the profit, with the quantile defined as the smallest value that is reached with probability 1% or more. What does that give?
+
+<Hint>
+
+Put $x = 0$ into the definition. Is $\mathbb P(L \le 0) \ge 0.99$?
+
+</Hint>
+
+<Solution>
+
+$\mathbb P(L \le 0) = 0.99$, which is enough. So the 99% Value at Risk is **0**. At 99.5% it is not enough, and the answer is **100**.
+
+The profit is $-100$ with probability 1%. So the smallest value with probability 1% or more below or at it is $-100$, and the colleague reports 100.
+
+Both follow a definition. If the losses have a density that is positive around the quantile, the two agree. At a lump they differ, so you have to say which one you use. And a number that jumps from 0 to 100 at the edge should not decide anything alone.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `historical_var(pnl, level)`. The input has gains as positive numbers. The hidden check knows the usual mistakes: the sign, the wrong end of the list, one place too far, and a limit that is cut off at zero.
+
+<PythonCell cell={cells.historical} />
+
+<Hint>
+
+Turn the sign first, then sort. The place is $\lceil \alpha n \rceil$, and Python counts from 0.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.historical.solution} />
+
+`np.quantile(-pnl, 0.99)` gives a slightly different number, since it draws a line between two neighbouring losses. With `method="inverted_cdf"` it follows the definition of this lesson.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Seven exceptions">
+
+Your 99% one-day limit was passed on 7 of the last 250 days. The head of the desk asks whether the model is broken. What do you answer?
+
+<Hint>
+
+If the limit is right and the days are independent, the count is binomial with $n = 250$ and $p = 0.01$. Then think about what else could bring seven.
+
+</Hint>
+
+<Solution>
+
+We expect 2.5, with a standard deviation of $\sqrt{250 \times 0.01 \times 0.99} = 1.6$. With a correct limit and independent days, seven or more have a chance of **1.4%**. If the true chance of an exception is 2% a day, they have a chance of 24%. So the count speaks for a limit that is too low, and it is not a proof.
+
+A strong answer goes on. *When* did they come? Seven in one month point to a limit that reacts too slowly, and seven spread over the year to one that is too low everywhere. How far did they go beyond the limit? Did the position change during the day, or are fees and new trades in the result?
+
+And it turns the test round: with a true chance of 2%, a year with four exceptions or fewer still has a chance of 44%. **A quiet year does not prove that the limit is right.** Lesson 18.10 turns this into tests.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two bets are worse than one?">
+
+A desk sells a bet. It receives 5,000 today and pays 500,000 with probability 0.9% tomorrow. What are the average profit and the 99% Value at Risk? Then the desk sells two such bets on independent events. What is the limit now? And what is it if it sells both bets on the *same* event?
+
+<Hint>
+
+For two independent bets, find the chance that nothing has to be paid. Is it 99% or more?
+
+</Hint>
+
+<Solution>
+
+**One bet.** The average is $5{,}000 - 0.009 \times 500{,}000 = 500$. The loss is $-5{,}000$ with probability 99.1%, which is more than 99%. So the Value at Risk is **−5,000**: the limit says that this bet cannot hurt.
+
+**Two independent bets.** Nothing is paid with probability $0.991^2 = 98.2\%$, which is below 99%. At most one payment has probability 99.99%. So the limit is $500{,}000 - 10{,}000 =$ **490,000**. The two limits added give $-10{,}000$.
+
+**Twice the same event.** Nothing is paid with probability 99.1% again, and the limit is **−10,000**. But the worst loss is now 990,000 with probability 0.9%.
+
+So Value at Risk punishes the desk that spreads its bets and praises the one that puts them all on one event. This is the main reason why lesson 18.10 looks for a better measure.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Value at Risk** is the smallest loss level that is not passed with probability $\alpha$ or more. State the amount, the level and the period. Turn the sign of profits first.
+- **Three ways:** sorted past losses, a formula with an assumed shape, simulation from a model. Only the first and the third see bent positions.
+- **The error** of a 99% limit from 250 sorted days is about a tenth of the limit. With a chance of 8% the truth lies beyond the worst day.
+- **$\sqrt h$ works** for independent normal days with average zero. It fails most when the limit was measured in calm days.
+- **It does not say** how bad a bad day is, or when it comes.
+
+This lesson builds on 2.14 (sums look more and more normal) and 3.7 (redrawing blocks). Next, lesson 18.10 measures the loss beyond the limit and tests limits against results. Lesson 18.11 asks about days that no record has.
+
+<FinishLesson id="18.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,523 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+All tests are green, and the price is still wrong. Three months later, nobody can produce the number on page 4 again. What do you have to keep in a research folder so that neither can happen?
+
+</Question>
+
+<Intuition title="A green light is an answer to one question">
+
+A <Term id="software-test">test</Term> runs your function with an example whose answer you know. If the answer comes out, the light is green. That sounds like proof. It is much less: the function is right **for this example**.
+
+<SceneBySlug slug="bugs-against-tests" />
+
+The same holds for a folder. That a program ran on your laptop in March says little about what it will print in June, with a corrected file, a newer package and another seed. This lesson is about three habits that cost a few minutes a day: save the history, test with awkward examples, and write down everything that a result depends on.
+
+</Intuition>
+
+<RealWorld title="The wrong stitch in the blanket">
+
+Somebody knits a blanket with a pattern, a few rows every evening, and takes a photograph before going to bed. On evening 60 they see it: the pattern is shifted. Somewhere there is a wrong stitch, and every row after it is shifted too.
+
+They could go through the photographs from the beginning. If the mistake may be anywhere, that takes about 30 looks on average.
+
+It is quicker to start in the middle. Photograph 30 is fine, so the mistake is later. Photograph 45 is shifted, so it is earlier than that. Then 38, 42, 40 and 41. **Six looks**, and the evening is found.
+
+This works for two reasons only. There **is** a photograph of each evening. And a glance is enough to say whether it is right or wrong.
+
+In a research folder, the photographs are called commits, and the glance is a test.
+
+</RealWorld>
+
+<Maths title="How long to search, how often to worry">
+
+### Finding the version that broke it
+
+<Statement kind="Theorem" name="Halving the history">
+
+Among $n$ versions, one is the first bad one, and all after it are bad too. Then $\lceil \log_2 n \rceil$ looks are enough to find it, and no method can promise fewer.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Enough:** look at the middle version, and keep the half that contains the first bad one.
+
+<Why>
+
+If the middle version is bad, the first bad one is there or earlier. If it is good, it comes later. After $k$ looks at most $n/2^k$ candidates are left, rounded up. This is 1 as soon as $2^k \ge n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Not fewer:** $k$ looks have at most $2^k$ different results.
+
+<Why>
+
+Each look answers yes or no. Each of the $n$ possible answers needs a result of its own, so $2^k \ge n$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Sixty versions need 6 looks, a thousand need 10. In git the command is called [`git bisect`](https://git-scm.com/docs/git-bisect), and it can run your test by itself.
+
+### Many tests, many chances to be unlucky
+
+A test of a simulation can fail by bad luck. So can an analysis: at the usual limit, one in twenty finds an effect where there is none.
+
+<Statement kind="Theorem" name="At least one false alarm">
+
+If $m$ independent tests of right functions each fail with probability $p$, at least one of them fails with probability
+
+$$
+1 - (1 - p)^m .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+All $m$ tests are quiet with probability $(1 - p)^m$.
+
+<Why>
+
+They are independent, so the probabilities multiply (lesson 2.2).
+
+</Why>
+
+</Step>
+
+<Step>
+
+"At least one fails" is everything else.
+
+<Why>
+
+The two probabilities add up to 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+- 85 tests with a limit of 3 standard errors, $p = 0.0027$: a <Term id="false-alarm">false alarm</Term> in **20.5%** of the nights.
+- 20 independent analyses with a limit of 5%, and nothing to find in any of them: at least one "effect" with probability **64%**. That is why a research log lists every analysis, also those that found nothing. A reader who sees only the one that worked cannot know this number.
+
+### Where known answers come from
+
+"I do not know the right price, so I cannot test it" is almost never true.
+
+| Kind | Example for the price of a call |
+|---|---|
+| Known value | another method, a table in a book |
+| Limit | strike 0: the share itself |
+| Symmetry | twice share and strike, twice the price |
+| Direction | more volatility, higher price |
+| Convergence | half the step, a quarter of the error |
+| Planted answer | made-up data with a known truth |
+
+The one for convergence is the sharpest. If the error of a method behaves like $C h^q$, then halving the step $h$ divides it by $2^q$. A small mistake in a formula often leaves the result nearly right and destroys this number.
+
+<PythonCell cell={cells.convergence} />
+
+Both columns go to zero. Whoever looks only at the last line calls both functions right. But the first one should divide its error by 4, and the second one divides it by 2. One of the points is in the wrong place.
+
+</Maths>
+
+<Animation title="A history that shows changes">
+
+<Term id="version-control">Version control</Term> saves a folder each time you tell it to. One saved state is a <Term id="commit">commit</Term>. Each commit has a <Term id="file-fingerprint">fingerprint</Term>, and the fingerprint contains the one before.
+
+<SceneBySlug slug="chain-of-fingerprints" />
+
+So git shows **that** the history fits together. It does not prove **when** something was written. The date of a commit is taken from the computer, and it can be set by hand ([git's own page](https://git-scm.com/docs/git-commit) says how). For a plan that was fixed before the results, you need a time stamp from somebody else. This is what a site like OSF is for. A [registration there](https://help.osf.io/article/330-welcome-to-registrations) gets a time stamp, and nobody can edit it afterwards.
+
+</Animation>
+
+<QuantUse title="A research folder, file by file">
+
+Take a folder like yours: raw data that must not be passed on, a plan, a log, functions and their tests.
+
+**`data/raw/` never goes into git.** One line in `.gitignore` keeps it out. There is a trap: [files that git already knows are not affected](https://git-scm.com/docs/gitignore). If a file was committed once, the line comes too late, and the file stays in the history, also after you delete it. Two commands show the truth:
+
+- `git check-ignore -v data/raw/prices.csv` names the line that keeps the file out. No output means that no line does, or that git already knows the file.
+- `git ls-files data` lists what git knows about. In your folder, only the `.gitkeep` files and notes should appear.
+
+**But then nobody knows which data you used.** Put the fingerprints of the files into git, in the place of the files. A fingerprint gives nothing away, and it shows every change.
+
+**`requirements.txt` pins the versions.** Write `numpy==2.5.5`, for example, and not `numpy`. A <Term id="pinned-version">pinned version</Term> matters even for random numbers: NumPy promises the same stream for the same seed [only under certain conditions](https://numpy.org/doc/stable/reference/random/compatibility.html), and a new version may change it.
+
+**`RESEARCH_LOG.md` lists every analysis**, with its date, its seed and its result, also when nothing came out.
+
+**The plan is frozen before the results.** Later changes are allowed, and each of them is written down with a reason. That is the difference between a correction and a wish.
+
+**The tests come first.** Your project came with 85 tests, written before the functions that they test. As long as a function is empty, its tests are red, and that is right. A test that was red before the function and green after it has shown that it can tell the difference.
+
+Here is a result that carries its papers with it:
+
+<PythonCell cell={cells.manifest} />
+
+If a number changes, one glance at the line above it says why: another file, another seed or another version.
+
+<InYourPapers>
+
+Which of your tests has ever been red? Which files under `data/` does git know about? If you change your plan after the third gate, where will a reader see what changed and why? Could a stranger rebuild one of your tables with one command?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Green is not enough, and red is not always bad">
+
+<Compare title="May the desk quote weekly options?">
+
+<Without>
+
+"The pricer is tested. It gives 10.45 for the reference case, and the light is green. The weekly call comes out at 1.10, so we sell at 1.12."
+
+</Without>
+
+<With>
+
+"The reference case has a term of one year. With $T = 1$, a pricer that always discounts for one year is green too. I planted this mistake, and the test did not notice. With a second test at a quarter of a year it turns red. The right value is 1.15. **We do not sell at 1.12.**"
+
+</With>
+
+</Compare>
+
+<Compare title="The red light every fifth morning">
+
+<Without>
+
+"One of the 85 tests is red again. It is always another one. Run it once more until it is green. We have had this for months."
+
+</Without>
+
+<With>
+
+"With a limit of 3 standard errors this has to happen in 20% of the nights. A habit of running again also hides the real mistake. We fix the seed for the tests of every day. Once a week they run with new numbers and a limit of 4. Then an alarm comes by chance once in 190 runs, and **each red light is looked at on the same day**."
+
+</With>
+
+</Compare>
+
+<SceneBySlug slug="tests-that-cry-wolf" />
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: who tests the tests?">
+
+<ModelStep step="modelling">
+
+<Look at="bugs-against-tests" step={0}>
+
+We are modelling a set of tests as a net for mistakes. The decision is whether the net is good enough to use the function.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+A right function passes every test. If it does not, the test or its known answer is wrong.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The planted mistakes are like the ones that people make.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Every mistake is equally easy to find. Step 7 shows what this does to the count.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{red} &\iff \lvert f(x) - y \rvert > c \\
+\mathbb{P}(\text{alarm}) &= 1 - (1 - p)^m \\
+\widehat N &= \frac{a\,b}{g}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $f(x)$ | Result of the function | any | computed |
+| $y$ | Known answer | any | given |
+| $c$ | Limit of the test | as $y$ | chosen |
+| $p$ | Chance that a right function fails | none | 0.0027 |
+| $m$ | Number of tests | none | 85 |
+| $a, b$ | Mistakes found by two readers | none | 20 and 22 |
+| $g$ | Mistakes found by both | none | 17 |
+| $\widehat N$ | Estimate of all mistakes | none | 25.9 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+The function under test is the price of a call, as an average over a grid of outcomes.
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=drift}{m = \left(r - \tfrac12\sigma^2\right)T}`,
+    String.raw`S_T = S\,e^{m + \htmlData{term=root}{\sigma\sqrt{T}}\,z}`,
+    String.raw`C = \htmlData{term=discount}{e^{-rT}}\sum_z w_z\,(S_T - K)^+`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Drift of the log price' },
+    { id: 'root', label: 'Spread grows with the root' },
+    { id: 'discount', label: 'Back to today' },
+  ]}
+  lines={[
+    { code: 'drift = (r - vol**2 / 2) * T', term: 'drift' },
+    { code: 'spread = vol * np.sqrt(T)', term: 'root' },
+    { code: 'end = S * np.exp(drift + spread * z)' },
+    { code: 'payoff = np.maximum(end - K, 0)' },
+    { code: 'mean = np.sum(weight * payoff)' },
+    { code: 'return np.exp(-r * T) * mean', term: 'discount' },
+  ]}
+/>
+
+Each marked piece is a place for a <Term id="planted-mistake">planted mistake</Term>. The cell keeps the function as a text, so that the next cell can change a piece of it.
+
+<PythonCell cell={cells.price} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.suite} before={[cells.price]} />
+
+- The first test alone lets four broken versions pass.
+- "Strike 0" finds seven of the eight and needs no known price.
+- "Scale" has never been red. **It may be a good test for another mistake, but nobody has shown it yet.** Plant one: write `100` in the place of `K` in the payoff.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} />
+
+**What matters most is the limit**, and it pulls in two directions. At 2 errors, nearly every night has a false alarm. At 5, half of the real mistakes of this size pass. The way out is not a better limit. With four times as many paths, the same mistake is 10 errors large and no longer 5, and a limit of 4 finds it practically always.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How many mistakes has nobody found? Let two people read the same program, without talking to each other. Reader B finds the share $g/a$ of the mistakes that A has found. If B finds the same share of **all** mistakes, there are $b\,/\,(g/a) = ab/g$ of them. The review in the cell is <strong>synthetic</strong>, so we know the truth.
+
+<PythonCell cell={cells.fit} />
+
+- The estimate is 25.9, with 95% of the repeats between 23 and 28. So about one mistake seems to be left.
+- In truth there are 40, and 15 are left. **The range does not even come close.**
+
+The model assumes that all mistakes are equally easy to see. Fifteen of them are hard for both readers. Both miss them, so they leave no trace in $a$, $b$ or $g$. So the number is more likely too low than too high. Read it as a lower limit.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the tests** for the kinds of mistakes that you have planted and that turned them red.
+
+**Do not trust** the number of green tests, and do not trust an estimate of the mistakes that are left.
+
+**What I would do differently because of this:** for each new function I would plant three mistakes before I believe its tests, one of them in a place that the usual example cannot see.
+
+<SaveModel id="21.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.4 Software habits: version control, testing, reproducible research" file="21-4-software-habits" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Habits that only look careful">
+
+**The known answer comes from the function itself.** You run it, copy the result into the test, and the light is green for ever. Such a test notices a **change**, which is useful. It says nothing about whether the result is right. A known answer needs another source: a second method, a book, a limit.
+
+**The test uses the tolerance that makes it pass.** If a value is off by 0.03, setting the limit to 0.05 is not a repair. Write down where the limit comes from, for example 4 standard errors of the simulation.
+
+**The seed was chosen.** With seed 7 the effect is there, with 8 and 9 it is not. A fixed seed makes a result repeatable. It does not make it true. Choose the seed before you look, and show how much the result moves with others.
+
+**The plan was frozen after a first look.** The time stamp is honest and the plan is not. If you have seen any results, say so in the plan.
+
+**A secret in the history.** A password or a file with data was committed and deleted in the next commit. It is still in the history, for everybody who has a copy. A password must be changed, because taking it out is not enough.
+
+**All tests pass, and the model is wrong.** Tests compare a program with a formula. Whether the formula describes the market is another question, and no test in this lesson asks it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Looks and false alarms">
+
+(a) A test was green 500 commits ago and is red now. How many looks does halving need at most? How long does it take if each run needs 3 minutes? (b) A set of 40 tests uses simulations, each with a chance of 1% to fail by bad luck. How often is at least one red?
+
+<Hint>
+
+$2^8 = 256$ and $2^9 = 512$. For (b), first find the chance that all are quiet.
+
+</Hint>
+
+<Solution>
+
+(a) $2^9 = 512 \ge 500$, so 9 looks at most, or 27 minutes. All 500 in a row would take 25 hours.
+
+(b) $1 - 0.99^{40} = 0.33$. One night in three has a false alarm.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `first_bad(is_bad, n)`. It finds the first bad version with as few looks as possible. The hidden check also counts your looks.
+
+<PythonCell cell={cells.halving} />
+
+<Hint>
+
+Keep two numbers, the lowest and the highest version that can still be the first bad one. What do you know if the middle one is bad? Careful: it can be the first bad one itself.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.halving.solution} />
+
+If the middle one is bad, it stays a candidate, so `high = middle`. If it is good, it is out, so `low = middle + 1`. With `low = middle` the loop would never end once two candidates are left.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Five tests without a table">
+
+A function `variance(w, C)` returns the variance of a portfolio with the weights $w$ and the covariance matrix $C$. Name five tests that need no known example from a book. For each one, name a mistake that it would find.
+
+<Hint>
+
+Go through the table: limits, symmetries, directions. What happens with one asset, with all weights zero, with all weights doubled?
+
+</Hint>
+
+<Solution>
+
+1. **One asset**, $w = (1, 0, 0)$: the result is $C_{11}$. Finds a wrong index, or a standard deviation in the place of the variance.
+2. **All weights doubled:** four times the variance. Finds weights that enter only once.
+3. **No correlation:** the result is $\sum w_i^2 C_{ii}$. Finds a formula that adds standard deviations.
+4. **Assets in another order**, in $w$ and in $C$: the same result. Finds a mix-up of rows and columns with the names.
+5. **Two assets with correlation $-1$**, equal volatility and equal weights: zero. Finds a wrong sign in the mixed term.
+
+Also never negative, for random weights and a proper covariance matrix. This one is cheap and catches surprises.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Nobody knows the answer">
+
+"You have written a pricer for a contract that nobody else has priced. There is no known value. How do you convince me that it is right?"
+
+<Hint>
+
+Can you turn the contract into one that you know, by setting something to zero or to a very large number?
+
+</Hint>
+
+<Solution>
+
+**1. Limits.** Set the special feature to nothing. An average with one date is an ordinary call. A barrier that is very far away does not matter.
+
+**2. Comparisons.** Find a contract that must always be worth more, and one that must be worth less.
+
+**3. A second method**, written by somebody else if possible. A tree against a simulation has few mistakes in common with it.
+
+**4. Convergence.** Halve the step and look at the ratio of the errors, against the finest run.
+
+**5. Planted mistakes.** Show that the tests turn red when something is broken.
+
+A strong answer also says what remains open: all of this shows that the program solves the model. It does not show that the model fits the market. And it offers to say with which size of error the price is known.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A limit for the whole set">
+
+85 tests use simulations. (a) Which limit $c$, in standard errors, gives a false alarm in at most 1% of the nights? (b) How large must a real mistake be, in standard errors, so that this limit finds it in 90% of the nights? (c) You want to find a mistake of 0.1% in a price of 10.45. The payoffs have a standard deviation of 14.7. How many paths does the test need?
+
+<Hint>
+
+(a) Solve $1 - (1-p)^{85} = 0.01$ for $p$, and then find $c$ with $\mathbb{P}(\lvert Z \rvert > c) = p$. The answer is 3.85. (b) The result is a normal number around the size of the mistake.
+
+</Hint>
+
+<Solution>
+
+(a) $p = 1 - 0.99^{1/85} = 0.000118$. For this, $c = 3.85$.
+
+(b) If the mistake moves the result by $b$ errors, the test is red when $Z + b > 3.85$. The chance is 90% if $b - 3.85 = 1.28$, so $b = 5.13$.
+
+(c) The mistake is $0.001 \times 10.45 = 0.01045$. This must be 5.13 standard errors, so the error may be $0.01045/5.13 = 0.00204$. Then
+
+$$
+n = \left(\frac{14.7}{0.00204}\right)^2 \approx 52 \text{ million} .
+$$
+
+For a test that runs every night, this is too much. A test without chance is better here: an average over a grid, or a tree. **Simulation is a poor way to find small mistakes.** Use it for the large ones, and for contracts where nothing else works.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A test finds only what its example can show.** Avoid round cases: share equal to strike, one year, 20%.
+- **Known answers** come from other methods, limits, symmetries, directions, convergence and made-up data.
+- **Plant mistakes.** A test that has never been red has not shown anything yet.
+- **Many tests** need a wider limit: $1 - (1-p)^m$. The same formula explains why every analysis belongs in the log.
+- **A result** needs the fingerprint of its data, its seed, its versions and its commit. Raw data stay outside git.
+- **A frozen plan** needs a time stamp from outside.
+
+This lesson builds on 1.1 (functions). Lesson 3.3 is about testing hypotheses, 19.3 about the number of trials, and 21.1 and 21.2 show the tools for C++.
+
+<FinishLesson id="21.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

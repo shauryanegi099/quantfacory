@@ -1,0 +1,584 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Ten interest rates change every day, from the half-year rate to the 30-year rate. Do you need ten numbers to say what happened, or could three be enough?
+
+</Question>
+
+<Intuition title="Many numbers, few stories">
+
+<SceneBySlug slug="one-number-per-worker" />
+
+People with long arms mostly have long legs too. So two lengths are not two separate pieces of news. One number, call it "size", tells most of both.
+
+The animation finds this number by turning a line through the cloud. Each worker is replaced by a shadow on the line. If the shadows are far apart, you can still tell the workers from each other. If they crowd together, the difference between people is lost.
+
+So look for the line on which the shadows spread out the most. For two lengths you can do this by eye. For ten interest rates or 500 shares you need a method, and it turns out to be one you know: the best line is an own direction of the <Term id="covariance-matrix">covariance matrix</Term> (lesson 0.7).
+
+</Intuition>
+
+<RealWorld title="One size on the label">
+
+A company buys overalls for its workers. It has measured sleeves and trousers in centimetres. The numbers are made up:
+
+| | Sleeve | Trousers |
+|---|---:|---:|
+| Sleeve | 9 | 8 |
+| Trousers | 8 | 21 |
+
+The variances are 9 and 21, the covariance is 8. The supplier prints only one size on the label. Which one number should it be?
+
+Try the direction $(1, 2)$: for each centimetre of sleeve, two of trousers. The table times this direction gives
+
+$$
+\begin{pmatrix} 9 & 8 \\ 8 & 21 \end{pmatrix}\begin{pmatrix} 1 \\ 2 \end{pmatrix} = \begin{pmatrix} 25 \\ 50 \end{pmatrix} = 25\begin{pmatrix} 1 \\ 2 \end{pmatrix}.
+$$
+
+It is an own direction, with the <Term id="eigenvalue">eigenvalue</Term> 25. The other one is $(2, -1)$ with the eigenvalue 5. The total variance is $9 + 21 = 30 = 25 + 5$. So one size on the label keeps $25/30 = 83\%$ of the differences between workers.
+
+Now take a worker whose sleeves are 4 cm and trousers 3 cm longer than average. Bring the direction to length 1 by dividing by $\sqrt5$. The size is
+
+$$
+\frac{1 \times 4 + 2 \times 3}{\sqrt5} = 4.47.
+$$
+
+Read backwards, that size means sleeves of $4.47/\sqrt5 = 2$ cm and trousers of 4 cm above average. So these overalls are 2 cm too short in the sleeve and 1 cm too long in the leg. That is what the label cannot say.
+
+</RealWorld>
+
+<Maths title="The direction with the largest variance">
+
+Let $X$ be a list of $n$ random quantities with means $\mu$ and covariance matrix $\Sigma$. A direction is a list of weights $v$ with $v^\top v = 1$. The <Term id="direction-score">score</Term> of $X$ on it is the one number $s = v^\top(X - \mu)$, and by lesson 2.8
+
+$$
+\operatorname{Var}(s) = v^\top\Sigma\,v.
+$$
+
+The length must be fixed. Otherwise you could make the variance as large as you like by making the weights large.
+
+<Statement kind="Theorem" name="First principal component">
+
+Among all $v$ with $v^\top v = 1$, the variance $v^\top\Sigma\,v$ is largest for an <Term id="eigenvector">eigenvector</Term> of $\Sigma$ with the largest eigenvalue $\lambda_1$. The largest variance is $\lambda_1$ itself.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**There is a best direction.**
+
+<Why>
+
+The directions of length 1 form a closed and bounded set, and $v^\top\Sigma v$ is continuous. Such a function reaches its largest value.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At the best direction the gradients line up:**
+
+$$
+2\,\Sigma v = \lambda \cdot 2\,v.
+$$
+
+<Why>
+
+This is Lagrange's condition (lesson 0.5) with $f = v^\top\Sigma v$ and $g = v^\top v = 1$. Because $\Sigma$ is symmetric, the gradient of $f$ is $2\Sigma v$. The gradient of $g$ is $2v$, and it is not zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $\Sigma v = \lambda v$.** Every candidate is an eigenvector, and its variance is
+
+$$
+v^\top\Sigma\,v = \lambda\,v^\top v = \lambda.
+$$
+
+<Why>
+
+Divide by 2, then multiply by $v^\top$ from the left and use the length 1. The <Term id="lagrange-multiplier">Lagrange multiplier</Term> is the variance we were looking for.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The largest eigenvalue wins.**
+
+<Why>
+
+The best direction is one of the candidates, and each of them has its own eigenvalue as its variance.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### The next directions
+
+Now look for the largest variance among the directions at a right angle to $v_1$. The answer is the eigenvector with the second largest eigenvalue, and so on.
+
+<Derivation>
+
+<Step>
+
+**Lagrange with two conditions**, $v^\top v = 1$ and $v^\top v_1 = 0$, gives
+
+$$
+2\,\Sigma v = 2\lambda v + \kappa\,v_1.
+$$
+
+<Why>
+
+Each condition brings its own multiplier. The gradient of $v^\top v_1$ is $v_1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second multiplier is zero.** Multiply by $v_1^\top$: the left side becomes $2\lambda_1 v_1^\top v = 0$, and the right side becomes $\kappa$.
+
+<Why>
+
+$v_1^\top\Sigma = (\Sigma v_1)^\top = \lambda_1 v_1^\top$, because $\Sigma$ is symmetric. And $v_1^\top v = 0$ by the condition.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So again $\Sigma v = \lambda v$,** and the largest eigenvalue that is left wins.
+
+<Why>
+
+With $\kappa = 0$ the condition is the same as before. A symmetric table has $n$ eigenvectors at right angles to each other (lesson 0.7), so the next one is among the candidates. For the third direction, repeat the step with $v_1$ and $v_2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+These directions are the <Term id="principal-component">principal components</Term>, and to work with them is called <Term id="pca">principal component analysis</Term>. (If two eigenvalues are equal, the two directions are not unique. Any right-angled pair in their plane will do.)
+
+### Three things you get
+
+**The scores are uncorrelated.** For two different components, $\operatorname{Cov}(s_j, s_k) = v_j^\top\Sigma\,v_k = \lambda_k\,v_j^\top v_k = 0$. That does not make them <Term id="independent">independent</Term>. For jointly normal data it does (lesson 2.9).
+
+**The variance is divided up.** The sum of the diagonal of $\Sigma$ equals the sum of its eigenvalues. So the first $K$ directions have the <Term id="explained-variance">explained share</Term>
+
+$$
+\frac{\lambda_1 + \cdots + \lambda_K}{\lambda_1 + \cdots + \lambda_n}.
+$$
+
+**The data can be rebuilt.** All $n$ scores together give $X$ back. With only $K$ of them,
+
+$$
+X \approx \mu + s_1v_1 + \cdots + s_Kv_K,
+$$
+
+and the average squared miss is the sum of the eigenvalues that were left out. The first direction is therefore also the line with the smallest squared distance to the points. For each point, the squared distance from the centre is the squared shadow plus the squared distance to the line, by Pythagoras. The first is fixed, so the largest shadows mean the smallest misses.
+
+### Covariances or correlations?
+
+<Look at="one-number-per-worker" step={2}>
+
+The method goes where the variance is, and the variance depends on the unit. With trousers in inches the best line turns from 63 to 24 degrees, although the workers are the same.
+
+</Look>
+
+If you divide each quantity by its own standard deviation first, you work with <Term id="correlation">correlations</Term>, and units no longer matter. Which one is right depends on the question:
+
+- **Different units, or sizes that mean nothing:** use correlations. A price in euros next to a temperature is such a case.
+- **The same unit, and size matters:** use covariances. If one share moves four times as much as another, that is part of the risk.
+
+The two answers can differ a lot, so write down which one you used.
+
+</Maths>
+
+<Animation title="A day rebuilt from three moves">
+
+The orange dots are the changes of ten made-up interest rates on one day. The curve rebuilds them, one direction after the other.
+
+<SceneBySlug slug="ten-rates-three-moves" />
+
+We picked the three days of the story because each of them shows one direction. In Explore, move through all 40. Most of them are level days. Look for one on which the first direction does almost nothing.
+
+</Animation>
+
+<QuantUse title="An insurer and its 30-year bonds">
+
+**A rates desk** does not think in ten maturities. It thinks in <Term id="level-slope-bend">level, slope and curvature</Term>, the three directions of the animation. In our made-up curve they carry 84.1%, 11.2% and 4.1% of the variance.
+
+An insurer holds 30-year <Term id="bond">bonds</Term>. For every <Term id="basis-point">basis point</Term> that the 30-year rate rises, they lose 10,000. The rate moves by 5.24 basis points on a typical day (one standard deviation), so the risk is 52,400 a day.
+
+To hedge, the insurer sells 2-year bonds with the same exposure. If all rates rise together, the loss and the gain cancel. What is left?
+
+Write the exposures as a list $h$: 1 at 30 years, −1 at 2 years, 0 elsewhere. Because the scores are uncorrelated, the variance splits:
+
+$$
+h^\top\Sigma\,h = \sum_k \lambda_k\,(v_k^\top h)^2
+$$
+
+| Direction | Exposure $v_k^\top h$ | Variance $\lambda_k$ | Part of the risk |
+|---|---:|---:|---:|
+| Level | −0.079 | 243.7 | 7% |
+| Slope | 0.685 | 32.4 | 65% |
+| Bend | 0.740 | 11.9 | 28% |
+
+The hedge has taken away most of the level, which was 61% of the variance before. But the exposures to slope and bend have grown, from 0.49 to 0.69 and from 0.50 to 0.74. So the risk is still 48,400 a day, 92% of what it was. The 2-year and the 30-year rate have a <Term id="correlation">correlation</Term> of 0.60, and that is not enough for a hedge of equal size.
+
+**With two hedges** you can remove two directions. Ask for zero exposure to the level and to the slope, which gives two equations. Their solution is to sell 10-year bonds with an exposure of 16,900 and to buy 2-year bonds with one of 7,200. Now 23,500 a day are left, and 82% of that variance is bend.
+
+**A risk team** uses the same table to choose what to test: a parallel move, a steeper curve, a bend. **A share desk** finds a first direction in which all shares move together, the market, and lesson 18.4 builds factor models from it.
+
+<InYourPapers>
+
+The implied volatilities of ten strikes also change from day to day. If you looked for their main directions, would you use covariances or correlations, and what would the choice change? How many days would you need before you could tell a third direction from luck? And if you compared the time before and after a date, would you find the directions separately for each part, or once for both? What could each choice hide?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A hedge, and a factor">
+
+<Compare title="Is the insurer hedged?">
+
+<Without>
+
+"We are short the same exposure in 2-year bonds. Rates move together, so gains and losses cancel. The interest rate risk is close to zero."
+
+</Without>
+
+<With>
+
+"We are hedged against the level only. Our exposure to slope and bend has even grown, and 48,400 of the 52,400 a day are left. We need a second hedge in the middle of the curve, and that brings it down to 23,500."
+
+</With>
+
+</Compare>
+
+The second case is about a direction that is not there.
+
+<SceneBySlug slug="a-direction-made-of-luck" />
+
+<Compare title="A common factor in 20 small shares">
+
+<Without>
+
+"The first direction explains 11.5% of the movement, more than twice an equal share of 5%. So these 20 shares have a hidden factor in common. We build a trade on it."
+
+</Without>
+
+<With>
+
+"With 20 shares and 60 days, shares that have nothing in common give 11.5% on average. This result is no evidence for a factor. We collect more days before we trade."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which hedges does a long bond need?">
+
+<ModelStep step="modelling">
+
+<Look at="ten-rates-three-moves" step={0} />
+
+We are modelling the daily changes of ten interest rates as a sum of a few directions. The decision is which maturities an insurer sells to hedge its 30-year bonds.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The changes have variances and covariances that exist. Nothing else is needed for the directions, and no normal distribution.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+A few directions carry nearly everything. Neighbouring maturities are close substitutes, so their rates move together.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The shapes of the directions stay the same from one year to the next.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The sizes of the moves stay the same.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Sigma\,v_k &= \lambda_k v_k \\
+\text{share}_k &= \lambda_k \Big/ \sum_j\lambda_j \\
+h^\top\Sigma\,h &= \sum_k\lambda_k\,(v_k^\top h)^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Sigma$ | Covariances of the daily changes | bp² | made up |
+| $v_k$ | Direction $k$, one weight for each maturity | none | computed |
+| $\lambda_k$ | Variance along direction $k$ | bp² | computed |
+| $h$ | Exposures, 1 at 30 years | money per bp | chosen |
+
+Here bp stands for basis point.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=own}{\Sigma\,v_k = \lambda_k v_k}`,
+    String.raw`\text{share}_k = \htmlData{term=share}{\lambda_k \Big/ \sum_j\lambda_j}`,
+    String.raw`\text{part}_k = \htmlData{term=part}{\lambda_k\,(v_k^\top h)^2}`,
+  ]}
+  terms={[
+    { id: 'own', label: 'Directions and their variances' },
+    { id: 'share', label: 'Explained share' },
+    { id: 'part', label: 'Risk of a position in one direction' },
+  ]}
+  lines={[
+    { code: 'values, vectors = np.linalg.eigh(cov)', term: 'own' },
+    { code: 'values, vectors = values[::-1], vectors[:, ::-1]' },
+    { code: 'share = values / values.sum()', term: 'share' },
+    { code: 'part = values * (vectors.T @ h)**2', term: 'part' },
+  ]}
+/>
+
+`eigh` gives the smallest eigenvalue first, so the second line turns the order around. A direction and its opposite are the same line, and the program may give either. The code fixes the sign so that the 30-year weight is positive.
+
+<PythonCell cell={cells.curve} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+- **Rebuild.** The directions stand at right angles, and they give the table back up to rounding error.
+- **Search.** Among 200,000 random directions the best has a variance of 219. None beats the first own value, 243.7.
+- **Simulate.** On 200,000 made-up days the scores have the variances that the eigenvalues promise, their correlations are about zero, and the hedged position moves by 4.85 a day, against 4.84 from the formula.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve]} />
+
+**The balance of the level against slope and bend decides.** Where the line is above 1, the hedge makes the risk *larger* than doing nothing. That happens when the slope moves by more than about 3.5 basis points a day, against 3 in our model. It also happens when the level moves by less than about 4.5 (5 in our model) or the bend by more than about 2 (1.5 in our model), or when the link of level and slope is below about −0.4 (−0.3 in our model).
+
+**The maturity of the hedge matters as much,** and that input is yours to choose. The same amount in 20-year bonds leaves 27% of the risk. In one-year bonds it leaves all of it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now we estimate the directions from data. The yields are <strong>synthetic</strong>, and we made them differ from the model in two ways. Some days are wild for all rates at once, and in the second year the slope moves more. The hedges are built from the first year only.
+
+<PythonCell cell={cells.fit} before={[cells.curve, cells.sensitivity]} />
+
+- **The shapes are found well.** In the left plot the estimates lie close to the dashed truth. The first direction explains 84.4% of the first year, with a range from 80.4% to 87.4%. The range comes from the bootstrap (lesson 3.7): draw whole days again, so that the ten rates of a day stay together.
+- **The hedge with two maturities still works in the second year:** 2.69 a day against 7.29 without a hedge.
+- **The model fails on the sizes.** For the 2-year hedge it forecast 4.92, and the second year brought 7.50. That is more than the position without any hedge. Part of it is chance: with the larger slope one expects 6.6 with this hedge and 5.9 without. The rest is not chance. The slope had grown, and this hedge is a bet on the slope.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shapes.** They follow from the fact that neighbouring maturities move together, and a hedge built from them held in a new year.
+
+**Do not trust the sizes for long.** The share of each direction and the forecast of the risk belong to the days they were measured on.
+
+**What I would do differently because of this:** ask for each hedge which directions it leaves open, and not only how large the risk that is left looks today.
+
+<SaveModel id="3.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.8 Principal component analysis" file="3-8-principal-components" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When a direction has no meaning">
+
+**A strong direction can be luck.** In a table estimated from few days, the first eigenvalue is too large on average and the last one too small. Lesson 3.12 repairs the table.
+
+**A direction need not have a story.** Level and slope are names that people gave to shapes. The method only knows variance. The later directions must stand at right angles to the first ones, and real causes have no reason to do that.
+
+**The largest variance need not matter most.** A trade can be hedged against the level and the slope, and then most of its risk sits in a direction that explains 4% of the market. "It explains little" is a statement about the market and not about your position.
+
+**One wild day can turn the direction.** The method uses squares, so a day ten times as large counts a hundred times as much. Look at the scores for outliers before you believe the shapes.
+
+**Only straight lines are found.** If the points are spread evenly on a circle, one quantity tells you the other up to its sign, and still no direction is stronger than another.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two lengths">
+
+Two quantities have the covariance matrix $\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix}$. Show that $(2, 1)$ and $(1, -2)$ are own directions. What share of the variance does the first one explain?
+
+<Hint>
+
+Multiply the table by each direction and compare the result with the direction itself.
+
+</Hint>
+
+<Solution>
+
+The table times $(2, 1)$ is $(12, 6) = 6 \times (2, 1)$. The table times $(1, -2)$ is $(1, -2)$, so the eigenvalue is 1.
+
+The eigenvalues add up to 7, which is also $5 + 2$. The first direction explains $6/7 = 86\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The same data with correlations">
+
+Take the table of problem 1 and divide each quantity by its standard deviation. What are the own directions now, and what share does the first one explain? Why does the answer not depend on the size of the correlation, as long as it is positive?
+
+<Hint>
+
+The table has ones on the diagonal and $\rho = 2/\sqrt{10}$ beside it. Try $(1, 1)$ and $(1, -1)$.
+
+</Hint>
+
+<Solution>
+
+$\begin{pmatrix} 1 & \rho \\ \rho & 1 \end{pmatrix}$ times $(1, 1)$ is $(1+\rho)\,(1, 1)$, and times $(1, -1)$ it is $(1-\rho)\,(1,-1)$. With $\rho = 0.632$ the first one explains $(1+\rho)/2 = 82\%$.
+
+The *directions* are the same for every $\rho$, because the table treats both quantities alike. For $\rho > 0$ the first is $(1, 1)$. Only the share depends on $\rho$. So with two quantities the first direction of a correlation table tells you nothing beyond the sign of the correlation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `rebuild(days, k)`. It gets a table with one row for each day and one column for each rate. It gives back the same table, rebuilt from the `k` strongest directions. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.rebuild} />
+
+<Hint>
+
+Subtract the average of each column. Find the directions of `np.cov(days.T)`, and remember that `eigh` gives the smallest eigenvalue first. Scores are `(days - average) @ directions`. To go back, multiply by `directions.T`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.rebuild.solution} />
+
+`vectors[:, ::-1][:, :k]` turns the columns around and keeps the first `k`. The scores have one row for each day and `k` columns, so the table has become narrow. The last line makes it wide again.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Fifty shares with equal correlations">
+
+Fifty shares have the same volatility, and every pair has a correlation of 0.3. What is the first principal component, and what share of the variance does it explain? What do the others explain? What happens to the first share as the number of shares grows?
+
+<Hint>
+
+Multiply the correlation table by $(1, 1, \dots, 1)$. Each entry of the result is $1 + 49 \times 0.3$.
+
+</Hint>
+
+<Solution>
+
+The direction $(1, \dots, 1)$ is an own direction with the eigenvalue $1 + 49\rho = 15.7$. It is the equally weighted portfolio, in other words the market. It explains $15.7/50 = 31.4\%$.
+
+Any direction whose weights add up to 0 has the eigenvalue $1 - \rho = 0.7$. There are 49 of these at right angles, with 1.4% each. No one of them is stronger than another, so the second component is not unique.
+
+With $n$ shares the first share is $\frac{1 + (n-1)\rho}{n} = \rho + \frac{1-\rho}{n}$. It falls towards $\rho$ and not towards zero. That is the part of the risk that no amount of <Term id="diversification">diversification</Term> removes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The first own value is too large">
+
+Let $S$ be a covariance matrix estimated from data, with $\mathbb E[S] = \Sigma$ in every entry. Show that its largest eigenvalue $\ell_1$ has $\mathbb E[\ell_1] \ge \lambda_1$. What does this mean for the smaller eigenvalues taken together?
+
+<Hint>
+
+$\ell_1$ is the largest value of $v^\top S\,v$ over all directions. The true direction $v_1$ is one of them.
+
+</Hint>
+
+<Solution>
+
+Let $v_1$ be the true first direction. It is fixed and does not depend on the data. In every sample
+
+$$
+\ell_1 = \max_v v^\top S\,v \;\ge\; v_1^\top S\,v_1.
+$$
+
+Take averages on both sides. The right side is linear in $S$, so its average is $v_1^\top\Sigma\,v_1 = \lambda_1$. Hence $\mathbb E[\ell_1] \ge \lambda_1$.
+
+The sum of all eigenvalues is the sum of the diagonal, and that is right on average. If the largest is too large, the others together must be too small on average. The same argument with the smallest value gives $\mathbb E[\ell_n] \le \lambda_n$, as in lesson 0.7.
+
+This is why 20 unrelated shares seem to have a first direction with 11.5% after 60 days. The estimate of each entry is fine. The search for the largest direction is what picks up the luck.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The first principal component** is the direction of length 1 with the largest variance. It is the eigenvector with the largest eigenvalue, and the eigenvalue is that variance.
+- **The scores** on different components are uncorrelated, so shares of variance add up and the risk of a position splits by direction.
+- **An interest rate curve** moves mostly in level, slope and bend. A hedge of equal size removes most of the level only. The risk from slope and bend can grow.
+- **Covariances** depend on units, correlations do not. The question decides.
+- **In a short sample** the first direction looks stronger than it is. Compare it with what unrelated data would give.
+
+This lesson builds on 0.5 (Lagrange), 0.7 (own directions) and 2.9 (clouds of data). Lesson 3.12 repairs tables that come from few days, and 18.4 builds factor models on the same idea.
+
+<FinishLesson id="3.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,625 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You test 200 trading ideas on past data and keep the best one. How good would it look if all 200 were worthless?
+
+</Question>
+
+<Intuition title="What happens to chance when you bend or sort it">
+
+<SceneBySlug slug="stretch-the-axis" />
+
+This lesson is about two things we do to random numbers all the time, often without noticing.
+
+**We put them through a formula.** A side length becomes an area. A log return becomes a price. The dots in the animation are never lost, only moved. Where the formula squeezes many inputs into a small range, the density goes up. Where it pulls them apart, the density goes down.
+
+**We sort them, and look at one place.** The last friend to arrive, the worst day of the year, the best of many ideas. The value at a given place after sorting is called an <Term id="order-statistic">order statistic</Term>. The largest of many ordinary numbers is not an ordinary number. It depends on how many you looked at.
+
+The second point causes a great deal of trouble in finance. A result that is rare for one try is normal for the best of 200 tries, and the person who shows it to you may not mention the other 199.
+
+</Intuition>
+
+<RealWorld title="A table for ten at half past seven">
+
+Ten friends meet for dinner. Each of them is late by a random time, 10 minutes on average. The delays are <Term id="exponential-distribution">exponential</Term>: often short, sometimes long. The kitchen starts when all ten are there.
+
+You allow 15 minutes. One friend makes that with chance
+
+$$
+1 - e^{-15/10} = 77.7\%,
+$$
+
+which sounds safe. But all ten must make it:
+
+$$
+0.777^{10} = 8.0\%.
+$$
+
+On 11 evenings out of 12, the kitchen waits. To have the group complete on 90% of evenings, each friend must be there with chance $0.9^{1/10} = 98.95\%$. That takes
+
+$$
+-10 \times \log(1 - 0.9895) = 45.6 \text{ minutes.}
+$$
+
+So the table should be booked for 8:15, not for 7:45. Nobody in this group is unusually late. The group is, because it is as late as its latest member.
+
+An airline waiting for connecting passengers, or a builder waiting for ten suppliers, has the same problem.
+
+</RealWorld>
+
+<Maths title="Two tools, both built on the distribution function">
+
+The <Term id="distribution-function">distribution function</Term> $F(x) = \mathbb P(X \le x)$ makes both questions short. The density $f$ is its slope.
+
+### Tool 1: change the variable
+
+<Statement kind="Theorem" name="Density after a change of variable">
+
+Let $X$ have density $f_X$ on an interval. Let $g$ be differentiable there, with a slope that is always positive or always negative. Then $Y = g(X)$ has the density
+
+$$
+f_Y(y) = f_X(x)\,\Bigl|\frac{dx}{dy}\Bigr|, \quad x = g^{-1}(y),
+$$
+
+for every $y$ that $g$ can reach.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Start with chances, not densities.** For rising $g$
+
+$$
+\begin{aligned}
+\mathbb P(Y \le y) &= \mathbb P\bigl(X \le g^{-1}(y)\bigr) \\
+&= F_X\bigl(g^{-1}(y)\bigr).
+\end{aligned}
+$$
+
+<Why>
+
+If $g$ only rises, "the result is at most $y$" and "the input is at most $g^{-1}(y)$" are the same event. The area is below 0.1 exactly when the side is below 0.316.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the slope in $y$.**
+
+$$
+f_Y(y) = f_X\bigl(g^{-1}(y)\bigr)\,\frac{d g^{-1}(y)}{dy}
+$$
+
+<Why>
+
+The density is the slope of the distribution function. The chain rule gives the second factor.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For falling $g$ the sign flips twice.**
+
+$$
+\mathbb P(Y \le y) = 1 - F_X\bigl(g^{-1}(y)\bigr)
+$$
+
+<Why>
+
+Now large inputs give small results. The slope brings a minus sign, and $dx/dy$ is negative too, so the density is positive. That is what the absolute value says.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the tiles, $x = \sqrt y$ and $dx/dy = 1/(2\sqrt y)$. The density of the area is $1/(2\sqrt y)$, very high near zero.
+
+With several variables the factor becomes the <Term id="jacobian">Jacobian</Term>, the absolute value of the determinant of all partial derivatives $\partial x_i/\partial y_j$. It says how a small area is stretched. The hard problem below uses it.
+
+### Any distribution from evenly spread numbers
+
+Let $U$ be uniform on $(0,1)$ and let $F$ be a distribution function that rises without flat parts or jumps. Its inverse $F^{-1}$ is the <Term id="quantile">quantile</Term> function. Then
+
+$$
+\begin{aligned}
+\mathbb P\bigl(F^{-1}(U) \le x\bigr) &= \mathbb P\bigl(U \le F(x)\bigr) \\
+&= F(x).
+\end{aligned}
+$$
+
+So $F^{-1}(U)$ has exactly the distribution $F$. This is the <Term id="inverse-transform">inverse transform</Term>. For waiting times with mean $m$ it says: draw $U$, and return $-m\log(1-U)$.
+
+Read backwards, $F(X)$ is uniform for every such $F$. That gives a test for any risk model: put each day's result into the model's own distribution function. If the model is right, the answers are spread evenly.
+
+### Tool 2: sort the draws
+
+Take $n$ <Term id="iid">independent draws from one distribution</Term> and sort them: $X_{(1)} \le \dots \le X_{(n)}$.
+
+<Statement kind="Proposition" name="Largest, smallest, and the place in between">
+
+$$
+\begin{aligned}
+\mathbb P(X_{(n)} \le x) &= F^n \\
+\mathbb P(X_{(1)} > x) &= (1 - F)^n \\
+\mathbb P(X_{(k)} \le x) &= \sum_{j=k}^{n} \binom nj F^j (1 - F)^{n-j}
+\end{aligned}
+$$
+
+Here $F$ is short for $F(x)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The largest.** $X_{(n)} \le x$ means that *all* draws are at most $x$.
+
+<Why>
+
+Independent draws: multiply. Each factor is $F(x)$. For the smallest, all must be *above* $x$, which gives the second line.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The $k$-th.** $X_{(k)} \le x$ means that *at least $k$* draws are at most $x$.
+
+<Why>
+
+Each draw is below $x$ with chance $F(x)$, independently of the others. So the number of draws below $x$ is binomial (lesson 2.5). Add up the chances from $k$ to $n$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For uniform draws, the $k$-th smallest has the average $k/(n+1)$. The $n$ draws cut the interval into $n+1$ pieces, and by symmetry the pieces are equally long on average.
+
+### How long until the last one arrives?
+
+<Derivation>
+
+<Step>
+
+**The first arrival.** With $n$ friends, each with an exponential delay of mean $m$, the first comes after $m/n$ on average.
+
+<Why>
+
+The chance that nobody has come by $x$ is $(e^{-x/m})^n = e^{-nx/m}$. That is again exponential, with mean $m/n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Then the clock starts again** with $n-1$ friends, and so on:
+
+$$
+\mathbb E[X_{(n)}] = m\Bigl(\frac1n + \frac1{n-1} + \cdots + \frac12 + 1\Bigr)
+$$
+
+<Why>
+
+The exponential has no memory: whoever has not come yet has the same delay ahead as at the start. So the gaps are independent, with means $m/n$, $m/(n-1)$, and so on up to $m$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $n = 10$ and $m = 10$ minutes the sum is 29.3 minutes. The last gap alone, waiting for the one person who is still missing, takes 10 of them.
+
+</Maths>
+
+<Animation title="Four hundred dinners">
+
+<SceneBySlug slug="last-to-arrive" />
+
+Try 1, 2, 5, 20 and 50 friends. The average wait is 10, 15, 22.8, 36.0 and 45.0 minutes. Doubling a large group adds about 7 minutes, which is $10 \log 2$. The maximum grows, but without hurry.
+
+</Animation>
+
+<QuantUse title="The best of 200 backtests">
+
+A <Term id="backtest">backtest</Term> runs a trading rule on past data. The usual score is the <Term id="sharpe-ratio">Sharpe ratio</Term>: the average yearly gain above cash, divided by its yearly standard deviation. A true Sharpe ratio of 1 is very good.
+
+From $T$ years of data, a Sharpe ratio is measured with a <Term id="standard-error">standard error</Term> of about $1/\sqrt T$ when there is no skill. With 5 years that is 0.45. By the <Term id="central-limit-theorem">central limit theorem</Term>, one useless strategy shows a score that is close to normal, around 0.
+
+Now you try 200 and keep the best.
+
+<SceneBySlug slug="best-backtest" />
+
+On average, the best of 200 useless strategies shows $2.75 \times 0.45 = 1.23$. To be impressed, you should ask for more than that. How much more? The best stays below a hurdle $z$ with chance $\Phi(z)^n$. Set this to 95% and solve:
+
+$$
+z_n = \Phi^{-1}\bigl(0.95^{1/n}\bigr)
+$$
+
+| Strategies tried | Hurdle, in standard errors | Sharpe ratio, 5 years | Sharpe ratio, 1 year |
+|---:|---:|---:|---:|
+| 1 | 1.64 | 0.74 | 1.64 |
+| 10 | 2.57 | 1.15 | 2.57 |
+| 200 | 3.47 | 1.55 | 3.47 |
+| 1,000 | 3.88 | 1.74 | 3.88 |
+
+**A second use: the loss limit.** <Term id="value-at-risk">Value at risk</Term> at 99% is the loss passed on one day in 100. A simple way to read it is to sort the last 250 days and take the third-worst. That is an order statistic. On average, the third-worst of 250 days is passed on 3 days in 251, or 1.2% of days. But for a single sample, the true figure lies anywhere from 0.25% to 2.9% (a 95% range). This range assumes 250 independent days from one unchanged distribution. When bad days come in clusters, it is usually wider still. The limit called "1 in 100" may be 1 in 400 or 1 in 35, and the sorted list does not tell you which.
+
+<InYourPapers>
+
+How many versions of your test did you look at before you settled on the one in the table? Count the window lengths, the maturities, the ranges of strikes and the ways of cleaning the data. Which of these did you fix before you saw any result? And could a reader count them from your text, and work out the hurdle?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Ask how many were tried">
+
+<Compare title="A backtest with a Sharpe ratio of 1.4">
+
+<Without>
+
+"Five years of data and a Sharpe ratio of 1.4. That is 3.1 standard errors. Luck does that 1 time in 1,146. Start trading."
+
+</Without>
+
+<With>
+
+"It is the best of 200. For the best of 200, luck does that 1 time in 6. The hurdle is 1.55, and this is below it. Before any money goes in, I want to see it on data that nobody has searched."
+
+</With>
+
+</Compare>
+
+<Compare title="The third-worst day">
+
+<Without>
+
+"I sorted the last 250 days. The third-worst lost 2.4%. So our 1-in-100 loss is 2.4%."
+
+</Without>
+
+<With>
+
+"The third-worst of 250 could be a 1-in-35 loss or a 1-in-400 loss. I report 2.4% with that range next to it, and I compare it with a longer history."
+
+</With>
+
+</Compare>
+
+The numbers on the page are the same. What changed is the question "out of how many?", and it turned 1 in 1,146 into 1 in 6.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a hurdle for the best of many">
+
+<ModelStep step="modelling">
+
+<Look at="best-backtest" step={0} />
+
+We are modelling the best result of a search through many strategies. The decision is whether to put money into the winner. If we use the hurdle for a single strategy, almost every search through useless ideas ends with a purchase.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Without skill, the measured Sharpe ratio is close to normal with standard error $1/\sqrt T$. With years of daily data the central limit theorem does this.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know how many strategies were tried. People remember the ones they wrote down.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The strategies are independent. Two hundred versions of one idea share most of their results. The third cell measures what this changes.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nothing in the data itself was chosen after looking: the period, the markets, the costs.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb P\Bigl(\max_i Z_i \le z\Bigr) &= \Phi(z)^n = 1 - \alpha \\
+\text{hurdle} &= \frac{\Phi^{-1}\bigl((1-\alpha)^{1/n}\bigr)}{\sqrt T}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $Z_i$ | Score of strategy $i$, in standard errors | none | random |
+| $n$ | Strategies tried | none | 200 |
+| $T$ | Length of the backtest | years | 5 |
+| $\alpha$ | Chance that luck passes the hurdle | none | 0.05 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\text{hurdle} = \frac{\htmlData{term=quantile}{\Phi^{-1}}\bigl(\htmlData{term=each}{(1-\alpha)^{1/n}}\bigr)}{\htmlData{term=years}{\sqrt T}}`,
+    String.raw`\text{luck} = 1 - \htmlData{term=all}{\Phi(z)^n}`,
+  ]}
+  terms={[
+    { id: 'each', label: 'Chance for each one' },
+    { id: 'quantile', label: 'Turn it into a score' },
+    { id: 'years', label: 'Back to a yearly ratio' },
+    { id: 'all', label: 'All of them below z' },
+  ]}
+  lines={[
+    { code: 'each = (1 - chance) ** (1 / n)', term: 'each' },
+    { code: 'z_n = stats.norm.ppf(each)', term: 'quantile' },
+    { code: 'hurdle = z_n / np.sqrt(years)', term: 'years' },
+    { code: '' },
+    { code: 'of_all = 1 - stats.norm.cdf(z) ** n', term: 'all' },
+  ]}
+/>
+
+`stats.norm.ppf` is the quantile function of the normal. `daily` is a table with one row for each strategy and one column for each day.
+
+<PythonCell cell={cells.best} />
+
+The best of these 200 has a Sharpe ratio of 1.21. Shown alone, it looks like 1 chance in 289. Shown as the best of 200, it is a coin flip.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Repeat the whole search 10,000 times. If the hurdle is right, luck passes it in 5% of them.
+
+<PythonCell cell={cells.check} before={[cells.best]} />
+
+5.4%, which is 1.8 standard errors from 5%. A little of that is real. The draws follow Student's t, whose far tail is slightly heavier than the normal one in the hurdle, and the exact chance is 5.2%. The rest is luck. The average best is 1.23, as in the animation. The third check compares with a well-known short cut, $\alpha/n$ for each strategy. It is always a little stricter, and here the difference is in the third decimal.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.best]} />
+
+- **Years matter most.** With one year of data, even 10 tries need a score of 2.57.
+- **The number of tries matters most at the start.** From 1 to 10 the hurdle rises by more than half. From 1,000 to 10,000 it rises by a seventh. A rough count of the tries is good enough. Forgetting them is not.
+- **Resemblance lowers the hurdle.** With a correlation of 0.9, the best passes our line in 0.4% of searches and not 5%. The line is then too strict, and we would reject good ideas. 200 versions of one idea are worth far fewer than 200 tries.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now put one good strategy among the 200 and see if the search finds it. These are <strong>synthetic</strong> strategies, so we know which one is good.
+
+<PythonCell cell={cells.fit} before={[cells.best]} />
+
+- The best backtest is the good strategy in only 18% of searches. The other times, a useless one had more luck.
+- The winner shows 1.28 on average, and 0.14 in the next five years. This is not a market that changed. It is what choosing the maximum does.
+- The hurdle helps, but not enough. Of the winners that pass it, only half are the good one. And it stops 91% of all searches. **With five years of data and 200 tries, a search can hardly tell a skill of 0.8 from luck.** A higher hurdle makes the winners more reliable, but then almost no search has a winner.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the hurdle** as the lowest bar for the best of $n$ separate ideas.
+
+**Do not trust it** to prove skill. It says that luck is an unlikely reason, and it says nothing about costs, about changes in the market, or about tries you forgot.
+
+**What I would do differently because of this:** write down every version before running it, keep part of the data locked away, and look at it once.
+
+<SaveModel id="2.15" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.15 Transformations and order statistics" file="2-15-order-statistics" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four places where the formulas stop working">
+
+**The tries are not independent.** $F(x)^n$ needs independence. It looks like a best result that stays far below what the formula expects. Then the number of truly separate tries is smaller than the number of runs.
+
+**The tails are fat.** For Student's $t$ with 3 degrees of freedom, scaled to the same spread, the typical best of 200 is 3.84 and not 2.70. A maximum lives entirely in the tail, so it is the last thing the central limit theorem gets right.
+
+<Look at="stretch-the-axis" step={0}>
+
+**The curve turns round.** The density formula needs a one-to-one $g$. Choose "Two for one" in the animation. Every result now comes from two inputs, one on each side. The cure is to apply the formula on each side and add. If you forget one side, your density adds up to one half.
+
+</Look>
+
+**Nobody counted.** If ten people each try 20 ideas and one of them shows you a result, $n$ is 200, and that person honestly says 20. You cannot repair this with a formula, only with new data.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.15" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The first lamp to fail">
+
+Five lamps each last 1,000 hours on average, with exponential lifetimes. How long until the first one fails, on average? What is the chance that all five still work after 100 hours?
+
+<Hint>
+
+All must be above. Multiply five equal factors.
+
+</Hint>
+
+<Solution>
+
+The chance that all five last beyond $x$ hours is $(e^{-x/1000})^5 = e^{-x/200}$. That is an exponential lifetime with mean $1{,}000/5 = 200$ hours.
+
+After 100 hours all five still work with chance $e^{-0.5} = 60.7\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The better of two dice">
+
+You roll two dice and keep the higher number. What is the average?
+
+<Hint>
+
+First find the chance that the maximum is at most $k$. Then subtract neighbours, or add up the chances of being above each value.
+
+</Hint>
+
+<Solution>
+
+$\mathbb P(\max \le k) = (k/6)^2$. For a whole number from 1 to 6, the average is the sum of $\mathbb P(\max > k)$ for $k = 0, \dots, 5$:
+
+$$
+\begin{aligned}
+&6 - \frac{0 + 1 + 4 + 9 + 16 + 25}{36} \\
+&\quad = 6 - \frac{55}{36} = 4.47.
+\end{aligned}
+$$
+
+One die gives 3.5, so the second roll is worth almost a full point. By symmetry, the lower of the two averages $7 - 4.47 = 2.53$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `best_hurdle(n, years, chance)`: the Sharpe ratio that the best of $n$ lucky strategies passes only with this chance.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+All $n$ must stay below, with chance `1 - chance` together. What is the chance for each one? Then `stats.norm.ppf`, then the years.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The order matters: root first, quantile second. The other way round answers a different question.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Numbers between 0 and 1">
+
+You draw 10 independent uniform numbers between 0 and 1. What is the average of the largest? What is the average gap between the largest and the second largest? How many numbers do you need so that the largest averages 0.99?
+
+<Hint>
+
+The draws cut the interval into $n+1$ pieces. Is any piece special?
+
+</Hint>
+
+<Solution>
+
+By symmetry all 11 pieces have the same average length, $1/11$. To see it, put $n + 1$ points on a circle at random and cut the circle at one of them: no arc is different from another.
+
+The largest is one piece away from 1, so its average is $10/11 = 0.909$. The gap between the two largest is one piece, $1/11 = 0.091$. For $n/(n+1) = 0.99$ you need $n = 99$.
+
+A strong answer checks it: $\mathbb P(\max \le x) = x^n$, so the mean is $\int_0^1 (1 - x^n)\,dx = n/(n+1)$. The same result says that a value at risk read from the worst of 99 days is passed on 1% of days, on average.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two normals from two uniforms">
+
+Let $U$ and $V$ be independent and uniform on $(0,1)$. Show that
+
+$$
+\begin{aligned}
+X &= \sqrt{-2\log U}\,\cos(2\pi V) \\
+Y &= \sqrt{-2\log U}\,\sin(2\pi V)
+\end{aligned}
+$$
+
+are two independent standard normals. This is the Box-Muller method.
+
+<Hint>
+
+Start from the end. Write the joint density of two independent normals in polar coordinates $x = r\cos\theta$, $y = r\sin\theta$. The Jacobian of polar coordinates is $r$. Then find the distribution of $R$.
+
+</Hint>
+
+<Solution>
+
+Two independent standard normals have the joint density $\frac1{2\pi} e^{-(x^2+y^2)/2}$.
+
+In polar coordinates $x^2 + y^2 = r^2$. A small patch $dr\,d\theta$ covers the area $r\,dr\,d\theta$, because the determinant is
+
+$$
+\cos\theta \cdot r\cos\theta + r\sin\theta \cdot \sin\theta = r.
+$$
+
+So the density of $(R, \Theta)$ is
+
+$$
+\frac{1}{2\pi} \times r\,e^{-r^2/2}, \quad r > 0,\ 0 \le \theta < 2\pi.
+$$
+
+It is a product. The angle is uniform on $(0, 2\pi)$, the radius is independent of it, and $\mathbb P(R \le r) = 1 - e^{-r^2/2}$.
+
+Now make both from uniforms. The angle is $2\pi V$. For the radius use the inverse transform: solve $1 - e^{-r^2/2} = 1 - U$, which gives $r = \sqrt{-2\log U}$. We may use $1-U$ in place of $U$ because both are uniform.
+
+So $(X, Y)$ has the polar coordinates of two independent normals, and therefore their joint distribution. The animations on this site draw their normals with a close relative of this method, which avoids the sine and the cosine.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.15" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Change of variable:** $f_Y(y) = f_X(x)\,|dx/dy|$. Flat curve, high density.
+- **Inverse transform:** $F^{-1}(U)$ has distribution $F$. It turns evenly spread numbers into any distribution.
+- **Largest of $n$:** $F(x)^n$. All of them must be below.
+- **The best of many:** 200 useless strategies on 5 years of data give a best Sharpe ratio of 1.23 on average.
+- **The habit:** when you see a good result, ask how many were tried.
+
+This lesson builds on 2.8 (independent draws) and 2.5 (binomial counts). In module 3, lesson 3.1 asks how good an estimate is, and 3.3 returns to many tests at once. Lesson 18.9 uses sorted losses for value at risk, and 19.3 corrects Sharpe ratios for the number of trials.
+
+<FinishLesson id="2.15" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,555 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Five hundred shares have 125,250 variances and covariances. Nobody can measure so many numbers well. Where does the risk of a large portfolio really come from, and how few numbers are enough to describe it?
+
+</Question>
+
+<Intuition title="What cancels and what stays">
+
+A company runs forty places: zoos, lidos, cinemas. On any day, each place has its own luck. A lion cub is born, a projector fails. Two more influences reach all places at once: the sun and the school holidays.
+
+<SceneBySlug slug="forty-places-two-influences" />
+
+Add place after place. The own luck cancels, because it has nothing to do with the luck of the others. Sun and holidays do not cancel. In the end, the company's good and bad days are made of two things only.
+
+A portfolio of many shares works in the same way. **To know its risk, you need to know how it reacts to a few common influences.** You do not need to know how each share moves with each other share.
+
+</Intuition>
+
+<RealWorld title="The zoo, the lido and the cinema">
+
+The numbers are made up. On a normal day the deviation from the average number of visitors, in hundreds, is
+
+$$
+\begin{aligned}
+\text{visitors} &= b_1 \times \text{sun} + b_2 \times \text{holiday} \\
+&\quad + \text{own},
+\end{aligned}
+$$
+
+where sun and holiday are two uncorrelated influences with variance 1, and the own part has a standard deviation of 4.
+
+| | Sun $b_1$ | Holiday $b_2$ | Variance |
+|---|---:|---:|---:|
+| Zoo | 6 | 3 | $36 + 9 + 16 = 61$ |
+| Lido | 8 | 2 | $64 + 4 + 16 = 84$ |
+| Cinema | −3 | 4 | $9 + 16 + 16 = 41$ |
+
+What about covariances? The own parts have nothing in common, so only the influences count:
+
+- **Zoo and lido:** $6 \times 8 + 3 \times 2 = 54$. The correlation is $54/\sqrt{61 \times 84} = 0.75$.
+- **Zoo and cinema:** $6 \times (-3) + 3 \times 4 = -6$, a correlation of −0.12. Both like holidays, but rain that empties the zoo fills the cinema.
+
+Nobody had to count visitors at the zoo and the cinema on the same day. **The exposures are enough to compute every covariance.**
+
+</RealWorld>
+
+<Maths title="Exposures instead of pairs">
+
+<Statement kind="Definition" name="Factor model">
+
+The returns $R$ of $n$ assets follow a <Term id="factor-model">factor model</Term> with $K$ factors if
+
+$$
+R = \alpha + Bf + \varepsilon.
+$$
+
+- $f$ holds the $K$ <Term id="factor-return">factor returns</Term>, with covariance matrix $F$.
+- $B$ is $n \times K$ and holds the <Term id="exposure">exposures</Term>. They are fixed numbers.
+- $\varepsilon$ holds the residuals. They have average 0, and each is uncorrelated with all factors.
+- The residuals are uncorrelated **with each other**, with variances $\sigma_1^2, \dots, \sigma_n^2$ on the diagonal of $D$.
+
+</Statement>
+
+The last point does the work. You can always write returns as a regression on a few factors. It is a *claim* that nothing common is left after that.
+
+<Statement kind="Theorem" name="The covariance matrix of a factor model">
+
+Under these conditions
+
+$$
+\Sigma = BFB^\top + D.
+$$
+
+If all $\sigma_i^2 > 0$, then $\Sigma$ is positive definite, for any number of assets.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Covariances of the common parts.** $\operatorname{Cov}(Bf) = BFB^\top$.
+
+<Why>
+
+This is the rule for linear combinations from lesson 2.8: matrix, covariance matrix, matrix turned over.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Nothing else is shared.** $\operatorname{Cov}(\varepsilon) = D$, and the mixed terms are zero.
+
+<Why>
+
+The residuals are uncorrelated with the factors and with each other. The constants $\alpha$ do not vary.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Every portfolio has risk.** For $w \ne 0$
+
+$$
+\begin{gathered}
+w^\top\Sigma\,w = x^\top F x + w^\top D\,w > 0, \\
+x = B^\top w.
+\end{gathered}
+$$
+
+<Why>
+
+$F$ is a covariance matrix, so the first part is not negative. The second is a sum of $w_i^2\sigma_i^2$, and at least one term is positive.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Counting
+
+A table of pairs has $\frac{n(n+1)}2$ numbers. The model has $nK$ exposures, $\frac{K(K+1)}2$ numbers for the factors and $n$ own variances.
+
+| Assets | Factors | Pairs | Model |
+|---:|---:|---:|---:|
+| 8 | 2 | 36 | 27 |
+| 40 | 3 | 820 | 166 |
+| 500 | 5 | 125,250 | 3,015 |
+
+The number of pairs grows with the square of $n$, the model only in proportion to $n$. That is why it helps most when $n$ is large, and when days are few (lesson 3.12).
+
+### Three ways to get the factors
+
+| What you have | What you compute | How |
+|---|---|---|
+| The factor returns, such as the market or oil | The exposures | For each asset, a regression over *time* (lesson 3.6) |
+| The exposures, such as industry, size or country | The factor returns | For each day, a regression over the *assets* |
+| Only the returns | Both | The first principal components (lesson 3.8) |
+
+The second way is a <Term id="cross-sectional-regression">cross-sectional regression</Term>. With the returns $r$ of one day,
+
+$$
+\hat f = (B^\top D^{-1}B)^{-1}B^\top D^{-1}\,r.
+$$
+
+This is least squares in which assets with a large own part count less. It needs columns of $B$ that are not <Term id="collinear">collinear</Term>. Each entry of $\hat f$ is the return of a portfolio with exposure 1 to its factor and 0 to the others.
+
+The third way gives <Term id="statistical-factor">statistical factors</Term>. They come without a name, and there is a reason for that.
+
+<Statement kind="Proposition" name="Factors can be turned">
+
+For every invertible $K \times K$ matrix $A$, the factors $Af$ with the exposures $BA^{-1}$ describe the same returns.
+
+</Statement>
+
+*Proof.* $BA^{-1}\,Af = Bf$. $\square$
+
+So the data cannot tell you *which* factors there are, only which space they span. A sentence such as "the second component is the oil price" is an interpretation. It must be tested against the oil price.
+
+### Whose risk is it?
+
+The factor part of the variance and the own part add up:
+
+$$
+\sigma_p^2 = \underbrace{x^\top F x}_{\text{factor risk}} + \underbrace{\textstyle\sum_i w_i^2\sigma_i^2}_{\text{own risk}}.
+$$
+
+With equal weights the own part is the average own variance divided by $n$. It vanishes as $n$ grows, as long as the own variances stay below some bound. The <Term id="factor-risk">factor risk</Term> stays.
+
+Inside the first part things are less clear. With two factors
+
+$$
+x^\top F x = x_1^2F_{11} + x_2^2F_{22} + 2x_1x_2F_{12}.
+$$
+
+The last term belongs to *both* factors. The usual rule gives one half to each:
+
+$$
+\text{part of factor } k = x_k\,(Fx)_k.
+$$
+
+These parts add up exactly, and lesson 18.6 gives a reason for the rule. But three things follow from it.
+
+- **A part can be negative.** A position that hedges another one takes risk away.
+- **A part depends on the other exposures.** The same position can add risk in one portfolio and remove it in another.
+- **It is a convention.** You can also ask by how much the risk would fall if the factor vanished, or regress one factor on the other first. For correlated factors the answers differ. For uncorrelated factors all of them give $x_k^2F_{kk}$.
+
+</Maths>
+
+<Animation title="One table, measured in two ways">
+
+Forty made-up shares with three true factors. Neighbours in the list belong to similar industries, so the true table has a smooth pattern.
+
+<SceneBySlug slug="table-from-few-numbers" />
+
+Compare the two halves of the square at the start and at the end. The lower half looks finished from the first picture, after 45 days. The upper half needs a year or more. In Explore, press for new days several times. The upper half changes a lot, and the lower one hardly.
+
+</Animation>
+
+<QuantUse title="What a risk report says">
+
+**A risk manager** does not look at 500 positions. The report has a line for each factor: the exposure, the volatility of the factor, and its part of the variance.
+
+<SceneBySlug slug="risk-with-a-sign" />
+
+**A portfolio manager** uses exposures as a control. If the fund should win by choosing good shares, its exposures to the market and to industries should be near zero. Then what remains is own risk, the kind the manager is paid to take.
+
+**A stress test** asks: the market falls 10%, interest rates rise 1%, what happens? With exposures the answer is one line, $x^\top f$. It also covers a new share without a price history, if its exposures are given.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Reading exposures instead of names">
+
+<Compare title="Thirty different shares">
+
+<Without>
+
+"My portfolio has thirty shares from thirty firms, so it is well spread. No position is above 4%."
+
+</Without>
+
+<With>
+
+"I add up the exposures. Twenty-six of the firms suffer when interest rates rise. The own risk of thirty shares is small, as intended. One factor carries most of the variance, and I did not choose it. I have one large bet and thirty names for it."
+
+</With>
+
+</Compare>
+
+<Compare title="The technology hedge">
+
+<Without>
+
+"The short position in technology has a volatility of 10%. It is one of our largest risks. To make the fund safer, we close it."
+
+</Without>
+
+<With>
+
+"Its part of the variance is −24%. Without it, the volatility of the fund goes from 10.8% *up* to 16.5%. The position is large, and it takes risk away. If I want less risk, I look at the market exposure first."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a risk model, taken apart">
+
+<ModelStep step="modelling">
+
+<Look at="risk-with-a-sign" step={0} />
+
+We are modelling the variance of a portfolio of many shares. The decision is which exposure to cut when the risk is too high.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The residuals of different shares are uncorrelated. Two banks in one town share more than the market.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Exposures stay constant over the days used.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+A few common influences explain most of what shares do together.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatilities do not change. They come in calm and wild periods (lesson 3.11).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x &= B^\top w \\
+\sigma_p^2 &= x^\top F x + \sum_i w_i^2\sigma_i^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Size |
+|---|---|---|---:|
+| $w$ | Weights | none | 8 |
+| $B$ | Exposures | none | 8 by 2 |
+| $F$ | Covariances of the factors | %² a year | 2 by 2 |
+| $\sigma_i$ | Own volatilities | % a year | 8 |
+| $x$ | Exposures of the portfolio | none | 2 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`x = \htmlData{term=expo}{B^\top w}`,
+    String.raw`\text{part}_k = \htmlData{term=part}{x_k\,(Fx)_k}`,
+    String.raw`\text{own} = \htmlData{term=own}{\textstyle\sum_i w_i^2\sigma_i^2}`,
+    String.raw`\sigma_p^2 = \htmlData{term=sum}{\textstyle\sum_k \text{part}_k + \text{own}}`,
+  ]}
+  terms={[
+    { id: 'expo', label: 'Exposures of the portfolio' },
+    { id: 'part', label: 'Part of the variance for each factor' },
+    { id: 'own', label: 'Own part, all shares' },
+    { id: 'sum', label: 'The variance' },
+  ]}
+  lines={[
+    { code: 'x = B.T @ w', term: 'expo' },
+    { code: 'parts = x * (F @ x)', term: 'part' },
+    { code: 'own_part = w**2 @ own**2', term: 'own' },
+    { code: 'total = parts.sum() + own_part', term: 'sum' },
+  ]}
+/>
+
+<PythonCell cell={cells.build} />
+
+Three quarters of the variance come from the market. The exposure to interest rates is close to zero, although single shares have large ones. With only eight shares, own risk is still a quarter.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.build]} />
+
+Simulated returns have the volatilities of the formula. The smallest eigenvalue lies above the smallest own variance, so every portfolio has some risk. The third check turns the factors into others and gets the same table, as the proposition says.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How many factors should a model have? Here sixty shares have four true factors, the last ones weak. The model finds its factors by itself, as principal components.
+
+<PythonCell cell={cells.sensitivity} before={[cells.build]} />
+
+**Too few and too many both cost something.** With 100 days, one factor gives a true volatility of 15.1%, four give 13.8% and twelve 14.5%. The additional factors describe noise. No model at all is the worst choice with 100 days, at 19.6%, and is as good as twelve factors with 500.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now all three ways on the same <strong>synthetic</strong> data: fifty shares, 500 days, two factors. We hid something in them. Ten shares are exposed to a third shock that no model knows.
+
+<PythonCell cell={cells.fit} />
+
+- **All three ways work** here, each with what it is given. The third knows least, and its two components contain 93% and 85% of the true factors.
+- **What the model fails to explain** is in the residuals. Inside the group of ten their average correlation is 0.23. Among the others it is 0.00. The model says that an equal mix of the ten has own risk of 0.53% a day. The data say 0.94%.
+- **That is the test to run on every factor model:** compute the residuals and look at their correlations. If they are not close to zero, something common is missing.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split** between common and own risk for a broad portfolio.
+
+**Do not trust the own part** of a portfolio in one corner of the market. That is where forgotten factors live.
+
+**What I would do differently because of this:** before I count positions, I add up exposures. And I check the residuals of any risk model on the shares I hold.
+
+<SaveModel id="18.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.4 Factor models" file="18-4-factor-models" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where factors hide or change">
+
+<Look at="forty-places-two-influences" step={2}>
+
+**A forgotten factor.** The model files the common part under own risk and expects it to cancel. The larger the portfolio, the more wrong it gets.
+
+</Look>
+
+**An optimiser that finds the gap.** A computer that looks for the lowest risk will tend to load on what the model does not see. So a missing factor can hurt most where the *modelled* risk is lowest.
+
+**Exposures that move.** A firm sells a division, or borrows more. A regression over two years gives an average of the old firm and the new one.
+
+**Factors that change together.** In a crisis $F$ itself can change. Factors that were uncorrelated may fall on the same day.
+
+**Average returns are another matter.** This lesson is about movement. Whether a factor also *pays* is the question of lesson 18.3. A factor can explain a lot of risk and pay nothing.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Lido and cinema">
+
+Use the table of the zoo, the lido and the cinema. Find the covariance and the correlation of the lido and the cinema. What is the variance of the sum of their visitors?
+
+<Hint>
+
+Multiply the exposures factor by factor and add up.
+
+</Hint>
+
+<Solution>
+
+The covariance is $8 \times (-3) + 2 \times 4 = -16$, and the correlation $-16/\sqrt{84 \times 41} = -0.27$.
+
+The variance of the sum is $84 + 41 - 32 = 93$. Check with exposures: the sum has $8 - 3 = 5$ and $2 + 4 = 6$, so $25 + 36 = 61$, plus two own parts of 16. That is 93 again.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many shares are enough?">
+
+All shares have a beta of 1, the market has a volatility of 16%, and own risk is 30% for each share. How large must an equally weighted portfolio be so that own risk makes up at most 5% of its variance?
+
+<Hint>
+
+The own part is $900/n$. The common part is 256 for every $n$.
+
+</Hint>
+
+<Solution>
+
+$\dfrac{900/n}{256 + 900/n} \le 0.05$ means $900/n \le \dfrac{0.05}{0.95} \times 256 = 13.47$. So $n \ge 66.8$, that is 67 shares.
+
+This assumes that own parts are really uncorrelated. If all 67 come from one industry, the answer is wrong.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `split_risk(w, B, F, own)`. It gives back the part of the variance for each factor, and the own part. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+First the exposures of the portfolio, `B.T @ w`. Then multiply them, entry by entry, with `F @ x`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+For the fund of the animation it gives 128, −28 and 16. They add up to 116, which is a volatility of 10.8%.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A fund without risk?">
+
+A fund holds 200 shares long and 200 short. Its risk model shows exposures of zero to all factors and a volatility of 2%. Last month it lost 9%. What do you suspect, and what do you check?
+
+<Hint>
+
+9% in a month, when a month should bring about $2/\sqrt{12} = 0.6\%$. Bad luck is not an explanation.
+
+</Hint>
+
+<Solution>
+
+**The size of the surprise.** The loss is more than 15 standard deviations of the model. The model is wrong, not the luck.
+
+**First suspicion: a missing factor.** The fund was built to have zero exposure to what the model knows. That pushes the risk to what it does not know. Many funds may hold the same positions, and if one of them must sell, all lose together. The model has no factor for that.
+
+**What to check.**
+
+- The correlations of the residuals among the shares held, before and during the month.
+- Whether the long side has something in common that the short side has not: size, debt, being held by the same people.
+- Whether exposures were old, so that they were zero on paper only.
+- Whether the own volatilities came from a calm period.
+
+A strong answer does not blame the crash on "bad data". It says that zero exposure to *known* factors is a statement about the model.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The portfolio behind a factor return">
+
+The exposures $B$ are given, and $\hat f = (B^\top D^{-1}B)^{-1}B^\top D^{-1}r$. Show that $\hat f_k$ is the return of a portfolio with exposure 1 to factor $k$ and 0 to all others. Show also that among all portfolios with these exposures it has the smallest own risk.
+
+<Hint>
+
+Write $\hat f = W^\top r$ and compute $W^\top B$. For the second part, take another portfolio $w + v$ with $B^\top v = 0$.
+
+</Hint>
+
+<Solution>
+
+$W^\top = (B^\top D^{-1}B)^{-1}B^\top D^{-1}$, so $W^\top B = I$. Column $k$ of $W$ is therefore a portfolio $w$ with $B^\top w$ equal to 1 at $k$ and 0 elsewhere.
+
+For the own risk, note that $Dw$ is a combination of the columns of $B$, because $DW = B(B^\top D^{-1}B)^{-1}$. If $w + v$ has the same exposures, then $B^\top v = 0$, so $v^\top D\,w = 0$ and
+
+$$
+\begin{aligned}
+(w+v)^\top D\,(w+v) &= w^\top D\,w + v^\top D\,v \\
+&\ge w^\top D\,w.
+\end{aligned}
+$$
+
+So a factor return is something that can be traded, at least on paper. The weights add up to 1 or 0 or something else, depending on $B$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Returns = exposures × factors + own parts.** The claim is that own parts have nothing in common.
+- **Then $\Sigma = BFB^\top + D$.** It needs far fewer numbers than a table of pairs, and it can be inverted.
+- **Three ways to factors:** observe them, give the exposures, or let the returns speak. In the last case factors have no names.
+- **Own risk cancels in a broad portfolio,** factor risk does not.
+- **The part of one factor can be negative.** With correlated factors the division is a convention.
+- **Look at the residuals.** A forgotten factor hides there.
+
+This lesson builds on 3.6 (regression on factors), 3.8 (principal components), 3.12 (noisy tables) and 18.3 (which factors pay). Next, 18.5 deals with errors in the averages, and 18.6 divides risk among positions.
+
+<FinishLesson id="18.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

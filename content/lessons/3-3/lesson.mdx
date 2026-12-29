@@ -1,0 +1,597 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A town puts a speed display on a street, and the cars are 1.4 km/h slower afterwards. Did the display do that, or would the number have moved anyway? And what if the town tried twenty streets and shows you the best one?
+
+</Question>
+
+<Intuition title="What would nothing look like?">
+
+Time the cars on a street this week and again next week. You will not get the same average twice, even if nothing has changed. Other cars pass, on other days. So a change of 1.4 km/h is not yet news. The question is how large a change you get *for free*.
+
+That gives two habits.
+
+- **Report a range, not a number.** The average speed is somewhere around 54, give or take 1.6.
+- **Compare with nothing.** Ask how often luck alone would move the number as far as you saw.
+
+The first habit gives a <Term id="confidence-interval">confidence interval</Term>, the second a test. They are two views of the same calculation. The promise behind them is easy to misread, so start with that.
+
+<SceneBySlug slug="ranges-that-miss" />
+
+There is a third habit, and it is easily forgotten. **Count how often you tried.** If you look for something surprising in twenty places, you will probably find it in at least one of them. That is not a discovery. It is what twenty looks at nothing produce.
+
+</Intuition>
+
+<RealWorld title="A speed display on School Road">
+
+A town times 200 cars on School Road, puts up a display that shows drivers their speed, and times another 200.
+
+| | Before | After |
+|---|---:|---:|
+| Cars | 200 | 200 |
+| Average speed | 54.0 km/h | 52.6 km/h |
+| Spread of single cars | 8.0 km/h | 8.0 km/h |
+
+The average fell by 1.4. Each average has a <Term id="standard-error">standard error</Term> of $8/\sqrt{200} = 0.57$. The two surveys are independent, so the variances add, and the standard error of the change is
+
+$$
+\sqrt{0.57^2 + 0.57^2} = 0.80 \text{ km/h.}
+$$
+
+**The range.** $-1.4 \pm 1.96 \times 0.80$ runs from $-2.97$ to $+0.17$. The display may slow cars by 3 km/h. It may also do nothing at all.
+
+**The test.** Suppose that it does nothing. Then the change of 1.4 is $1.4/0.80 = 1.75$ standard errors of pure luck. A normal variable is at least that far from zero, on one side or the other, with a chance of 8%. This is the <Term id="p-value">p-value</Term>. One useless display in twelve would move the average at least as far.
+
+So School Road leaves the question open. Then a councillor remembers that there were surveys on nineteen other streets, and that Mill Street did much better. We will get to Mill Street.
+
+</RealWorld>
+
+<Maths title="Ranges, tests, and the price of asking often">
+
+Let $\theta$ (theta) be the true number, such as the real change in the average speed. $\hat\theta$ is our estimate and $\mathrm{SE}$ its standard error, both from the data.
+
+<Statement kind="Definition" name="95% confidence interval">
+
+A rule that turns data into a range $[L, U]$ is a 95% confidence interval for $\theta$ if, for every possible value of $\theta$,
+
+$$
+\mathbb P(L \le \theta \le U) \ge 0.95.
+$$
+
+</Statement>
+
+$L$ and $U$ are random, because the data are. $\theta$ is not. So the 95% belongs to the rule and to the many samples it could be used on, and not to the one range in your hand.
+
+<Derivation>
+
+<Step>
+
+**Start from the bell curve.** For a large sample,
+
+$$
+\mathbb P\bigl(|\hat\theta - \theta| \le 1.96\,\mathrm{SE}\bigr) \approx 0.95.
+$$
+
+<Why>
+
+By the central limit theorem of lesson 2.14, $(\hat\theta - \theta)/\mathrm{SE}$ is close to a standard normal. This needs many independent pieces and a standard error that is right. With small samples, 1.96 is replaced by a somewhat larger number from Student's t distribution. For 20 draws from a bell curve it is 2.09.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read the same event from the other side.**
+
+$$
+\hat\theta - 1.96\,\mathrm{SE} \;\le\; \theta \;\le\; \hat\theta + 1.96\,\mathrm{SE}
+$$
+
+<Why>
+
+"The estimate is within 1.96 standard errors of the truth" and "the truth is within 1.96 standard errors of the estimate" are the same sentence. So they have the same probability. The definition is met approximately, and better the larger the sample.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Putting a claim on trial
+
+The claim under test is called the <Term id="null-hypothesis">null hypothesis</Term>, here "$\theta = \theta_0$". Usually $\theta_0 = 0$, nothing happened.
+
+<Statement kind="Definition" name="p-value">
+
+The p-value is the chance, **if the claim is true**, of a result at least as far from the claim as the one observed. For an estimate that is close to normal,
+
+$$
+z = \frac{\hat\theta - \theta_0}{\mathrm{SE}}, \qquad p = 2\bigl(1 - \Phi(|z|)\bigr),
+$$
+
+where $\Phi$ is the distribution function of the standard normal.
+
+</Statement>
+
+The 2 is there because a change in either direction would have surprised us. You may drop it only if one direction was chosen before anybody saw the data. This is called a one-sided test. Choosing the side afterwards doubles the false alarms.
+
+A result with $p$ below a level chosen in advance, usually 5%, is called <Term id="significant">significant</Term>.
+
+With the same standard error, a test at 5% and a 95% range always agree: $p < 5\%$ happens when $|z| > 1.96$, and that is when $\theta_0$ lies outside the range. So the range tells you more. It shows the result of the test for *every* possible claim at once.
+
+<Statement kind="Theorem" name="p-values under nothing">
+
+Let $T$ be a number computed from the data, where large values speak against the claim. If the claim is true and the distribution function $F$ of $T$ is continuous, then $p = 1 - F(T)$ is uniform between 0 and 1.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Pick a level $u$ between 0 and 1, and find its limit.** Let $c$ be a value with $F(c) = 1 - u$.
+
+<Why>
+
+$F$ is continuous and rises from 0 to 1, so it takes the value $1-u$ somewhere.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A small p-value is a large $T$.**
+
+$$
+\begin{aligned}
+\mathbb P(p \le u) &= \mathbb P\bigl(F(T) \ge 1 - u\bigr) \\
+&= \mathbb P(T \ge c) \\
+&= 1 - F(c) = u
+\end{aligned}
+$$
+
+<Why>
+
+$F$ never falls, so $F(T) \ge F(c)$ means that $T$ is at least $c$, apart from cases with probability zero. For a two-sided test, take $T = |z|$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In words: when nothing is going on, a p-value below 5% comes up in 5% of tests, one below 1% in 1% of them, and so on. A counted number has steps in its distribution function. Then take the chance of a result *at least as large* as $T$ for $p$, and small p-values are at most as frequent as they claim to be.
+
+### Two ways to be wrong
+
+| | Nothing happened | Something happened |
+|---|---|---|
+| **Test says "significant"** | <Term id="false-alarm">false alarm</Term>, 5% | found |
+| **Test says nothing** | right | missed |
+
+The chance of finding an effect that is there is the <Term id="power">power</Term>. If the true effect is $\delta$ standard errors large, $z$ is normal around $\delta$, so
+
+$$
+\begin{aligned}
+\text{power} = {}&\Phi(\delta - 1.96) \\
+&+ \Phi(-\delta - 1.96).
+\end{aligned}
+$$
+
+For 80% you need $\delta = 1.96 + 0.84 = 2.8$. This one number plans studies. With a spread of $\sigma$ and $n$ cars on each side, the standard error is $\sigma\sqrt{2/n}$. To find a change of size $\Delta$ (delta) with a chance of 80%,
+
+$$
+n = 2\Bigl(\frac{2.8\,\sigma}{\Delta}\Bigr)^2.
+$$
+
+For $\sigma = 8$ and $\Delta = 1$ km/h that is 1,005 cars before and 1,005 after, if you keep more digits than 2.8. The town had 200, which gives a power of 24%. School Road was unlikely to settle the matter from the start.
+
+### Many tests
+
+<Statement kind="Proposition" name="Bonferroni">
+
+Run $m$ tests, each at level $\alpha/m$. Then the chance of one or more false alarms is at most $\alpha$, **however the tests are linked**.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add up the chances.** Let $A_i$ be a false alarm in test $i$. Then
+
+$$
+\begin{aligned}
+\mathbb P(A_1 \cup \dots \cup A_m) &\le \sum_{i=1}^m \mathbb P(A_i) \\
+&\le m \cdot \frac{\alpha}{m} = \alpha.
+\end{aligned}
+$$
+
+<Why>
+
+The chance that at least one of several events happens is at most the sum of their chances (lesson 2.1). Overlaps can only make it smaller. No independence was used.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For independent tests the exact chance of an alarm, without the correction, is $1 - (1-\alpha)^m$. At 5% and $m = 20$ it is 64%.
+
+**Holm's rule** improves this at no cost. Sort the p-values. Compare the smallest with $\alpha/m$, the next with $\alpha/(m-1)$, and so on, and stop at the first that is too large. It has the same guarantee and finds at least as much. Problem 5 proves it.
+
+**The Benjamini-Hochberg rule** makes a weaker promise and finds more. Take the largest $k$ for which the $k$-th smallest p-value is at most $k\alpha/m$, and report the $k$ smallest. If the tests are independent, the average share of false finds, the <Term id="false-discovery-rate">false discovery rate</Term>, is at most $\alpha$. With tests that are linked in awkward ways this can fail.
+
+</Maths>
+
+<Animation title="Watch twenty useless displays">
+
+<SceneBySlug slug="tests-of-nothing" />
+
+Now Mill Street. The cars there were 1.9 km/h slower, so $z = 1.9/0.8 = 2.4$ and $p = 0.018$. Alone, that would be convincing. But it is the best of twenty. If all twenty displays were useless and the streets independent, the smallest p-value would be 0.018 or lower in 30% of towns. Bonferroni says the same in a shorter way: $20 \times 0.018 = 0.35$, nowhere near 5%.
+
+</Animation>
+
+<QuantUse title="A strategy that works, and a test that misses it">
+
+A **quant researcher** has five years of returns of a trading strategy. The usual summary is the <Term id="sharpe-ratio">Sharpe ratio</Term> $S$: the average yearly return above the risk-free rate, divided by the yearly volatility. If the returns are independent, the average over $Y$ years has a standard error of $\sigma/\sqrt Y$ (lesson 3.1), so
+
+$$
+z = \frac{\text{average}}{\sigma/\sqrt Y} = S\sqrt Y.
+$$
+
+A true Sharpe ratio of 0.5 would please many investors. After five years it is worth $0.5\sqrt5 = 1.1$ standard errors.
+
+<SceneBySlug slug="a-real-edge" />
+
+Three things follow for the working researcher.
+
+**Plan the length first.** For a power of 80%, $S\sqrt Y = 2.8$. With $S = 0.5$ that takes $5.6^2 = 31.4$ years. No desk waits that long, so one record of one market cannot decide. More markets, or a less noisy measure, do more than patience.
+
+**Discount what passed.** A selected result overstates the truth. A Sharpe ratio of 1.1 from a short record may well be 0.5 in real life.
+
+**Try the test where nothing happened.** Did a market change on a certain date? Then run the same test on many dates on which nothing special happened. These are called <Term id="placebo">placebo dates</Term>. If far more than 5% of them are "significant", the standard error is probably too small, or something did happen on those dates. Either way the result on the real date means less than it seems. This needs no bell curve and no formula, and it catches mistakes that no formula knows about. The Python section does it for the town.
+
+<InYourPapers>
+
+How many tests will your first paper run, and which one of them counts? Is that written down, with a date, before you look at the data? How large a change could your design detect with a chance of 80%, and would a smaller one still matter to anybody? Which fake dates can you use, and how many of them do not overlap?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Buy, drop, or keep looking">
+
+<Compare title="Twenty displays">
+
+<Without>
+
+"The display on Mill Street cut the average speed by 1.9 km/h, with $p = 0.018$. That is significant. Order displays for every street."
+
+</Without>
+
+<With>
+
+"Mill Street is the best of 20. If no display works, the smallest of 20 p-values is this small in 30% of towns. Order nothing yet. Time 1,000 cars on Mill Street with the display switched off and 1,000 with it on, and look at that result alone."
+
+</With>
+
+</Compare>
+
+<Compare title="A strategy that failed its test">
+
+<Without>
+
+"Six years, an average of 4% a year at 8% volatility, $p = 0.22$. Not significant, so the strategy does not work. Drop it."
+
+</Without>
+
+<With>
+
+"The range runs from −2.4% to +10.4% a year. If the true return were 4%, this test would find it only 23% of the time. So the test had little to say. Keep the strategy on paper, look for the same effect in other markets, and do not call it dead."
+
+</With>
+
+</Compare>
+
+In the first story a small p-value was too weak a reason to act. In the second a large one was too weak a reason to stop.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: should the town buy twenty displays?">
+
+<ModelStep step="modelling">
+
+<Look at="ranges-that-miss" step={1} />
+
+We are modelling the change in the average speed between two surveys. The decision is whether to buy displays. A false alarm wastes money, and a missed effect leaves a dangerous street as it is.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+An average of 200 cars is close to normal, even if the speeds of single cars are not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The cars are independent. Behind a slow lorry they are not.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Only the display differs between the two weeks. Rain, holidays and roadworks move all cars of a week together.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat\theta &= \bar X_{\text{after}} - \bar X_{\text{before}} \\
+\mathrm{SE} &= \sqrt{\frac{s_{\text{before}}^2}{n} + \frac{s_{\text{after}}^2}{n}} \\
+p &= 2\,\bigl(1 - \Phi(|\hat\theta/\mathrm{SE}|)\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\bar X$ | Average speed in a survey | km/h | 54.0 and 52.6 |
+| $s$ | Spread of single cars | km/h | 8.0 |
+| $n$ | Cars in each survey | cars | 200 |
+| $\hat\theta$ | Measured change | km/h | −1.4 |
+| $p$ | p-value of "no change" | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`z = \frac{\htmlData{term=change}{\bar X_{\text{after}} - \bar X_{\text{before}}}}{\htmlData{term=se}{\sqrt{s_b^2/n + s_a^2/n}}}`,
+    String.raw`p = \htmlData{term=p}{2\,\bigl(1 - \Phi(|z|)\bigr)}`,
+    String.raw`\text{range} = \hat\theta \pm \htmlData{term=range}{1.96\,\mathrm{SE}}`,
+  ]}
+  terms={[
+    { id: 'change', label: 'Measured change' },
+    { id: 'se', label: 'Standard error' },
+    { id: 'p', label: 'p-value' },
+    { id: 'range', label: '95% range' },
+  ]}
+  lines={[
+    { code: 'change = after.mean() - before.mean()', term: 'change' },
+    { code: 'se = np.sqrt(before.var(ddof=1) / n + after.var(ddof=1) / n)', term: 'se' },
+    { code: 'z = change / se' },
+    { code: 'p = 2 * norm.sf(abs(z))', term: 'p' },
+    { code: 'low, high = change - 1.96 * se, change + 1.96 * se', term: 'range' },
+  ]}
+/>
+
+New to Python? `norm` holds the functions of the normal distribution. `norm.sf(z)` is the chance of a value above $z$, which is $1 - \Phi(z)$. A function can hand back several numbers at once, as `compare` does here.
+
+<PythonCell cell={cells.test} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.test]} />
+
+The first check is worth remembering. If the display does nothing and the cars are independent, the label on each car is arbitrary. So we shuffle the labels 5,000 times and count how often the gap comes out as large as the real one. The answer agrees with the formula, and the bell curve was never mentioned. This is called a permutation test.
+
+The second check confirms that the ranges keep their promise, and the third that p-values of nothing are spread evenly.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.test]} />
+
+The size of the change you hope to find matters most, together with the spread. Both enter squared: half the change needs four times the cars, 4,019 in place of 1,005. With 200 cars the town would find a change of 2 km/h in 71% of cases, and one of half a km/h in 10%. **Decide which change would matter to you, and work out $n$ before you count the first car.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a <strong>synthetic</strong> town where we know the truth. The displays on streets 1 to 5 slow the cars by 3 km/h, and the other fifteen do nothing. There is also something the test does not know about: weather that moves all cars of a week together. Before any display went up, the town also compared 300 pairs of ordinary weeks.
+
+<PythonCell cell={cells.fit} before={[cells.test, cells.sensitivity]} />
+
+- **The placebo weeks give 15% false alarms and not 5%.** The formula says 0.80, and these weeks show a real standard error of about 1.1. The 200 cars of a week are not 200 independent pieces of evidence. The formula cannot see that, and the placebo weeks can.
+- With the formula, the town finds 4 of the 5 working displays, together with 3 that do nothing.
+- With the honest error and Bonferroni, nothing false is left, and only 2 of the 5 are found. The remaining three are not disproved. Their ranges still hold large changes.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the range** when its standard error has been tested on cases where nothing happened.
+
+**Do not trust a p-value** before you know how many tests were run and who picked this one.
+
+**What I would do differently because of this:** write down the one test that counts and the smallest change that matters, before the data arrive. Then report the range, whatever it says.
+
+<SaveModel id="3.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.3 Confidence intervals, hypothesis tests and multiple testing" file="3-3-tests" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Five ways to get a small p-value from nothing">
+
+**Looking until it works.** Somebody checks the result after every batch of data and stops as soon as $p < 5\%$. With ten equally spaced looks, the chance of a false alarm is 19%, not 5%. Fix the end before you start.
+
+<Look at="tests-of-nothing" step={0}>
+
+**Choosing the test after seeing the data.** Weekdays only, or only the mornings, or without the two fast cars. Each version is another draw from the flat histogram, even if you only ran the one that you liked. Nobody can correct for tests that are not reported.
+
+</Look>
+
+**Linked data.** If each day repeats most of the day before, the standard error is too small and $z$ is too large. Tests on daily data are open to this fault. Lesson 3.6 shows how large it is, and lessons 3.7 and 3.9 look at it from two other sides.
+
+<Look at="a-real-edge" step={1}>
+
+**Weak tests, strong claims.** A study with little power finds effects rarely, and when it does, they are exaggerated. A list of published finds from weak studies is a list of lucky draws.
+
+</Look>
+
+**Significant and useless.** With a million cars before and after, the standard error is 0.011 km/h, and a change of 0.05 km/h is 4.4 standard errors. It is real, and no one will ever notice it. Significance answers "is it zero?". The range answers "is it large?".
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The help desk">
+
+A help desk promises an average waiting time of 4.5 minutes. You time 64 calls: the average is 5.2 minutes, with a spread of 2.4. Give the 95% range, $z$ and $p$ for the promise. What do you tell them?
+
+<Hint>
+
+The standard error is $2.4/\sqrt{64}$. For $z$, compare 5.2 with 4.5.
+
+</Hint>
+
+<Solution>
+
+The standard error is 0.3, so the range runs from 4.61 to 5.79 minutes. The promise lies outside it.
+
+$z = 0.7/0.3 = 2.33$ and $p = 0.02$. If the promise were kept, a sample this far off would come up in one case in fifty.
+
+A careful answer adds that waits are longer on some days than on others. If all 64 calls were made on one busy Monday, they say little about the average week.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. What could we have found?">
+
+The town can only time 200 cars before and 200 after, with a spread of 8 km/h. What is the smallest true change that the test finds with a chance of 80%? The council says that it only cares about changes of at least 1 km/h. What do you recommend?
+
+<Hint>
+
+A power of 80% needs an effect of 2.8 standard errors.
+
+</Hint>
+
+<Solution>
+
+$2.8 \times 0.80 = 2.24$ km/h. Changes between 1 and 2.24 matter to the council, and the test will often miss them.
+
+Either time more cars, about 1,005 on each side, or do not run the study in this form. Another way is to reduce the spread. Timing the *same* drivers before and after removes the differences between drivers. If those make up most of the 8 km/h, this helps a lot.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `holm(p, level)`. It returns True or False for each p-value, by Holm's rule. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.holm} />
+
+<Hint>
+
+`np.argsort(p)` gives the positions of the p-values from the smallest to the largest. Go through them in a loop and leave it with `break` at the first one that is too large.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.holm.solution} />
+
+`enumerate` counts the steps 0, 1, 2, … while the loop runs. In step 0 the limit is `level / m`, in step 1 it is `level / (m - 1)`. Writing into `found[k]` keeps the original order.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The best of a hundred">
+
+A colleague shows you a strategy with a $z$ of 3. It turns out to be the best of 100 that were tried. Are you impressed?
+
+<Hint>
+
+What is the p-value of $|z| = 3$? How often is the best of 100 useless strategies at least that good?
+
+</Hint>
+
+<Solution>
+
+Alone, $|z| \ge 3$ has a p-value of 0.0027. Among 100 independent useless strategies, the chance that at least one gets there is $1 - (1 - 0.0027)^{100} = 24\%$. This counts both sides, because a strategy with $z = -3$ would have been turned round. If only $z \ge 3$ counts, it is 13%. So no. After Bonferroni the limit for 100 tests is $|z| = 3.48$.
+
+A strong answer goes on. Are the 100 really independent? If they are small variations of one idea, there are fewer real tries, and the correction is too strict. Is 100 the true count, or only those that were written down? And the way out is not a cleverer correction. It is new data: test this one strategy on a period or a market that nobody has looked at.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why Holm's rule keeps its promise">
+
+Of $m$ claims, $m_0 \ge 1$ are true, and nobody knows which. Show that Holm's rule rejects one or more true claims with a chance of at most $\alpha$, however the tests are linked.
+
+<Hint>
+
+Look at the first true claim that is rejected. How many claims can have been rejected before it, and what was the limit at that moment?
+
+</Hint>
+
+<Solution>
+
+Go through the sorted p-values, and stop at the first *true* claim that the rule rejects, if there is one. Everything rejected before it was false, and there are only $m - m_0$ false claims. So at most $m - m_0$ claims came before it.
+
+After $j$ rejections the limit is $\alpha/(m - j)$, and with $j \le m - m_0$ this is at most $\alpha/m_0$. So this true claim has a p-value of at most $\alpha/m_0$.
+
+Therefore a false alarm can only happen if at least one of the $m_0$ true claims has $p \le \alpha/m_0$. Add up the chances as in Bonferroni:
+
+$$
+\mathbb P(\text{any false alarm}) \le m_0 \cdot \frac{\alpha}{m_0} = \alpha.
+$$
+
+The rule never needs to know $m_0$. That is what makes it clever.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The range:** estimate ± 1.96 standard errors. The method holds the truth 95% of the time. This one range may not.
+- **The p-value:** how often luck alone goes at least this far, if nothing is going on. It is not the chance that nothing is going on.
+- **Power:** 80% needs an effect of 2.8 standard errors. Half the effect needs four times the data.
+- **Many tests:** p-values of nothing are spread evenly, so 20 tests give a false alarm in 64% of cases. Divide the level by the number of tests, or use Holm.
+- **The habit:** choose the test before the data, count your tries, and run the same test where nothing happened.
+
+This lesson builds on 2.14 (the bell curve) and 3.1 (standard errors). Next, 3.4 asks how likely the claim itself is. Lesson 3.5 tests slopes, 3.6 repairs the standard error when neighbouring days are linked, 3.7 finds ranges without a formula, and 19.3 corrects a Sharpe ratio for the number of trials.
+
+<FinishLesson id="3.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,557 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A pizza place says that its typical delivery takes 25 minutes. That is the median of nine deliveries. How exact is a median of nine? There is no simple formula for that. Can the nine numbers tell you themselves?
+
+</Question>
+
+<Intuition title="Let the sample play the world">
+
+An error bar answers one question: if I collected the data again, how much would my number move? You could find out by collecting nine new deliveries, again and again. But you only have these nine.
+
+So pretend. Write the nine times on slips and put them into a hat. The hat now plays the world. Draw nine slips, putting each one back before the next draw. That gives a sample that *could* have happened. Work out its median. Do it 2,000 times and look at how the medians spread.
+
+<SceneBySlug slug="slips-from-a-hat" />
+
+This is the <Term id="bootstrap">bootstrap</Term>. The name comes from pulling yourself up by your own bootstraps. It sounds like cheating, and it is worth asking where the information comes from. The answer: from the spread of the nine slips. If they were all close together, every new median would be too.
+
+The hat also shows its limits. It holds nothing longer than 62 minutes.
+
+</Intuition>
+
+<RealWorld title="Nine deliveries and a hat">
+
+The nine times are 18, 21, 22, 24, **25**, 27, 31, 44 and 62 minutes.
+
+Their average is 30.4 minutes and their spread 14.0. For the average there is a formula, $14.0/\sqrt9 = 4.68$ minutes. The median, the fifth value, is a better answer to "how long do I usually wait?", because one lost driver does not move it. But $s/\sqrt n$ is not its error.
+
+The hat gives this:
+
+| | Estimate | Standard error | Middle 95% |
+|---|---:|---:|---:|
+| Median | 25 | 4.26 | 21 to 44 |
+| Average | 30.4 | 4.41 | 23 to 40 |
+
+The range of the median is lopsided: 4 minutes down and 19 up. That is honest. Below 25 the deliveries lie close together, above it they are far apart. If two or three more trips had been slow ones, the median would have jumped.
+
+So "typically 25 minutes" may well be 21, or 40. For the average, the hat and the formula agree up to 6%, and the next section shows why they do not agree exactly.
+
+</RealWorld>
+
+<Maths title="Why it works, and when">
+
+Let $x_1, \dots, x_n$ be the data and $T$ the estimate, a number worked out from them. A <Term id="resample">resample</Term> $x_1^*, \dots, x_n^*$ consists of $n$ independent draws from the data, each $x_i$ with chance $1/n$. Its estimate is $T^*$. A star always means "in the world of the hat". The data are fixed there, and only the draws are random.
+
+<Statement kind="Definition" name="Bootstrap error and percentile range">
+
+Draw $B$ resamples and work out $T^*_1, \dots, T^*_B$. Their standard deviation is the bootstrap standard error of $T$. The range between their 2.5% and 97.5% points is the 95% <Term id="percentile-range">percentile range</Term>.
+
+</Statement>
+
+### The average, exactly
+
+<Statement kind="Proposition" name="Average of a resample">
+
+$$
+\begin{aligned}
+\mathbb E^*[\bar X^*] &= \bar x, \\
+\operatorname{Var}^*(\bar X^*) &= \frac{1}{n}\cdot\frac{1}{n}\sum_{i=1}^n (x_i - \bar x)^2.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One draw from the hat** has the mean $\bar x$ and the variance $\frac1n\sum (x_i-\bar x)^2$.
+
+<Why>
+
+Each slip has the chance $1/n$, so these are the mean and the variance of that distribution. There is no $n-1$ here: in the world of the hat, $\bar x$ is the true mean and not an estimate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average of $n$ draws** has the same mean, and the variance is divided by $n$.
+
+<Why>
+
+The draws are independent, because each slip goes back into the hat. So the variances add up, and $1/n^2$ comes out in front.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the usual $s^2/n$, with a division by $n$ in place of $n - 1$. For $n = 9$ the error is 6% shorter, for 250 it makes hardly any difference. So for an average the bootstrap gives nothing new. It passes a first test, in a case where we know the answer.
+
+### The median, exactly
+
+The simulation is not even needed for nine slips. The median of nine draws is at most the $k$-th smallest value if five or more draws come from the lowest $k$ slips. The number of such draws is binomial:
+
+$$
+\begin{aligned}
+&\mathbb P^*\bigl(T^* \le x_{(k)}\bigr) \\
+&\quad = \sum_{j=5}^{9}\binom9j\Bigl(\frac k9\Bigr)^j\Bigl(1-\frac k9\Bigr)^{9-j},
+\end{aligned}
+$$
+
+where $x_{(k)}$ is the $k$-th smallest value. For $k = 2$ this is 3%, so the lower 2.5% point is $x_{(2)} = 21$. By symmetry the upper one is $x_{(8)} = 44$.
+
+There is an independent check. Whatever the true distribution, as long as it is continuous and the deliveries are independent, each one lies below the true median with chance ½. The range from the 2nd smallest to the 2nd largest misses the median only if at most one of the nine lies on one side of it. So it holds the true median with a chance of 96.1%. It is the same range, 21 to 44, found without a hat.
+
+### When may you use it?
+
+Two conditions carry the argument.
+
+1. **The sample resembles the world.** For large $n$ it does. For nine it does so only roughly.
+2. **The pieces you draw are independent**, and all come from the same distribution.
+
+Suppose that both hold, and that $T$ is a smooth function of averages: a mean, a correlation, a Sharpe ratio, or a ratio whose denominator stays away from zero. Suppose also that whatever is averaged has a finite variance. A Sharpe ratio averages squares, so it needs finite fourth moments. Then for large $n$ the distribution of $T^*$ around $T$ is close to that of $T$ around the truth. The median is covered too, if the density at the median is positive and continuous.
+
+It **fails** for the largest value, for averages when the variance is infinite, for a number with a kink at the truth (such as $\max(0, \bar x)$ when the true mean is 0), and for single days that are linked.
+
+How many resamples? The standard error that you find is off by about $1/\sqrt{2B}$ of itself, if the $T^*$ roughly follow a bell curve: 1.6% for $B = 2{,}000$ and 0.7% for 10,000. That is noise from the computer, and more draws remove it. The noise from having only nine deliveries stays.
+
+### Linked days: draw blocks
+
+When each day resembles the one before, the days are not independent pieces. Long stretches of days nearly are. So the <Term id="block-bootstrap">block bootstrap</Term> chooses a length $b$, draws starting days at random, takes the $b$ days from each start, and lays these blocks one after another until there are $n$ days. A block that runs past the end goes on at the first day.
+
+<Statement kind="Proposition" name="What blocks keep">
+
+Let the correlation between days at distance $\ell$ be $\rho_\ell$. For many days, blocks of length $b$ give the average a variance of $\sigma^2/n$ times
+
+$$
+1 + 2\sum_{\ell=1}^{b-1}\Bigl(1-\frac{\ell}{b}\Bigr)\rho_\ell.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The blocks are independent,** so the variance of the average of $n/b$ blocks is the variance of one block average, divided by $n/b$.
+
+<Why>
+
+The starting days are drawn independently. Links across a seam are gone.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Inside a block, add up all pairs of days,** as in lesson 3.6. A block has $b$ days and $b - \ell$ pairs at distance $\ell$. So one block average has the variance
+
+$$
+\frac{\sigma^2}{b}\Bigl(1 + 2\sum_{\ell=1}^{b-1}\Bigl(1-\frac{\ell}{b}\Bigr)\rho_\ell\Bigr).
+$$
+
+<Why>
+
+Each pair counts twice in the square of a sum. Now divide by the number of blocks, $n/b$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+You have seen these weights. They are the <Term id="newey-west">Newey-West</Term> weights of lesson 3.6 with $L = b - 1$ neighbours. So for an average, blocks of 21 days and a Newey-West error with 20 neighbours should nearly agree. When you write the second for your paper, the first is an independent check.
+
+With links of 0.8 a day, the true factor is 9 and blocks of 20 keep 7.0 of it: an error bar with 88% of the right length, if there are many days. **Longer than the links, much shorter than the record** is the rule. As with $L$, the best $b$ grows slowly: like $n^{1/3}$ for the variance of an average, and more slowly still for the ends of a range.
+
+</Maths>
+
+<Animation title="Watch the waves survive, or not">
+
+<SceneBySlug slug="blocks-of-days" />
+
+With single days the bootstrap repeats the mistake of the ordinary formula, down to the same number. No method is safe because it is modern. **It is only as good as the pieces it draws.**
+
+</Animation>
+
+<QuantUse title="Which fund is better?">
+
+**A portfolio manager** compares two funds over five years. Fund A has a <Term id="sharpe-ratio">Sharpe ratio</Term> of 1.0, fund B of 0.5. For daily data, a Sharpe ratio over $Y$ years has a standard error of about $1/\sqrt Y$, here 0.45, if the days are independent. This leaves out terms for the size of the ratio, for skew and for fat tails. They are multiplied by the Sharpe ratio of a single day, about 0.06 for fund A, so they are small unless the returns are very wild. For monthly or yearly returns they are larger.
+
+So A is $1.0 \pm 0.88$ and B is $0.5 \pm 0.88$. Neither is measured well. Is A better than B?
+
+<SceneBySlug slug="same-days-for-both" />
+
+The two funds live in the same market. In each round, draw a set of days and use the *same* days for both, as if you cut whole rows out of the table. These are <Term id="paired-draws">paired draws</Term>. The difference is then $0.5 \pm 0.39$, and with separate draws it would be $0.5 \pm 1.24$.
+
+The same thought helps whenever two things are measured on the same days. Take the difference first, day by day, or draw rows.
+
+**A risk manager** uses blocks for volatility. Suppose that daily returns are hardly linked. Then single days may do for a Sharpe ratio. But if calm and wild days come in clusters, the *sizes* of the returns are linked, and a volatility needs blocks. The Python section shows the difference.
+
+<InYourPapers>
+
+What is the independent piece in your data: a quote, a day, an expiry, a week? If you compare two markets day by day, do you draw rows that hold both? How far do your blocks reach, and what happens to the error bar at half and at twice that length? Does a bootstrap range agree with the Newey-West one, and if not, which of the two assumptions differs?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two funds, and the worst day">
+
+<Compare title="Two funds">
+
+<Without>
+
+"A has $1.0 \pm 0.88$ and B has $0.5 \pm 0.88$. The ranges overlap widely. We cannot tell them apart, so keep both."
+
+</Without>
+
+<With>
+
+"Drawn on the same days, the difference is 0.5, with a range from 0.11 to 0.89. A was better in this market, and luck alone hardly explains it. Move the money to A, if the fees are the same."
+
+</With>
+
+</Compare>
+
+<Compare title="How much to keep in reserve">
+
+<Without>
+
+"The worst of the last 250 days was a loss of 6.2%. We drew 10,000 new years, and none had a worse day. A reserve of 6.2% is safe."
+
+</Without>
+
+<With>
+
+"The hat holds no larger loss, so it could not show one. If next year is like the last and days are independent, its worst day beats the record with a chance of one half. Keep more than 6.2%, and take the number from a model of the tail."
+
+</With>
+
+</Compare>
+
+The one half needs no model of the tail, only independent days from one distribution. Put 500 of them into two piles of 250. The worst of all is equally likely to lie in either pile. Lesson 18.11 goes on from there.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how sure is the pizza place?">
+
+<ModelStep step="modelling">
+
+<Look at="slips-from-a-hat" step={0} />
+
+We are modelling the uncertainty of a number that has no handy formula. The decision is whether the number is exact enough: may the pizza place print "25 minutes" on its door?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The nine deliveries are independent of each other, if they were made on different evenings.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nine deliveries look like all deliveries. Rare long ones are easily missing.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+For financial series: single days are independent pieces.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x^*_1, \dots, x^*_n &\ \text{drawn from } x_1, \dots, x_n \\
+T^* &= T(x^*_1, \dots, x^*_n) \\
+\mathrm{SE} &\approx \text{spread of } T^*_1, \dots, T^*_B
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_i$ | Delivery times | minutes | 18 to 62 |
+| $n$ | Deliveries | none | 9 |
+| $T$ | Estimate: the median | minutes | 25 |
+| $T^*$ | Median of a resample | minutes | varies |
+| $B$ | Resamples | none | 10,000 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=draw}{x^*_1, \dots, x^*_n \sim \{x_1, \dots, x_n\}}`,
+    String.raw`T^* = \htmlData{term=stat}{T(x^*)}`,
+    String.raw`\mathrm{SE} \approx \htmlData{term=spread}{\operatorname{sd}(T^*_1, \dots, T^*_B)}`,
+    String.raw`\text{range} = \htmlData{term=range}{[\,q_{2.5\%},\ q_{97.5\%}\,]}`,
+  ]}
+  terms={[
+    { id: 'draw', label: 'Draw with replacement' },
+    { id: 'stat', label: 'Work out the estimate' },
+    { id: 'spread', label: 'Standard error' },
+    { id: 'range', label: 'Percentile range' },
+  ]}
+  lines={[
+    { code: 'n = len(x)' },
+    { code: 'picks = rng.integers(0, n, (B, n))', term: 'draw' },
+    { code: 'stars = np.median(x[picks], axis=1)', term: 'stat' },
+    { code: 'se = stars.std()', term: 'spread' },
+    { code: 'ends = [0.025, 0.975]' },
+    { code: 'rng95 = np.quantile(stars, ends)', term: 'range' },
+  ]}
+/>
+
+New to Python? `rng.integers(0, n, size=(draws, n))` makes a table of random row numbers from 0 to $n-1$. `data[picks]` replaces each row number by the value in that row. In this way 10,000 resamples are drawn without a loop. A function can also be handed to another function, as `np.median` is here.
+
+<PythonCell cell={cells.slips} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.slips]} />
+
+The first two checks compare with exact answers. The third asks the question that counts: in a world where we know the truth, how often does the 95% range hold it? With 50 deliveries in 94% of cases. With 9 it is only 88%. From 1,000 worlds, both shares can be off by 2 points. A longer run with 20,000 worlds gives 93% and 86%. The rare long deliveries are often missing from the nine slips, and then the hat does not know about them.
+
+**The bootstrap does not repair a small sample.** It tells you what the sample knows.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What matters most is the piece you draw. Here are records of 250 linked days, each keeping 80% of the day before.
+
+<PythonCell cell={cells.sensitivity} before={[cells.slips]} />
+
+Single days find about a third of the true error. The curve rises up to blocks of 20 to 40 days, at about four fifths, and falls again. The shaded band widens with the block length: with few, long pieces the answer depends on luck. No length reaches the truth with 250 days. That is the same picture as for the neighbours $L$ in lesson 3.6, and for the same reason.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a return series. The default is **synthetic**, with calm and wild spells, so we can also repeat its world and see the true error. You can load your own prices.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.slips, cells.sensitivity]} />
+
+- **The Sharpe ratio** has an error of about 0.4 whichever way you draw. The returns themselves are not linked.
+- **The volatility** is different. Single days report an error of 0.66 points, blocks of 50 days 1.58. The truth is 1.90. Whoever draws single days believes that the volatility is known more than twice as exactly as it is.
+- **The worst day** never gets worse than the one in the record. The bootstrap cannot explain what has not happened yet.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it** for medians, ratios and differences, when you have many independent pieces.
+
+**Do not trust it** for extremes, for a handful of data, or when you drew single days from a series with memory.
+
+**What I would do differently because of this:** before drawing anything, write down what the independent piece is. Then draw that.
+
+<SaveModel id="3.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.7 The bootstrap" file="3-7-bootstrap" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the hat does not hold">
+
+**Extremes.** In about 63% of resamples the largest value is the largest value of the data, however long the sample. The estimate cannot move in the direction that matters.
+
+<Look at="blocks-of-days" step={0}>
+
+**Links.** Single days give the ordinary error bar with more effort. Look at the second series: if it does not look like the first, the draw has destroyed something.
+
+</Look>
+
+**A small, lopsided sample.** With nine deliveries, "95%" meant about 86% for the average. Better versions of the range exist that correct for bias and lopsidedness. They help, but they do not add data.
+
+**A biased sample.** If only the quick deliveries were written down, the hat repeats the omission 10,000 times. The error bar will be short and in the wrong place.
+
+**A changing world.** Drawing from ten years mixes the years. If the market changed in the middle, no resample looks like either half.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three slips">
+
+The data are 3, 5 and 10. How many ordered resamples of size 3 are there? In how many is the median 5? What is the exact bootstrap standard error of the average, and what does $s/\sqrt n$ say?
+
+<Hint>
+
+Count the resamples in which two or three draws are 3, and those in which two or three draws are 10. The rest have the median 5.
+
+</Hint>
+
+<Solution>
+
+There are $3^3 = 27$. The median is 3 when at least two draws are 3: $3 \times 2 + 1 = 7$ resamples. The same holds for 10. So 13 of 27 have the median 5.
+
+The average is 6 and the squared deviations are 9, 1 and 16. In the hat the spread is $\sqrt{26/3} = 2.94$, so the error is $2.94/\sqrt3 = 1.70$. The formula with $n - 1$ gives $\sqrt{26/2}/\sqrt3 = 2.08$. With three data points the difference is large, and neither should be trusted much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many rounds?">
+
+You want the bootstrap standard error with a noise of 1% of itself. How many resamples do you need? Your colleague used 200 and reports a standard error of 0.53. What do you think of the second digit?
+
+<Hint>
+
+The relative noise is $1/\sqrt{2B}$.
+
+</Hint>
+
+<Solution>
+
+$1/\sqrt{2B} = 0.01$ gives $B = 5{,}000$.
+
+With 200 the noise is $1/\sqrt{400} = 5\%$, which is about 0.03. So 0.53 may be 0.50 or 0.56. For a standard error that is often enough. For the ends of a 95% range it is not, because they depend on the few rounds in the tails.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `gap_draws(a, b, draws, rng)`, the paired bootstrap for the difference of two Sharpe ratios. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.gap} />
+
+<Hint>
+
+Make one table of row numbers with `rng.integers`. Use it to look up `a` *and* `b`. Then work along `axis=1`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.gap.solution} />
+
+The whole point is that `days` is made once. With a second call of `rng.integers` for the other fund, the code would still run, the centre would still be right, and the spread would be several times too large.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A million rounds from twenty numbers">
+
+A candidate says: "I only had 20 data points, but I bootstrapped them a million times, so my result is very precise." What do you answer?
+
+<Hint>
+
+Which of the two kinds of noise has the candidate removed?
+
+</Hint>
+
+<Solution>
+
+The million rounds make the *simulation* precise. They say very exactly how unsure 20 data points are. The width of the error bar is set by the 20, and it does not shrink with more rounds.
+
+A strong answer adds what is worse. With 20 points the hat may be a poor copy of the world. Each resample leaves out 36% of the points on average, and the rare values in the tails are often missing altogether. The real range should probably be wider than the one that the million rounds report.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. The largest drop">
+
+You bootstrap daily returns, one day at a time, to find the distribution of the largest drop of a strategy from a peak over ten years. The record has long calm spells and wild ones. What goes wrong, and in which direction?
+
+<Hint>
+
+Which features of a record does the order of the days create?
+
+</Hint>
+
+<Solution>
+
+A large drop from a peak needs many bad days close together. Drawing single days spreads the wild days evenly over the ten years. The clusters are gone, so the drops come out too small, and the strategy looks safer than it is.
+
+Blocks that are longer than a typical wild spell repair much of this. They make a spell longer than a block only when two bad blocks happen to lie side by side, and they hold no day worse than the worst in the record. A strong answer ends with a stress test: write down a bad spell that has not happened, and see what it does.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Why the largest value is hopeless">
+
+Let $X_1, \dots, X_n$ be uniform between 0 and an unknown $\theta$, and let $M$ be the largest. Show that $n(\theta - M)/\theta$ has a continuous limiting distribution. Then show that in the hat, $\mathbb P^*(M^* = M)$ tends to $1 - e^{-1}$, and say why this settles the matter.
+
+<Hint>
+
+$\mathbb P(M \le m) = (m/\theta)^n$. In the hat, ask how often all $n$ draws miss the largest value.
+
+</Hint>
+
+<Solution>
+
+For $y \ge 0$,
+
+$$
+\begin{aligned}
+\mathbb P\Bigl(\tfrac{n(\theta - M)}{\theta} > y\Bigr)
+&= \mathbb P\Bigl(M < \theta\bigl(1-\tfrac yn\bigr)\Bigr) \\
+&= \Bigl(1 - \frac yn\Bigr)^n \to e^{-y}.
+\end{aligned}
+$$
+
+So the distance between the truth and $M$, enlarged by $n$, is exponential in the limit. It takes any single value with chance zero, zero itself included.
+
+In the hat, the largest value is missed by all draws with chance $(1 - 1/n)^n \to e^{-1}$. So $n(M - M^*)/M$ is exactly zero with a chance that tends to $1 - e^{-1} = 63\%$.
+
+The bootstrap would have to copy a distribution without any lump, and it puts 63% of its weight on one point. More data do not help, because the 63% stay.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The recipe:** draw as many values as you have, with replacement, work out the estimate again, repeat. The spread is the standard error.
+- **For an average** it gives the usual formula. For a median, a ratio or a difference it gives what no simple formula does.
+- **Draw independent pieces.** For linked days, draw blocks: longer than the links, much shorter than the record.
+- **Draw rows.** Things that share the same days must be drawn together.
+- **The hat holds only what has happened.** Never use it for the largest loss.
+
+This lesson builds on lesson 3.3 (ranges) and lesson 3.1 (standard errors). In lesson 3.6 you met the same weights in a formula. Lesson 3.9 measures how long the memory of a series is, which tells you how long a block must be, and lesson 18.9 uses past days in the same way for value at risk.
+
+<FinishLesson id="3.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,593 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Every assumption behind the Black-Scholes model is wrong in some way. Which of them costs you money, and which could be wildly wrong without changing your price at all?
+
+</Question>
+
+<Intuition title="Not true or false, but harmless or dangerous">
+
+<SceneBySlug slug="plate-in-the-lift" />
+
+A model leaves things out on purpose. A city map has no trees on it, and you find your street all the same. The same map would be useless to a gardener.
+
+So "Is this assumption true?" is the wrong first question. For most assumptions the answer is no. The useful question is: **if it is false, does my decision change?**
+
+This lesson lists what the Black-Scholes model assumes about a share, a bank and a market. Then it breaks the assumptions one at a time and watches what happens to somebody who trusted them.
+
+</Intuition>
+
+<RealWorld title="Who wrote the 680 on the plate?">
+
+The plate in a lift says "8 people, 680 kg". Suppose its author used this model, with made-up numbers: every person weighs 75 kg on average, with a <Term id="standard-deviation">standard deviation</Term> of 14 kg, normally distributed, and the eight have nothing to do with each other.
+
+The total then has an average of $8 \times 75 = 600$ kg and a standard deviation of $14\sqrt 8 = 39.6$ kg. The limit is
+
+$$
+\frac{680 - 600}{39.6} = 2.02
+$$
+
+standard deviations above the average. That is passed in 2.2% of rides, and the lift has a reserve for those.
+
+Now test two assumptions.
+
+| Assumption | What if it is false? | Rides above 680 kg |
+|---|---|---:|
+| All have the same average | Four weigh 65 on average, four weigh 85 | 2.2% |
+| They have nothing to do with each other | A rugby team, 100 kg each, give or take 10 | almost all |
+
+Both assumptions are false in real life. The first may stay, because the total does not feel the difference. The second decides whether people get stuck. A good engineer spends no time on the first and puts up a sign for the second.
+
+</RealWorld>
+
+<Maths title="A share, a bank and the rules of trading">
+
+<Statement kind="Definition" name="The Black-Scholes market">
+
+**The bank.** One unit of money becomes $M_t = e^{rt}$ after $t$ years. The rate $r$ is constant, the same for lending and borrowing, and nobody defaults.
+
+**The share.** Its price starts at $S_0 > 0$, pays no dividends and follows
+
+$$
+dS_t = \mu S_t\,dt + \sigma S_t\,dB_t,
+$$
+
+with constants $\mu$ and $\sigma > 0$. $B$ is a <Term id="brownian-motion">Brownian motion</Term> under the real-world probabilities P.
+
+**Trading.** Shares can be bought and sold at every moment, in any amount, also in parts and also short. A trade costs nothing and does not move the price.
+
+**Strategies.** What you hold may depend on the past and not on the future. And your debts have a limit: all that you hold, taken together, may be worth less than zero, but never by more than the value of some fixed number of shares plus some fixed amount of money.
+
+**The option.** It is traded in the same market, and adding it creates no <Term id="arbitrage">arbitrage</Term>, no free money.
+
+</Statement>
+
+$\mu$, read "mu", is the average growth rate of the share per year. $\sigma$, "sigma", is its <Term id="volatility">volatility</Term>. $dB_t$ is the next small move of the Brownian motion, with variance $dt$. In words: **in each short moment the share grows by a known percentage, plus a random percentage whose typical size never changes.** This is the geometric Brownian motion of lesson 8.2.
+
+The rule about debts looks odd. It forbids the doubling trap of lesson 4.7: somebody with endless credit could double after every loss and win for certain. Without this rule the model would contain free money. Share and bank with this rule contain none (lesson 10.4).
+
+### What the model says about returns
+
+An assumption about $dS_t$ cannot be seen in a price list. Its consequences can.
+
+<Statement kind="Theorem" name="Log returns in the model">
+
+Let $0 \le s < t$. Under P,
+
+$$
+\begin{aligned}
+\log\frac{S_t}{S_s} &= \Bigl(\mu - \tfrac12\sigma^2\Bigr)(t-s) \\
+&\quad + \sigma\,(B_t - B_s).
+\end{aligned}
+$$
+
+So this log return is normal, with mean $(\mu - \frac12\sigma^2)(t-s)$ and variance $\sigma^2(t-s)$, and it is independent of everything up to time $s$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Use Itô's lemma on $\log S_t$.**
+
+$$
+d\log S_t = \frac{1}{S_t}\,dS_t - \frac12\,\frac{1}{S_t^2}\,(dS_t)^2
+$$
+
+<Why>
+
+The first derivative of $\log S$ is $1/S$ and the second is $-1/S^2$. Lesson 7.5 allows this for a smooth function of $S$, and $\log$ is smooth for $S > 0$. The price stays above zero, because the solution is an exponential.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in the model.**
+
+$$
+d\log S_t = \Bigl(\mu - \tfrac12\sigma^2\Bigr)dt + \sigma\,dB_t
+$$
+
+<Why>
+
+$dS_t/S_t = \mu\,dt + \sigma\,dB_t$, and $(dS_t)^2 = \sigma^2S_t^2\,dt$, because only $(dB_t)^2 = dt$ survives. $S_t$ cancels in both terms. That is the reason for writing the model in percentages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up from $s$ to $t$.** Both coefficients are constants, so they come out of the sums.
+
+<Why>
+
+$B_t - B_s$ is normal with mean 0 and variance $t - s$, and independent of the past. That is part of the definition of Brownian motion (lesson 6.2).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now the assumption about the share has turned into statements that anybody can test.
+
+| The model says | So in the data you should see |
+|---|---|
+| $\sigma$ is constant | Nearly the same measured volatility in every year |
+| Log returns are normal | A day beyond 4 standard deviations about once in 63 years |
+| Independent of the past | Large days that do not come in groups |
+| $B$ has no jumps | A price that passes through every level on its way |
+
+### Why everybody can agree on σ and nobody on μ
+
+<Statement kind="Theorem" name="What a price path reveals">
+
+Cut the time from 0 to $T$ into $n$ equal pieces, with log returns $r_1, \dots, r_n$ of the model.
+
+1. The sum $r_1^2 + \dots + r_n^2$ converges to $\sigma^2T$ in mean square as $n \to \infty$.
+2. The estimate $\hat\mu = \frac1T\log\frac{S_T}{S_0} + \frac12\sigma^2$, for known $\sigma$, is normal with mean $\mu$ and standard deviation $\sigma/\sqrt T$, whatever $n$ is.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write one piece.** With $h = T/n$ and $a = \mu - \frac12\sigma^2$, $r_i = ah + \sigma\sqrt h\,Z_i$, where the $Z_i$ are independent standard normals.
+
+<Why>
+
+This is the theorem above for a time span of length $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The sum of squares has mean $\sigma^2T + a^2Th$ and a variance that shrinks to 0.**
+
+<Why>
+
+$\mathbb E[r_i^2] = \sigma^2h + a^2h^2$, and there are $T/h$ pieces. The variance of $r_i^2$ is $2\sigma^4h^2 + 4a^2\sigma^2h^3$, so the sum has variance $2\sigma^4Th + 4a^2\sigma^2Th^2$. Everything except $\sigma^2T$ vanishes with $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For $\hat\mu$ the pieces do not matter.**
+
+<Why>
+
+$\log(S_T/S_0)$ uses only the first and the last price. Its mean is $aT$ and its standard deviation is $\sigma\sqrt T$. Divide by $T$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $\sigma = 20\%$ and ten years of prices, $\hat\mu$ is uncertain by $20\%/\sqrt{10} = 6.3$ percentage points, or ±12.4 for a 95% range. A price that needed $\mu$ would inherit all of this uncertainty. The surprise of this module is that the option price does not need it. The next animation shows this, and lesson 11.2 proves it.
+
+</Maths>
+
+<Animation title="Same volatility, different days">
+
+Three shares with the same volatility. One of them obeys the definition above. The other two break one line of it each.
+
+<SceneBySlug slug="which-is-the-model" />
+
+The model has no wild weeks. Each of its days is drawn from the same bell, and the day after a large move is like any other day.
+
+</Animation>
+
+<QuantUse title="What the desk adds to 10.45">
+
+An options desk sells 1,000 calls with strike 100 and one year to run. The share stands at 100, the interest rate is 5% and the volatility 20%. The model price is 10.45. (Lessons 11.3 and 11.4 derive it. Here take it as given.)
+
+After the sale the desk holds the copy of lesson 10.1: some shares and a loan, adjusted every day so that they follow the option. If all assumptions held, the copy would pay what the desk owes. Now break them.
+
+<SceneBySlug slug="one-broken-assumption" />
+
+A <Term id="model-risk">model risk</Term> analyst turns this into a list. "What is it worth for 1,000 calls, if it goes wrong?"
+
+| Assumption | Suppose instead | Change for 1,000 calls |
+|---|---|---:|
+| Growth $\mu$ | 25% and not 5% | about 0 |
+| Volatility $\sigma$ | one point more, 21% | price +376 |
+| No fees | 0.1% on each daily trade | cost 530 on average |
+| Continuous trading | once a day | result ±420, average 0 |
+| No dividends | a yield of 3%, and you forgot it | price −1,798 |
+
+The desk asks for $10.45 + 0.38 + 0.53 = 11.36$: the model price, one point of volatility and the fees. It looks up the dividends, because that one can be repaired with a formula (lesson 11.6). It spends no time on the growth of the share.
+
+<InYourPapers>
+
+If every line of the definition were true, what would you see when you compute the implied volatility of each strike and each expiry? Which single line, when it fails, could bend that picture a few days before expiry and hardly at all for three months? Could two different failures bend it in the same way? If a rule of the market changes, which lines of the definition could it touch, and which can it not?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="One false assumption, two contracts">
+
+The model says "no crashes". Let us put it in a world that has one crash a year on average, about 8% down, with calmer days in between. The total volatility is 20%, as before. We price with these crash rates as if they were the pricing probabilities. That is a choice: no copy can fix them, as lesson 14.9 explains. Who is hurt?
+
+<Compare title="A one-year call at 100">
+
+<Without>
+
+"The model has no crashes, and crashes happen. A model with a false assumption is worthless. I do not quote this call."
+
+</Without>
+
+<With>
+
+"With crashes it is worth 10.41, without them 10.45. Over a year, small moves and crashes blend into one spread, and the volatility already counts both. The assumption is false and harmless here. **I quote it.**"
+
+</With>
+
+</Compare>
+
+<Compare title="A one-week put at 90">
+
+<Without>
+
+"The model worked for the call, and the desk trusts it. It says 0.00004. A client offers 0.01, which is more than 250 times as much. Sell as many as they want."
+
+</Without>
+
+<With>
+
+"In one week hardly anything but a crash can bring the price to 90. With crashes the put is worth 0.025, about 630 times the model price. The same false assumption is everything here. **I do not sell at 0.01.**"
+
+</With>
+
+</Compare>
+
+So a model is not good or bad. It is good or bad **for a contract**.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: put each assumption on trial">
+
+<ModelStep step="modelling">
+
+<Look at="one-broken-assumption" step={0}>
+
+We are modelling a share, in order to price contracts on it. The decision is which assumptions deserve your time: which ones move the price of *this* contract by more than you can afford?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+No arbitrage. Whoever finds free money takes it until it is gone.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One constant interest rate for lending and borrowing, and no dividends. Both are easy to repair.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading at every moment and without fees. A large desk comes close, a private person does not.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Constant volatility and no jumps. Real shares have calm and wild times, and prices that open far from where they closed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T &= S\,e^{(r - q - \sigma^2/2)T + \sigma\sqrt T\,Z} \\
+V &= e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[g(S_T)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$, $S_T$ | Price today, and at expiry | currency | 100, random |
+| $r$ | Interest rate | per year | 0.05 |
+| $q$ | Dividend yield, 0 in the model | per year | 0 |
+| $\sigma$ | Volatility | per square root of a year | 0.20 |
+| $T$ | Time to expiry | years | 1 or 1/52 |
+| $Z$ | Standard normal draw | none | random |
+| $g$ | Payoff of the contract | currency | call or put |
+| $V$ | Price today | currency | the answer |
+
+The average is taken under the pricing probabilities Q of lesson 10.2. There the share grows at $r$ and not at $\mu$, which is why the function below has no argument for $\mu$. Lesson 11.3 shows how the change from P to Q works in this model.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S_T = S\,e^{\,\htmlData{term=known}{(r - q - \sigma^2/2)\,T}\; +\; \htmlData{term=chance}{\sigma\sqrt{T}\,Z}}`,
+    String.raw`V = \htmlData{term=today}{e^{-rT}}\;\htmlData{term=average}{\mathbb E^{\mathbb Q}[g(S_T)]}`,
+  ]}
+  terms={[
+    { id: 'known', label: 'Known growth' },
+    { id: 'chance', label: 'Chance' },
+    { id: 'average', label: 'Average payoff' },
+    { id: 'today', label: 'In today’s money' },
+  ]}
+  lines={[
+    { code: 'known = (r - q - sigma**2 / 2) * T', term: 'known' },
+    { code: 'chance = sigma * np.sqrt(T) * z', term: 'chance' },
+    { code: 'price = S * np.exp(known + chance)' },
+    { code: 'paid = payoff(price) * bell' },
+    { code: 'average = np.trapezoid(paid, z)', term: 'average' },
+    { code: 'V = np.exp(-r * T) * average', term: 'today' },
+  ]}
+/>
+
+`**changes` collects any named arguments, so `value(call_100, 1, sigma=0.25)` passes the new volatility on to `end_price`.
+
+<PythonCell cell={cells.model} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.model]} />
+
+The third number is worth a thought. Priced as a claim on itself, the share costs exactly 100. If this failed, every other price would be wrong as well.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now the trial. Each row changes one assumption, and each column is a different contract.
+
+<PythonCell cell={cells.sensitivity} before={[cells.model]} />
+
+The crash prices are averages over 4 million simulated worlds. In 95% of runs they lie within 0.014 of the true value for the call and within 0.0004 for the put. So read "about 630 times" as "between 620 and 640 times".
+
+**For the one-year call, volatility and dividends matter most**, and crashes almost not at all. For the one-week put the order is turned round: crashes multiply the price by about 630, and interest and dividends do hardly anything. There is no answer to "Which assumption matters?" until somebody names the contract.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The theorem made three predictions about daily prices. We test them on a <strong>synthetic</strong> share with calm and wild times. You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.model]} />
+
+- The volatility comes out as 18.6% ± 0.5%. Read alone, this looks like a precise answer. The error bar assumes the model.
+- Single years should lie between 17.0% and 20.2%. They run from 12.6% to 24.6%.
+- The model expects 0.2 days beyond four standard deviations in ten years. There are 19.
+- After a large day, the next one tends to be large too. The correlation is 0.21, and the model allows 0.04.
+
+All three predictions fail, and for one reason: the volatility moves. The model does not explain *when* it does.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the model** for contracts that feel the whole spread of the final price: long enough, and with a strike near the forward price.
+
+**Do not trust it** for contracts that pay only after one extreme move in a short time.
+
+**What I would do differently because of this:** before I use a price, I break each assumption once and write down what the price does. Whatever moves it more than my margin gets my time, and nothing else does.
+
+<SaveModel id="11.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.1 The model and its assumptions" file="11-1-the-model-and-its-assumptions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What each failure looks like">
+
+<Look at="which-is-the-model" step={1}>
+
+**Volatility moves.** It looks like the bars of share C: long quiet stretches, then weeks in which every day is large. A volatility measured in a quiet year is too low for the next wild one.
+
+</Look>
+
+<Look at="one-broken-assumption" step={3}>
+
+**Prices jump.** The share closes at 100 and opens at 88. No trade took place at 95, so an order to sell at 95 is carried out near 88. The copy could not be adjusted on the way either. This is a loss that more frequent trading does not cure.
+
+</Look>
+
+**Nobody is there to trade with.** Exchanges can halt trading, and in a panic the difference between buying and selling prices grows. The assumption "at every moment, for free" tends to fail on the days when the copy needs the largest adjustments.
+
+**The bank is not one bank.** If you lend at 4% and borrow at 6%, the copy of a call (a loan) and the copy of a sold call (a deposit) have different costs. One price becomes a small range.
+
+**The share moves because of you.** If the desk needs to buy a tenth of a day's volume, it pays more with each order. Then the price depends on how many options were sold, and the model has no word for that.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Half a year in the model">
+
+A share stands at 50, with $\mu = 10\%$ and $\sigma = 30\%$. In the model, what is its average price after half a year? What is the price that it exceeds half of the time? How likely is it to end below 40?
+
+<Hint>
+
+The log return is normal. Find its mean and standard deviation first. The average price is $S_0e^{\mu T}$ (lesson 8.2).
+
+</Hint>
+
+<Solution>
+
+Average: $50\,e^{0.05} = 52.56$.
+
+The log return has mean $(0.10 - 0.045)\times 0.5 = 0.0275$ and standard deviation $0.30\sqrt{0.5} = 0.2121$. Half of the time it is above its mean, so the price is above $50\,e^{0.0275} = 51.39$.
+
+Below 40 means a log return below $\log 0.8 = -0.2231$. That is $(-0.2231 - 0.0275)/0.2121 = -1.18$ standard deviations, with a probability of 11.9%. All of this is under P, the real-world probabilities.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Sort the assumptions">
+
+A clinic sees 200 patients a day and keeps enough beds to be full on only 5% of days. Its model says: (a) every patient needs a bed with the same probability, (b) whether one patient needs a bed has nothing to do with the others, (c) everybody leaves after one night. For each assumption, say what happens to that 5% if it is false. Which one would you check first?
+
+<Hint>
+
+Ask for each one: does the average number of beds in use change? Does its spread change?
+
+</Hint>
+
+<Solution>
+
+(a) If some patients have a higher chance and others a lower one, with the same average, the average number of beds stays the same. The spread even becomes a little smaller, because $p(1-p)$ is lower on average when the chances differ. Harmless.
+
+(b) A flu wave or a hot week brings many patients who all need a bed. If the average over all days stays the same, the spread is larger, and the clinic is full on more than 5% of days. Dangerous, and the first one to check. It is the rugby team again.
+
+(c) If some people stay two nights, more beds are in use on average. This matters too, but the clinic can see it in its own records and add it to the average.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `days_beyond(prices, size)`, which counts the large days in a price history and says how many the model expects. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.beyond} />
+
+<Hint>
+
+`np.diff(np.log(prices))` gives the log returns. `norm.cdf(-size)` is the chance of being below minus `size` standard deviations.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.beyond.solution} />
+
+In the example the model expects 2.7 days beyond three standard deviations, and there are 5.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The growth rate is wrong too">
+
+"Your model assumes that the share grows at a constant rate $\mu$. That is plainly false: growth depends on the news of the day. So how can you use the price?"
+
+<Hint>
+
+Think about where $\mu$ goes when somebody holds shares against the option.
+
+</Hint>
+
+<Solution>
+
+The price of the option is the cost of its copy. The copy holds shares. If the share grows faster, the option gains more and the shares in the copy gain more, by the same amount. What is left over does not contain $\mu$. So it does not matter whether $\mu$ is 5% or 25%, or whether it changes from day to day.
+
+A strong answer adds what does have to hold: the size of the random moves must be right, there may be no jumps, and one must be able to adjust the copy often. It also says what the argument does not claim. If better news raises the *share price* today, the option price moves with it. And $\mu$ still matters to anybody who buys the option without holding the copy, because their result depends on where the share goes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Constant is more than you need">
+
+Let the volatility change with time in a way that is known in advance: $dS_t = \mu S_t\,dt + \sigma(t)S_t\,dB_t$, where $\sigma(t)$ is a given bounded function. Show that $\log(S_T/S_0)$ is still normal, and find its variance. A call with strike 100 has one year to run. The share stands at 100, and the interest rate is 5%. The volatility will be 15% in the first half and 25% in the second. Which single volatility gives the same distribution of $S_T$? What does the call cost, and what would you get with the plain average of 20%?
+
+<Hint>
+
+Repeat the derivation with $\sigma(t)$. An Itô integral of a function that is not random is normal, and its variance is given by the Itô isometry (lesson 7.3).
+
+</Hint>
+
+<Solution>
+
+Itô's lemma gives $d\log S_t = (\mu - \frac12\sigma(t)^2)\,dt + \sigma(t)\,dB_t$. Adding up,
+
+$$
+\begin{aligned}
+\log\frac{S_T}{S_0} &= \mu T - \tfrac12\int_0^T\!\sigma(t)^2dt \\
+&\quad + \int_0^T\!\sigma(t)\,dB_t.
+\end{aligned}
+$$
+
+The last term is normal with mean 0 and variance $\int_0^T\sigma(t)^2\,dt$. So the final price has the same distribution as with one constant volatility $\bar\sigma$ that satisfies $\bar\sigma^2T = \int_0^T\sigma(t)^2dt$.
+
+Here $\bar\sigma^2 = (0.15^2 + 0.25^2)/2 = 0.0425$, so $\bar\sigma = 20.6\%$. The call costs 10.68, and not 10.45. **Average the variances, not the volatilities.**
+
+So "constant" can be weakened to "known in advance". What cannot be repaired in this way is a volatility that is itself random (lesson 14.7).
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The model:** $dS = \mu S\,dt + \sigma S\,dB$ under P, a bank at the rate $r$, and trading at any time, in any amount, for free.
+- **What it says about data:** log returns are normal and independent, with variance $\sigma^2$ per year, and the price has no gaps.
+- **A path shows σ and hides μ.** More frequent prices sharpen the first and do nothing for the second.
+- **Harmless:** the growth rate. **Can be priced in:** fees, dividends, interest. **Costly:** a wrong volatility. **Dangerous for short, distant options:** jumps.
+- **Judge an assumption by the contract** you are pricing, not by whether it is true.
+
+This lesson builds on 8.2 (geometric Brownian motion) and 9.5 (options). Next, 11.2 uses the assumptions to make an option riskless and finds the equation its price must obey. Lesson 11.8 comes back to the list and shows how traders live with it. Lessons 14.7 and 14.9 replace constant volatility and add jumps.
+
+<FinishLesson id="11.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

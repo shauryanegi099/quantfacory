@@ -1,0 +1,606 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Twenty true signals, ten years of data, and the forecasts lose against "always zero". Now you change one line of code, and they win. The signals are the same and the data are the same. Which line is it?
+
+</Question>
+
+<Intuition title="Packing under a fee">
+
+You pack for a trip and would like to take 5 kg of books, 3 kg of shoes, an umbrella of 0.8 kg and a charger of 0.3 kg. Then the airline charges a fee. What stays at home depends on how the fee is made.
+
+If every kilo costs the same, you take a kilo out of the books and a kilo out of the shoes. The umbrella and the charger are not worth their fee at all. If the fee grows with the square of the weight, light things are nearly free. You take a little less of everything and leave nothing behind.
+
+<SceneBySlug slug="suitcase-fees" />
+
+A regression packs slopes. Lesson 20.1 showed that every slope brings noise with it, so we charge a fee for size. The fee is called a <Term id="regularisation">penalty</Term>, and the two kinds have names. A penalty on the squares gives <Term id="ridge">ridge regression</Term>. A penalty on the absolute sizes gives the <Term id="lasso">lasso</Term>. Both together are the <Term id="elastic-net">elastic net</Term>.
+
+</Intuition>
+
+<RealWorld title="The packing list, line by line">
+
+For one thing with the wish $z$ and the weight $b$, the regret is $\frac12(z - b)^2$. Here are the best weights for fees of 1.
+
+| | Wish | Fee $\lvert b\rvert$ | Fee $\frac12 b^2$ | Both |
+|---|---:|---:|---:|---:|
+| Books | 5.0 | 4.0 | 2.5 | 2.0 |
+| Shoes | 3.0 | 2.0 | 1.5 | 1.0 |
+| Umbrella | 0.8 | 0 | 0.4 | 0 |
+| Charger | 0.3 | 0 | 0.15 | 0 |
+| Total, kg | 9.1 | 6.0 | 4.55 | 3.0 |
+
+The third column takes away 1 and stops at zero. The fourth divides by $1 + 1$. The last does one after the other.
+
+Now read "least-squares slope" for the wish and "slope that we use" for the weight. The rest of this lesson is this table, with two questions added. How large should the fee be? And what happens if two things in the bag do the same job?
+
+</RealWorld>
+
+<Maths title="What each penalty does to the slopes">
+
+We keep the letters of lesson 20.1: $n$ rows, $p$ columns, noise with variance $\sigma^2$. The constant is left out, and every column has average 0 and average square 1. Why the last point matters comes below.
+
+### Ridge
+
+<Statement kind="Theorem" name="Ridge has one answer">
+
+For every $X$, $y$ and every $\lambda > 0$, the sum
+
+$$
+\lVert y - Xb\rVert^2 + \lambda\sum_j b_j^2
+$$
+
+has exactly one lowest point, $\hat\beta_\lambda = (X^\top X + \lambda I)^{-1}X^\top y$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Read the penalty as extra data.** Add $p$ rows to $X$: the matrix $\sqrt\lambda\,I$. Add $p$ zeros to $y$. The sum above is the sum of squared misses on this longer table.
+
+<Why>
+
+Extra row $j$ has the forecast $\sqrt\lambda\,b_j$ and the result 0. Its squared miss is $\lambda b_j^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use least squares on the longer table.** Its columns are linearly independent, so lesson 3.5 gives one answer, with $X^\top X + \lambda I$ in place of $X^\top X$.
+
+<Why>
+
+The block $\sqrt\lambda\,I$ alone makes the columns independent, even if $X$ has equal columns or more columns than rows. The zeros add nothing to $X^\top y$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the best way to think of ridge: **it mixes in data that say "zero".** On $\lambda$ ordinary days with unrelated signals, the sum of the squares of each column is about $\lambda$. So a penalty of 1,000 weighs like 1,000 extra days on which the signals were as usual and the return was exactly 0.
+
+How many such days are best?
+
+<Statement kind="Theorem" name="The best number of zeros">
+
+Let the columns be unrelated in the sample, $X^\top X = nI$. Let $y = X\beta + e$, with errors of average 0 and variance $\sigma^2$, uncorrelated, and $\beta \ne 0$. Then
+
+$$
+\hat\beta_\lambda = \frac{n}{n + \lambda}\,\hat\beta .
+$$
+
+The expected squared miss on new results at the same inputs is smallest for
+
+$$
+\lambda^* = \frac{p\,\sigma^2}{\sum_j\beta_j^2} = p\,\frac{1-R^2}{R^2} = n^* .
+$$
+
+There, dividing expected squares as before, $R^2_{\text{new}} = R^2\,\dfrac{n}{n + n^*}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the miss of one slope** into bias² and variance. With $k = n/(n+\lambda)$ it is $(1-k)^2\beta_j^2 + k^2\sigma^2/n$.
+
+<Why>
+
+$k\hat\beta_j$ has the average $k\beta_j$ and the variance $k^2\sigma^2/n$. Because $X^\top X = nI$, the average squared miss of the forecasts is the sum of these terms, plus $\sigma^2$ for the new errors.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add over the columns.** With $s^2 = \sum\beta_j^2$ the sum is $(1-k)^2s^2 + k^2p\sigma^2/n$. Its derivative in $k$ is zero at
+
+$$
+k = \frac{s^2}{s^2 + p\sigma^2/n} = \frac{n}{n + p\sigma^2/s^2}.
+$$
+
+<Why>
+
+It is a parabola in $k$ that opens upwards. Only the total $s^2$ enters, not how it is spread over the columns.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it back.** The smallest sum is $s^2(1-k)$. So the share explained is $k\,s^2/(s^2+\sigma^2) = kR^2$.
+
+<Why>
+
+The miss of the forecast zero is $s^2 + \sigma^2$, and ours is $\sigma^2 + s^2(1-k)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the best penalty is the <Term id="break-even-record">break-even record</Term>. Least squares has to earn $n^*$ days before it beats zero. Ridge with the right penalty lies above zero for every $n$, on average.
+
+You have met this twice. The factor $n/(n+n^*)$ is one minus the <Term id="shrinkage-intensity">shrinkage intensity</Term> of lesson 3.12. And it is the weight that the data get beside a <Term id="prior">prior</Term> in lesson 3.4, if the errors are normal and the prior for each slope is normal around 0 with the variance $\sigma^2/\lambda$.
+
+### The lasso
+
+Now the penalty is on the absolute sizes. We write it beside *half* the squared misses, which saves a factor of 2 later:
+
+$$
+\tfrac12\lVert y - Xb\rVert^2 + \lambda\sum_j\lvert b_j\rvert .
+$$
+
+<Statement kind="Theorem" name="Soft threshold">
+
+For any number $z$ and $\lambda \ge 0$, the function $\frac12(z-b)^2 + \lambda\lvert b\rvert$ of $b$ is lowest at
+
+$$
+S(z,\lambda) = \operatorname{sign}(z)\,\max(\lvert z\rvert - \lambda,\ 0).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Right of zero** the slope of the function is $b - z + \lambda$. It is zero at $b = z - \lambda$, which lies right of zero only if $z > \lambda$. Left of zero, in the same way, $b = z + \lambda$ if $z < -\lambda$.
+
+<Why>
+
+$\lvert b\rvert$ has the slope $+1$ on the right and $-1$ on the left.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For $\lvert z\rvert \le \lambda$** the function rises in both directions from 0. So 0 is the lowest point.
+
+<Why>
+
+To the right its slope starts at $\lambda - z \ge 0$, and to the left it rises at the rate $\lambda + z \ge 0$. The function is convex, so there is no lower point further out.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The kink at zero does the work. A squared penalty is flat at zero, so it never has a reason to hold a slope there.
+
+This <Term id="soft-threshold">soft threshold</Term> solves the lasso at once if $X^\top X = nI$: $b_j = S(\hat\beta_j, \lambda/n)$. For columns that are linked, take one slope at a time and hold the others still. With $r_j$ for what is left of $y$ after the other columns,
+
+$$
+b_j \leftarrow \frac{S\bigl(x_j^\top r_j,\ \lambda\bigr)}{x_j^\top x_j}.
+$$
+
+Go round until nothing changes. This is <Term id="coordinate-descent">coordinate descent</Term>. For the elastic net with the extra penalty $\frac{\lambda_2}{2}\sum b_j^2$, the denominator becomes $x_j^\top x_j + \lambda_2$.
+
+It helps to count the cut $\lambda/n$ in standard errors $\sigma/\sqrt n$. With 2,520 days and $\sigma = 1$, $\lambda = 50$ is a cut of one standard error. If errors are normal, a useless column survives it in 32% of the cases, and a cut of two in 5%.
+
+### Twins
+
+Suppose that two columns are the same. The forecasts then depend only on $b_1 + b_2$.
+
+- **Least squares** has no unique answer.
+- **Ridge** takes equal slopes, because for a fixed sum the squares are smallest when both are equal.
+- **The lasso** does not care: all splits with the same sign cost the same.
+
+For near twins the lasso does choose, but it chooses by luck. Zou and Hastie (2005), who proposed the elastic net, call its opposite behaviour the *grouping effect*: similar columns get similar slopes.
+
+</Maths>
+
+<Animation title="Ten years, and four thousand days of nothing">
+
+Here is the world of lesson 20.1 again, with a penalty that grows.
+
+<SceneBySlug slug="days-that-say-zero" />
+
+The ridge curve is the same in all three worlds. The lasso beats it only in the world with few strong signals.
+
+</Animation>
+
+<QuantUse title="From −0.29% to +0.19%">
+
+**The desk of lesson 20.1** has 20 signals that explain 0.5%, and 2,520 days. Least squares scores −0.29% on new days. The desk adds $\lambda I$ with $\lambda = 3{,}980$. Every slope is multiplied by $2{,}520/6{,}500 = 0.39$, and the expected score is $0.5\% \times 0.39 = 0.19\%$.
+
+**What has changed, and what has not?** With unrelated columns, ridge multiplies all slopes by one number. The forecasts get smaller, but they rank the days as before, and their correlation with the returns stays at 0.044. So a strategy that only uses the *order* of the forecasts earns the same as before, about $0.044\sqrt{252} = 0.7$ a year before costs. The size matters as soon as a forecast is compared with something: with trading costs, with a risk limit, or with another forecast.
+
+**With linked signals the order changes too.** That is the normal case, since many signals are cousins.
+
+<SceneBySlug slug="signal-twins" />
+
+Least squares buys one twin and sells the other in 72% of the samples. Its score hardly suffers, as long as the twins stay twins. But the position rests on the difference between two nearly equal numbers. If their link loosens for a while, that position is exposed to something nobody meant to bet on.
+
+In the study of Gu, Kelly and Xiu (2020) from lesson 20.1, the elastic net lifts the regression with all 920 inputs from −3.46% to 0.11%. That is above zero, and still below the 0.16% of three inputs chosen in advance.
+
+<InYourPapers>
+
+Your plans use no penalised regression. But a smoothing choice may hide in the measurement: does the curve through a day's volatilities have a setting that makes it stiffer or looser? If so, who chose its value, on which days, and was that before or after seeing the result? What would show a reader that the answer does not hang on it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two readings of the same output">
+
+<Compare title="The signal in small units">
+
+<Without>
+
+"We ran ridge with $\lambda = 3{,}980$ on two signals as they came from the data team. Momentum is a z-score. The volatility signal is a decimal number with a spread of 0.01. Its slope comes out near zero. We drop the volatility signal."
+
+</Without>
+
+<With>
+
+"In these units its sum of squares is not 2,520 but 0.25. The penalty of 3,980 crushes it: the factor is 0.00006 and not 0.39. The penalty saw the unit and not the signal. We standardise both columns, run it again, and then decide. The signal stays in the test."
+
+</With>
+
+</Compare>
+
+<Compare title="The signal that the lasso dropped">
+
+<Without>
+
+"The lasso kept the 10-day momentum and set the 12-day momentum to zero. So the 12-day signal is useless. We cancel its data feed and put the whole weight on 10 days."
+
+</Without>
+
+<With>
+
+"The two have a correlation of 0.98. If we redraw samples like ours, a lasso with a cut of one standard error drops one of them in about four cases out of five, and each one equally often. The output says that one of them is enough. It does not say which. We use the average of both."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which penalty, and who chooses it?">
+
+<ModelStep step="modelling">
+
+<Look at="days-that-say-zero" step={0} />
+
+We are modelling forecasts from many weak signals, with a penalty on the size of the slopes. The decision is which penalty to use and how to set its strength.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Zero is a sensible centre. Most ideas for signals turn out to be weak.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The errors are uncorrelated with the same variance, and the slopes stay the same over the years.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We have a rough idea of the total strength, such as "a good set explains half a percent".
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The signals are unrelated. The formula for the best penalty needs it, and ridge itself does not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\min_b\ &\tfrac12\lVert y - Xb\rVert^2 \\
+&+ \lambda_1\sum_j\lvert b_j\rvert + \tfrac{\lambda_2}2\sum_j b_j^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X,\ y$ | Standardised signals, returns that follow | usual moves | data |
+| $\lambda_1$ | Penalty on sizes. 0 gives ridge | links | 0 to 200 |
+| $\lambda_2$ | Penalty on squares. 0 gives the lasso | days | 0 to 16,000 |
+| $b$ | Slopes that we use | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`b_j \leftarrow \frac{\htmlData{term=soft}{S\bigl(}\htmlData{term=link}{x_j^\top r_j}\htmlData{term=soft}{,\ \lambda_1\bigr)}}{\htmlData{term=own}{x_j^\top x_j} + \htmlData{term=square}{\lambda_2}}`,
+  ]}
+  terms={[
+    { id: 'link', label: 'Link with what the others leave' },
+    { id: 'soft', label: 'Cut, and stop at zero' },
+    { id: 'own', label: 'Size of the column' },
+    { id: 'square', label: 'Days that say zero' },
+  ]}
+  lines={[
+    { code: 'link = c[j] - G[j] @ b', term: 'link' },
+    { code: 'link += G[j, j] * b[j]', term: 'link' },
+    { code: 'size = max(abs(link) - lam_1, 0)', term: 'soft' },
+    { code: 'top = np.sign(link) * size', term: 'soft' },
+    { code: 'bottom = G[j, j]', term: 'own' },
+    { code: 'bottom += lam_2', term: 'square' },
+    { code: 'b[j] = top / bottom' },
+  ]}
+/>
+
+<PythonCell cell={cells.fits} />
+
+All true slopes are 0.016. Least squares scatters them from −0.011 to 0.029 among the first six. Ridge keeps the pattern and makes it smaller. The lasso sets nine of the twenty to zero, although not one of them is useless.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The library is scikit-learn. It divides the squared misses by $2n$ for the lasso and the elastic net, and not for ridge. So the same penalty has different names there. Loading it takes some seconds.
+
+<PythonCell cell={cells.check} before={[cells.fits]} />
+
+- **Our loop and the library agree** up to rounding, once the penalties are translated. A `Lasso(alpha=1)` and a `Ridge(alpha=1)` are not equally strong: with 2,520 days, the first one is $\lambda_1 = 2{,}520$.
+- **Ridge equals least squares with extra zeros.**
+- **At the lowest point of the lasso** every kept column has a link of exactly $\lambda_1 = 50$ with what is left, and every dropped one has less.
+- **The score of ridge** agrees with the theorem for four penalties.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How exact must the belief about the total strength be?
+
+<PythonCell cell={cells.sensitivity} before={[cells.fits]} />
+
+Read the row for a true $R^2$ of 0.5%. A belief of half or twice the truth costs less than 0.04 points. No penalty at all costs 0.48.
+
+**The direction of the mistake matters more than its size.** Too modest a belief wastes some of the signal. Too proud a belief can fall below zero: if you believe in 2% and the truth is 0.25%, you lose 0.18. So if in doubt, believe in less.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A desk seldom knows the strength. So it lets the data choose: fit on eight years, compare the penalties on the next two, and take the winner. Here are five methods in three <strong>synthetic</strong> worlds, 400 times each.
+
+<PythonCell cell={cells.fit} before={[cells.fits]} />
+
+- **Ridge with a believed penalty wins in every world,** with 0.19% to 0.20% (± 0.01). It was told the truth about the total strength, and a real desk only has a guess.
+- **The picked penalty loses most of that score:** 0.05% ± 0.02% is left. Two years are too short to tell penalties apart. In 26% of the worlds they picked "all to zero", and in 8% "no penalty".
+- **The lasso, picked,** is worse than ridge with 20 equal signals and about as good with 3 strong ones. The elastic net lies between the two ridges: one of its penalties was believed and the other one picked.
+- One draw decides nothing. Ridge with the picked penalty loses against zero in about one world out of six.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust that some penalty is better than none** when signals are weak. Problem 5 below proves it for unrelated columns.
+
+**Do not trust a penalty just because it won on two years,** and do not read the list of kept signals as a list of true ones.
+
+**What I would do differently because of this:** I write down how much $R^2$ I believe in, on the modest side, and take the penalty from that. Then I check whether twice and half of it change the decision.
+
+<SaveModel id="20.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.2 Ridge, lasso and elastic net" file="20-2-ridge-lasso" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the fee is wrong">
+
+**Zero is the wrong centre.** If you know that all signals should help about equally, pull the slopes towards their common average and not towards zero. Lesson 20.1 did this in the extreme: one slope for the sum scored 0.46%. Ridge reaches 0.19%, because nobody told it that the slopes are alike.
+
+<Look at="signal-twins" step={2}>
+
+**Kept is not proven.** The lasso picks columns with the help of luck. If you then test the kept columns on the same days with the usual error bars, they look too good. The bars do not know about the picking. Test them on new days.
+
+</Look>
+
+**Large true slopes are cut as well.** The soft threshold takes the same amount from every slope, also from one that is known very well. With strong signals among many useless ones, you can use the lasso only to choose, and fit the chosen columns again by least squares. The second fit has less bias, and the luck of the choice stays in it.
+
+**The world is not a sum of slopes.** No penalty finds a signal that only works on calm days. That is the job of the trees in lesson 20.3.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two penalties by hand">
+
+On 1,000 days, three unrelated standardised signals have the least-squares slopes 0.06, −0.03 and 0.01. Find the slopes for ridge with $\lambda = 1{,}000$, and for the lasso with $\lambda = 20$.
+
+<Hint>
+
+Ridge multiplies by $n/(n+\lambda)$. The lasso cuts by $\lambda/n$.
+
+</Hint>
+
+<Solution>
+
+Ridge: the factor is $1{,}000/2{,}000 = 0.5$. Slopes 0.03, −0.015, 0.005.
+
+Lasso: the cut is $20/1{,}000 = 0.02$. Slopes 0.04, −0.01, 0. The third one is smaller than the cut.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Ten signals, five years">
+
+Ten unrelated signals have a true $R^2$ of 1%, and you have 1,260 days. Find the expected score of least squares, the best ridge penalty, and the score of ridge with it. What do you get if you believed in 0.25% and used that penalty?
+
+<Hint>
+
+$n^* = 990$. For the last part use $(1-k)^2s^2 + k^2p/n$ with $s^2 = 0.01/0.99$ and noise variance 1.
+
+</Hint>
+
+<Solution>
+
+Least squares: $1\% - 0.99 \times 10/1{,}260 = 0.21\%$.
+
+The best penalty is $10 \times 99 = 990$ days. It scores $1\% \times 1{,}260/2{,}250 = 0.56\%$.
+
+A belief of 0.25% gives $\lambda = 10 \times 399 = 3{,}990$ and $k = 1{,}260/5{,}250 = 0.24$. The lost part is $0.76^2 \times 0.0101 + 0.24^2 \times 10/1{,}260 = 0.0063$. The score is $1 - 1.0063 \times 0.99 = 0.38\%$. The belief was four times too modest, and the result is still better than least squares.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `ridge_with_constant(X, y, lam)` for columns in any unit. The hidden check knows the usual mistakes: no standardising, slopes that stay in standardised units, and a constant that belongs to the wrong units.
+
+<PythonCell cell={cells.raw} />
+
+<Hint>
+
+After standardising, the best constant is the average of $y$. If a slope is per spread of the column, divide it by the spread. The forecast at the average of all columns must be the average of $y$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.raw.solution} />
+
+If the constant paid a penalty too, the forecasts would be pulled towards zero as a whole. For temperatures or prices that would be nonsense. For daily returns the average is close to zero anyway.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is value dead?">
+
+A colleague ran the lasso on 40 signals. It kept 12 and dropped the value signal. "Value is dead," they say. What do you ask, and what do you suggest?
+
+<Hint>
+
+There are at least three ways to be dropped without being useless: a twin, a unit, and luck.
+
+</Hint>
+
+<Solution>
+
+Was the column standardised? A signal in small units needs a large slope and is dropped first.
+
+Does one of the kept signals have a high correlation with value? Then it may stand in for it.
+
+How large was the cut in standard errors? A true slope of about one standard error is dropped often. With 20 equally strong true signals and a cut of one error, 11 of them are gone on average in the setting of this lesson.
+
+How stable is the list? Repeat the fit on resampled blocks of days, and count how often value is kept. A signal that is kept in half of the samples is undecided, and not dead.
+
+A strong answer also says what would convince you: value adds nothing on new days, beside the 12 others, within an error bar that is small enough to see the effect you hope for.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When does any penalty help?">
+
+Take the setting of the second theorem. Show that ridge with the penalty $\lambda > 0$ has a smaller expected miss than least squares exactly if
+
+$$
+\lambda\,(n - n^*) < 2\,n\,n^* .
+$$
+
+What does this say for $n \le n^*$?
+
+<Hint>
+
+Write the lost part of ridge as $\dfrac{\lambda^2s^2 + n\,p\,\sigma^2}{(n+\lambda)^2}$, and that of least squares as $p\sigma^2/n$.
+
+</Hint>
+
+<Solution>
+
+With $k = n/(n+\lambda)$ the lost part is $(1-k)^2s^2 + k^2p\sigma^2/n$, which is the fraction in the hint. It is smaller than $p\sigma^2/n$ exactly if
+
+$$
+n\lambda^2s^2 + n^2p\sigma^2 < p\sigma^2\,(n+\lambda)^2 .
+$$
+
+The term $n^2p\sigma^2$ cancels. Divide by $\lambda s^2$ and write $n^* = p\sigma^2/s^2$:
+
+$$
+n\lambda < n^*\,(2n + \lambda).
+$$
+
+This is the claim.
+
+For $n \le n^*$ the left side of the claim is zero or negative. So **every** penalty is better than least squares, however large. In the example of the desk $n = 2{,}520$ and $n^* = 3{,}980$. For $n > n^*$ the penalty may go up to $2nn^*/(n - n^*)$, which is always more than twice the best one.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Ridge** adds $\lambda$ days that say zero. For unrelated columns it multiplies each slope by $n/(n+\lambda)$. It drops nothing, and twins share.
+- **The best ridge penalty** is the break-even record $n^* = p(1-R^2)/R^2$, for unrelated columns. It leaves $R^2\,n/(n+n^*)$, which is above zero.
+- **The lasso** takes the same amount from each slope and stops at zero. It is good when few signals are strong, and it picks between twins by luck.
+- **The elastic net** does both.
+- **Standardise first,** and leave the constant free. A penalty sees numbers, not meanings.
+- **Choosing the penalty costs data.** On weak signals, a modest belief often does better than two years of comparison.
+
+This lesson builds on 20.1 (the price of a slope) and 3.12 (shrinkage). Lesson 20.3 leaves straight lines behind, and lesson 20.4 shows how to compare penalties without fooling yourself.
+
+<FinishLesson id="20.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

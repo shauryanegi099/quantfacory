@@ -1,0 +1,575 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A firm buys raw material every month. It fears a high *average* price and not a high price on the last day of the year. What does an option on the average cost, and why is it so much less than an ordinary one?
+
+</Question>
+
+<Intuition title="Twelve prices with one past">
+
+An average is quieter than a single number. You know this from dice: the average of twelve throws moves much less than one throw. So how quiet is the average of twelve month-end prices?
+
+<SceneBySlug slug="average-swings-less" />
+
+It moves about three fifths as far as the last price. That is less than the last price, and much more than the rule for dice says. Dice forget. Prices do not: they walk on from where they were. If the price jumps up in January, all twelve month ends are higher, and no average takes the jump out again.
+
+An option on such an average is called an <Term id="asian-option">Asian option</Term>. Its payoff is <Term id="path-dependent">path-dependent</Term>. The last price alone does not tell you what it pays.
+
+</Intuition>
+
+<RealWorld title="The chocolate maker">
+
+A chocolate maker buys the same amount of cocoa four times a year. In a made-up year she pays 100, 125, 80 and 95 per sack. Her year depends on the average, and that is 100.
+
+Two sellers offer her protection against prices above 100.
+
+- **One option for each purchase.** It pays when that one price is above 100. In this year it pays 25 on the second purchase, or 6.25 on average per sack.
+- **One option on the average.** The average is 100, so it pays nothing.
+
+Which is better? With the first, her cost per sack is 93.75. With the second it is 100, which is what she can live with. The first contract pays for one bad month even if a good month makes up for it. She does not need that, and it is not free. **The option on the average insures her year. The other insures each day of it.**
+
+Look at a third choice, one ordinary option on the last price. It pays when the price is high *at the end*, whatever she paid before. That is insurance for somebody else.
+
+</RealWorld>
+
+<Maths title="The law of an average">
+
+The share follows the model of lesson 11.1 under $\mathbb Q$: constant $r$ and $\sigma$, no dividends,
+
+$$
+S_t = S\,e^{\nu t + \sigma B_t}, \qquad \nu = r - \tfrac12\sigma^2 .
+$$
+
+Prices are taken on fixed dates $t_1 < \dots < t_n = T$. There are two averages:
+
+$$
+A = \frac1n\sum_{i=1}^n S_{t_i}, \qquad G = \bigl(S_{t_1}\cdots S_{t_n}\bigr)^{1/n} .
+$$
+
+$A$ is the arithmetic average, the one on every invoice. $G$ is the <Term id="geometric-mean">geometric average</Term>. For the four cocoa prices $A = 100$ and $G = 98.7$. Nobody is paid on $G$. We need it because its law is simple.
+
+### The table of minimums
+
+<Statement kind="Theorem" name="The law of the geometric average">
+
+$\log(G/S)$ is normally distributed under $\mathbb Q$, with
+
+$$
+\begin{aligned}
+\text{mean} &= \nu\,\bar t, \qquad \bar t = \frac1n\sum_i t_i , \\
+\text{variance} &= \frac{\sigma^2}{n^2}\sum_{i=1}^n\sum_{j=1}^n \min(t_i, t_j) .
+\end{aligned}
+$$
+
+</Statement>
+
+The log of $G$ is the average of the logs, so $\log(G/S) = \nu\,\bar t + \sigma\,\frac1n\sum_i B_{t_i}$. Sums of values of one Brownian motion are normal. The variance of a sum is the sum of all entries of the covariance table, and for Brownian motion the entry is $\min(t_i,t_j)$. This is the table of lesson 6.2.
+
+For even dates $t_i = iT/n$ the sum can be done by hand.
+
+<Derivation>
+
+<Step>
+
+**Ask how many prices contain each move.** Cut the year into $n$ steps. The move of step $k$ is in all prices from date $k$ on. That is $n-k+1$ of the $n$ prices. So
+
+$$
+\frac1n\sum_i B_{t_i} = \sum_{k=1}^n \frac{n-k+1}{n}\,\Delta B_k .
+$$
+
+<Why>
+
+$B_{t_i}$ is the sum of the first $i$ moves. We have only changed the order of the addition: first over the prices that contain a move, then over the moves.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add the variances.** The moves are independent, and each has the variance $T/n$. So the average of the $B_{t_i}$ has the variance
+
+$$
+\frac Tn\sum_{k=1}^n\Bigl(\frac{n-k+1}{n}\Bigr)^2 = T\,\frac{(n+1)(2n+1)}{6n^2} .
+$$
+
+<Why>
+
+Variances of independent numbers add up, and a factor in front is squared. The squares $1^2 + \dots + n^2$ add up to $n(n+1)(2n+1)/6$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $n = 12$ the fraction is $0.376$, so the spread is $20\% \times \sqrt{0.376} = 12.3\%$. With more and more dates the fraction goes to $\frac13$. Then the spread is $\sigma\sqrt{T/3}$ and the mean is $\nu T/2$. **An average feels a third of the variance and half of the trend.**
+
+### From the law to a price
+
+Let $\bar F = \mathbb E^{\mathbb Q}[G]$, let $\sigma_G$ be the spread of $\log G$, and $D = e^{-rT}$. The payoff $\max(G - K, 0)$ is the payoff of an ordinary call on a number whose log is normal. So the calculation of lesson 11.4 gives
+
+$$
+\begin{aligned}
+C_G &= D\,\bigl(\bar F\,N(d_+) - K\,N(d_-)\bigr) , \\
+d_\pm &= \frac{\log(\bar F/K)}{\sigma_G} \pm \frac{\sigma_G}{2} .
+\end{aligned}
+$$
+
+For our usual numbers ($S = K = 100$, $r = 5\%$, $\sigma = 20\%$, one year) and twelve dates this is 5.94. For an average over every moment it is 5.5468.
+
+The arithmetic average has no such formula. A sum of numbers whose logs are normal is not of this kind again. But the two averages are close, and that helps.
+
+<Statement kind="Theorem" name="Two bounds">
+
+Let $C_A$ and $C_G$ be the prices of calls with the same strike and the same dates on $A$ and on $G$. In every model with positive prices
+
+$$
+C_G \;\le\; C_A \;\le\; C_G + D\,\bigl(\mathbb E^{\mathbb Q}[A] - \mathbb E^{\mathbb Q}[G]\bigr) .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**On each path** $A \ge G$.
+
+<Why>
+
+The log is a concave function, so the log of the average is at least the average of the logs (Jensen, lesson 2.12).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**On each path** the gap between the payoffs lies between 0 and $A - G$.
+
+<Why>
+
+$\max(x - K, 0)$ never falls when $x$ rises, and it never rises faster than $x$ itself. Now take the average under $\mathbb Q$ and discount.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In the example $\mathbb E^{\mathbb Q}[A] = 102.76$ and $\mathbb E^{\mathbb Q}[G] = 102.41$. So the price that people want lies between 5.940 and 6.273, and we have not drawn a single random number. The true value is 6.156.
+
+### Below the ordinary option
+
+Why is $C_A$ below the 10.45 of the ordinary call? Because the payoff of an average is at most the average of the payoffs:
+
+$$
+\max(A - K, 0) \;\le\; \frac1n\sum_{i=1}^n\max(S_{t_i} - K, 0) .
+$$
+
+The right side is one option for each date, the first offer to the chocolate maker. It costs 6.84. And each of its parts costs at most as much as the call that lives until $T$, if $r \ge 0$ and there are no dividends: on date $t_i$ the longer call is worth at least $S_{t_i} - K$ (lesson 10.5). So $6.16 \le 6.84 \le 10.45$.
+
+### In the middle of its life
+
+After $n - m$ prices are fixed, with the sum $\Sigma$, only $m$ prices are open. Call their average $A'$. Then
+
+$$
+\begin{aligned}
+&\max\Bigl(\frac{\Sigma + mA'}{n} - K,\,0\Bigr) \\
+&\quad = \frac mn\,\max\Bigl(A' - \frac{nK - \Sigma}{m},\,0\Bigr) .
+\end{aligned}
+$$
+
+An old average option is a **smaller number of new ones with another strike**. If the new strike is negative, the option is certain to pay.
+
+</Maths>
+
+<Animation title="Stairs instead of a wall">
+
+<SceneBySlug slug="months-that-count" />
+
+The stretch of time from which the dates come is the <Term id="averaging-window">averaging window</Term>. Let it be the last stretch $w$ of the life, and average over every moment in it. Everything before the window counts in full, and the window itself counts one third. So the time that counts is
+
+$$
+(T - w) + \tfrac13w = T - \tfrac23w .
+$$
+
+This little formula is useful far away from chocolate. Many contracts settle on an average of prices taken over a last stretch, so that no single price decides.
+
+</Animation>
+
+<QuantUse title="A hedge that gets easier">
+
+An option near its end is usually the hard part of the job. Lesson 13.1 was about that. Here it is the other way round.
+
+<SceneBySlug slug="hedge-falls-asleep" />
+
+With $m$ open prices of $n$, a move of the share by 1 moves the average by about $m/n$. So the number of shares in the hedge can never be much above $m/n$. After each fixing the seller lets go of some shares, and on the last day there is almost nothing left to hedge.
+
+The same arithmetic explains why a contract may prefer an average. Somebody who wants to lift a payment by 1 has to lift a single price by 1, but an average of twelve only by a move of 12 in one price, or by 1 in all of them.
+
+For the **price** a desk does three things:
+
+1. It writes down the dates and the source of each price from the contract.
+2. It computes $C_G$ from the law above.
+3. It simulates only the **gap** between the two payoffs and adds it. The gap is small and quiet, so a few thousand paths are enough. Lesson 15.2 calls this a control variate and measures how much it saves.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A shortcut, and the wrong insurance">
+
+A client asks what you pay for 10,000 calls on the average of twelve month ends, strike 100. He would sell at 6.60.
+
+<Compare title="Do we buy at 6.60?">
+
+<Without>
+
+"An average has the volatility divided by $\sqrt3$. I put 11.5% into the ordinary formula and get 7.34. **Buy at 6.60**, that earns 7,400."
+
+</Without>
+
+<With>
+
+"The volatility falls, and the trend falls too. The average ends at 102.8 on average, not at 105.1. The price is 6.16. **Do not buy at 6.60**, it would lose 4,400. Offer to sell at that price."
+
+</With>
+
+</Compare>
+
+The chocolate maker needs 4,000 sacks a year, 1,000 at each of four purchases. She wants protection against prices above 100.
+
+<Compare title="Which insurance for the year?">
+
+<Without>
+
+"Cocoa may rise, so I buy 4,000 ordinary one-year calls for 41,800." The year brings 110, 130, 115 and 90. She has paid 445,000 for her cocoa, the last price is 90, and the options pay **nothing**. **She chose the ordinary call because it was the one she knew.**
+
+</Without>
+
+<With>
+
+"My cost is an average, so my insurance must be one too. **Buy calls on the average.**" In the same year the average is 111.25, and they pay 11.25 on each sack, or 45,000. With her four dates they cost 6.94 each, or 27,760.
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the price of an average">
+
+<ModelStep step="modelling">
+
+<Look at="average-swings-less" step={0}>
+
+We are modelling twelve month-end prices of one share. The decision is the price at which to buy or sell a cap on their average.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The dates and the place where each price is read are fixed in the contract, and each date has the same weight.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One volatility for the whole year. For an ordinary option only the total variance matters. Here it matters *when* the share moves.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The logs of the prices move like a Brownian motion, without jumps or fat tails. An average hides a part of this, since a single wild day is one move among many.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\sigma_G^2 &= \sigma^2\,\frac{1}{n^2}\sum_{i,j}\min(t_i,t_j) , \\
+C_G &= D\,\mathbb E^{\mathbb Q}[\max(G - K, 0)] , \\
+C_A &= C_G + D\,\mathbb E^{\mathbb Q}[\text{gap}] .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $t_i$ | Dates of the prices | years | 1/12 to 1 |
+| $\sigma_G$ | Spread of the log average | none | 12.3% |
+| $D$ | Discount factor to the payment | none | 0.951 |
+| gap | $\max(A-K,0) - \max(G-K,0)$ | money | 0 or more |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sigma_G = \sigma\sqrt{\htmlData{term=mean}{\frac{1}{n^2}\sum_{i,j}}\htmlData{term=table}{\min(t_i,t_j)}}`,
+    String.raw`C_G = D\sum_z \htmlData{term=bell}{q(z)}\,\htmlData{term=pay}{\max(G(z) - K, 0)}`,
+  ]}
+  terms={[
+    { id: 'table', label: 'Time that two dates share' },
+    { id: 'mean', label: 'Average over the whole table' },
+    { id: 'bell', label: 'Chance of an outcome' },
+    { id: 'pay', label: 'What the call pays there' },
+  ]}
+  lines={[
+    { code: 'm = np.minimum.outer(t, t)', term: 'table' },
+    { code: 's = sigma * np.sqrt(m.mean())', term: 'mean' },
+    { code: 'G = S0 * np.exp(centre + s * z)' },
+    { code: 'pay = np.maximum(G - K, 0)', term: 'pay' },
+    { code: 'D * np.sum(bell * pay)', term: 'bell' },
+  ]}
+/>
+
+`np.minimum.outer(t, t)` writes the whole table of minimums at once. The law is exact for any dates, also for uneven ones.
+
+<PythonCell cell={cells.law} />
+
+With 252 dates we are at 5.566, close to 5.5468 for every moment. Now the arithmetic average.
+
+<PythonCell cell={cells.price} before={[cells.law]} />
+
+The same 20,000 paths give a range of ±0.118 for the payoff itself and ±0.005 for the gap. To reach ±0.005 the first way, you would need more than 500 times as many paths.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A simulation with a clever trick needs an independent witness. With only two dates there are two normal numbers, and a grid over both gives the price without any randomness.
+
+<PythonCell cell={cells.check} before={[cells.law, cells.price]} />
+
+One date gives the ordinary call. Two dates agree with the grid. And on none of the 20,000 paths is the arithmetic average below the geometric one.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.law, cells.price]} />
+
+- **When the averaging begins matters most.** Only the last three month ends: 9.72, not far below the ordinary call. All twelve: 6.16.
+- **The volatility** counts for less. One point more adds 0.23 for the full average and 0.38 for the ordinary call.
+- **The number of dates** matters less and less. From 12 to 252 dates the spread falls from 12.3% to 11.6%, and the geometric call from 5.94 to 5.57. In the right picture the grey line is what independent numbers would do. The blue one stops at $20/\sqrt3$.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A year of <strong>synthetic</strong> closes, used twice: once with a loud first half, once with a loud second half.
+
+<PythonCell cell={cells.fit} before={[cells.law, cells.price]} />
+
+Over the whole year both have a volatility of about 20%, and the ordinary call costs about the same. The option on the average costs 7.38 in one year and 4.87 in the other. With one volatility for the whole year you would say 6.16 to both.
+
+**What the model with one volatility does not explain** is exactly this. The first half of the year has a weight of 0.292 in the variance of the average and the second half only 0.042. (These are $\int(1-t)^2dt$ over each half.) So an option on an average is a bet on the *early* volatility. Its price needs the volatility for each stretch of the year. Lesson 14.3 takes such <Term id="forward-volatility">forward volatilities</Term> from options with different expiries.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the order of the prices and the two bounds. They need almost no model.
+
+**Do not trust** a price from one yearly volatility if a calm and a loud stretch are expected.
+
+**What I would do differently because of this:** I ask first *which prices* enter the payoff and when. Only then do I ask for the volatility.
+
+<SaveModel id="13.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.3 Asian options" file="13-3-asian-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where averages mislead">
+
+**The strike is an average too.** Some contracts pay the last price less the average. This is another payoff, and the price above says nothing about it.
+
+**The weights are not equal.** If the chocolate maker buys twice as much before the holidays, the average needs weights. The table of minimums still works, with the weights as factors.
+
+<Look at="months-that-count" step={1}>
+
+**A last price that is an average.** An option with one trading day of six hours left settles on the average of the last hour. The time that counts is $6 - \frac23 = 5.33$ hours. Somebody who does not know this and divides the variance by six hours reads a volatility of 18.9% where 20% is true. With a month left the same hour changes nothing you could see.
+
+</Look>
+
+**The averaging has begun.** Then the old strike is the wrong number to look at. With 110, 130 and 115 fixed out of four, a call with strike 100 has become a quarter of a call with strike 45.
+
+**The gap is not small.** At a high volatility the two averages drift apart, and the upper bound becomes loose. The simulated gap is still right. It only needs more paths.
+
+</WhenItBreaks>
+
+<InYourPapers>
+
+Both papers use prices of index options near and at expiry. Questions to settle from the exchange's own documents in your files, before any calculation:
+
+- Is the final settlement price of the index a single last price, or an average over a last stretch? Which document says so, and since when?
+- If it is an average, how long is $\frac23w$ compared with the shortest life in your sample? From which life on could you leave it out, and how would you show that?
+- The papers read a volatility from each price and a time to expiry. Which definition of that time do you use, and is it the same on every day?
+
+</InYourPapers>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two years, two contracts">
+
+A baker buys flour four times a year. The strike is 50. In the first year the prices are 48, 60, 50 and 42, in the second 54, 55, 53 and 46. For each year: what does a call on the average pay, what does a call on the last price pay, and what does the baker need?
+
+<Hint>
+
+Write down the average of each year first.
+
+</Hint>
+
+<Solution>
+
+First year: the average is 50 and the last price 42. Both calls pay 0, and the baker needs nothing.
+
+Second year: the average is 52 and the last price 46. The call on the average pays 2, the call on the last price pays 0. The baker has paid 2 too much on average, and only the first contract gives it back.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A table with four entries">
+
+An average takes two prices, after six months and after a year. The volatility is 30%. (a) Write down the table of minimums and the spread of $\log G$. (b) What would two independent prices, each with the spread 30%, give? (c) Why is your answer to (a) larger?
+
+<Hint>
+
+The table has the entries $\min(0.5, 0.5)$, twice $\min(0.5, 1)$, and $\min(1,1)$.
+
+</Hint>
+
+<Solution>
+
+(a) The entries are 0.5, 0.5, 0.5 and 1. Their average is $2.5/4 = 0.625$. The spread is $30\% \times \sqrt{0.625} = 23.7\%$.
+
+(b) $30\%/\sqrt2 = 21.2\%$.
+
+(c) The first six months are in both prices. Two independent prices would share nothing. The comparison in (b) is even generous, because the first price has a spread of only $30\%\times\sqrt{0.5} = 21.2\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `in_mid_life(known, n, K)`. A part of the prices is fixed. Give back how many calls are left, and with which strike. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+All $n$ prices together must reach $nK$ before the call pays. How much of that is still missing?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The strike can be negative. Then the call pays for certain, and it is worth as much as a contract that buys the average. Cutting the strike off at 0 would throw money away.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. More dates">
+
+"You sell a call on the average of monthly prices. The client asks for daily prices in the place of monthly ones. Do you ask for more money or for less?"
+
+<Hint>
+
+When does the first price enter the average, in both cases?
+
+</Hint>
+
+<Solution>
+
+A little less, for a reason that is easy to miss.
+
+"More dates, so less variance, as with dice" is the wrong picture. The prices share their past, so more of them between the old ones bring almost no news.
+
+What changes is the *position* of the dates. With month ends the average date is 6.5 months. With daily prices it is about 6 months, because the first month now has prices too. Earlier dates mean less variance and less trend. The spread goes from 12.3% to 11.6%, and the price of the geometric call from 5.94 to 5.57.
+
+A strong answer adds the hedge: daily fixings make it smoother, since each one takes away a very small piece. And it adds the cost of mistakes: 252 prices to collect and to agree on, where there were twelve.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A window at the end">
+
+Average the log price over every moment of the last stretch $w$ of a life $T$. Show that the variance of this average is $\sigma^2(T - \frac23w)$, for constant volatility. Then let the volatility be $\sigma(t)$, and find the weight that each moment has.
+
+<Hint>
+
+How much of the window still contains a move that comes at time $t$?
+
+</Hint>
+
+<Solution>
+
+A move at time $t < T - w$ is in every price of the window, so its weight is 1. A move at $t$ inside the window is only in the prices after $t$. That is the fraction $(T-t)/w$ of the window. So
+
+$$
+\text{average} = \nu\text{ part} + \int_0^T h(t)\,\sigma(t)\,dB_t , \quad h(t) = \min\Bigl(1, \frac{T-t}{w}\Bigr) .
+$$
+
+The variance of such an integral is the integral of the square (lesson 7.3):
+
+$$
+\begin{aligned}
+\int_0^T h^2\sigma^2dt &= \sigma^2(T-w) + \sigma^2\int_0^w\frac{u^2}{w^2}\,du \\
+&= \sigma^2\Bigl(T - w + \frac w3\Bigr) .
+\end{aligned}
+$$
+
+This is $\sigma^2(T-\frac23w)$. With a volatility that depends on time, each moment has the weight $h(t)^2$. For a window that covers the whole life, $h(t)^2 = (1-t/T)^2$. The first tenth of the life then has 27% of the whole weight.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Prices share their past.** The average of many prices keeps a third of the variance and does not become quiet.
+- **The table of minimums** gives the spread of $\log G$ for any dates: $\sigma^2$ times the average entry of the table.
+- **Averaging halves the trend too.** A smaller volatility in the ordinary formula is not enough: 7.34 where 6.16 is right.
+- **Two bounds** hold $C_A$ in every model: $C_G$ from below, and $C_G + D(\mathbb E[A]-\mathbb E[G])$ from above.
+- **Early volatility counts most.** A move in the first month is in every price, a move in the last month in only one.
+- **The hedge gets easier** toward the end. It is the opposite of a digital option.
+
+This lesson builds on 6.2 (the table of minimums) and 11.4 (the integral). Lesson 13.4 takes the lowest price in the place of the average, and lesson 15.2 shows how far the trick with the neighbour can be pushed.
+
+<FinishLesson id="13.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

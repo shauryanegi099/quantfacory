@@ -1,0 +1,649 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A simulation prices a call at 10.45, and the error is 0.05. You raise the share by 0.10, lower it by 0.10, price both and divide by 0.20. The result says: buy 0.29 shares. The right answer is 0.64. No formula was wrong. Where did the hedge go?
+
+</Question>
+
+<Intuition title="A slope is a small difference between two large numbers">
+
+A desk that has sold an option needs two things from a simulation: the price, and how the price reacts. The reaction to the share is <Term id="delta">delta</Term>, the number of shares to hold (lesson 12.1).
+
+A price can be a little wrong and still be useful. A slope is harder. You subtract two prices that are nearly equal, and then you divide by a small number. All the luck in the two prices survives the subtraction, and the division makes it large.
+
+There are three ways out.
+
+- **Use the same luck twice.** Then it cancels in the difference.
+- **Ask each path for its own slope,** and average the slopes. No difference is needed.
+- **Leave the payoff alone** and ask how the *chance* of each path changes.
+
+Two of the three need a payoff without a jump, each in its own way. One of them does not tell you when it fails.
+
+</Intuition>
+
+<RealWorld title="Ten seconds late for the cable car">
+
+A cable car leaves every 30 minutes, which is every 1,800 seconds. You walk to the station without looking at the clock, and then you wait. Suppose you always leave home ten seconds later than before. How much later do you reach the top?
+
+<SceneBySlug slug="ten-seconds-late" />
+
+On 179 of 180 days: no later at all. You stand in the station ten seconds less and take the same car. On one of 180 days you miss it, and that costs 1,800 seconds:
+
+$$
+\tfrac{179}{180} \times 0 + \tfrac{1}{180} \times 1{,}800 = 10 \text{ seconds.}
+$$
+
+Now ask one single day for its slope: "If I come a *tiny* bit later, how much later do I arrive?" Each day answers 0, because the car is not gone yet. The average of these answers is 0. The slope of the average is 1.
+
+**The average of the slopes is not always the slope of the average.** They agree on foot. They disagree as soon as a small change can cost a whole car.
+
+</RealWorld>
+
+<Maths title="Three ways to a slope">
+
+The model is that of lesson 11.3. Under $\mathbb Q$ one normal number $Z$ gives the last price
+
+$$
+S_T = S\,e^{(r - \sigma^2/2)T + \sigma\sqrt T Z} .
+$$
+
+$X$ is the discounted payoff, and $C(S) = \mathbb E[X]$ is the price as a function of today's share price $S$. We look for $C'(S)$. We use the call with strike 100, and the bet of lesson 5.4, a <Term id="digital-option">digital option</Term>, which here pays 10 if $S_T > 100$. As before $S = 100$, $r = 5\%$, $\sigma = 20\%$ and $T = 1$. The true deltas are 0.6368 and 0.1876.
+
+### One: move the share and price again
+
+Lesson 1.3 took the difference with a <Term id="bump">bump</Term> up and one down:
+
+$$
+\frac{C(S+h) - C(S-h)}{2h} .
+$$
+
+If $C$ is smooth, this is wrong by about $C'''(S)\,h^2/6$, so a small $h$ is good. Now each price comes from $n$ paths, and one payoff has the standard deviation $s$.
+
+<Derivation>
+
+<Step>
+
+**With random numbers of their own, the difference has the variance** $\dfrac{2s^2}{n}$ .
+
+<Why>
+
+The two averages are independent, so their variances $s^2/n$ add up. The bump is small, so both payoffs have nearly the same spread.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**After the division:** $\dfrac{2s^2}{n\,(2h)^2} = \dfrac{s^2}{2nh^2}$ .
+
+<Why>
+
+Dividing by $2h$ divides the variance by $(2h)^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average squared error is**
+
+$$
+\frac{(C''')^2 h^4}{36} + \frac{s^2}{2nh^2} .
+$$
+
+<Why>
+
+Squared bias plus variance (lesson 3.1). The first part grows with $h$, the second falls.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $C''' \ne 0$, it is smallest at** $h^* = \Bigl(\dfrac{9\,s^2}{n\,(C''')^2}\Bigr)^{1/6}$ .
+
+<Why>
+
+Set the slope in $h$ to zero: $\frac{(C''')^2h^3}{9} = \frac{s^2}{nh^3}$. Solve for $h^6$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the call and 100,000 paths this is $h^* = 6.5$. The error is then still 0.0062. With $h = 0.1$ it is 0.33, half of delta itself.
+
+**Common random numbers** (lesson 1.6) use the same $Z$ for both prices. For the call, the difference on one path is at most $2h$ times $e^{-rT}S_T/S$. Divided by $2h$, that bound no longer contains $h$. So the variance stays finite, however small the bump is. The error becomes 0.0018 for each small $h$.
+
+For the bet this does not help enough. A path changes its payoff only if it ends near the strike. That happens with a probability of about $2h\,c_1$, where $c_1$ does not depend on $h$, and then it counts $\frac{10\,e^{-rT}}{2h}$. The variance is about
+
+$$
+2h\,c_1 \Bigl(\frac{10\,e^{-rT}}{2h}\Bigr)^2 = \frac{c_2}{h} .
+$$
+
+It still explodes as $h$ falls, only more slowly.
+
+### Two: a slope on each path
+
+Hold $Z$ fixed and move $S$. The last price is $S$ times a factor, so its slope is $S_T/S$. The slope of the payoff $\max(S_T - K, 0)$ in $S_T$ is 1 above the strike and 0 below. By the chain rule the call's <Term id="pathwise-derivative">pathwise derivative</Term> is
+
+$$
+\frac{\partial X}{\partial S} = e^{-rT}\,\mathbf 1\{S_T > K\}\,\frac{S_T}{S} .
+$$
+
+<Statement kind="Theorem" name="When the average of the slopes is the slope of the average">
+
+Let $X(S)$ have a finite average for every $S$ in some interval around the point of interest. Suppose that
+
+1. with probability 1, $X$ has a derivative $X'(S)$ at that point, and
+2. there is a random number $L$ with $\mathbb E[L] < \infty$ and, for all small $h$,
+
+$$
+\lvert X(S+h) - X(S)\rvert \le L\,\lvert h\rvert .
+$$
+
+Then $C'(S) = \mathbb E[X'(S)]$.
+
+</Statement>
+
+**Why:** the quotient $\bigl(X(S+h) - X(S)\bigr)/h$ tends to $X'(S)$ with probability 1, and $L$ is a lid on it for all $h$. That is <Term id="dominated-convergence">dominated convergence</Term> from lesson 5.4, so the averages tend to the average of the limit.
+
+- **The call:** it has a kink at $S_T = K$, but a path ends there with probability 0. The lid is $L = e^{-rT}S_T/S$.
+- **The bet:** condition 1 holds, and the slope is 0. Condition 2 fails. A path that crosses the strike changes by $10\,e^{-rT}$ for a tiny $h$, and no $L$ with a finite average covers this. The cable car leaves.
+
+**In practice, remember: the payoff has to be continuous in the input that you move.** A kink is fine. A jump is not.
+
+### Three: a slope of the chances
+
+Write the price as an integral over the last price, with its density $f(x; S)$. Today's price $S$ stands in the density, and the discounted payoff $g(x)$ does not contain it:
+
+$$
+C(S) = \int g(x)\,f(x; S)\,dx .
+$$
+
+<Derivation>
+
+<Step>
+
+**Differentiate under the integral.**
+
+$$
+C'(S) = \int g(x)\,\frac{\partial f(x;S)}{\partial S}\,dx
+$$
+
+<Why>
+
+This is allowed if there is a function $M(x)$ with a finite integral and, for all small bumps $h$,
+
+$$
+\begin{aligned}
+&\lvert g(x)\rvert\,\bigl|f(x;S+h) - f(x;S)\bigr| \\
+&\qquad \le M(x)\,\lvert h\rvert .
+\end{aligned}
+$$
+
+So the lid is on the change of the *density*. The payoff is only a factor, and it may jump. The lognormal density is smooth in $S$ and falls faster than any power of $x$. So there is such an $M$ for each payoff that grows no faster than some power of $x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn it back into an average.** Multiply and divide by $f$:
+
+$$
+C'(S) = \mathbb E\Bigl[g(S_T)\,\frac{\partial \ln f(S_T;S)}{\partial S}\Bigr]
+$$
+
+<Why>
+
+The slope of $\ln f$ is the slope of $f$ divided by $f$. This needs $f > 0$, which is true for all $x > 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For the lognormal price the slope of the log density is** $\dfrac{Z}{S\sigma\sqrt T}$ .
+
+<Why>
+
+The part of $\ln f$ that contains $S$ is $-\frac{\left(\ln(x/S) - (r - \sigma^2/2)T\right)^2}{2\sigma^2T}$. Its derivative is $\frac{\ln(x/S) - (r-\sigma^2/2)T}{S\sigma^2T}$, and the numerator is $\sigma\sqrt T\,Z$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This weight is the <Term id="score">score</Term> of lesson 3.2, with today's price as the parameter. So the <Term id="likelihood-ratio-method">likelihood ratio method</Term> says: **multiply each payoff by its score and average.** The payoff may be any function of the last price that grows no faster than some power of it, also the bet.
+
+The price for this freedom is a larger spread. The score has both signs, and large payoffs meet large scores.
+
+| Spread of one path | Slope on the path | Weights |
+|---|---:|---:|
+| Delta of the call | 0.58 | 1.47 |
+| Vega of the call | 75.7 | 275 |
+| Delta of the bet | wrong | 0.28 |
+
+### Gamma: one of each
+
+<Term id="gamma">Gamma</Term> is the slope of delta. The call's slope on a path jumps from 0 to $e^{-rT}S_T/S$ at the strike. So a second slope along the path fails, as for the bet. Two weights work:
+
+$$
+\mathbb E\Bigl[X\,\Bigl(\frac{Z^2 - 1}{S^2\sigma^2T} - \frac{Z}{S^2\sigma\sqrt T}\Bigr)\Bigr] .
+$$
+
+Better is one of each. First the weight, $C' = \mathbb E\bigl[X\,\frac{Z}{S\sigma\sqrt T}\bigr]$. The product inside is continuous in $S$ for fixed $Z$, so now take the slope along the path. For $S_T > K$:
+
+$$
+\begin{aligned}
+&\frac{Z}{S\sigma\sqrt T}\,e^{-rT}\Bigl(\frac{S_T}{S} - \frac{S_T - K}{S}\Bigr) \\
+&\qquad = e^{-rT}\,\frac{K\,Z}{S^2\sigma\sqrt T} .
+\end{aligned}
+$$
+
+The spread of one path falls from 0.138 to 0.028. That is 24 times fewer paths for the same range.
+
+</Maths>
+
+<Animation title="How small may the bump be?">
+
+<SceneBySlug slug="how-small-a-bump" />
+
+| Typical error, 100,000 paths | Best bump | Error there | Error at 0.01 |
+|---|---:|---:|---:|
+| Call, own numbers | 6.5 | 0.0062 | 3.3 |
+| Call, common numbers | any small one | 0.0018 | 0.0018 |
+| Bet, common numbers | 3.6 | 0.0017 | 0.030 |
+
+The weights give the bet's delta with an error of 0.0009, half of the best that a bump can do. And they have no bump to choose.
+
+</Animation>
+
+<QuantUse title="The hedge from the same paths">
+
+A bank has sold 10,000 calls and 1,000 bets. The hedge is $10{,}000 \times 0.6368 = 6{,}368$ shares for the calls and $1{,}000 \times 0.1876 = 188$ shares for the bets.
+
+<SceneBySlug slug="what-each-path-says" />
+
+Which way for which contract?
+
+| | Bump, common numbers | Slope on the path | Weights |
+|---|---|---|---|
+| The program must know | only the price | the slope of the payoff | the density of the paths |
+| Payoff with a jump | works, with a large enough bump | **wrong, without a warning** | works |
+| Extra runs per input | two | none | none |
+
+**The call on an average.** Lesson 15.1 priced a call on the average $A$ of twelve month ends. Every price on the path is $S$ times a factor, so $A$ is too. Its delta on a path is $e^{-rT}\,\mathbf 1\{A > K\}\,A/S$. For the weights look at where $S$ enters: only in the step to the *first* date $t_1$. The density of all later steps does not contain it, given the price at $t_1$. So the score is that of the first step alone, $\frac{Z_1}{S\sigma\sqrt{t_1}}$.
+
+**Two parts for two methods.** Take a contract that pays $S_T - 100$, but only if the share ends above 110. Call it the late call. Its payoff jumps by 10 at 110. You can cut it in two: a call with strike 110, and a bet that pays 10 above 110. Use the slope for the first and the weights for the second.
+
+<InYourPapers>
+
+Do you ever divide the difference of two noisy numbers by a small step? Which part of the noise do the two share, and which part does each have alone? If you simulate made-up samples with two settings and compare the results, do both settings see the same random numbers? And would you notice if they did not?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A wrong hedge that looks right">
+
+<Compare title="New numbers for each price?">
+
+<Without>
+
+"I price at 100.10 and at 99.90, each with 100,000 fresh paths, so that the two results are independent. Delta is 0.29. For the 10,000 calls that we sold, we buy 2,900 shares."
+
+</Without>
+
+<With>
+
+"Independent is the wrong wish here. Fresh paths give this delta an error of 0.33. With the same random numbers for both prices I get 0.636, with an error of 0.002. We buy about 6,360 shares."
+
+</With>
+
+</Compare>
+
+<Compare title="The late call">
+
+<Without>
+
+"The delta of the late call is the average of $e^{-rT}S_T/S$ over the paths above 110. That is 0.45, and the range is tight. We sold 10,000, so we hold 4,500 shares."
+
+</Without>
+
+<With>
+
+"The payoff jumps at 110, and no path reports a jump. The part that is missing is a bet of 10, with a delta of 0.18. Together 0.63, so we hold about 6,300 shares. A bump of 2 with common numbers confirms it."
+
+</With>
+
+</Compare>
+
+A delta of exactly 0 for the bet makes you suspicious. A delta of 0.45 does not. **The dangerous payoff is the one with a slope and a jump.**
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which delta would you trade on?">
+
+<ModelStep step="modelling">
+
+<Look at="what-each-path-says" step={0}>
+
+We model how the average of simulated payoffs reacts to today's price and to the volatility. The decision is which of the three ways to use for each contract, so that the hedge is right and its error is known.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The last price is today's price times a factor that does not depend on it. This holds for geometric Brownian motion, and for every model that describes returns and not levels. If the volatility depends on the price, as in lesson 14.6, it is false.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The payoff is continuous. You have to look at the contract to know. Barriers, bets and "pays only if" clauses all break it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility stays the same when the share moves. If the two move together, delta has a second part, and none of the three methods adds it on its own. Lesson 12.4 looks at how delta depends on the volatility.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{bump:}\quad & \frac{X(S+h) - X(S-h)}{2h} \\
+\text{path:}\quad & e^{-rT}\,\mathbf 1\{S_T > K\}\,\frac{S_T}{S} \\
+\text{weights:}\quad & X\,\frac{Z}{S\sigma\sqrt T}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Discounted payoff of one path | money | random |
+| $S$, $K$ | Share price today, strike | money | 100, 100 |
+| $h$ | Bump | money | 0.01 to 20 |
+| $Z$ | Normal number of the path | none | random |
+| $\sigma$, $T$ | Volatility, time left | per year, years | 20%, 1 |
+
+All averages are under $\mathbb Q$. Each line gives one number per path. Delta is their average, and the standard error comes from their spread, as for a price.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=paid}{e^{-rT}\,\mathbf 1\{S_T > K\}}\;\htmlData{term=ratio}{\frac{S_T}{S}}`,
+    String.raw`\htmlData{term=payoff}{X}\;\htmlData{term=score}{\frac{Z}{S\sigma\sqrt T}}`,
+  ]}
+  terms={[
+    { id: 'paid', label: 'Discounted, and only above the strike' },
+    { id: 'ratio', label: 'How the last price follows S' },
+    { id: 'payoff', label: 'The payoff itself, not its slope' },
+    { id: 'score', label: 'Score of the path' },
+  ]}
+  lines={[
+    { code: 'inside = D * (p > K)', term: 'paid' },
+    { code: 'path = inside * p / S', term: 'ratio' },
+    { code: 'x = payoff(p)', term: 'payoff' },
+    { code: 'score = z / (S*SIGMA*np.sqrt(T))', term: 'score' },
+    { code: 'weights = x * score' },
+  ]}
+/>
+
+First the call and the bet, all three ways, from one set of 100,000 paths. The true values are typed in to compare. They are not used.
+
+<PythonCell cell={cells.three} />
+
+For the call, the range of the weights is 2.5 times as wide as the others. For the bet the weights are the most precise of the three, and the path-by-path line says 0.0000 ± 0.0000. **A range of zero is not certainty. It means that every path said the same.**
+
+Next the bumps. `common` decides whether the second price sees the same random numbers.
+
+<PythonCell cell={cells.bumps} before={[cells.three]} />
+
+Read the four columns from top to bottom. With numbers of their own, both errors have a lowest point near 5 and then grow tenfold with each tenth of the bump. With common numbers the call settles at 0.002, while the bet's error rises three to four times with each tenth.
+
+Last, gamma and vega.
+
+<PythonCell cell={cells.gamma} before={[cells.three]} />
+
+One weight and one slope give the narrowest range for gamma.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A method is only as good as its range. The cell makes 2,000 runs of 500 paths and counts how many ranges hold the true value.
+
+<PythonCell cell={cells.check} before={[cells.three]} />
+
+- The first four rows and the late call with weights hold it in 94% to 96% of the runs, as they should.
+- **The other two hold it in none.** The bet at least gives an odd zero. The late call gives 0.45, with a fine range, and nothing looks wrong.
+
+Now a contract for which this lesson has no closed price to compare with, the call on the average.
+
+<PythonCell cell={cells.asian} before={[cells.three]} />
+
+The three deltas agree, and both gammas agree. Two methods that share no idea make the best check when nobody knows the answer.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The score has $\sqrt{t_1}$ below the line, the time to the first date. What if the first date is close?
+
+<PythonCell cell={cells.sensitivity} before={[cells.three, cells.asian]} />
+
+**The time to the first date matters most for the weights.** With one month the spread is 2.09, with one day 7.76. The slope along the path stays at 0.53. The reason: after a short first step the price is still close to where it began. So the chance of each outcome reacts strongly to the start. The weights are then large, with both signs, and have to cancel in the average.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Here the paths come from a list of daily returns, <strong>synthetic</strong> ones unless you load a file. For such a list nobody has written down a density, so there is no score. But the last price is still $S$ times a factor, and that is all the slope along the path needs. The contract is a call over 21 days with a strike 5% above the share.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.three]} />
+
+For 10,000 calls the paths leave ±58 shares open. The 750 days themselves leave about 300 between the lower and the upper end, since another sample of days would have given another list. **More paths make only the first number smaller.** The model also says nothing about days that are linked to each other, because each day is drawn alone.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the slope along the path** for payoffs without a jump. It has no bump to choose and gave the narrowest range for delta and vega.
+
+**Do not trust it before you have looked at the payoff.** A jump leaves no trace in its output.
+
+**What I would do differently because of this:** I would compute every new Greek a second time with a bump and common random numbers, at two bump sizes. If the three numbers disagree by more than their ranges, I would look for a jump before I trade.
+
+<SaveModel id="15.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.4 Greeks by simulation" file="15-4-greeks-by-simulation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Jumps, missing densities and short steps">
+
+**A jump in disguise.** A <Term id="barrier-option">barrier option</Term> jumps when the path touches the barrier. The slope along the path misses that part, as for the late call. Ways out: weights, a larger bump, or a payoff that is made continuous on purpose, such as the cover of lesson 5.4. The last one prices a slightly different contract, and you have to say so.
+
+**Two runs that only look common.** If a barrier ends one of the two runs early, that run takes fewer random numbers. From then on the two see different ones. Draw all numbers first, then use them.
+
+<Look at="how-small-a-bump" step={2}>
+
+**A small bump on a jump.** The few paths that change pull the error up as the bump falls. If your deltas grow wilder with a smaller bump, suspect a jump.
+
+</Look>
+
+**The payoff contains today's price.** Some contracts pay $\max(S_T/S - 1, 0)$, a return. Then the true delta in this model is 0, because $S_T/S$ does not contain $S$ at all. The weights, used without care, say 0.0064. The derivation needed a payoff $g(x)$ without $S$ in it.
+
+**The step in time is not exact.** If the model has no exact step, the paths come from the methods of lesson 8.7. The Greeks then carry the error of that step as well, and no method here removes it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Delta from four paths">
+
+Today's price is 100. Four paths end at 120, 90, 110 and 80. The discount factor is 0.95. (a) What is the delta of a call with strike 100, path by path? (b) What does the same method say for a bet that pays 10 above 100?
+
+<Hint>
+
+Each path above the strike says $0.95 \times S_T/S$. What do the others say?
+
+</Hint>
+
+<Solution>
+
+(a) The paths say $0.95 \times 1.2 = 1.14$, then 0, then $0.95 \times 1.1 = 1.045$, then 0. The average is $2.185/4 = 0.546$.
+
+(b) Zero. The payoff is flat at each of the four last prices. This says nothing about the true delta, which is above zero.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The cost of fresh numbers">
+
+One payoff has a standard deviation of 15. You use 10,000 paths for each price and a bump of 0.5 up and down. (a) How large is the standard error of delta with fresh numbers for each price? (b) With common numbers, one path's quotient has a standard deviation of 0.6. What is the standard error now? (c) How many times more paths would (a) need to match (b)?
+
+<Hint>
+
+In (a), first find the standard error of the difference of the two prices.
+
+</Hint>
+
+<Solution>
+
+(a) Each price has $15/100 = 0.15$. The difference has $0.15\sqrt2 = 0.212$. Dividing by $2 \times 0.5 = 1$ leaves 0.212.
+
+(b) $0.6/100 = 0.006$.
+
+(c) $(0.212/0.006)^2 \approx 1{,}250$ times more.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `asian_delta(prices, S, K, r, T)`. It takes simulated prices, one row per path and one column per date, and gives back the delta of a call on the average of the row, path by path, with its standard error. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+If $S$ rises by 1%, each price of the path rises by 1%. What does the average do? Which paths count?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The function never asks how the prices were made. It works for each model in which every price is $S$ times a factor. It does not work for a payoff with a jump.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two systems, two deltas">
+
+Your simulation and the risk system agree on the price of an option. They disagree on its delta, 0.45 against 0.63, and both ranges are tight. How do you find out who is right?
+
+<Hint>
+
+Both prices are right, so the paths and the payoff are the same. Which method for a slope can be wrong while the price is right?
+
+</Hint>
+
+<Solution>
+
+**Ask how each delta was made.** A slope along the paths is wrong if the payoff jumps, and its range does not show it.
+
+**Read the contract for a jump:** "pays only if", a barrier, a fixed amount.
+
+**Bump the price** with common random numbers and two bump sizes, say 1 and 2. This needs no slope of the payoff. If both come out near 0.63, and the noise grows with the smaller bump, there is a jump and the 0.45 is wrong.
+
+**Then repair it.** Cut the payoff into a continuous part and a bet. Use slopes for the first and weights for the second.
+
+A strong answer adds that a delta near a jump changes fast. Shortly before the end of the contract, even the right delta may be impossible to trade.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Taming the weights">
+
+A call with strike 50 has one day left. The share stands at 100, the volatility is 20%, and a year has 252 trading days. (a) Show that the score $\frac{Z}{S\sigma\sqrt T}$ has the average 0, and find its standard deviation. (b) The payoff is always close to 50. How large is the spread of payoff times score, roughly? What is the true delta? (c) Show that you may subtract any fixed number $c$ from the payoff. What does $c = 50$ do to the spread?
+
+<Hint>
+
+For one day write the payoff as $50 + 1.26\,Z$, where $1.26 = 100 \times 0.2\sqrt{1/252}$. Multiply out. The variance of $Z^2$ is 2.
+
+</Hint>
+
+<Solution>
+
+(a) $\mathbb E[Z] = 0$, and the rest is a fixed number. The standard deviation is $\frac1{100 \times 0.2 \times \sqrt{1/252}} = 0.79$. For a year it would be 0.05.
+
+(b) Payoff times score is about $(50 + 1.26\,Z) \times 0.79\,Z = 39.7\,Z + Z^2$. The average is 1, and this is delta, because the call will be used for sure. The spread is about 39.7. A million paths would leave a standard error of 0.04.
+
+(c) $\mathbb E[(X - c)\,\text{score}] = \mathbb E[X\,\text{score}] - c \times 0$. With $c = 50$ only $Z^2$ is left. It still has the average 1, and its spread is $\sqrt2 = 1.41$. You need about 790 times fewer paths.
+
+The score is a control variate with the known average 0, as in lesson 15.2. It costs nothing, since you have computed it already.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A bump needs common random numbers.** With fresh ones the noise is divided by the bump. The best bump is then large and the error stays large.
+- **A slope on each path** is right if the change of the payoff is at most $L\,\lvert h\rvert$, with a finite average of $L$. For the payoffs of this lesson that means: a kink does no harm, a jump does, and the output does not show it.
+- **Weights** multiply the payoff by the slope of the log density. The payoff may jump. The spread is often larger, and it grows when the first date comes close.
+- **Gamma** of a call: one weight and one slope.
+- **Check** a slope with a method that shares no idea with it.
+
+This lesson builds on 5.4 (when a limit may move inside an average), 1.6 (the same random numbers), 3.2 (the score) and 12.1 (what the hedge is for). Lesson 13.1 looks at the bet close to its last day. If a contract depends on a hundred inputs, even slopes along the path become work. Lesson 15.10 gets all of them in one sweep.
+
+<FinishLesson id="15.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,539 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You agree with a firm to swap interest payments for ten years. Today the contract is worth zero to both of you, and on average it stays close to that. The firm may fail before the end. Is that a danger, and what does it cost?
+
+</Question>
+
+<Intuition title="A tab that is zero on average">
+
+You travel with a friend for a month. Some days you pay for both, on other days your friend does. Nobody settles until the end. Then your friend disappears.
+
+<SceneBySlug slug="running-tab" />
+
+A tab that is zero on average is still not harmless. You lose when it is in your favour. When it is not, you gain nothing, because you still owe the money.
+
+**What counts is the average of the good half.** Everything in this lesson is about that half: how large it gets, what makes it smaller, and whether trouble comes just when it is large.
+
+</Intuition>
+
+<RealWorld title="One tab or two?">
+
+Keep two tabs, one for hotels and one for meals. Here are four possible months. A plus means that your friend owes you.
+
+| | A | B | C | D | Average |
+|---|---:|---:|---:|---:|---:|
+| Hotels | +60 | +20 | −20 | −60 | 0 |
+| Meals | −40 | +20 | +40 | −20 | 0 |
+| **Lost if the tabs are separate** | 60 | 40 | 40 | 0 | **35** |
+| **Lost if they are one tab** | 20 | 40 | 20 | 0 | **20** |
+
+With separate tabs, month A costs you 60 from the hotels, and you still pay your own 40 for the meals. With one tab you lose only the difference.
+
+If friends disappear in one month out of ten, whatever the tab says, the danger is worth $10\% \times 20 = 2$ with one tab and 3.5 with two.
+
+Note the condition. If your friend disappears *because* the tab got too high, both numbers are too small.
+
+</RealWorld>
+
+<Maths title="From exposure to a price">
+
+Let $V(t)$ be the value of the contract to you at time $t$, as if nobody could fail. We price with averages under $\mathbb Q$. The danger that the other side fails is called <Term id="counterparty-risk">counterparty risk</Term>.
+
+<Statement kind="Definition" name="Exposure">
+
+The <Term id="credit-exposure">credit exposure</Term> is $E(t) = \max(V(t), 0)$. Its average $\mathbb E[E(t)]$ is the <Term id="expected-exposure">expected exposure</Term> at $t$. The average of that over all dates of the contract is the expected positive exposure.
+
+</Statement>
+
+Two facts follow at once.
+
+- **Zero on average is not zero exposure.** By Jensen's inequality (lesson 2.12), $\mathbb E[\max(V, 0)] \ge \max(\mathbb E[V], 0)$. The left side is strictly larger as soon as $V$ can be both above and below zero.
+- **<Term id="netting">Netting</Term> never raises the exposure.** In every future $\max(a + b, 0) \le \max(a, 0) + \max(b, 0)$, since the right side is at least $a + b$ and at least 0.
+
+What is the danger worth? Let the other side fail at the time $\tau$. You get back the share $R$ of what is owed to you, and lose the rest. $D(t)$ is what 1 at time $t$ is worth today along the path, and $G(t) = \mathbb Q(\tau > t)$ the survival curve of lesson 17.1.
+
+<Statement kind="Theorem" name="Credit valuation adjustment">
+
+Assume that
+
+1. under $\mathbb Q$, $\tau$ is independent of the contract's value and of the discount factors, and the averages below are finite,
+2. $R$ is a known number,
+3. at the failure the contract is settled at $V(\tau)$, and you yourself cannot fail.
+
+Then the value today of the loss up to $T$ is
+
+$$
+\begin{aligned}
+\mathrm{CVA} &= (1-R)\int_0^T e(t)\,\bigl(-dG(t)\bigr), \\
+e(t) &= \mathbb E^{\mathbb Q}\bigl[D(t)\max(V(t),0)\bigr].
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The loss in one future.** If $\tau \le T$, you lose $(1-R)\max(V(\tau), 0)$ at time $\tau$. In today's money that is $(1-R)\,D(\tau)\max(V(\tau), 0)$.
+
+<Why>
+
+If $V(\tau) < 0$ you pay what you owe, exactly as you would have without the failure. So nothing is lost, and nothing gained.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average, given that the failure comes at $t$.** That is $(1-R)\,e(t)$.
+
+<Why>
+
+Knowing $\tau = t$ does not change the distribution of $V(t)$ and $D(t)$, by assumption 1. $R$ is a number and comes out, by assumption 2.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over all failure times.** The chance to fail in a short time $dt$ is $-dG(t)$. Adding up gives the claim.
+
+<Why>
+
+The tower property (lesson 2.10).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A computer needs dates $0 = t_0 < t_1 < \dots < t_n = T$. Count each failure at the end of its period:
+
+$$
+\begin{aligned}
+\mathrm{CVA} &\approx (1-R)\sum_{i=1}^{n} e(t_i)\,\Delta G_i, \\
+\Delta G_i &= G(t_{i-1}) - G(t_i).
+\end{aligned}
+$$
+
+This is the <Term id="cva">credit valuation adjustment</Term>. The contract is worth its usual value minus the CVA.
+
+**A quick estimate.** With a constant hazard rate $\lambda$, $-dG = \lambda G\,dt$, and $(1-R)\lambda$ is the credit spread of lesson 17.1. So the CVA is the spread, times the risky annuity (17.2), times the average exposure. It costs what insurance on the *average exposure* would cost. The notional does not appear.
+
+**A swap now needs a volatility.** To price a swap you only need today's curve (lesson 16.4). But $e(t)$ is the price of a right to receive the rest of the swap at $t$ if it is worth something. That is an option, and it depends on how much rates move.
+
+### Collateral
+
+Let each side deposit in full what it owes, as with the variation margin of lesson 16.4, but with a delay $\delta$. If the other side fails now, the last deposit was the value $\delta$ ago. The delay is called the <Term id="margin-period-of-risk">margin period of risk</Term>. Your exposure is only the change since then.
+
+If this change is normal with mean 0 and standard deviation $\sigma_V\sqrt\delta$, the expected exposure is
+
+$$
+\begin{aligned}
+\mathbb E\bigl[\max(\sigma_V\sqrt\delta\,Z, 0)\bigr] &= \sigma_V\sqrt{\frac{\delta}{2\pi}} \\
+&\approx 0.4\,\sigma_V\sqrt\delta .
+\end{aligned}
+$$
+
+A delay that is four times as long doubles it.
+
+### Without independence
+
+For one period, write $I$ for the indicator of a failure in it, and $e = \mathbb E^{\mathbb Q}[D\,E]$. Without assumption 1 the average loss is
+
+$$
+(1-R)\Bigl(e \cdot \mathbb Q(I = 1) + \operatorname{Cov}(I,\; D\,E)\Bigr).
+$$
+
+If failures come more often when much is owed, the covariance is positive. That is <Term id="wrong-way-risk">wrong-way risk</Term>, and the formula above leaves it out. If it is negative, one speaks of right-way risk.
+
+</Maths>
+
+<Animation title="Ten years of a swap">
+
+You pay 2.943% fixed on 100 and receive the floating rate, twice a year for ten years. The floating rate is the overnight rate with interest on interest, so one curve is enough (lesson 16.4). The short rate follows the Vasicek model of lesson 16.5. All numbers are made up.
+
+<SceneBySlug slug="exposure-profile" />
+
+Ten trading days are a 25th of a year. The exposure that is left is much more than a 25th of what builds up in a year, because it follows the square root of the delay.
+
+</Animation>
+
+<QuantUse title="Who pays for this, and who learned it the hard way">
+
+**It is part of the price.** A bank that trades without collateral with a firm works out the CVA of all trades with that firm together, and charges it. The hazard rate comes from credit default swaps (lesson 17.2) if there are any, since a price needs $\mathbb Q$.
+
+**It moves every day.** When the credit spread of the partner rises, the CVA rises, and the bank has a loss although nobody has failed. The [Basel Committee wrote in June 2011](https://www.bis.org/press/p110601.htm) that during the financial crisis roughly two-thirds of the losses attributed to counterparty credit risk were CVA losses, and only about one-third came from actual defaults.
+
+**Wrong-way risk with a name.** The [report of the Financial Crisis Inquiry Commission](https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf) describes the insurer ACA (pages 276 and 277). It had less than 700 million dollars of capital, and obligations that included 69 billion in credit default swaps on pools of mortgage securities. When those pools lost value, the insurance became worth a lot to the banks that had bought it. The same losses ruined the insurer. In December 2007 its rating was cut to CCC. Firms like Merrill Lynch, the report says, would get virtually nothing for the guarantees.
+
+<SceneBySlug slug="wrong-way-risk" />
+
+</QuantUse>
+
+<ChangesTheAnalysis title="With whom do you trade?">
+
+A firm without collateral asks your bank for the swap on 100 million. Its hazard rate is 2%, and it would pay you the floating rate.
+
+<Compare title="Which fixed rate do you offer to pay?">
+
+<Without>
+
+"The fair rate is 2.943%. At that rate the swap is worth zero, so nobody has an advantage. We sign."
+
+</Without>
+
+<With>
+
+"At 2.943% we are giving away the CVA, 0.183% of the notional or 183,000. We offer to pay 2.4 basis points less a year, 2.919%. Or we sign at 2.943% with collateral. Ten days of delay leave a CVA of 26,000."
+
+</With>
+
+</Compare>
+
+Later you hold another swap with partner A, in which you *receive* 3.5% fixed. You want to close it by paying fixed in a new swap. Partner B asks half a basis point a year less than A. Both have a hazard rate of 2%, and neither gives collateral.
+
+<Compare title="Close with A or with B?">
+
+<Without>
+
+"The two swaps cancel either way, so we take the cheaper one. We trade with B."
+
+</Without>
+
+<With>
+
+"With A they are netted, and the CVA of both is 0.24. With B nothing is netted, and it is 0.354 plus 0.183, or 0.537. The difference of 0.29 is worth 3.8 basis points a year. B would have to be that much cheaper. We trade with A."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what can they come to owe you?">
+
+<ModelStep step="modelling">
+
+<Look at="exposure-profile" step={1} />
+
+We are modelling the value of a ten-year swap on twenty future dates. The decision is what to charge a partner who may fail, and whether to ask for collateral.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Default has nothing to do with interest rates. The sensitivity step gives this up.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The short rate follows the Vasicek model, with constants that we know.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+40% of what is owed comes back, and it is known in advance.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Failures count at the end of each half-year. With shorter steps the result changes little, since the exposure moves slowly from date to date.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We ourselves cannot fail. The partner sees that differently, and works out a CVA for us.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_k &= 100\Bigl(1 - P_{k,n} - K\,h\sum_{i>k} P_{k,i}\Bigr) \\
+e_k &= \mathbb E^{\mathbb Q}\bigl[D_k \max(V_k, 0)\bigr] \\
+\mathrm{CVA} &= (1-R)\sum_k e_k\,\Delta G_k
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_{k,i}$ | Price on date $k$ of 1 paid on date $i$ | none | from the model |
+| $K$ | Fixed rate | per year | 2.943% |
+| $h$ | Time between payments | years | 0.5 |
+| $D_k$ | Value today of 1 at $t_k$ | none | random |
+| $\Delta G_k$ | Chance of a failure in period $k$ | none | from $\lambda = 2\%$ |
+| $R$ | Share that comes back | none | 40% |
+
+The first line is the swap of lesson 16.4 just after a payment. The floating side is worth $1 - P_{k,n}$ then, with $n = 20$ for the last date. This holds because the floating rate and the discounting belong to the same curve.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`X = \htmlData{term=lost}{(1-R)}\sum_k \htmlData{term=fails}{\Delta G_k}\,\htmlData{term=disc}{D_k}\,\htmlData{term=owed}{\max(V_k,0)}`,
+    String.raw`\mathrm{CVA} = \htmlData{term=mean}{\mathbb E^{\mathbb Q}}[X]`,
+  ]}
+  terms={[
+    { id: 'owed', label: 'Owed to you' },
+    { id: 'disc', label: "Today's money" },
+    { id: 'fails', label: 'Chance to fail in the period' },
+    { id: 'lost', label: 'Share that is lost' },
+    { id: 'mean', label: 'Average over all futures' },
+  ]}
+  lines={[
+    { code: 'owed = np.maximum(V, 0)', term: 'owed' },
+    { code: 'now = today * owed', term: 'disc' },
+    { code: 'fails = alive[:-1] - alive[1:]', term: 'fails' },
+    { code: 'each = fails @ now[1:]' },
+    { code: 'each = (1 - R) * each', term: 'lost' },
+    { code: 'value = each.mean()', term: 'mean' },
+  ]}
+/>
+
+The first cell simulates the short rate in exact steps, together with the discount factor along each path.
+
+<PythonCell cell={cells.exposure} />
+
+The average value stays near zero, and the expected exposure does not. In one future out of twenty more than 11 is owed in year 3.
+
+<PythonCell cell={cells.cva} before={[cells.exposure]} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.exposure, cells.cva]} />
+
+The first three tests use prices that are known today. The last one does what the formula avoids: it lets the partner fail at a random time and counts the loss. It agrees, but its error is four times as large. **The sum over dates does not throw away the futures without a failure.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What do netting and collateral bring?
+
+<PythonCell cell={cells.protect} before={[cells.exposure, cells.cva]} />
+
+Collateral that is ten days late still removes six-sevenths of the CVA. From 1 day to 10 days the CVA grows by a factor of $3.2 = \sqrt{10}$.
+
+Now give up independence. **The link that follows is our own invention**, chosen because it is easy to compute. The chance to fail grows by the factor $e^{\text{link}}$ for each standard deviation of the short rate. On every date we rescale it, so that the average chance stays the same.
+
+<PythonCell cell={cells.sensitivity} before={[cells.exposure, cells.cva]} />
+
+Both hazard rate and exposure are what they were. Only their timing has changed, and the CVA lies between half and two and a half times the usual number. The factor 2.45 belongs to our invented link with strength 1. It is no measured number, and another link would give another one. **Nothing in the partner's credit spread tells you which one is right.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Where would the numbers of the rate model come from? Here are 20 years of monthly rates, <strong>synthetic</strong>, from the same model.
+
+<PythonCell cell={cells.fit} before={[cells.exposure, cells.cva]} />
+
+- The volatility is known to about a tenth of itself.
+- The pull to the mean is hardly known at all. The range includes zero and three times the true value.
+- And the CVA depends on it: 0.27 with nearly no pull, 0.09 with a pull of 0.30.
+
+There is a second problem. Records tell you about $\mathbb P$, and a CVA is an average under $\mathbb Q$ like every price. The volatility is the same under both, but the pull can differ. So one takes the pull and the volatility from prices of options on swaps where there are any, and not from the past.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape and the order of magnitude.** The exposure is a small part of the notional, it has a hump, and netting and collateral reduce it a lot.
+
+**Do not trust the second digit.** The pull to the mean and the link between default and exposure can each change the CVA by a factor of two.
+
+**What I would do differently because of this:** before I look at a CVA number, I would ask one question: what would make this partner fail, and what is my contract worth on that day?
+
+<SaveModel id="17.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.5 Counterparty exposure and CVA" file="17-5-counterparty-cva" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the formula leaves out">
+
+**The day of the failure is not a normal day.** We assumed that you get the value $V(\tau)$, as if markets were calm. When a large partner fails, many others try to replace the same trades, and prices move against all of them.
+
+<Look at="wrong-way-risk" step={2}>
+
+**The link is not in any price you can see.** A credit default swap tells you how likely a failure is. It does not say what interest rates will be on that day.
+
+</Look>
+
+**Collateral can fail in the same way.** If the deposit consists of bonds that fall when the partner is in trouble, it is smaller just when you need it.
+
+**Netting needs a contract that holds.** It is an agreement, and a court has to accept it. If it does not, the trades fall apart into single ones, and the CVA of our pair goes from 0.24 to 0.537.
+
+**You can fail too.** If both sides subtract a CVA from the same contract, they do not agree on a price. Lesson 17.6 takes up what is usually added next.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three trades, one failure">
+
+A partner fails. Your three trades with it are worth +8, −5 and +3 to you. 40% of what is owed comes back. How much do you lose with netting, and how much without?
+
+<Hint>
+
+Work out the exposure first. Without netting, the negative trade does not help you.
+
+</Hint>
+
+<Solution>
+
+With netting the exposure is $8 - 5 + 3 = 6$, and you lose $0.6 \times 6 = 3.6$.
+
+Without netting it is $8 + 3 = 11$. You lose 6.6, and you still pay the 5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A CVA in your head">
+
+A five-year contract has an expected exposure of about 3% of its notional, on every date and in the money of that date. The hazard rate is 3%, 40% comes back, and the interest rate is 2%. Default and exposure are independent. Estimate the CVA on 50 million.
+
+<Hint>
+
+Spread times risky annuity times exposure. The annuity is $\int_0^5 e^{-(r+\lambda)t}\,dt$.
+
+</Hint>
+
+<Solution>
+
+The spread is $0.6 \times 3\% = 1.8\%$. The risky annuity is $\dfrac{1 - e^{-0.05 \times 5}}{0.05} = 4.42$.
+
+So the CVA is $1.8\% \times 4.42 \times 3\% = 0.239\%$ of the notional, about 119,000.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `cva_from_paths(V, today, alive, R)`. It gets the simulated values of a contract and the survival curve of the other side, and gives back the CVA. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The order matters. Cut off at zero in each future first, then take the average.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+If you average before you cut off, you get the CVA of the average value. For a fair swap that is close to zero.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Right way or wrong way?">
+
+"Three partners offer you a trade. (a) An oil producer sells you oil in one year at a price fixed today. (b) A bank sells you a put on its own shares. (c) An insurer sells you protection on mortgage pools, and has sold the same to many others. In which cases should you worry about more than the hazard rate?"
+
+<Hint>
+
+In each case ask on which days the trade is worth much to you. How is the partner on those days?
+
+</Hint>
+
+<Solution>
+
+(a) You gain when oil is expensive. Then a producer earns well, so it is probably in good health. That is right-way risk, if the oil price is what mostly decides over the firm. The usual CVA is then too high.
+
+(b) You gain when the shares of the bank fall. If they fall a lot, the bank is in trouble. That is wrong-way risk in its purest form: the put pays most on the day on which nobody is there to pay it.
+
+(c) You gain when the mortgage pools lose. The insurer has to pay all its customers on the same day. Wrong-way risk again.
+
+So (b) and (c). A strong answer adds what follows from it: do not multiply two averages, look at the exposure *given* the failure. And ask for collateral early, since it will not come once the trouble is there.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Where is the hump?">
+
+Replace the swap by the simplest thing that behaves like it: $V(t) = (T - t)\,\sigma\,W_t$. Here $W$ is a Brownian motion, for the change of the rate, and $T - t$ is the time that is left for payments. Find the expected exposure, its highest point, and the ratio of its average over time to its highest value.
+
+<Hint>
+
+$\mathbb E[\max(W_t, 0)] = \sqrt{t/(2\pi)}$. Then find the maximum of $(T-t)\sqrt t$.
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[\max(V(t),0)] = \sigma\,(T-t)\sqrt{\dfrac{t}{2\pi}}$.
+
+The derivative of $(T-t)\sqrt t$ is $-\sqrt t + \dfrac{T - t}{2\sqrt t}$. It is zero at $T - t = 2t$, so at
+
+$$
+t = \frac T3 .
+$$
+
+**The hump comes after a third of the life**, whatever $\sigma$ is. For ten years that is year 3.3. In the animation it is near year 3 in today's money, and at 3.5 in the money of that date.
+
+The average over time is $\dfrac{\sigma}{\sqrt{2\pi}}\cdot\dfrac1T\displaystyle\int_0^T (T-t)\sqrt t\,dt = \dfrac{\sigma}{\sqrt{2\pi}}\cdot\dfrac{4}{15}\,T^{3/2}$, and the highest value is $\dfrac{\sigma}{\sqrt{2\pi}}\cdot\dfrac23\cdot\dfrac{1}{\sqrt3}\,T^{3/2}$. The ratio is 0.69.
+
+So for a swap-like contract, the average exposure is about 70% of the peak. In the Python it is 1.96 out of 2.79, also 70%.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Exposure:** the positive part of the value. It has a positive average even if the value has none.
+- **Hump:** uncertainty grows, the rest of the contract shrinks. The highest point is after about a third of the life.
+- **CVA:** loss share times exposure times chance to fail, added up over the dates. It needs independence.
+- **Quick estimate:** spread times risky annuity times average exposure. Never the notional.
+- **Netting and collateral:** both make the exposure smaller. With collateral, what is left grows with the square root of the delay.
+- **Wrong-way risk:** the same number of failures costs more if they come at the wrong time. With the link we invented, the CVA more than doubled.
+
+This lesson builds on 17.1 (hazard rates), 17.2 (what credit default swaps tell you), 16.4 (swaps) and 16.5 (the Vasicek model). Next, 17.6 adds the cost of money and of the deposits themselves.
+
+<FinishLesson id="17.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

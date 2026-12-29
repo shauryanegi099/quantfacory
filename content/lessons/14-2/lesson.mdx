@@ -1,0 +1,551 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Every night a program turns 3,000 option prices into implied volatilities. Forty of the answers are nonsense, and nothing in the file says which. What should the program have promised?
+
+</Question>
+
+<Intuition title="Counting by weight">
+
+A hardware shop does not count small parts. It puts them on a scale and divides by the weight of one piece.
+
+For heavy bolts this is perfect. For washers that weigh almost nothing it is poor: the scale moves in steps, and one step is many washers. For a reading below the weight of the empty box there is no answer at all. A careless cash desk prints a number in all three cases, and the three numbers look equally serious.
+
+An <Term id="implied-volatility">implied volatility</Term> is a count by weight. You see a price, and you ask which volatility produces it. Where the price reacts strongly to the volatility, the answer is sharp. Where it hardly reacts, one step of the price is worth a whole range of volatilities. And some prices belong to no volatility.
+
+<SceneBySlug slug="one-tick-other-axis" />
+
+The step in the price was the same at every strike. What changed is how much the price has to say about volatility.
+
+</Intuition>
+
+<RealWorld title="Bolts and washers">
+
+The scale of the shop in our example shows steps of 5 g. The empty box weighs 50 g, and it holds at most 1,000 g.
+
+| | Bolts, 20 g each | Washers, 0.4 g each |
+|---|---:|---:|
+| One step of the scale is | a quarter of a bolt | 12.5 washers |
+| Reading 450 g | 20 bolts | 1,000 washers, give or take 6 |
+| Reading 50 g | none, or a rounding | 0 to 6 washers |
+| Reading 45 g | no answer | no answer |
+| Reading 1,200 g | no answer | no answer |
+
+An honest desk does four things. It says "20 bolts". It says "1,000 washers, within 6". It says "this reading cannot be: the box alone weighs more". And in the evening it counts how often it had to say so, because a scale that shows 45 g ten times a day is broken.
+
+The weight of one piece is the slope: grams per piece. For an option the slope is the change of the price per point of volatility, and it can fall from 14 to 0.0003 within one expiry.
+
+</RealWorld>
+
+<Maths title="When there is an answer, and how sharp it is">
+
+Take the forward $F$, the strike $K$, the discount factor $D$ and the time $T$. Write $C(\sigma)$ and $P(\sigma)$ for Black's prices of call and put (lesson 11.6).
+
+### There is one answer, or none
+
+<Statement kind="Theorem" name="Existence and uniqueness">
+
+Let $F, K, D, T > 0$. For $\sigma > 0$ the price $C(\sigma)$ is continuous and strictly increasing, and it runs through all values with
+
+$$
+D\max(F-K, 0) < C < D\,F ,
+$$
+
+and through no others. For the put the range is
+
+$$
+D\max(K-F, 0) < P < D\,K .
+$$
+
+So a price strictly between its bounds has **exactly one** implied volatility. Any other price has none.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The price always rises with the volatility.**
+
+$$
+\mathcal V = \frac{\partial C}{\partial\sigma} = D\,F\sqrt T\,\varphi(d_1) > 0
+$$
+
+<Why>
+
+Every factor is positive, and the bell curve $\varphi$ is never 0. Lesson 12.3 derives this slope, called <Term id="vega">vega</Term>, and studies it. Here we need only its sign and its size. Problem 5 shows the rise without a derivative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With $\sigma \to 0$ the price falls to the floor.** If $K < F$, then $d_1$ and $d_2$ go to $+\infty$ and $C \to D(F-K)$. If $K > F$, they go to $-\infty$ and $C \to 0$. If $K = F$, both go to 0 and $C \to 0$.
+
+<Why>
+
+$d_1 = \log(F/K)/(\sigma\sqrt T) + \sigma\sqrt T/2$. For small $\sigma$ the first part decides.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With $\sigma \to \infty$ the price rises to the cap.** Now $d_1 \to +\infty$ and $d_2 \to -\infty$, so $C = D\bigl(F N(d_1) - K N(d_2)\bigr) \to DF$.
+
+<Why>
+
+For large $\sigma$ the second part decides, and $d_2 = d_1 - \sigma\sqrt T$ has the other sign.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A continuous curve that rises from floor to cap** takes each value in between once.
+
+<Why>
+
+It cannot skip a value, because it is continuous. It cannot return to one, because it always rises. For the put use $P = C - D(F-K)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Floor and cap are the <Term id="no-arbitrage-bound">no-arbitrage bounds</Term> of lesson 9.7. They come without any model. So "no volatility" is good news for the program: it has found a price at which somebody could make free money, or, far more likely, a price that is old, mistyped or paired with a wrong forward.
+
+<SceneBySlug slug="quotes-out-of-reach" />
+
+A price exactly on the floor has no volatility either. It is only approached as $\sigma \to 0$. Rounded quotes sit there often, and they mean "less than half a tick above the floor", not "volatility zero".
+
+### How sharp is the answer?
+
+Turn the slope around. A small error in the price becomes
+
+$$
+\Delta\sigma \approx \frac{\Delta\text{price}}{\mathcal V} .
+$$
+
+The bell curve $\varphi(d_1)$ decides. Three typical moves away from the forward it is 90 times smaller than in the middle, four moves away 3,000 times. Here is what one tick of 0.05 is worth, in points of volatility, on an index at 25,000 with a volatility of 13%:
+
+| Days left | At the forward | 3% below | 6% below |
+|---:|---:|---:|---:|
+| 30 | 0.002 | 0.002 | 0.007 |
+| 7 | 0.004 | 0.015 | about 1 |
+| 2 | 0.007 | about 1 | no quote |
+
+The rule $\Delta\sigma \approx \Delta\text{price}/\mathcal V$ is a straight line. In the two cells with "about 1" the curve bends inside a single tick, and the two ends of the tick give a better answer than the slope. In the last cell the fair price is far below one tick. The smallest quote that can stand there, 0.05, would mean a volatility of 25%, whatever the true one is.
+
+### Put or call?
+
+At one strike both have the same implied volatility if the two prices obey parity with the $F$ and $D$ that we use. Parity says that they differ by $D(F - K)$, which contains no $\sigma$. So they have the same vega, and a tick means the same.
+
+But the forward is never exactly right. Take the strike 6% below, 7 days, 13%, and a forward that is 5 points too low, which is 0.02%:
+
+| Price used | Volatility found |
+|---|---:|
+| Put, <Term id="out-of-the-money">out of the money</Term>, 0.0327 | 12.96% |
+| Call, <Term id="in-the-money">in the money</Term>, 1,498.16 | 21.49% |
+
+With a forward 5 points too *high*, the call has no volatility at all: its price lies below its floor. The call is 1,498 of exercise value and 3 hundredths of <Term id="time-value">time value</Term>. An error of 5 in the first part buries the second. That is why volatility is usually read from the out-of-the-money side.
+
+</Maths>
+
+<Animation title="A solver on trial">
+
+Lesson 1.8 has the two classical ways to search, <Term id="bisection">bisection</Term> and <Term id="newton-method">Newton's method</Term>. Newton's method divides by the slope, and you have just seen how small the slope can be. Here is a <Term id="vol-solver">solver</Term> that uses it with no protection. All 300 contracts have a true volatility of 13%.
+
+<SceneBySlug slug="solver-on-trial" />
+
+Look at the shape of the failures. They are not spread over the map like rain. They fill the corners: short expiries and distant strikes. In **Explore** you can move the first try, and the corners change places. Only a first try right next to 13% finds every cell, and that means knowing the answer beforehand.
+
+</Animation>
+
+<QuantUse title="What a solver has to promise">
+
+A solver that never fails does not exist, because some prices have no answer. One that never fails **silently** does. This is its contract, and you can hold any solver to it, your own or a bought one.
+
+1. **It says which prices it accepts.** Strictly between floor and cap, positive time, positive forward. It checks this before it searches.
+2. **It returns "none" when there is none,** as <Term id="nan">`nan`</Term>, together with the reason. Never 0, never the first try, never the last step of an unfinished search. Those are <Term id="silent-failure">silent failures</Term>.
+3. **It makes the <Term id="round-trip">round trip</Term>.** Volatility to price to volatility, over the whole map of strikes and expiries, to a stated accuracy.
+4. **It is judged in price where volatility is blind.** Far from the forward many volatilities give the same quote. The fair question there is whether the price at the answer is the quote, up to half a tick.
+5. **It works at the edges:** just above the floor, just below the cap, one day before expiry, a volatility of 5% and one of 300%.
+6. **It counts.** Every run ends with a table: how many failed, why, at which distance and with how many days left.
+
+The last point matters more than it seems. Say that the volatility of a contract is 12%, 13% or 14% on different days, equally often, seven days before expiry and 6% below the forward. The fair prices are 0.009, 0.033 and 0.090. The screen shows 0.00, 0.05 and 0.10. The first has no volatility and is dropped. The other two give 13.4% and 14.1%. The average of what is left is 13.8%, and the truth is 13%. This is <Term id="selection-by-failure">selection by failure</Term>: dropped cases are not a random sample. They are the low ones.
+
+The search itself is yours to write, in [the workshop](/research/workshop/), after this lesson. Lesson 1.8 has the tools, and the contract above tells you when you are done.
+
+<InYourPapers>
+
+How many of your quotes will have no volatility? Are they spread evenly over the days before and after your date, over strikes and over the two indices? What is the lowest price that you accept, which strikes does this rule remove, and does it remove the same ones on both sides of every comparison? What will your tables say about the quotes that failed, and did you decide this before you saw a result?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Before you believe a volatility">
+
+<Compare title="The expensive calls">
+
+<Without>
+
+"Calls 6% in the money are at a volatility of 21.5%. The rest of this expiry is at 13%. These calls are far too dear. We sell them and hedge."
+
+</Without>
+
+<With>
+
+"A put at the same strike shows 13.0%. Put and call at one strike must agree if the forward is right. A forward that is 5 points too low gives exactly this picture. We correct the forward, and there is nothing to sell."
+
+</With>
+
+</Compare>
+
+<Compare title="The far strikes became nervous">
+
+<Without>
+
+"The average volatility of our far strikes went from 13% to 15% overnight. The market is pricing more risk. We cut positions."
+
+</Without>
+
+<With>
+
+"On 30% of the far strikes the solver returned exactly 20%. That is its first try. The other 70% are at 13% as before: $0.7 \times 13 + 0.3 \times 20 = 15.1$. The market did not move, the program did. We repair it and keep our positions."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how much does a price know?">
+
+<ModelStep step="modelling">
+
+We are modelling how a price reacts to volatility, for each strike and expiry. The decision is which quotes may be turned into a volatility at all, and with what error.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The forward and the discount factor are right. For options in the money a tiny error in the forward ruins the answer.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The quote belongs to this moment. Far strikes trade seldom, and their last price may be hours old.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The only error in a quote is the rounding to a tick. Buying and selling prices are further apart than that.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The option can be exercised only at expiry. The bounds and the formula are for such options.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P(\sigma) &= D\,\mathbb E^{\mathbb Q}[\max(K - S_T, 0)] \\
+\mathcal V_{\text{point}} &\approx P(\sigma + 0.5\%) - P(\sigma - 0.5\%) \\
+\Delta\sigma &\approx \text{tick} \,/\, \mathcal V_{\text{point}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward | index points | 25,000 |
+| $K$ | Strike | index points | 0 to 8% below |
+| $T$ | Time to expiry | years | 1 to 60 days |
+| $\sigma$ | Volatility | per root of a year | 0.13 |
+| $\mathcal V_{\text{point}}$ | Price change per point | index points | computed |
+| tick | Smallest price step | index points | 0.05 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\mathcal V \approx \htmlData{term=slope}{P(13.5\%) - P(12.5\%)}`,
+    String.raw`\Delta\sigma \approx \htmlData{term=worth}{\text{tick} / \mathcal V}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Price change for one point' },
+    { id: 'worth', label: 'One tick, in points' },
+  ]}
+  lines={[
+    { code: 'high = put(K, days, 0.135)', term: 'slope' },
+    { code: 'low = put(K, days, 0.125)', term: 'slope' },
+    { code: 'per_point = high - low', term: 'slope' },
+    { code: 'worth = TICK / per_point', term: 'worth' },
+  ]}
+/>
+
+No search is needed for this. We take a volatility that we know and compute the price on both sides of it. Each price is an average over all prices at expiry.
+
+<PythonCell cell={cells.reaction} />
+
+Read the fourth column from top to bottom. One point of volatility is worth 28 index points in one row and nothing at all in another.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem says: from floor to cap, always rising. And the slope at the forward has a formula. A put in the money, so that the floor is not 0:
+
+<PythonCell cell={cells.check} before={[cells.reaction]} />
+
+The prices start at the floor and end at the cap, and the slope agrees with the formula. But one of the nine steps does not rise **on the computer**. Between 0.01% and 2% the price changes by less than the machine can hold. The theorem is about exact numbers. A program that relies on "always rising" can meet a flat stretch.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+At which point does a strike stop telling us anything? We call it blind when one tick is worth more than 0.1 points.
+
+<PythonCell cell={cells.sensitivity} before={[cells.reaction]} />
+
+- At the forward no expiry is blind. The slope falls only like $\sqrt T$.
+- 3% below, the last 3 days are blind. 6% below, the last 11.
+- **The two far curves are nearly vertical on the left.** There is no gentle warning. One day a strike is fine, and a few days later it is noise.
+- All of this is for a volatility of 13%. With a higher one the far strikes stay useful for longer.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now quotes with errors. A <strong>synthetic</strong> hour with 20 quotes for each of 27 contracts. We estimate the error of each volatility from the spread of the 20 quotes, divided by the slope. (In practice the slope would be taken at a rough volatility. An error of a few points in it changes little.)
+
+<PythonCell cell={cells.fit} before={[cells.reaction]} />
+
+- The first table says that every contract is fine. The far ones even look **perfect**: their quotes never moved.
+- They never moved because they stand on the lowest tick. The spread of rounded numbers is 0, and the error is not.
+- The second table adds the rounding, $\text{tick}/\sqrt{12}$, to the spread. Now the blind strikes show: from 3% on with 2 days left, from 6% on with 7 days.
+- **What the data cannot say:** whether a quote that stands still is right, old, or the lowest one allowed. All three look alike.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** an implied volatility when a tick is worth far less than the difference you want to see.
+
+**Do not trust** a volatility without the error of its price, and least of all one from a quote that never moves.
+
+**What I would do differently because of this:** write the test before the solver, and put the table of failures on the first page of the output.
+
+<SaveModel id="14.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.2 Building an implied volatility solver that never fails" file="14-2-implied-volatility-solver" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Failures that look like results">
+
+**The first try comes back.** A solver that cannot move returns where it started. You see it as many identical volatilities, all round numbers, in the corners of the map.
+
+**The limit comes back.** A search that is cut off at 500%, or after 30 steps, reports the edge or some point on the way. You see it as a pile at one value, or as an answer whose price is not the quote.
+
+<Look at="solver-on-trial" step={2}>
+
+**Failures are dropped without a word.** The average of the rest is then an average of the lucky ones. You see it when the number of volatilities per day changes, and that number is not in the report.
+
+</Look>
+
+**The quote is on the floor of the exchange.** If the lowest price that can be shown is 0.05, far strikes have a volatility that is made by this rule. You see it when volatility climbs evenly with the distance, while the price is the same 0.05 at every strike.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Is there an answer?">
+
+The forward is 100 and the discount factor is 0.95. Which of these prices have an implied volatility?
+
+(a) call, strike 80, price 19.00. (b) call, strike 80, price 19.20. (c) put, strike 120, price 18. (d) put, strike 80, price 0.60. (e) call, strike 105, price 96.
+
+<Hint>
+
+Write down floor and cap for each. "Strictly between" matters.
+
+</Hint>
+
+<Solution>
+
+(a) The floor is $0.95 \times 20 = 19$. The price is on it. **None.**
+
+(b) 19.20 is above 19 and below the cap of 95. **One.**
+
+(c) The floor is $0.95 \times 20 = 19$. The price is below. **None.**
+
+(d) The floor is 0 and the cap is $0.95 \times 80 = 76$. **One.**
+
+(e) The cap is 95. The price is above it. **None.**
+
+In case (c) somebody could buy the put and the forward, and lock in a gain of 1 today. Before you call your broker, look at the time of the quote.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The width of a market">
+
+At the forward, vega per point is about $0.004\,D\,F\sqrt T$. An index stands at 25,000, and $D$ is nearly 1. The bid is 1.50 below the ask. How wide is this in points of volatility, with 30 days left and with 1 day left? The put four typical moves below the forward has a bid-ask spread of 0.10. How wide is that, with 30 days left?
+
+<Hint>
+
+$\sqrt{30/365} = 0.287$ and $\sqrt{1/365} = 0.0523$. For the far put, multiply vega by $e^{-4^2/2}$.
+
+</Hint>
+
+<Solution>
+
+30 days: vega is $0.004 \times 25{,}000 \times 0.287 = 28.7$ per point. The market is $1.50/28.7 = 0.05$ points wide.
+
+1 day: vega is 5.2, and the market is 0.29 points wide. The same money, more than five times the width.
+
+The far put: $e^{-8} = 0.000335$, so vega is 0.0096 per point. A spread of 0.10 would be 10 points wide. The straight-line rule is no longer accurate there, but the message is: this quote contains no volatility that anybody can use.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+You get somebody else's solver and must judge it. Write `verdict(...)`: is an answer right, wrong, given up, rightly refused, or invented? You do not need a solver for this. You only put the answer back into the price.
+
+<PythonCell cell={cells.verdict} />
+
+<Hint>
+
+Two questions first: does a volatility exist, and did the solver give one? Only one of the four combinations needs the price.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.verdict.solution} />
+
+Run over a whole file, the five words make a table, and the table is the test. "Refused" is a success. "Invented" is the worst of the five, because nobody will look for it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten minutes with a bought solver">
+
+"A vendor sells us a function that returns implied volatilities. You have ten minutes. How do you test it?"
+
+<Hint>
+
+Start with what you know to be true, then with what cannot have an answer.
+
+</Hint>
+
+<Solution>
+
+"I need my own price function, which is easier to trust than a solver.
+
+**Round trip.** I choose volatilities from 3% to 300%, strikes up to six typical moves away and expiries from one day to two years. I compute prices, give them to the function, and compare. Where the price is below a tick I compare prices and not volatilities.
+
+**Impossible prices.** On the floor, below it, on the cap, above it, a price of 0, and `nan`. Each must come back as "none".
+
+**Parity.** Call and put at the same strike must give the same volatility.
+
+**The map.** I colour strike against expiry by the size of the error. One look shows whether a corner fails.
+
+**Repeated values.** On real quotes I count how often each answer appears. A volatility that comes back a hundred times is a default.
+
+At the end I ask the vendor for one thing: what does it return when it does not converge, and how do I find out?"
+
+A strong answer puts the last question first.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Rising without a derivative">
+
+Show, without vega, that a call can never get cheaper when the volatility goes up from $\sigma_1$ to $\sigma_2$. Then show that it gets strictly dearer.
+
+<Hint>
+
+Under $\mathbb Q$, write the price at expiry with volatility $\sigma_2$ as $X \cdot M$. Here $X$ is the price at expiry with volatility $\sigma_1$, and $M$ is independent of $X$ with mean 1. Use Jensen's inequality for each fixed value of $X$.
+
+</Hint>
+
+<Solution>
+
+Let $X = F e^{\sigma_1\sqrt T Z_1 - \sigma_1^2T/2}$ and $M = e^{\tau Z_2 - \tau^2/2}$ with $\tau^2 = (\sigma_2^2 - \sigma_1^2)T$ and independent standard normal $Z_1, Z_2$. Then $\log(XM)$ is normal with variance $\sigma_2^2T$ and mean $\log F - \sigma_2^2T/2$. So $XM$ has the law of the price at expiry with volatility $\sigma_2$.
+
+For a fixed value $x$ of $X$, the payoff $m \mapsto \max(xm - K, 0)$ is convex. By Jensen's inequality
+
+$$
+\begin{aligned}
+&\mathbb E^{\mathbb Q}[\max(xM - K, 0)] \\
+&\quad \ge \max(x\,\mathbb E^{\mathbb Q}[M] - K, 0) \\
+&\quad = \max(x - K, 0) .
+\end{aligned}
+$$
+
+Average over $X$ and discount: $C(\sigma_2) \ge C(\sigma_1)$.
+
+It is strict because $M$ takes values on both sides of $K/x$ with positive probability, for every $x > 0$. The payoff has its kink there, so the inequality is strict for each $x$.
+
+The argument uses only that the second price is the first one times independent noise with mean 1.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Existence:** a price has an implied volatility exactly if it lies strictly between floor and cap, $D\max(F-K,0) < C < DF$ for a call and $D\max(K-F,0) < P < DK$ for a put. Then there is only one.
+- **Sharpness:** an error in the price is divided by vega, $D F\sqrt T\,\varphi(d_1)$. Many typical moves from the forward vega is almost 0, and a tick is worth whole points.
+- **Use the out-of-the-money side.** In the money, a tiny error in the forward buries the time value.
+- **A good solver** refuses what has no answer, never returns a default, makes the round trip, and counts its failures.
+- **Failures are not random.** They sit in the corners, and dropping them moves the average.
+- **A quote that never moves** has no spread and still has an error.
+
+This lesson builds on 1.8 (two ways to search, and when each fails), 9.7 (the bounds) and 14.1 (what the number means). Lesson 12.3 studies vega itself, 14.3 lays the volatilities side by side, and 14.4 asks whether they fit together.
+
+<FinishLesson id="14.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

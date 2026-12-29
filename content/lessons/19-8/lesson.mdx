@@ -1,0 +1,572 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You offer to buy a share at 99.80 and to sell it at 100.20, to everybody who comes. Some of them know more than you. And after a busy hour you hold ten shares that you never wanted. Where should your two prices stand now?
+
+</Question>
+
+<Intuition title="Nora buys and sells used cameras">
+
+Nora has a small stall. She buys used cameras and sells them again, and she lives from the difference. Two things move her prices.
+
+**Who is asking?** A person who offers a camera may know that it drops every tenth picture. Nora cannot see it. So the offer itself is news: a camera that somebody wants to get rid of is worth a little less than cameras in general. She pays less for that reason alone.
+
+**What is on the shelf?** After a good day for sellers she owns fifteen cameras of one model, and next week a new model may come out. She has nothing against the cameras. She has too many of them. So she pays less for the next one, and she also *asks* less, to be rid of some.
+
+The first reason moves her prices because she has learnt something. The second moves them although she has learnt nothing.
+
+<SceneBySlug slug="prices-that-learn" />
+
+A <Term id="market-maker">market maker</Term> has the same two problems, many times a day.
+
+</Intuition>
+
+<RealWorld title="Four customers on a ladder">
+
+A share is worth 99 or 101, and both seem equally likely. One customer in five knows. All others toss a coin.
+
+After a purchase the high value is more likely by the factor $\frac{0.6}{0.4} = 1.5$: with 101 a customer buys in 60% of the cases, with 99 in 40%. A sale divides by the same 1.5. So all the maker needs is the lead, the number of purchases minus the number of sales.
+
+| | start | buy | buy | sale | buy |
+|---|---:|---:|---:|---:|---:|
+| Lead | 0 | 1 | 2 | 1 | 2 |
+| Odds for 101 | 1 | 1.5 | 2.25 | 1.5 | 2.25 |
+| Fair value | 100.00 | 100.20 | 100.38 | 100.20 | 100.38 |
+| Bid | 99.80 | 100.00 | 100.20 | 100.00 | 100.20 |
+| Ask | 100.20 | 100.38 | 100.54 | 100.38 | 100.54 |
+
+Look along the rows. **The ask is the fair value one step up the ladder, and the bid is the one a step down.** The maker sells at the price that will be right after the sale.
+
+</RealWorld>
+
+<Maths title="What you learn and what you hold">
+
+### Who is asking?
+
+If the other side knows more than you, you trade too often when it is bad for you. This is **<Term id="adverse-selection">adverse selection</Term>**. Glosten and Milgrom (*Journal of Financial Economics*, 1985) showed that it is enough to create a spread, even for a maker who is neutral to risk and expects no profit. The simplest case has only two possible values.
+
+<Statement kind="Theorem" name="Quotes that earn nothing on average">
+
+A share is worth $V_H$ or $V_L$, and $p$ is the probability of $V_H$. A share $\pi$ of the customers knows the value and trades in its direction. The others buy or sell with probability $\frac12$, whatever the value is. Each trades one share. The maker breaks even on each customer if
+
+$$
+\begin{aligned}
+\text{ask} &= \mathbb E[V \mid \text{buy}], \\
+\text{bid} &= \mathbb E[V \mid \text{sale}],
+\end{aligned}
+$$
+
+and the spread is
+
+$$
+s = \frac{4\,\pi\,p(1-p)}{1 - \pi^2(2p-1)^2}\,(V_H - V_L).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Break even.** On a purchase the maker gives a share worth $V$ and gets the ask. The average gain is zero if the ask is the average of $V$ over the cases in which somebody buys.
+
+<Why>
+
+The maker does not see who buys. The purchase is all there is to go by, so the average is the conditional one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**<Term id="bayes-rule">Bayes' rule</Term>.**
+
+$$
+\begin{aligned}
+&P(V_H \mid \text{buy}) \\
+&\quad= \frac{p\,(1+\pi)}{p\,(1+\pi) + (1-p)(1-\pi)}
+\end{aligned}
+$$
+
+<Why>
+
+With $V_H$ all who know buy, and half of the rest: $\pi + \frac{1-\pi}2 = \frac{1+\pi}2$. With $V_L$ only half of the rest: $\frac{1-\pi}2$. The factors $\frac12$ cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The spread.** For a sale swap $1+\pi$ and $1-\pi$. Subtract the two probabilities and multiply by $V_H - V_L$.
+
+<Why>
+
+The two denominators are $1 + \pi(2p-1)$ and $1 - \pi(2p-1)$. Their product stands in the formula.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+At $p = \frac12$ this is $s = \pi\,(V_H - V_L)$, which is the rule $h = \pi J$ of lesson 9.1. With 20% informed it is 0.40.
+
+Three things follow.
+
+- **The quotes learn.** The odds change by the factor $\frac{1+\pi}{1-\pi}$ per purchase and back per sale. When the maker is nearly sure, $p(1-p)$ is near zero, and so is the spread.
+- **The uninformed pay the informed.** The maker only passes the money on.
+- **There is no bounce.** Each trade happens at the fair value after the trade, and fair values are a martingale. So Roll's covariance of lesson 19.7 is zero here, *in spite of* the spread. The bounce comes only from the part of the spread that pays for costs or for risk.
+
+### What is on the shelf?
+
+Now nobody knows anything. Let $S_t$ be the middle price, $\delta$ the distance of a trade from it, and $q_t$ the shares held.
+
+<Statement kind="Proposition" name="Where the money comes from">
+
+$$
+\text{money} = \sum_{\text{trades}} \delta \;+\; \sum_t q_t\,(S_{t+1} - S_t).
+$$
+
+</Statement>
+
+Value the shares at the middle price. A trade at distance $\delta$ adds $\delta$ at once. Between trades only the price of the $q_t$ shares moves. The first sum is what you earn. The second is a bet that you never decided to make.
+
+How much is that bet worth? Avellaneda and Stoikov (*Quantitative Finance*, 2008) take as price a Brownian motion without drift, with spread $\sigma$ per root of a day, and exponential <Term id="utility">utility</Term> $-e^{-\gamma W}$ of the money in the evening. ($\gamma$ is the *absolute* <Term id="risk-aversion">risk aversion</Term>, called $a$ in lesson 18.1.) Let $T - t$ be the rest of the day.
+
+<Statement kind="Proposition" name="The price at which you do not care">
+
+A person holds $q$ shares until the evening and does not trade again. It makes no difference to this person to buy one more share at $r_b$, or to sell one at $r_a$:
+
+$$
+\begin{aligned}
+r_b &= S - \gamma\sigma^2(T-t)\,\bigl(q + \tfrac12\bigr) \\
+r_a &= S - \gamma\sigma^2(T-t)\,\bigl(q - \tfrac12\bigr)
+\end{aligned}
+$$
+
+The middle of the two is the **<Term id="reservation-price">reservation price</Term>**
+
+$$
+r = S - q\,\gamma\,\sigma^2\,(T-t).
+$$
+
+</Statement>
+
+The money in the evening is normal, and for exponential utility its <Term id="certainty-equivalent">certainty equivalent</Term> is exactly the average minus $\frac\gamma2$ times the variance: $qS - \frac\gamma2 q^2\sigma^2(T-t)$. The step from $q$ to $q+1$ changes it by $S - \frac\gamma2\sigma^2(T-t)(2q+1)$. This is **exact, for somebody who no longer trades.**
+
+### The quotes
+
+Customers arrive on each side as a Poisson process, and the rate falls with the distance: $A\,e^{-k\delta}$. How far should the bid stand? A purchase at distance $\delta$ is better than one at $r_b$ by $\delta - (S - r_b)$. Maximise the rate times the gain in utility:
+
+$$
+A\,e^{-k\delta}\,\Bigl(1 - e^{-\gamma(\delta - S + r_b)}\Bigr).
+$$
+
+The derivative is zero at $\delta = S - r_b + \frac1\gamma\ln\bigl(1 + \frac\gamma k\bigr)$. The ask works the same way.
+
+<Statement kind="Proposition" name="The quotes of Avellaneda and Stoikov, an approximation">
+
+$$
+\begin{aligned}
+r &\approx S - q\,\gamma\sigma^2(T-t) \\
+s &\approx \gamma\sigma^2(T-t) + \frac2\gamma\ln\Bigl(1 + \frac\gamma k\Bigr)
+\end{aligned}
+$$
+
+with $r$ as the middle of the two quotes and $s$ as the distance between them. The conditions are a price that is a Brownian motion without drift, exponential utility, one share per trade, and Poisson arrivals at the rate $A\,e^{-k\delta}$ on each side, independent of the price.
+
+</Statement>
+
+**Why only approximately?** We took the prices $r_b$ and $r_a$ of a person who never trades again and gave them to a person who does. The authors reach the same formula by an expansion for small $q$, with the arrivals linearised. Guéant, Lehalle and Fernandez-Tapia (arXiv 1105.3115) solved the same model exactly, for an inventory kept between $-Q$ and $Q$:
+
+$$
+\begin{aligned}
+\delta_{\text{bid}} &= \frac1k\ln\frac{v_q}{v_{q+1}} + \frac1\gamma\ln\Bigl(1+\frac\gamma k\Bigr) \\
+\delta_{\text{ask}} &= \frac1k\ln\frac{v_q}{v_{q-1}} + \frac1\gamma\ln\Bigl(1+\frac\gamma k\Bigr)
+\end{aligned}
+$$
+
+Here $v = e^{-M(T-t)}\mathbf 1$. The matrix $M$ has $\frac k2\gamma\sigma^2q^2$ on the diagonal and $-\eta$ beside it, with $\eta = A\,(1+\frac\gamma k)^{-(1+k/\gamma)}$. The way there is an HJB equation. Lesson 8.9 explains such equations, but it does not derive these quotes. We take them from the paper and test them by simulation.
+
+The first paper uses $\sigma = 2$, $\gamma = 0.1$, $k = 1.5$ and $A = 140$. With these numbers and 5 shares on the shelf:
+
+| Time to go, days | 0.01 | 0.05 | 0.1 | 0.5 | 1 |
+|---|---:|---:|---:|---:|---:|
+| Quotes lower by, approximate | 0.02 | 0.10 | 0.20 | 1.00 | 2.00 |
+| Quotes lower by, exact | 0.02 | 0.10 | 0.17 | 0.26 | 0.26 |
+
+Near the evening both agree. In the morning they do not agree at all.
+
+</Maths>
+
+<Animation title="A day at the stall">
+
+The price has no direction, and no customer knows anything. Only the rule for the quotes changes.
+
+<SceneBySlug slug="a-maker-managing-inventory" />
+
+Leaning does not make the average better. It makes the days alike. **The maker gives away a little on some trades in order to be allowed to forget the price.**
+
+</Animation>
+
+<QuantUse title="Three numbers on a maker's screen">
+
+**The average move after a trade,** called the <Term id="markout">markout</Term>, for example in the *Market Microstructure Guide* of the data company Databento. Take every sale at your ask and look at the middle price a minute later. If it is higher by 0.03 on average and you earned 0.05 on each, you kept 0.02. In the model with two values it eats the whole half-spread. This number says who your customers are.
+
+**The inventory against its spread.** In the simulation of Avellaneda and Stoikov (1,000 runs, the numbers above) the leaning quotes earned 65.0 with a spread of 6.6. Fixed quotes of the same average width earned 68.4 with a spread of 12.7. Three points of average for half the risk.
+
+**The shelf of an options desk.** Suppose a desk holds many options on one share and hedges the share. What is left on the shelf is mostly volatility, and all options on that share have it in common. By the logic of this lesson, a desk that owns too much lowers its quotes for *all* of them. In a model by Gârleanu, Pedersen and Poteshman (*Review of Financial Studies*, 2009), demand for one option also moves the prices of the others, as far as they share a risk that cannot be hedged.
+
+<InYourPapers>
+
+Who stands on the other side of the prices in your files? If two stretches of time differ in who trades, which of your measures would move even if nobody's view of risk had changed? Is there anything in your data that could tell the two apart?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What a spread is for">
+
+<Compare title="A hundred times 0.20">
+
+<Without>
+
+"We quote 99.80 and 100.20. The middle is 100, so each trade earns 0.20. With 100 trades a day that is 20 a day."
+
+</Without>
+
+<With>
+
+"After a purchase the fair value is 100.20 and not 100. If one customer in five knows, the 0.20 is exactly what we lose to them. We earn nothing until the spread is wider than that, or until fewer customers know."
+
+</With>
+
+</Compare>
+
+<Compare title="Five shares in the morning">
+
+<Without>
+
+"We hold five shares. The formula says that both quotes go down by 2.00. So our ask is far below the middle price, and we pay people to take the shares."
+
+</Without>
+
+<With>
+
+"The formula treats us as if we had to keep the shares until the evening. About a hundred customers will still come. The exact solution lowers the quotes by 0.26, and the shares are gone long before the evening. We use the formula for the last minutes, where it is right."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: break even, then lean">
+
+<ModelStep step="modelling">
+
+<Look at="a-maker-managing-inventory" step={0} />
+
+We are modelling a maker who must quote to everybody. The decision is where to put bid and ask after each trade, given what the trade says and what is on the shelf.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The value is one of two numbers, and the share of informed customers is known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The number of customers falls exponentially with the distance of the quote.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price has no drift and no jumps during the day.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The two problems can be solved one by one. In a market the customer who fills your shelf may also be the one who knows.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+r &= S - q\,\gamma\sigma^2(T-t) \\
+\delta &= \tfrac12\gamma\sigma^2(T-t) + \tfrac1\gamma\ln\bigl(1+\tfrac\gamma k\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\pi$ | Share of customers who know | none | 0.2 |
+| $q$ | Shares held | shares | −20 to 20 |
+| $\sigma$ | Spread of the price over a day | money | 2 |
+| $\gamma$ | Absolute risk aversion | per money | 0.1 |
+| $A$ | Customers a day and side at distance 0 | per day | 140 |
+| $k$ | How fast they stay away | per money | 1.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\frac{\text{ask} - V_L}{V_H - V_L} = \frac{\htmlData{term=up}{p\,(1+\pi)}}{\htmlData{term=all}{p(1{+}\pi) + (1{-}p)(1{-}\pi)}}`,
+    String.raw`r = S - \htmlData{term=shelf}{q}\,\htmlData{term=risk}{\gamma\sigma^2 (T-t)}`,
+  ]}
+  terms={[
+    { id: 'up', label: 'High value, and a buyer comes' },
+    { id: 'all', label: 'A buyer comes at all' },
+    { id: 'shelf', label: 'Shares held' },
+    { id: 'risk', label: 'Price of holding one' },
+  ]}
+  lines={[
+    { code: 'up = p * (1 + pi)', term: 'up' },
+    { code: 'down = (1 - p) * (1 - pi)', term: 'all' },
+    { code: 'ask = lo + (hi - lo) * up / (up + down)', term: 'all' },
+    { code: 'risk = gamma * sigma**2 * left', term: 'risk' },
+    { code: 'r = s - q * risk', term: 'shelf' },
+  ]}
+/>
+
+<PythonCell cell={cells.ladder} />
+
+The cell walks through the table of the four customers. Replace 0.2 by 0.5 and see how the first spread grows to 1.00.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+40,000 markets with 100 customers each. If the quotes are right, the maker must earn zero, and every price must be the average value of the shares sold at it.
+
+<PythonCell cell={cells.zero} before={[cells.ladder]} />
+
+- **The maker breaks even:** $-0.014 \pm 0.027$ in 100 trades. The informed take 5.07, and the others pay 5.06.
+- **Prices are honest.** Shares that changed hands at 100.90 on average were worth 100.90 on average.
+- **No bounce without costs.** The covariance of two price changes is zero. With a cost of 0.10 per share in the quotes it becomes negative. This is why Roll's formula sees only a part of the spread.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.lean} before={[cells.ladder, cells.zero]} />
+
+**The time to go decides which formula you may use.** Up to a twentieth of a day the two agree to the cent. After that the exact lean stops growing: a share bought in the morning is sold again long before the evening.
+
+**Risk aversion counts for less than the formula says.** From 0.1 to 0.4 the approximate lean grows fourfold, the exact one about twofold. A more careful maker also gets rid of shares faster.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+First we count customers. In 30 <strong>synthetic</strong> days the maker quoted at five distances and wrote down the hits. A straight line through the logarithms gives $A$ and $k$. Then come 4,000 days with each rule.
+
+<PythonCell cell={cells.day} before={[cells.ladder, cells.zero, cells.lean]} />
+
+- **The fit finds the customers:** 142 a day at distance 0, and $1/0.64 = 1.56$ for $k$. The truth is 140 and 1.5.
+- **Leaning about halves the spread of the days,** from 14.4 to 7.0 or 8.1. Shares in the evening fall from 9 to about 3.5.
+- **The exact quotes are the best of the three** for this maker. The last column is the sure amount that is as good as the random day: 64.4, against 61.7 for the approximation and 54.1 for fixed quotes. (That last number hangs on the few worst days, and 4,000 days do not settle it. An exact calculation gives 48.8.) The approximation leans too hard and gives away 3.5 a day.
+
+The last two lines come back in the section "Where the short formula ends".
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the two directions:** prices move with the trade, and against the shelf.
+
+**Do not trust the size of the lean** from the short formula when much of the day is left, and no quote at all when news is due.
+
+**What I would do differently because of this:** I split the money of each day into spread and holdings before I call it a good day.
+
+<SaveModel id="19.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.8 Market making: adverse selection and inventory" file="19-8-market-making" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the short formula ends">
+
+The approximate quotes fit on one line, and that is tempting. See how far they carry.
+
+<SceneBySlug slug="how-far-to-lean" />
+
+**A jump at noon.** Both sets of quotes assume a price that moves in small steps. The last cell adds one jump of 8 to each day, in a random direction. With fixed quotes one day in twenty ends below about −22. With leaning quotes the same bad day still ends above +32, because little is on the shelf when the jump comes. But no quote sees the jump itself, and the customer who comes first after the news buys at your old price.
+
+**Everybody sells.** If the price falls for a reason, sellers come more often than buyers. Your shelf fills with exactly the shares that lose value. The model has independent customers and never sees this.
+
+**You are not alone.** The rate $A\,e^{-k\delta}$ hides all other makers. If they narrow their quotes, your customers go, and $A$ and $k$ of last month are history.
+
+**The queue.** Quotes that move with every trade lose their place each time (lesson 19.7). In a market with long queues a small lean may cost more than it brings.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A first quote">
+
+A share is worth 48 or 52, equally likely. Of the customers, 30% know which. Where are bid and ask if you want to break even? Each share that you handle costs you 0.05. Where are they now?
+
+<Hint>
+
+After a purchase the probability of 52 is $\frac{1 + 0.3}{2}$.
+
+</Hint>
+
+<Solution>
+
+$\text{ask} = 0.65 \times 52 + 0.35 \times 48 = 50.60$ and $\text{bid} = 49.40$. The spread is $0.3 \times 4 = 1.20$.
+
+With the cost: 49.35 and 50.65. Of the spread of 1.30, only 0.10 pays for work. The rest pays for not knowing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A good day?">
+
+You quote 0.50 on each side of the middle price. The middle is 100.0, 99.7, 99.9 and at the end 100.2. At the first moment somebody sells you a share, at the second again, and at the third somebody buys one from you. How much money have you made? How much of it is from the spread, and how much from holding shares?
+
+<Hint>
+
+After the trades you hold 1, 2 and 1 shares.
+
+</Hint>
+
+<Solution>
+
+Spread: three trades, $3 \times 0.50 = 1.50$.
+
+Holdings: $1 \times (-0.3) + 2 \times 0.2 + 1 \times 0.3 = 0.40$.
+
+Together 1.90. Check: you paid 99.50 and 99.20 and received 100.40, so the cash is −98.30. The share that is left is worth 100.20, and $100.20 - 98.30 = 1.90$.
+
+A fifth of the money came from a price that happened to rise. It could as well have fallen.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `split_profit(mid, bought, sold, half)`: the split of the last problem, for any number of trades. The hidden check looks for shares that are counted a moment too late.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.cumsum(bought - sold)` is the number held after each trade. `np.diff(mid)` is the move that follows.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+The two parts always add up to cash plus shares at the last price. If they do not, one of them is wrong. That makes a good test for real books too.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Make me a market">
+
+I have thrown two dice and seen one of them. You have seen none. Make me a market in the total. You say "6.5 bid, 7.5 ask", and I buy at 7.5. What do you think now? Which quote would you have liked to make?
+
+<Hint>
+
+For which numbers on my die would I have bought at 7.5?
+
+</Hint>
+
+<Solution>
+
+A strong answer uses the trade before anything else.
+
+**What the purchase says.** To me the total is worth my die plus 3.5. I gain at 7.5 only if my die shows 5 or 6. So the average total is now $5.5 + 3.5 = 9$. You sold something worth 9 for 7.5. If I ask again, your quote belongs around 9.
+
+**Is there a better quote?** Not against me. At any ask I buy only if my die plus 3.5 is more than that, so each trade costs you money. From 9.5 on I never buy. Against somebody who always knows more you can only refuse to trade.
+
+**What makes the game playable** is somebody who trades without knowing. Suppose every second player tosses a coin and buys or sells. For an ask between 7.5 and 8.5 the average total after a purchase is
+
+$$
+\frac{\frac12\cdot\frac13\cdot 9 + \frac12\cdot\frac12\cdot 7}{\frac12\cdot\frac13 + \frac12\cdot\frac12} = 7.8 .
+$$
+
+So 6.2 bid, 7.8 ask breaks even. The spread is what the informed cost you, paid by the others.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How long until the market knows?">
+
+The value is $V_H$, the maker starts at even odds, and a share $\pi$ of the customers knows. After how many trades on average is the maker first at least 99% sure of $V_H$? Compute it for $\pi = 20\%$ and $\pi = 10\%$. What does halving $\pi$ do?
+
+<Hint>
+
+Only purchases minus sales counts. It is a random walk that goes up with probability $\frac{1+\pi}2$.
+
+</Hint>
+
+<Solution>
+
+After a lead of $n$ purchases the odds are $\bigl(\frac{1+\pi}{1-\pi}\bigr)^n$. They must reach 99.
+
+- $\pi = 20\%$: $1.5^n \ge 99$ needs $n = \ln 99/\ln 1.5 = 11.3$, so 12.
+- $\pi = 10\%$: $(1.1/0.9)^n \ge 99$ needs 22.9, so 23.
+
+The lead grows by $\frac{1+\pi}2 - \frac{1-\pi}2 = \pi$ per trade on average. So the lead minus $\pi$ times the number of trades is a fair game. By the <Term id="optional-stopping">optional stopping theorem</Term> of lesson 4.7 its average is zero also at the moment when the lead first reaches $n$. A walk with steps of $\pm1$ cannot jump over $n$, so the average number of trades is exactly $n/\pi$.
+
+That is $12/0.2 = 60$ trades and $23/0.1 = 230$ trades. **Half as many informed customers make the market almost four times slower.** Each trade says half as much, and the lead grows half as fast.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The ask is the value given that somebody buys.** Bayes' rule makes a spread out of ignorance alone, without any profit.
+- **Quotes follow the trades,** because each trade is news. In the end the price knows what the informed knew, and the uninformed have paid for it.
+- **The money of a maker has two parts:** the spread from trades, and the moves of what is on the shelf.
+- **Lean against the shelf.** Both quotes go down when you hold too much. The average changes little, and the spread of the days is halved.
+- **The formula of Avellaneda and Stoikov is an approximation.** It is good near the end of the day. With much time left it leans far too hard, since other customers will come.
+- **The conditions are strong:** exponential utility, exponential arrival rates, no drift, no jumps, and nobody who knows more.
+
+This lesson builds on 19.7 (the board and the queue) and 2.2 (Bayes' rule). Next, lesson 19.9 looks at the same market from the side of someone who must trade a lot, and 19.10 joins signals, risk and costs in one portfolio.
+
+<FinishLesson id="19.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,557 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The market quotes a rate for three years and a rate for five years. A client asks for a loan that covers year four only. Which rate do you name, and how much of it have you made up?
+
+</Question>
+
+<Intuition title="A few points, and a line for the rest">
+
+Lesson 16.1 read every rate from one curve of <Term id="discount-factor">discount factors</Term>. It took that curve as given. In a market nobody hands you a curve. You see prices of a few contracts: one year, two years, three, five, seven, ten.
+
+So there are two jobs.
+
+- **The points.** Find the discount factors that make each contract worth exactly what the market asks. This is a calculation. Two people with the same quotes and the same rule get the same answer.
+- **The gaps.** Say something about year four, for which there is no quote. This is a decision. The line that you draw there is your own work, and somebody will trade on it.
+
+A curve on a screen looks equally sure of itself at every date. This lesson is about seeing which parts of it came from the market and which came from the ruler.
+
+</Intuition>
+
+<RealWorld title="A train and four notes">
+
+A passenger notes the average speed of a train since its start, at four stations.
+
+| Station after | Average so far | Distance so far | Speed since the last station |
+|---:|---:|---:|---:|
+| 1 hour | 60 km/h | 60 km | 60 km/h |
+| 2 hours | 63 km/h | 126 km | 66 km/h |
+| 5 hours | 72 km/h | 360 km | 78 km/h |
+| 10 hours | 75 km/h | 750 km | 78 km/h |
+
+The last column needs only distance over time. Between hours two and five the train covered $360 - 126 = 234$ km in three hours, so 78 km/h on average.
+
+A friend wants the average at hour four as well. The friend joins the notes with a ruler: 63 at hour two, 72 at hour five, so 69 at hour four. That looks harmless. Now ask what a train must do to have these averages.
+
+<SceneBySlug slug="ruler-through-averages" />
+
+The ruler never touched a speed. It joined averages. But averages come from speeds, and so the straight line contains a story about the train: race to a station, brake there in an instant, speed up again. The steady train agrees with the same four notes, and it does nothing that the notes do not ask for.
+
+In a curve, the average is the <Term id="zero-rate">zero rate</Term> and the speed is the <Term id="forward-rate">forward rate</Term> (lesson 16.1).
+
+</RealWorld>
+
+<Maths title="One contract, one new number">
+
+### What a quote says
+
+Take a swap from lesson 9.8 in which the floating side pays an <Term id="overnight-rate">overnight rate</Term>, compounded day by day. This is an <Term id="overnight-index-swap">overnight index swap</Term>. Suppose that we also discount with this overnight rate. Then the floating side together with a final payment of 1 is worth exactly 1, and the quoted <Term id="swap-rate">swap rate</Term> $S_n$ over $n$ years, paid once a year, satisfies
+
+$$
+S_n\,(D_1 + D_2 + \dots + D_n) + D_n = 1 .
+$$
+
+$D_j$ is the discount factor for year $j$. The left side is a bond with the <Term id="coupon">coupon</Term> rate $S_n$, so we may also think of a bond that costs its face value.
+
+If every year has a quote, one line of school algebra gives the next factor from the earlier ones:
+
+$$
+D_n = \frac{1 - S_n\,(D_1 + \dots + D_{n-1})}{1 + S_n}.
+$$
+
+This is called <Term id="curve-bootstrap">bootstrapping a curve</Term>. (It has nothing to do with the bootstrap of lesson 3.7, which draws samples again.) Our quotes are made up:
+
+| Years | 1 | 2 | 3 | 5 | 7 | 10 |
+|---|---:|---:|---:|---:|---:|---:|
+| Swap rate | 2.0% | 2.4% | 2.8% | 3.4% | 3.6% | 3.7% |
+
+$$
+\begin{aligned}
+D_1 &= \frac{1}{1.02} = 0.980392 \\[6pt]
+D_2 &= \frac{1 - 0.024 \times 0.980392}{1.024} = 0.953585 \\[6pt]
+D_3 &= \frac{1 - 0.028 \times 1.933977}{1.028} = 0.920086
+\end{aligned}
+$$
+
+### The gap
+
+The five-year contract also pays in year four. So it contains two unknown factors, $D_4$ and $D_5$, and is only one equation. We need a rule for the values between two known points, an <Term id="interpolation">interpolation</Term>. Let $T_a < T_b$ be two neighbouring quoted dates, and $T$ a date between them.
+
+<Statement kind="Definition" name="Two rules for a gap">
+
+**<Term id="flat-forward">Flat forward rates</Term>**: $\ln D$ is a straight line between $T_a$ and $T_b$.
+
+**Straight lines in the zero rate**: $z(T) = z_a + m\,(T - T_a)$ with the slope $m = \dfrac{z_b - z_a}{T_b - T_a}$, and $D(T) = e^{-z(T)\,T}$. Before the first quoted date, $z$ is constant.
+
+</Statement>
+
+With a rule, one equation is enough again.
+
+<Statement kind="Theorem" name="Each quote fixes exactly one factor">
+
+Let the discount factors up to $T_a$ be known and positive, and let $A$ be the sum of those at the payment dates. Take one of the two rules, and a quote $S > 0$ for $T_b$ with $S\,A < 1$. Then there is exactly one $D_b > 0$ for which the contract costs 1.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Everything in the gap grows with $D_b$.** Under both rules, $D_j = c_j\,D_b^{\,p_j}$ for a payment date $T_j$ in the gap, with $c_j > 0$ and $p_j > 0$.
+
+<Why>
+
+Flat forward rates: $\ln D_j$ is a weighted average of $\ln D_a$ and $\ln D_b$. Straight zero rates: $\ln D_j = -T_j z_j$, and $z_j$ is a weighted average of $z_a$ and $z_b = -\ln D_b/T_b$. In both cases $\ln D_j$ is a constant plus a positive number times $\ln D_b$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the value of the contract grows with $D_b$.**
+
+$$
+g(D_b) = S A + S \sum_{j} D_j + D_b
+$$
+
+The sum runs over the payment dates after $T_a$, up to $T_b$.
+
+<Why>
+
+$S A$ is fixed, and every other part grows without a jump.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It passes 1 exactly once.** For $D_b$ near 0 the value is near $SA < 1$. For large $D_b$ it is as large as we like.
+
+<Why>
+
+A continuous function that grows from below 1 to above 1 takes the value 1 at exactly one place. A search in a bracket, as in lesson 1.8, must find it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The condition $SA < 1$ says that the early payments alone are not already worth more than the whole contract. Here $0.034 \times 2.854 = 0.097$.
+
+### What the rule does to forward rates
+
+Lesson 16.1 found $f = z + T z'$. Put the two rules in.
+
+| Rule | Forward rate inside the gap | At the date $T_b$ |
+|---|---|---|
+| Flat forward rates | $\dfrac{\ln D_a - \ln D_b}{T_b - T_a}$, constant | a step |
+| Straight zero rates | $z_a + m\,(2T - T_a)$ | a jump of $T_b\,(m_{\text{after}} - m_{\text{before}})$ |
+
+The second line follows from $z_a + m(T - T_a) + T m$. So the forward rate climbs with the slope $2m$, **twice as fast as the zero rate**. And where the zero rate has a small kink, the forward rate has a jump, multiplied by the date.
+
+With our quotes, straight lines give $z_3 = 2.776\%$, $z_5 = 3.387\%$ and $z_7 = 3.589\%$. The slope falls from 0.306 to 0.101 points a year at year five. So the forward rate drops there by $5 \times 0.205 = 1.02$ points.
+
+</Maths>
+
+<Animation title="Build it quote by quote">
+
+<SceneBySlug slug="six-quotes-one-curve" />
+
+Every search on the left ends at 1, under both rules. That is the usual test of a curve, and **both pass it perfectly**. The pictures on the right have little in common.
+
+</Animation>
+
+<QuantUse title="What the points are made of today, and what the gap costs">
+
+**The rate behind the swaps has changed.** The best-known floating rate used to be <Term id="libor">LIBOR</Term>. It was built from what a panel of banks submitted, for loans to banks without security, in [five currencies and seven terms](https://www.fca.org.uk/markets/libor-transition). The trouble was the market underneath. In 2017 the head of the British regulator FCA [said](https://www.fca.org.uk/news/speeches/the-future-of-libor) that in one currency and term, a panel of about a dozen banks had together made only 15 loans of a size that could count, in the whole year 2016.
+
+The panels for four currencies ended with the year 2021, and the last one for the dollar in June 2023. A few settings went on for old contracts, without a panel. The last three were published on 30 September 2024, and with that [all 35 settings had ended](https://www.fca.org.uk/news/press-releases/end-libor).
+
+In its place came rates for a single night, taken from loans that were really made:
+
+| Money | Rate | Loans behind it | Published by |
+|---|---|---|---|
+| US dollar | SOFR | secured by US government bonds | [New York Fed](https://www.newyorkfed.org/markets/reference-rates/sofr), since April 2018 |
+| Pound | SONIA | not secured | [Bank of England](https://www.bankofengland.co.uk/markets/sonia-benchmark), in charge since 2016 |
+| Euro | €STR | not secured | [European Central Bank](https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_short-term_rate/html/index.en.html), since October 2019 |
+| Rupee | MIBOR | not secured | FBIL |
+| Rupee | [SORR](https://www.fbil.org.in/uploads/SORR_Methodology_cd0d0ce083.pdf) | secured, <Term id="repo">repo</Term> | FBIL, since [July 2025](https://www.fbil.org.in/uploads/FBIL_Notification_on_Pricing_of_FBIL_SORR_Benchmark_September_9_2025_a7ca3a635f.pdf) |
+
+India's story is the same one at an earlier stage. A [committee of the Reserve Bank of India](https://rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=1277) wrote in 2024 that the unsecured loans behind MIBOR were only about 2% of the money market on a given day, and proposed the secured rate SORR.
+
+Not all rates for a longer term are gone. [Euribor](https://www.emmi-benchmarks.eu/faq/euribor/) is still published for terms from one week to twelve months. For us two differences matter.
+
+- A LIBOR loan over three months had its rate fixed on the first day. A compounded overnight rate is known on the last day.
+- Three months of lending to a bank carries more risk than one night. An overnight rate leaves most of that risk out, and so it can serve both as the floating rate and as the rate for discounting. That is what this lesson uses. When the two are different, one curve is not enough, and lesson 16.4 takes over.
+
+**The gap in money.** Back to the made-up quotes, on 100 million:
+
+| | Flat forward rates | Straight zero rates | Difference in value |
+|---|---:|---:|---:|
+| Swap over 5 years | 3.400% | 3.400% | 0 |
+| Swap over 4 years | 3.176% | 3.103% | 273,000 |
+| Loan in year 4 | 4.392% | 4.079% | 277,000 |
+| Loan in year 5 | 4.392% | 4.717% | 274,000 |
+
+A swap that ends at a quoted date does not depend on the rule. A loan for one year in the gap depends on it by a third of a point.
+
+<InYourPapers>
+
+Your discount factors come from the yields of Treasury bills, and your options expire on other days than the bills do. Between which two terms does each expiry lie? Which quantity would you join with straight lines, and why that one? If you build $D$ under two rules, how far apart are the two values for your shortest and your longest expiry? And what do you do with an expiry that is shorter than the shortest bill?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A trade against your own ruler">
+
+<Compare title="Year five pays more than year four">
+
+<Without>
+
+"Our curve has 4.08% for year four and 4.72% for year five. The market expects a big rise in the last year. We think that is too much. We lend in year five and borrow in year four, and we wait for the gap of 64 basis points to close."
+
+</Without>
+
+<With>
+
+"The two quotes around the gap give one number for the two years together, 4.39%. The 64 basis points come from straight lines in the zero rate. With flat forward rates they are zero. There is nothing here that could close. No trade. If a client wants year four alone, we ask for a real price for four years first, or we quote with a margin of at least 30 basis points."
+
+</With>
+
+</Compare>
+
+<Compare title="Somebody typed 3.50% in place of 3.40%">
+
+<Without>
+
+"We check the zero rates. The five-year one is 3.49%, between 2.78% for three years and 3.59% for seven. It looks fine. The curve is released."
+
+</Without>
+
+<With>
+
+"We check the forward rates. Years four and five have 4.66%, years six and seven 3.89%. Yesterday that step was 4.39% to 4.18%. We call the broker, find the wrong digit, and hold the curve back."
+
+</With>
+
+</Compare>
+
+In both cases the zero rates look calm. **The forward rates show what a curve claims**, and so they are the first picture to look at.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one curve, two rulers">
+
+<ModelStep step="modelling">
+
+<Look at="six-quotes-one-curve" step={2} />
+
+We are modelling the price today of 1 paid at any date up to ten years, from six swap quotes. The decision is which rate to name for a loan in year four, and how sure to be.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The floating rate of the swaps is also the rate that we discount with. For overnight swaps with daily <Term id="variation-margin">variation margin</Term> that earns the overnight rate, this fits.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+One can trade at the quotes, on both sides. In truth there is a small margin between them.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Payments fall on whole years, and all contracts pay once a year. Real contracts have calendars, holidays and shorter periods. The method stays the same.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rule for the gap is true. No rule is. It is a choice, and we should know what it does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&S_n \sum_{j=1}^{n} D_j + D_n = 1 \quad \text{for each quote} \\
+&\ln D \text{ or } z \text{ straight in between} \\
+&F_n = \frac{D_{n-1}}{D_n} - 1
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $T$ | Dates with a quote | years | 1, 2, 3, 5, 7, 10 |
+| $S_n$ | Swap rate over $n$ years | per year | 2.0% to 3.7% |
+| $D_j$ | Value today of 1 paid after $j$ years | none | the answer |
+| $z$ | Zero rate, continuous interest | per year | $-\ln D/T$ |
+| $F_n$ | Forward rate for year $n$ | per year | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=fill}{\ln D \text{ straight in between}}`,
+    String.raw`\htmlData{term=value}{S_n \sum_{j=1}^{n} D_j + D_n - 1}\;\htmlData{term=root}{= 0}`,
+    String.raw`F_n = \htmlData{term=fwd}{\frac{D_{n-1}}{D_n} - 1}`,
+  ]}
+  terms={[
+    { id: 'fill', label: 'The rule for the gap' },
+    { id: 'value', label: 'What the contract costs too much' },
+    { id: 'root', label: 'Search for the factor' },
+    { id: 'fwd', label: 'Forward rates' },
+  ]}
+  lines={[
+    { code: 'log_D = np.interp(t, [0, *T], [0, *np.log(D)])', term: 'fill' },
+    { code: 'miss = rate * P.sum() + P[-1] - 1', term: 'value' },
+    { code: 'last = brentq(miss, 0.01, 2.0)', term: 'root' },
+    { code: 'forward = np.r_[1, P[:-1]] / P - 1', term: 'fwd' },
+  ]}
+/>
+
+`np.interp(t, x, y)` reads a value from the straight lines through the points $(x, y)$. `np.r_[a, b]` puts numbers and arrays into one array. The function `miss` is defined inside the loop, because it needs the factors found so far.
+
+<PythonCell cell={cells.curve} />
+
+Years one to three are the same in both rows. Years four and five are not, although both rows come from the same quotes.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A curve has one test that it must pass: give back what went in.
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+Both rules pass with no error at all, and years one to three agree with the formula from above. But for a swap over four years, one says 3.176% and the other 3.103%. **The test checks the calculation. It cannot check the rule.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much does the rule matter, compared with a move of the market? The first column replaces flat forward rates by straight zero rates. The second one keeps the rule and raises the five-year quote by one basis point.
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve, cells.check]} />
+
+For everything that ends at year five, the rule hardly counts. For the swap over four years and for the two loans, changing the rule does as much as **a move of the five-year quote by about 12 basis points**. So first ask whether a contract starts or ends inside a gap.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Which rule is closer to the truth? In a real market nobody can say. With <strong>synthetic</strong> quotes we know the curve that made them.
+
+<PythonCell cell={cells.fit} before={[cells.curve, cells.check]} />
+
+- The noise in the quotes spreads the forward rates by one to three basis points (the numbers in brackets).
+- The rule adds an error that does not average out: 4 to 6 basis points with flat forward rates, 11 to 16 with straight zero rates.
+- The zero rates are off by at most 1.1 and 3.5 basis points on average. Looking at them would not tell you about the errors above.
+
+This true curve is smooth and bends gently. For a curve that really was a saw, the second rule would win. What neither rule can give is the smooth shape itself: a staircase stays a staircase, with any number of samples.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** discount factors at quoted dates, and swaps that end there.
+
+**Do not trust:** the forward rate of one single year inside a gap, and anything after the last quote.
+
+**What I would do differently:** I would ask for more quotes where I trade most, and I would print the result under two rules beside each other. The difference between them is a fair first margin.
+
+<SaveModel id="16.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.2 Building a yield curve" file="16-2-building-a-yield-curve" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Smooth pictures and dates past the end">
+
+**A smooth curve is not free.** Steps and saws look ugly, and a smooth spline, a curve that bends gently through all points, removes both. The price appears when one quote moves.
+
+<SceneBySlug slug="who-notices-a-quote" />
+
+With the two simple rules, a change in one quote stops at the next quoted date. With the spline, a rise of the seven-year quote by 10 basis points lowers year four by 7 and year ten by 51. A desk that hedges with the quoted contracts would have to trade all of them because one of them moved.
+
+**After the last quote** there is no information at all. `np.interp` repeats the value at the edge. If the values are $\ln D$, the code says without a warning that money earns nothing after year ten.
+
+**One wrong quote** changes two stretches in opposite directions. A quote that is a day old has the same effect. The error in the forward rates is larger the closer the quoted dates lie together: with a quote for every year of our curve, an error in the ten-year quote is multiplied by about twelve.
+
+**Some steps are real.** Suppose that the overnight rate moves mainly on the days when the central bank decides. Then the true forward rates for the next months are a staircase with steps on those days. A smooth curve is wrong there, and so are flat stretches that end on other days.
+
+**One curve for two jobs.** The equation $S_n(D_1 + \dots + D_n) + D_n = 1$ needs a floating rate that is also the rate for discounting. With a floating rate for three-month loans it fails, and lesson 16.4 shows by how much.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two quotes by hand">
+
+A swap over one year is quoted at 3%, one over two years at 3.5%, both with yearly payments. Find $D_1$, $D_2$ and the forward rate for year two.
+
+<Hint>
+
+$S_1 D_1 + D_1 = 1$ gives the first factor. Put it into the formula for $D_2$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+D_1 &= \frac{1}{1.03} = 0.970874 \\[6pt]
+D_2 &= \frac{1 - 0.035 \times 0.970874}{1.035} = 0.933352 \\[6pt]
+F_2 &= \frac{0.970874}{0.933352} - 1 = 4.02\%
+\end{aligned}
+$$
+
+A little more than $2 \times 3.5 - 3 = 4\%$, because the payment in year one counts more than the one in year two.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Read the saw">
+
+Zero rates with continuous interest are 3.0% for four years, 3.4% for six and 3.4% for ten. Give the forward rate just before and just after year six, first with straight lines in the zero rate, then with flat forward rates.
+
+<Hint>
+
+$f = z + T z'$. For the second rule, use the total interest $zT$ at years four, six and ten.
+
+</Hint>
+
+<Solution>
+
+Straight zero rates: the slope is $0.2$ points a year before year six and 0 after it. Just before: $3.4 + 6 \times 0.2 = 4.6\%$. Just after: $3.4\%$. A drop of 1.2 points.
+
+Flat forward rates: before, $\dfrac{3.4 \times 6 - 3.0 \times 4}{2} = \dfrac{8.4}{2} = 4.2\%$. After, $3.4\%$. A drop of 0.8 points.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Fill one gap in code">
+
+Write `flat_forward`. It gets the known discount factors, a quote for a later year, and returns the one forward rate for all years in the gap. With the quotes of this lesson it should print 0.0439.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+With a trial rate $F$, the missing factors are $D_m/(1+F),\ D_m/(1+F)^2, \dots$. Value the contract with them, subtract 1, and let `brentq` find the $F$ that gives 0.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The bracket goes from $-0.5$ to 1. Negative rates are allowed on purpose: a falling curve can need them. The value falls as $F$ rises, so there is one solution at most.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. What do the quotes really know?">
+
+<Look at="notebook" />
+
+Keep our quotes for 1, 2, 3 and 5 years: $D_3 = 0.920086$, $D_1 + D_2 + D_3 = 2.854063$ and $S_5 = 3.4\%$. Forget all rules for the gap. Suppose only that no yearly forward rate is negative. Which values are possible for $D_4$, for $D_5$, and for the forward rate of year four?
+
+<Hint>
+
+The five-year quote gives $0.034\,D_4 + 1.034\,D_5 = 1 - 0.034 \times 2.854063$. The assumption gives $D_5 \le D_4 \le D_3$. Look at both ends.
+
+</Hint>
+
+<Solution>
+
+The right side is $0.902962$.
+
+- **Nothing in year four:** $D_4 = D_3 = 0.920086$. Then $D_5 = \dfrac{0.902962 - 0.034 \times 0.920086}{1.034} = 0.843016$.
+- **Nothing in year five:** $D_4 = D_5$. Then $D_5 = \dfrac{0.902962}{1.068} = 0.845470$.
+
+So $D_5$ lies between 0.8430 and 0.8455, and the five-year zero rate between 3.36% and 3.42%. It is nearly fixed. But $D_4$ may be anything from 0.8455 to 0.9201, and the forward rate of year four **anything from 0 to 8.8%**.
+
+The quote speaks about five years together. About year four alone it says almost nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two missing years without a search">
+
+Solve the gap for years four and five by hand, with one forward rate for both. Write $x = 1/(1+F)$, so that $D_4 = D_3\,x$ and $D_5 = D_3\,x^2$. Then explain why the same trick does not work for years eight to ten.
+
+<Hint>
+
+The value of the contract becomes a quadratic equation in $x$. Only one of its two solutions is positive.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+&S\,(A + D_3 x + D_3 x^2) + D_3 x^2 = 1 \\
+&(1+S)\,D_3\,x^2 + S D_3\,x - (1 - S A) = 0
+\end{aligned}
+$$
+
+With $S = 0.034$, $A = 2.854063$ and $D_3 = 0.920086$:
+
+$$
+0.95137\,x^2 + 0.03128\,x - 0.90296 = 0
+$$
+
+The positive solution is $x = 0.957925$, so $F = 1/x - 1 = 4.392\%$, the number of the animation. The product of the two solutions is negative because $SA < 1$, and so exactly one is positive.
+
+For three missing years the equation has degree three. It still has one positive solution, by the theorem of this lesson, but the formula is not worth the trouble. A search takes a few steps for any gap.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- A curve is built from the shortest quote to the longest. Each quote fixes one more discount factor.
+- Between the quotes you need a rule. Giving back all quotes tests the calculation and not the rule.
+- Flat forward rates mean straight lines in $\ln D$. Straight lines in the zero rate make the forward rate climb twice as fast as the zero rate, and jump at quoted dates.
+- Look at forward rates first. They show both the ruler and a wrong quote.
+- LIBOR has ended. Curves now start from overnight rates that are taken from real loans and compounded.
+
+<FinishLesson id="16.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,584 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+This morning you held the right number of shares against an option. Now the share has moved. How wrong is your number, and for which options does it go wrong fastest?
+
+</Question>
+
+<Intuition title="How much of the next hundred is yours?">
+
+<SceneBySlug slug="next-hundred" />
+
+Somebody translates books and is paid by the job. In their country, which we make up here, the first 50,000 of a year are free of tax, and 40% of everything above goes to the state. They ask one question all year long: *of the next 100 I earn, how much should I put aside?*
+
+If they surely stay below the line, nothing. If they surely end above it, 40. In between, it depends on how much of the year is still open. That number has two properties worth separating. It has a **size** today, and it has a **speed** with which it changes when news comes in.
+
+In January one good job changes the number a little. In December the same job can move it from 20 to 40.
+
+An option seller lives with the same two numbers. The share that they hold against each option is the first one, <Term id="delta">delta</Term>. How fast it changes is the second, <Term id="gamma">gamma</Term>.
+
+</Intuition>
+
+<RealWorld title="One job, three dates">
+
+The forecast for the year is exactly 50,000. What is still open is uncertain: with the whole year ahead the income can land 12,000 higher or lower, as one standard deviation. With three months left it is 6,000, and with ten days left 2,000. (These figures are made up. We take the open part as normal, with the forecast in the middle.)
+
+The rule for the next 100 is short. It is taxed only if the year ends above the line, so put aside 40 times the chance of that.
+
+Exactly on the line the chance is one half, on every date. That gives 20. Now a job of 6,000 raises the forecast to 56,000.
+
+| Left | Open part | The line is away by | Chance to end above | Put aside |
+|---|---:|---:|---:|---:|
+| 12 months | 12,000 | 0.5 standard deviations | 69% | 27.7 |
+| 3 months | 6,000 | 1 | 84% | 33.7 |
+| 10 days | 2,000 | 3 | 99.9% | 39.9 |
+
+The job is the same, and the distance to the line is the same. What changed is the ruler. Near the end, 6,000 is a long way.
+
+Two more things to see. The forecast tax itself is not 0 when the forecast is on the line. With the year ahead it is about 1,900, because the good years are taxed and the bad ones are not paid back. And the number in the last column is a **slope**: the change of the expected tax for the next bit of income, not the tax divided by the income.
+
+</RealWorld>
+
+<Maths title="Slope and bend of an option">
+
+$V(S,t)$ is the value of an option when the share stands at $S$ at time $t$. As in lesson 11.2, $V_S$ and $V_{SS}$ are its slope and its bend in the share price.
+
+<Statement kind="Definition" name="Delta and gamma">
+
+$$
+\Delta = \frac{\partial V}{\partial S}, \qquad \Gamma = \frac{\partial^2 V}{\partial S^2} = \frac{\partial \Delta}{\partial S} .
+$$
+
+Time, volatility and interest rate are held still.
+
+</Statement>
+
+Delta is a number of shares: the copy of lesson 11.2 holds $V_S$ of them. Gamma is the number of shares by which the copy has to change when the price moves by 1.
+
+<Statement kind="Theorem" name="In the Black-Scholes model">
+
+Let the model of lesson 11.1 hold, with constant $r$, constant $\sigma > 0$ and no dividends. Let $\tau = T - t > 0$ be the time left. For European options with strike $K$,
+
+$$
+\begin{aligned}
+\Delta_{\text{call}} &= N(d_1) \\
+\Delta_{\text{put}} &= N(d_1) - 1 \\
+\Gamma_{\text{call}} = \Gamma_{\text{put}} &= \frac{\varphi(d_1)}{S\sigma\sqrt\tau}
+\end{aligned}
+$$
+
+with
+
+$$
+d_1 = \frac{\log(S/K) + (r + \frac12\sigma^2)\tau}{\sigma\sqrt\tau} .
+$$
+
+</Statement>
+
+$N$ is the normal distribution function and $\varphi$ the height of the bell curve. So a call has a delta between 0 and 1, a put between −1 and 0, and both have a positive gamma.
+
+<Derivation>
+
+<Step>
+
+**Write the call as an average.** With $G = e^{(r-\sigma^2/2)\tau+\sigma\sqrt\tau Z}$ and a standard normal $Z$,
+
+$$
+C = e^{-r\tau}\,\mathbb E^{\mathbb Q}\bigl[\max(SG - K,\,0)\bigr] .
+$$
+
+<Why>
+
+This is lesson 11.3. $G$ is what 1 invested in the share becomes. It does not depend on $S$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the slope in every future, then average.**
+
+$$
+\Delta_{\text{call}} = e^{-r\tau}\,\mathbb E^{\mathbb Q}\bigl[G\,\mathbf 1\{SG > K\}\bigr]
+$$
+
+<Why>
+
+In a future that ends above the strike, 1 more in $S$ adds $G$. Below the strike it adds nothing. The corner has probability zero. The average and the limit may change places by dominated convergence (lesson 5.4), because no difference quotient is larger than $G$, and $G$ has a finite average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Recognise the average.** It is $N(d_1)$.
+
+<Why>
+
+$e^{-r\tau}G$ averages 1 under $\mathbb Q$, so it can serve as a weight. Lesson 11.5 did this: count each future by its share price, and the part above the strike is $N(d_1)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Differentiate once more.**
+
+$$
+\Gamma_{\text{call}} = \varphi(d_1)\,\frac{\partial d_1}{\partial S} = \frac{\varphi(d_1)}{S\sigma\sqrt\tau}
+$$
+
+<Why>
+
+The derivative of $N$ is $\varphi$. In $d_1$ the price appears only in $\log S$, and its derivative is $1/S$. (Going future by future does not work this time. There the slope is 0 or $G$, with a jump at the strike. Only the average is smooth.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The put.** Differentiate $C - P = S - Ke^{-r\tau}$ once and twice: $\Delta_{\text{call}} - \Delta_{\text{put}} = 1$ and $\Gamma_{\text{call}} - \Gamma_{\text{put}} = 0$.
+
+<Why>
+
+This is put-call parity. The right side is a straight line in $S$, with slope 1 and no bend.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the call of module 11 (share and strike 100, one year, 5%, 20%) the delta is 0.6368 and the gamma 0.01876. The put has −0.3632 and the same 0.01876.
+
+One warning again: 0.6368 is **not** the chance that the call is used. That is 0.56 under $\mathbb Q$, and another number in the real world (lesson 11.5). For the translator the slope *was* a chance, because a job adds the same amount to every future. A higher share price does not. It multiplies every future, and the high ones gain more.
+
+### What time does to the two
+
+Let expiry come closer, $\tau \to 0$.
+
+- **Away from the strike** $d_1$ runs to plus or minus infinity. The delta settles at 1 or 0 for a call. The gamma goes to zero.
+- **At $S = K$** $d_1$ goes to 0. The delta goes to $\frac12$, and
+
+$$
+\Gamma \approx \frac{0.4}{S\sigma\sqrt\tau},
+$$
+
+which grows without limit. The 0.4 is $\varphi(0)$.
+
+There is one fact that ties the two together. A call's delta climbs from 0 at very low prices to 1 at very high ones, whatever the time. (This is without dividends.) So
+
+$$
+\int_0^\infty \Gamma\,dS = 1 \quad\text{for every } \tau > 0 .
+$$
+
+The area under the gamma never changes. The hill is about $S\sigma\sqrt\tau$ wide, 20 with a year left and 2.8 with a week. When it gets seven times narrower, it has to get seven times higher.
+
+### A whole book
+
+Let a book hold $n_i$ contracts of kind $i$ on the same share, with $n_i < 0$ if they were sold. Then
+
+$$
+\Delta_{\text{book}} = \sum_i n_i\Delta_i, \qquad \Gamma_{\text{book}} = \sum_i n_i\Gamma_i .
+$$
+
+This needs no model. The value of the book is a sum, and the derivative of a sum is the sum of the derivatives. Each of these totals is a <Term id="position-greek">position Greek</Term>. A share has a delta of 1 and a gamma of 0. So shares can repair a delta, but **a gamma needs something with a bend, such as another option**.
+
+<Aside>
+
+If the share pays a steady dividend at the rate $q$, use $r - q$ in the place of $r$ in $d_1$. Both deltas and the gamma are then multiplied by $e^{-q\tau}$, so the put has $e^{-q\tau}(N(d_1) - 1)$. Lesson 11.6 explains why.
+
+</Aside>
+
+</Maths>
+
+<Animation title="A hill turns into a ridge">
+
+The surface is the gamma of an option with strike 100, for every share price and every time left. Before you start: at which point of the floor do you expect the highest place?
+
+<SceneBySlug slug="gamma-ridge" />
+
+The area under each slice from left to right is 1. The back edge spreads it over a wide range of prices, and the front edge has only a few units to put it in.
+
+</Animation>
+
+<QuantUse title="What does this book need today?">
+
+The share stands at 100, the rate is 5% and the volatility 20% for all options. A desk holds three positions:
+
+| Position | Delta each | Gamma each | Delta in all | Gamma in all |
+|---|---:|---:|---:|---:|
+| −1,000 calls, strike 100, one year | 0.6368 | 0.0188 | −636.8 | −18.8 |
+| +400 puts, strike 95, three months | −0.2457 | 0.0315 | −98.3 | +12.6 |
+| +200 calls, strike 105, one month | 0.2284 | 0.0524 | +45.7 | +10.5 |
+| **Book** | | | **−689.4** | **+4.3** |
+
+**The delta** says: buy 689 shares. After that the book is <Term id="delta-neutral">delta-neutral</Term>. **The gamma** says how long this will last. If the share rises by 2, the delta of the options changes by about $4.3 \times 2 = 8.6$, to −680.8. (Priced again, it is −679.6.) So 9 or 10 of the shares can be sold.
+
+The sold calls alone would have needed 36 more shares after the same rise. The bought options are fewer, but they have little time left, and that is why they bring so much gamma.
+
+Desks often state gamma in money. If the share moves by 1%, the shares to hold change by $\Gamma S/100$, and at the price $S$ this is worth $\Gamma S^2/100$. The product $S^2\Gamma$ is the <Term id="cash-gamma">cash gamma</Term>. For one call with a year left $S^2\Gamma/100$ is 1.88, and with a week left 14.37.
+
+### The same share, two hedges
+
+<SceneBySlug slug="two-hedgers" />
+
+Neither of the two makes a mistake. Both hold the right number of shares every evening. The one with little time left has to run after a number that moves much faster.
+
+<InYourPapers>
+
+The settlement price of an option and the index level you compare it with may not belong to the same minute. Suppose that they are a few index points apart. By how much does that shift a call, and by how much a put? Which strikes and which expiries feel it most? What would such a shift do to a smile, and is there anything in your data that would show it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Hedged is not the same as quiet">
+
+<Compare title="Two books that are both hedged">
+
+<Without>
+
+"Both books have sold 1,000 calls with strike 100, and both hold the right number of shares. The deltas are zero. We look at them again tomorrow evening."
+
+</Without>
+
+<With>
+
+"The calls of the first book have a year left, those of the second a week. A rise of 2 before tomorrow evening leaves the first 36 shares short and the second 258. The first can wait. The second gets an alarm at 1 up and 1 down."
+
+</With>
+
+</Compare>
+
+<Compare title="A gamma of zero">
+
+<Without>
+
+"We sold 1,000 one-month calls with strike 95 and bought 808 with strike 105. The gammas cancel, and shares take care of the delta. This book has no bend. No limit is needed."
+
+</Without>
+
+<With>
+
+"The gammas cancel at a share price of 100, and only there. At 95 the total is −57, at 105 it is +41. A quick fall to 94 costs 451. We ask for the gamma at several prices, not at one, and buy back part of the calls with strike 95."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which hedge will not wait until tomorrow?">
+
+<ModelStep step="modelling">
+
+<Look at="two-hedgers" step={1} />
+
+We are modelling how many shares belong to an option, and how fast that number changes. The decision is how often to look at a hedged book.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Before expiry the value is a smooth curve in the share price.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is known. It has to be estimated, and the last step shows how much that matters.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The share pays no dividend while the options live.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatility stays where it is when the share moves. In lesson 0.5 a second hedge ratio came out for this reason, and lesson 12.4 returns to it.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+G &= e^{(r-\sigma^2/2)T+\sigma\sqrt T Z} \\
+\Delta &= e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[G\,\mathbf 1\{SG > K\}\bigr] \\
+\Gamma &\approx \frac{\Delta(S+h) - \Delta(S-h)}{2h}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$, $K$ | Share price, strike | money | 100, 100 |
+| $T$ | Time left | years | 1 to 1/52 |
+| $r$, $\sigma$ | Interest rate, volatility | per year | 5%, 20% |
+| $G$ | What 1 in the share becomes under $\mathbb Q$ | none | random |
+| $h$ | Step for the difference | money | 5% of $S\sigma\sqrt T$ |
+
+No formula for the price is needed. The first line lists the futures, and the second reads the slope in each of them.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\Delta = \htmlData{term=disc}{e^{-rT}}\;\htmlData{term=mean}{\mathbb E^{\mathbb Q}}\bigl[\htmlData{term=slope}{G\,\mathbf 1\{SG > K\}}\bigr]`,
+    String.raw`\Gamma \approx \frac{\htmlData{term=diff}{\Delta(S+h) - \Delta(S-h)}}{\htmlData{term=step}{2h}}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Slope in each future' },
+    { id: 'mean', label: 'Average over the futures' },
+    { id: 'disc', label: 'Back to today' },
+    { id: 'diff', label: 'Two deltas' },
+    { id: 'step', label: 'The way between them' },
+  ]}
+  lines={[
+    { code: 'slope = np.where(S * G > K, G, 0)', term: 'slope' },
+    { code: 'mean = np.sum(slope * weight)', term: 'mean' },
+    { code: 'delta = np.exp(-r * T) * mean', term: 'disc' },
+    { code: '' },
+    { code: 'change = delta_up - delta_down', term: 'diff' },
+    { code: 'gamma = change / (2 * h)', term: 'step' },
+  ]}
+/>
+
+`np.where(condition, a, b)` takes `a` where the condition holds and `b` elsewhere. The step $h$ shrinks with the time left. A step of 1 is small for an option with a year to go and large for one with a week.
+
+<PythonCell cell={cells.slopes} />
+
+From one year to one week the delta moves only from 0.64 to 0.52. The gamma grows from 0.019 to 0.144. The delta of an option does not tell you how nervous it is.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.slopes]} />
+
+The second check starts from prices instead of slopes and arrives at the same numbers. The third one tests the whole curve at once. If the step $h$ were too large for the short option, its area would still be close to 1, so do not rely on the area alone.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.slopes]} />
+
+Read the table along the rows. With a year left, the number of shares to trade is between 13 and 22 at each price in the table. With a week left, it is 144 at the strike and 0 ten units away. **Time and place matter together.** Neither of them says much alone.
+
+The volatility works like time. Half the volatility gives about twice the gamma at the strike, because the hill is half as wide.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The volatility is measured, so the delta is an estimate too. This cell takes a year of daily prices, estimates the volatility with its error, and carries the error through. The built-in prices are **synthetic**, with a true volatility of 22%. If you have uploaded a `prices.csv`, the cell uses that.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.slopes]} />
+
+The estimate is 21.6%, give or take 1.9 points. For the hedge at the strike this hardly matters: 630 to 638 shares for the calls with a year left, and 526 to 528 for those with two weeks. The gamma of the short calls is less certain, 87 to 103, because it is about proportional to one over the volatility. You can be sure of today's number of shares and unsure of tomorrow's.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust delta and gamma together for a move that is small beside a typical move until expiry.** Both add up over a book.
+
+**Do not trust either as a description of the last days near a strike.** There the numbers are right for a moment.
+
+**What I would do differently because of this:** report the gamma beside every delta, at several share prices, and set the next look at a book by its gamma and not by the clock.
+
+<SaveModel id="12.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.1 Delta and gamma" file="12-1-delta-and-gamma" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the number of shares has no good answer">
+
+<Look at="gamma-ridge" step={0}>
+
+**The last hours at the strike.** The gamma grows like one over the root of the time left. With a day to go it is 0.32 at the strike, so a move of 1 changes the hedge by almost a third of a share per option. The payoff has a corner there, and at a corner there is no slope. Lesson 13.1 looks at claims for which this is even worse.
+
+</Look>
+
+**The price jumps.** Delta and gamma describe the curve near today's price. After a jump you are at another place on it, and the change of the value is the whole difference $V(S+J) - V(S)$ (lesson 8.8). Price again instead of adding terms.
+
+**Volatility moves with the share.** The delta above holds the volatility still. If it falls whenever the share rises, the change you see for one unit of the share is not $N(d_1)$. That is no error of the formula. It is the answer to another question (lesson 0.5).
+
+**The gamma is computed with a bad step.** With simulated paths, a small step divides the noise of the prices by almost nothing, and only the few paths near the strike count (lesson 5.4). Lesson 15.4 compares three ways out.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Five hundred puts">
+
+You buy 500 puts with strike 100 and one year to expiry. The call with the same strike and expiry has a delta of 0.6368 and a gamma of 0.01876. How many shares do you need to be delta-neutral? The share then falls by 3. What do you do, roughly?
+
+<Hint>
+
+The put's delta is the call's delta minus 1. For the second part use the gamma of the whole position.
+
+</Hint>
+
+<Solution>
+
+Each put has a delta of −0.3632, so 500 of them have −181.6. Buy 182 shares.
+
+The gamma is $500 \times 0.01876 = 9.38$. After a fall of 3 the delta of the puts changes by $9.38 \times (-3) = -28$, to about −210. Buy 28 more shares.
+
+You buy after a fall, and you would sell after a rise. That is what a positive gamma feels like. The seller of the puts has to do the opposite.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two books that look alike">
+
+Book A holds 1,000 bought calls with strike 100 and one year left (gamma 0.0188 each). Book B holds 131 bought calls with strike 100 and one week left (gamma 0.1437 each). The share is at 100, and both books are delta-neutral with shares. Compare their gammas. What will they look like if the share stands at 110 next week, one day before the short calls expire?
+
+<Hint>
+
+At 110, with a day left, is a call with strike 100 still open?
+
+</Hint>
+
+<Solution>
+
+Today both have a gamma of 18.8. For a small move tomorrow they earn the same.
+
+At 110 the calls of book B will nearly surely pay. Their gamma is practically zero. Those of book A still have 0.013 each, so 13 in all. Two books with the same gamma today need not have the same gamma after a move, or after a week. A gamma belongs to one price and one date.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `book_greeks(book, S, h)`. It takes a list of positions and gives back the delta and the gamma of the whole book, by differences. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.book} />
+
+<Hint>
+
+First write the value of the whole book as a function of the share price. Then you need it at three prices: $S-h$, $S$ and $S+h$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.book.solution} />
+
+The amounts and the values are added first, and the differences are taken once. Because derivatives of sums are sums of derivatives, the other order gives the same.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A week or a year?">
+
+Two calls have the same strike of 100 and the share is at 100. One expires in a week, the other in a year. Which has the larger gamma, and by about what factor? Which one has the larger gamma if the share is at 110?
+
+<Hint>
+
+At the strike use $0.4/(S\sigma\sqrt\tau)$. At 110, ask how many typical moves the strike is away.
+
+</Hint>
+
+<Solution>
+
+At the strike the short one, by about $\sqrt{52} \approx 7.2$. (With 20% volatility and 5% interest the exact ratio is 7.7, because $d_1$ is 0.35 for the year and not 0.)
+
+At 110 the long one. A week allows a typical move of about 3, so the strike is more than three such moves away, and the gamma of the short call is nearly zero (0.0003 against 0.0129).
+
+A strong answer adds the reason in one sentence: the area under the gamma is 1 for both, and the short one has it all in a few units around the strike.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Where is the top of the hill?">
+
+For a fixed time left $\tau$, show that the gamma is largest at
+
+$$
+S^* = K\,e^{-(r + \frac32\sigma^2)\tau} .
+$$
+
+Where is it for the call with one year left, and for one with a week? Then show that the *cash gamma* $S^2\Gamma$ has its top elsewhere, at $d_1 = \sigma\sqrt\tau$.
+
+<Hint>
+
+Differentiate $\log\Gamma$ in $S$. The derivative of $\log\varphi(d_1)$ is $-d_1$ times the derivative of $d_1$.
+
+</Hint>
+
+<Solution>
+
+$\log\Gamma = \log\varphi(d_1) - \log S - \log(\sigma\sqrt\tau)$. Its derivative is
+
+$$
+-\frac{d_1}{S\sigma\sqrt\tau} - \frac1S .
+$$
+
+It is zero at $d_1 = -\sigma\sqrt\tau$, positive before and negative after, because $d_1$ rises with $S$. So this is the maximum. Put it into the definition of $d_1$:
+
+$$
+\log\frac{S^*}{K} = -\sigma^2\tau - \bigl(r + \tfrac12\sigma^2\bigr)\tau ,
+$$
+
+which is the claim. With one year left $S^* = 100\,e^{-0.11} = 89.6$, and with one week 99.8.
+
+For $S^2\Gamma = S\varphi(d_1)/(\sigma\sqrt\tau)$ the term $-1/S$ becomes $+1/S$. So the top is at $d_1 = +\sigma\sqrt\tau$, which is $S = Ke^{-(r - \sigma^2/2)\tau}$. For one year left that is 97.0. The two tops differ because one counts shares and the other counts money.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Delta** is the slope of the value in the share price, and the number of shares in the copy. Calls: $N(d_1)$. Puts: $N(d_1) - 1$.
+- **Gamma** is the bend: how many shares the copy changes by when the price moves by 1. The same for call and put.
+- **Near expiry** the gamma grows without limit at the strike and vanishes everywhere else. The area under it stays 1.
+- **Position Greeks add up.** Shares have no gamma, so it takes options to change the gamma of a book.
+- **A gamma of zero** holds at one price and on one day.
+
+This lesson builds on 11.2 (the copy) and 11.5 (what the delta is not). Lesson 12.2 puts a price on the gamma, 12.5 asks what is left when you cannot trade all the time, and 13.1 goes to the last days at the strike.
+
+<FinishLesson id="12.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

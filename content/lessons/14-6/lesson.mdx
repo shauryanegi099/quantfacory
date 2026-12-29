@@ -1,0 +1,523 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The options of today say how much the share will move until each date, on average. Can we read from them how much it will move at one date and one price? And if one model fits all of today's options, what does it say about next year?
+
+</Question>
+
+<Intuition title="An average over the way down">
+
+A <Term id="smile">smile</Term> gives a volatility to each strike. But a share has no strike. It has a date and a price. So suppose that its volatility depends on these two and on nothing else. This is a <Term id="local-volatility">local volatility</Term>.
+
+To get from 100 to 90 the share must pass all places in between. The quote for the strike 90 is then an average over these places.
+
+<SceneBySlug slug="average-on-the-way-down" />
+
+The place is louder than the quote. For options that expire soon, its slope near the forward price is twice the slope of the smile.
+
+To go from averages back to places we must take a derivative. That works perfectly on paper. With real quotes it is a delicate step.
+
+</Intuition>
+
+<RealWorld title="The pace of the last kilometre">
+
+A running watch shows the average pace since the start, rounded to 5 seconds. Ten flat kilometres take 5:00 each. Then comes a hill, and each kilometre takes 5:30.
+
+| Mark | True average | Watch | Watch times distance |
+|---|---:|---:|---:|
+| 10 km | 5:00.0 | 5:00 | 3,000 s |
+| 11 km | 5:02.7 | 5:05 | 3,355 s |
+| 12 km | 5:05.0 | 5:05 | 3,660 s |
+
+The average shows almost nothing of the hill. That is the first lesson: averages hide places.
+
+Now read the last kilometres from the watch. Kilometre 11 took 355 seconds, and kilometre 12 took 305. The truth is 330 for both. A rounding of two seconds in the average has become an error of 25 seconds.
+
+Over both kilometres together the watch gives 660 seconds, 330 each. That is right. So the second lesson is strange: **looking closer made the answer worse.** Both lessons come back with options.
+
+</RealWorld>
+
+<Maths title="From all prices to one volatility">
+
+We take a forward price $F$ of 100 that is the same for all dates, and prices $c(T, K)$ of calls without discounting. Interest comes back in step 3 of the Python part. Under the pricing probability $\mathbb Q$
+
+$$
+dF = \sigma(t, F)\,F\,dW .
+$$
+
+<Statement kind="Theorem" name="Dupire's formula">
+
+Let $\sigma$ be continuous and bounded. Suppose that $F_T$ has a density $p(T, K) > 0$ that solves the forward equation of lesson 8.5, here with a volatility that may also depend on the date. Suppose that $K^2p$ and $K\,(\sigma^2K^2p)_K$ go to zero for $K \to \infty$, and that the derivative of $\int_K^\infty (x - K)\,p\,dx$ in $T$ may be taken inside the integral. Then
+
+$$
+\sigma^2(T, K) = \frac{2\,c_T}{K^2\,c_{KK}} .
+$$
+
+</Statement>
+
+This is <Term id="dupire-formula">Dupire's formula</Term>. On top is the change of the price with the expiry, at the bottom its bend in the strike.
+
+<Derivation>
+
+<Step>
+
+**The bend is the density.** $c_{KK} = p(T, K)$.
+
+<Why>
+
+This is the <Term id="breeden-litzenberger">Breeden-Litzenberger result</Term> of lesson 14.5, without the discount factor.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Move the expiry.** The call is $\int_K^\infty (x - K)\,p\,dx$, so
+
+$$
+c_T = \int_K^\infty (x - K)\,\tfrac12\bigl(\sigma^2x^2p\bigr)_{xx}\,dx .
+$$
+
+<Why>
+
+Only $p$ depends on $T$. The <Term id="forward-equation">forward equation</Term> without a trend says $p_T = \frac12(\sigma^2x^2p)_{xx}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Integrate by parts, twice.** What is left is
+
+$$
+c_T = \tfrac12\,\sigma^2(T, K)\,K^2\,p(T, K) .
+$$
+
+<Why>
+
+The first derivative of $x - K$ is 1 and the second is 0. At $x = K$ the factor $x - K$ is zero, and at infinity the terms vanish by assumption.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In words: a longer expiry earns something only on paths that stand at the strike. How much depends on how many paths stand there, and on how wild they are there.
+
+Read from left to right, the last line is an equation for prices. One run forward in $T$ gives the calls for **all** strikes and expiries.
+
+### The same in quoted volatilities
+
+Let $k = \log(K/F)$ be the <Term id="log-moneyness">log-moneyness</Term> and $w(k, T)$ the <Term id="total-implied-variance">total implied variance</Term>. Then
+
+$$
+\sigma^2 = \frac{\partial w/\partial T}{g(k)}
+$$
+
+with the function $g$ of lesson 14.4. Problem 5 shows why. Both rules of a clean surface are visible: no <Term id="calendar-arbitrage">calendar arbitrage</Term> means that the top is not negative, no <Term id="butterfly-arbitrage">butterfly arbitrage</Term> that the bottom is not.
+
+For very short expiries let $w = T\,\sigma_{\text{imp}}^2(k)$, with a smooth $\sigma_{\text{imp}}$ that settles down as $T \to 0$. All terms of $g$ with a factor $T$ disappear, and
+
+$$
+\frac{1}{\sigma} = \frac{1}{\sigma_{\text{imp}}} - \frac{k\,\sigma_{\text{imp}}'}{\sigma_{\text{imp}}^2} = \frac{d}{dk}\,\frac{k}{\sigma_{\text{imp}}} .
+$$
+
+So $1/\sigma_{\text{imp}}(k)$ is the average of $1/\sigma$ over the places from 0 to $k$. If $\sigma$ is a straight line near 0, this average is close to its value halfway. That gives the factor two.
+
+### If the volatility is random
+
+Suppose the true volatility $v_t$ has a life of its own, but the price still moves without jumps. In Itô's formula (lesson 7.4) a payoff gains $\frac12v_t^2F^2\,dt$ times its bend, and the payoff of a call is bent only at $K$. So again only paths at the strike count, now each with its own $v_T$:
+
+$$
+c_T = \tfrac12\,K^2\,p\;\mathbb E\bigl[v_T^2 \mid F_T = K\bigr] .
+$$
+
+Dupire's formula now gives the **average** variance of all paths that stand at $K$ on date $T$.
+
+These lines are an argument and not a proof. The exact statement is due to Gyöngy, for a $v_t$ that is bounded and stays above some positive number. [Brunick and Shreve (2013)](https://arxiv.org/abs/1011.0111) need only that $\mathbb E\int_0^T v_t^2\,dt$ is finite. Then there is a local volatility model whose variance is this average, and in which the price has the same law on each single date. So it gives the same prices today to all calls and puts. It is not the same model.
+
+</Maths>
+
+<Animation title="What the model says about next year">
+
+One surface for two years, chosen so that the slope is steep now and flat later. The volatility at 90 is 26.1% today and 21.5% in a year.
+
+<SceneBySlug slug="smile-that-melts" />
+
+Why should the slope fade? A quote for a long expiry is an average over many dates. In this example the smiles of long expiries are flatter than those of short ones. Only one local volatility fits them, and in it the places become more and more equal later on. So the <Term id="forward-smile">forward smile</Term> is flat.
+
+</Animation>
+
+<QuantUse title="Prices for contracts without a quote">
+
+A desk wants one model that agrees with every option it can trade. Then it uses the model for a contract that nobody quotes.
+
+Take a call for half a year with strike 100 that dies if a close reaches 120. With 20% everywhere the simulation below gives 2.22 ± 0.03. The ordinary call costs the same in both models, to within 0.01. But with the volatility of each place the contract is worth 2.80 ± 0.04, a quarter more. Near 120 the share is calmer, so fewer paths touch the barrier.
+
+This is the price of one model. Ordinary options fix the law of the price on each single date, and this contract looks at the way between the dates. A second model that fits the same options can give a second price.
+
+The hedge changes as well. If the price rises, this share comes to a calmer place, and a call gains less. The model holds 0.48 shares against a call for three months, and with 20% everywhere it would be 0.52.
+
+The delicate step comes before all this. Dupire's formula divides by a butterfly.
+
+<SceneBySlug slug="closer-strikes-worse-answer" />
+
+The butterfly of three strikes at distance $h$ is worth about $p\,h^2$. Five times closer strikes make it 25 times smaller. The rounding of the quotes stays as it is.
+
+So no desk should put raw quotes into the formula. First fit a smooth surface of total variance without arbitrage, as in lesson 14.4. Then take the derivatives of the fit.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A barrier and a perfect fit">
+
+A client bids 2.50 for the call that dies at 120, for 10,000 shares.
+
+<Compare title="Do we sell at 2.50?">
+
+<Without>
+
+"Options at 100 trade at 20%. With 20% the contract is worth 2.22. **Sell**, that earns about 2,800."
+
+</Without>
+
+<With>
+
+"With 20% I misprice all options at 120. The model that fits them says 2.80, give or take 0.04. **Do not sell at 2.50**, that would lose about 3,000 in this model."
+
+</With>
+
+</Compare>
+
+Another client wants a contract that begins in a year and lasts three months. The client receives a put with strike 90% of the price at the start, and gives a call with strike 110%. The size is 100,000 shares, and the client wants to pay nothing.
+
+<Compare title="Do we agree?">
+
+<Without>
+
+"The model fits every option of today. It says the package is worth −0.09 to the client. **Agree**, that earns 9,000."
+
+</Without>
+
+<With>
+
+"The fit does not settle next year's smile. If that is as steep as today's, the package is worth 0.14 and I lose about 14,000. **Not for nothing.** I ask for 0.14 or I leave it."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: forward, back, and one year on">
+
+<ModelStep step="modelling">
+
+<Look at="average-on-the-way-down" step={1}>
+
+We are modelling the volatility of a share at each date and price. The decision is whether a model that fits today's options may price a contract that has no quote.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The forward price is the same for all dates. Interest and dividends can be put back with the last formula of step 3.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price moves without jumps. The formula gives a number either way, so it cannot tell you.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+There are smooth prices for all strikes and all expiries. A market quotes some of them. All the rest comes from our fit.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is a fixed function of date and price. Then a share that returns to 100 on the same date always has the same volatility, whatever happened on the way.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+c_T &= \tfrac12\,\sigma^2(T, K)\,K^2\,c_{KK} , \\
+c(0, K) &= \max(100 - K, 0) .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $c$ | Call price, not discounted | money | 0 to 100 |
+| $K$ | Strike | money | 0 to 250, step 1 |
+| $T$ | Time to expiry | years | up to 1 |
+| $\sigma(T, K)$ | Local volatility | per root of a year | 11% to 30% for strikes 80 to 120 |
+
+With interest $r$ and a dividend yield $q$, discounted prices $C$ for a share follow $C_T = \frac12\sigma^2K^2C_{KK} - (r - q)KC_K - qC$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sigma^2 = \frac{2\;\htmlData{term=speed}{c_T}}{\htmlData{term=strike}{K^2}\;\htmlData{term=bend}{c_{KK}}}`,
+  ]}
+  terms={[
+    { id: 'speed', label: 'What a longer expiry costs' },
+    { id: 'bend', label: 'The butterfly' },
+    { id: 'strike', label: 'Strike squared' },
+  ]}
+  lines={[
+    { code: 'speed = (late - early) / years', term: 'speed' },
+    { code: 'bend = (left - 2*mid + right) / gap**2', term: 'bend' },
+    { code: 'np.sqrt(2*speed / (strike**2 * bend))', term: 'strike' },
+  ]}
+/>
+
+First from volatilities to prices, with one run.
+
+<PythonCell cell={cells.run} />
+
+Then back, from the prices of three expiries to the volatilities.
+
+<PythonCell cell={cells.back} before={[cells.run]} />
+
+With exact prices the formula finds the truth to within 0.2 points. The rest is the distance of five between the strikes.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.run]} />
+
+With one volatility the run gives the known price to within 0.003. With a volatility for each place, simulated paths and the forward run agree at all strikes. They share no line of the calculation except the volatility itself.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What happens to options that start later, with the share at 100 again?
+
+<PythonCell cell={cells.later} before={[cells.run]} />
+
+- Today the put costs 0.136 more than the call. In a year it costs 0.085 less.
+- With one volatility for all places the call is always the dearer one. So the later the start, the closer this model comes to having no smile.
+
+Is that a forecast? Here is a world in which it is wrong. A coin that falls today decides whether the volatility is 10% or 30% for ever, with pricing chances of ½ each. Nobody sees the coin until tomorrow.
+
+<PythonCell cell={cells.coin} before={[cells.run]} />
+
+The local volatility for this world reproduces all 15 options of the test, up to the error of the strike grid. In a year the two go different ways. The model promises 3.48 for a new option. In the world of the coin the price is 1.99 or 5.98, and never anything near 3.48.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+These quotes are <strong>synthetic</strong>: the exact prices of the model for five, six and seven months, rounded to a tick.
+
+<PythonCell cell={cells.fit} before={[cells.run, cells.back]} />
+
+- With a tick of 0.05 and strikes one apart, 22 of 41 strikes have no volatility at all. The others are wrong by about 8 points.
+- Strikes five apart bring the error below one point. The last column says why: the rounding is 126% of the butterfly in the first case and 5% in the second.
+- **What the formula does not see:** which of its answers are good. It gives a wrong number as calmly as a right one.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the forward run, and prices of contracts whose risk lies in today's surface.
+
+**Do not trust** a local volatility from raw quotes, or this model alone for a contract that depends on the way or on a smile of the future.
+
+**What I would do differently because of this:** I ask of each contract whether it buys or sells an option that starts later. If it does, I price it with a second model that also fits today, and I quote the gap.
+
+<SaveModel id="14.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.6 Local volatility and Dupire's formula" file="14-6-local-volatility" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the surface is not the share">
+
+**Jumps.** With jumps a path at 90 can land above 100 without ever standing at 100. Then a longer expiry earns something on paths far from the strike, and the derivation breaks at the second step. The formula still gives a number. It is not the volatility of anything.
+
+**Between the quotes.** Two smooth surfaces can pass through the same quotes and have very different bends. The local volatility between two expiries is mostly a statement about your interpolation.
+
+<Look at="closer-strikes-worse-answer" step={1}>
+
+**Far from the forward price.** There the density is close to zero, and so is the butterfly. The formula divides one tiny number by another. Even with strikes five apart, the two largest errors in the picture are at 80 and at 120.
+
+</Look>
+
+**A new surface each morning.** The model says that the surface is fixed for ever. If you fit it again tomorrow and it comes out different, the model has broken its own rule. A hedge that was right for yesterday's surface does not protect against that change.
+
+**Dates with news.** If one day carries most of the variance of a month, the derivative in $T$ is a spike on that day. A smooth fit in $T$ spreads it over the month.
+
+</WhenItBreaks>
+
+<InYourPapers>
+
+Do you look at one expiry at a time, or at several together? Can a model without jumps fit the smile of one expiry, and how would you find out? Would the answer change anything in your plan? Where do you use a bend in the strike, how far apart are the strikes there, and how large is a tick compared with that butterfly? When two dates have different smiles, what else has changed between them: the price, the days to expiry, or both?
+
+</InYourPapers>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. From the quote to the place">
+
+Options that expire very soon are quoted at 20% for the strike 100, today's forward price, and at 21.2% for the strike 95. (a) About how volatile is the share when it stands at 95? (b) And when it stands at 100?
+
+<Hint>
+
+The quote for 95 is an average over the places from 100 down to 95. If the line is straight, that is the place halfway.
+
+</Hint>
+
+<Solution>
+
+(a) The quote rises by 1.2 points on the way, so the place rises by about 2.4 points: 22.4%.
+
+(b) 20%. For the strike at the forward price the way has no length, and the average is the place itself.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Dupire by hand">
+
+The forward price is 100, and nothing is discounted. Calls with strike 100 cost 5.14 for five months and 6.07 for seven. For six months the strikes 95, 100 and 105 cost 8.50, 5.63 and 3.45. (a) Find the local volatility at 100 in six months. (b) The middle price was really 5.68. How much does the answer change?
+
+<Hint>
+
+$c_T \approx 0.93 / (2/12)$ and $c_{KK} \approx (8.50 - 2\times5.63 + 3.45)/25$
+
+</Hint>
+
+<Solution>
+
+(a) $c_T = 5.58$ per year, and $c_{KK} = 0.69/25 = 0.0276$. So $\sigma^2 = 2 \times 5.58/(10{,}000 \times 0.0276) = 0.0404$, which is 20.1%.
+
+(b) The butterfly falls from 0.69 to 0.59, and the volatility rises to 21.7%. An error of 0.05, less than 1% of the price, moves the answer by 1.6 points. With strikes one apart it would have destroyed it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `place_from_quotes(k, quote)`. It turns the quotes of options that expire very soon into the volatility of each place. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+$k/\sigma_{\text{imp}}(k)$ is the sum of $1/\sigma$ over the way. `np.gradient(y, k)` gives the slope of `y` at each `k`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+At the two ends `np.gradient` has a neighbour on one side only, so these two numbers are the weakest. The same is true for the first and the last strike of a real smile.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The share falls by one percent">
+
+"Your local volatility model is fitted, and short options show 20% at 100 and 20.25% at 99. The share now falls from 100 to 99 in an instant. What does the model say about the strike 100, and about the new option at the money?"
+
+<Hint>
+
+The surface does not move. Only the place where the share stands does. Which places lie between the share and each strike?
+
+</Hint>
+
+<Solution>
+
+"The quote at 99 is halfway between two places, so the place 99 has 20.5%. After the fall the share stands there. The option at 99 has 20.5%. The option at 100 averages over the places from 99 to 100, so 20.25%.
+
+The volatility at the money has moved by half a point, twice as much as the smile at 99 had shown. This is a prediction of the model and not a law. I would test it on data before I hedge with it."
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The formula in total variance">
+
+Let $c = F\,\bigl(N(d_+) - e^kN(d_-)\bigr)$ with $d_\pm = -k/\sqrt w \pm \frac12\sqrt w$. Lesson 14.4 gives the density of $\log(F_T/F)$ at $k$ as $g(k)\,\varphi(d_-)/\sqrt w$. Show that $\sigma^2 = w_T/g$.
+
+<Hint>
+
+First show that $\partial c/\partial w = F\,e^k\varphi(d_-)/(2\sqrt w)$. Use $\varphi(d_+) = e^k\varphi(d_-)$.
+
+</Hint>
+
+<Solution>
+
+**Top.** By the hint both terms of $\partial c/\partial w$ contain $Fe^k\varphi(d_-)$, times the derivative of $d_+ - d_- = \sqrt w$. That is $1/(2\sqrt w)$. Only $w$ depends on $T$ when $k$ is fixed, so
+
+$$
+2\,c_T = \frac{F\,e^k\varphi(d_-)}{\sqrt w}\,w_T .
+$$
+
+**Bottom.** The density of the price at $K$ is the density of its logarithm divided by $K$. With $K = Fe^k$
+
+$$
+K^2c_{KK} = K\,\frac{g\,\varphi(d_-)}{\sqrt w} = \frac{F\,e^k\varphi(d_-)}{\sqrt w}\,g .
+$$
+
+**Ratio.** Everything cancels except $w_T/g$. This needs $g > 0$. Without a smile $g = 1$, and $\sigma^2 = w_T$ is the forward variance of lesson 14.3.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Local volatility** is a volatility for each date and price. **Dupire's formula** reads it from today's options: $2c_T/(K^2c_{KK})$.
+- **The quote is an average over the way.** For options that expire soon, the place has twice the slope of the smile near the forward price.
+- **It needs** all strikes and expiries, smooth prices, a density above zero and no jumps.
+- **The formula divides by a butterfly.** With a tick of 0.05 and strikes one apart, 22 of 41 volatilities do not exist. Fit a smooth surface first.
+- **A perfect fit of today is not a forecast.** Two worlds can agree on all options of today and differ on the smile of next year.
+
+This lesson builds on 8.5 (the forward equation), 14.4 (a clean surface) and 14.5 (the density in the prices). Lesson 14.7 uses the factor two for its own model.
+
+<FinishLesson id="14.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

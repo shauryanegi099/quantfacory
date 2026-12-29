@@ -1,0 +1,595 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Between any two numbers there is a fraction, so fractions are everywhere on the line. Throw a dart at the line from 0 to 1. How likely are you to hit one?
+
+</Question>
+
+<Intuition title="Everywhere, and still nothing">
+
+<SceneBySlug slug="fractions-covered" />
+
+Most people say that a dart hits a fraction almost always, or half of the time. The answer is never: the probability is 0.
+
+"How many are there?" and "how much room do they take?" are two different questions. There are infinitely many fractions, in every corner of the line. But you can put a tile on every one of them and use tiles of 10% in total, or 1%, or as little as you like. Whatever can be covered with as little as you like takes no room at all.
+
+To say such things we need a careful idea of *size*. It has a name, <Term id="measure">measure</Term>, and there is one rule behind it that you know from floors and fields: **cut something into pieces, and the sizes of the pieces add up.** Length does this. So do weight, money, a number of people, and probability.
+
+</Intuition>
+
+<RealWorld title="One map, three sizes">
+
+In a made-up region only two parties stand for election, and all votes are added up. Party A has won three of the five districts. The newspaper colours them on a map.
+
+| District | Land, km² | Voters | Votes for A |
+|---|---:|---:|---:|
+| Hills | 400 | 10,000 | 70% |
+| Lakes | 300 | 15,000 | 70% |
+| Valley | 150 | 20,000 | 70% |
+| Port | 100 | 45,000 | 35% |
+| Old town | 50 | 110,000 | 35% |
+| **Region** | **1,000** | **200,000** | |
+
+Take the set of A's three districts: Hills, Lakes and Valley. How large is it? That depends on how you measure it.
+
+- **By number of districts** it is $3/5 = 60\%$.
+- **By land** it is $850/1{,}000 = 85\%$. This is what the eye sees on the map.
+- **By voters** it is $45{,}000/200{,}000 = 22.5\%$.
+
+The set did not change. The measure did. All three are honest sizes: each adds up over districts that do not overlap. But only one of them decides this election:
+
+$$
+0.225 \times 70\% + 0.775 \times 35\% = 42.9\%.
+$$
+
+Party A loses, on a map that is 85% in its colour. If you average the last column over land instead, you get 64.75% and announce the wrong winner.
+
+Whenever you read "the average" or "the share", ask: **measured by what?**
+
+</RealWorld>
+
+<Maths title="What every size has in common">
+
+Lesson 5.1 gave us $\Omega$, the outcomes, and a sigma-algebra $\mathcal F$, the events. Now each event gets a size.
+
+<Statement kind="Definition" name="Measure">
+
+A measure $\mu$ (mu) on $\mathcal F$ gives every event $A$ a size $\mu(A)$ of at least 0, where infinity is allowed, with
+
+1. $\mu(\varnothing) = 0$,
+2. for $A_1, A_2, \dots$ in $\mathcal F$ that do not overlap,
+
+$$
+\begin{aligned}
+\mu(A_1 \cup A_2 \cup \cdots) &= \mu(A_1) + \mu(A_2) \\
+&\quad + \cdots
+\end{aligned}
+$$
+
+</Statement>
+
+<Statement kind="Definition" name="Probability space">
+
+A <Term id="probability-space">probability space</Term> is a triple $(\Omega, \mathcal F, \mathbb P)$: a set of outcomes, a sigma-algebra of events, and a measure $\mathbb P$ with $\mathbb P(\Omega) = 1$.
+
+</Statement>
+
+These three things are what a model of chance must write down: what can happen, which questions may be asked, and how likely each answer is. Some measures you will meet:
+
+| Measure | Size of a set $A$ |
+|---|---|
+| Counting | how many outcomes it holds |
+| <Term id="lebesgue-measure">Lebesgue measure</Term> | its length |
+| <Term id="point-mass">Point mass</Term> at 7 | 1 if 7 is in $A$, otherwise 0 |
+| From a density $f$ | the area under $f$ over $A$ |
+
+Mixtures are allowed too. Rain on a day (lesson 2.3) is 60% of a point mass at zero plus 40% of a density.
+
+### Four rules that follow
+
+All of them come from cutting sets into pieces that do not overlap.
+
+<Derivation>
+
+<Step>
+
+**A larger set is at least as large.** If $A \subseteq B$, then $\mu(A) \le \mu(B)$.
+
+<Why>
+
+$B$ is made of $A$ and the rest, "$B$ and not $A$". The two sizes add up to $\mu(B)$, and no size is negative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The <Term id="union-bound">union bound</Term>.** For any list of events $A_1, A_2, \dots$, overlapping or not,
+
+$$
+\mu\Bigl(\bigcup_n A_n\Bigr) \le \sum_n \mu(A_n).
+$$
+
+<Why>
+
+Keep from each $A_n$ only the part that no earlier set has covered. These parts do not overlap, together they are the whole union, and each is at most as large as its $A_n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Growing events.** If $A_1 \subseteq A_2 \subseteq \cdots$, then
+
+$$
+\mu\Bigl(\bigcup_n A_n\Bigr) = \lim_{n\to\infty} \mu(A_n).
+$$
+
+<Why>
+
+Let $D_1 = A_1$, and let $D_n$ be what $A_n$ adds to $A_{n-1}$. The $D_n$ do not overlap. The first $n$ of them make up $A_n$, so $\mu(A_n) = \mu(D_1) + \cdots + \mu(D_n)$. And all of them make up the union. An infinite sum is the limit of its first $n$ terms, by definition.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Shrinking events.** If $A_1 \supseteq A_2 \supseteq \cdots$ **and $\mu(A_1)$ is finite**, then
+
+$$
+\mu\Bigl(\bigcap_n A_n\Bigr) = \lim_{n\to\infty} \mu(A_n).
+$$
+
+<Why>
+
+What has been removed from $A_1$ grows, so the third rule applies to it. Subtract its size from $\mu(A_1)$, which is allowed only for finite numbers. Without the condition the rule fails: the half-lines $[1,\infty), [2,\infty), \dots$ all have infinite length, and no point is in all of them.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The third rule turns "ever" into something you can compute. "It happens one day" is the union of the growing events "it has happened by day $n$". For probabilities the fourth rule needs no check, since $\mathbb P(A_1) \le 1$.
+
+### Size zero
+
+A set of size zero is called a <Term id="null-set">null set</Term>. If the measure is a probability, a statement that fails only on a null set holds <Term id="almost-surely">almost surely</Term>.
+
+<Statement kind="Theorem" name="Lists have no length">
+
+Every <Term id="countable">countable</Term> set of points on the line has Lebesgue measure 0.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the points as a list $x_1, x_2, x_3, \dots$ and choose any $\varepsilon > 0$.** Put a tile of width $\varepsilon/2^n$ on $x_n$.
+
+<Why>
+
+That the points can be listed is what "countable" means. The fractions can: $\frac12, \frac13, \frac23, \frac14, \frac34$ and so on, by denominator.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the widths.**
+
+$$
+\mu(\text{all points}) \le \frac\varepsilon2 + \frac\varepsilon4 + \frac\varepsilon8 + \cdots = \varepsilon
+$$
+
+<Why>
+
+The first rule says that the points are at most as large as the tiles that cover them. The union bound says that the tiles together are at most as large as the sum of their widths.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $\varepsilon$ shrink.** The size is at most $\varepsilon$ for *every* $\varepsilon > 0$, so it is 0.
+
+<Why>
+
+A number that is at least 0 and below every positive number can only be 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This answers the question about the dart. It also shows that the points of the line cannot be listed: if they could, the whole line would have length 0.
+
+### Where measures come from
+
+Nobody writes down the size of every Borel set. The intervals are enough.
+
+<Statement kind="Theorem" name="A distribution function fixes everything">
+
+Let $F$ be a function on the number line that never falls, is continuous from the right, tends to 0 on the far left and to 1 on the far right. Then there is **exactly one** probability measure on the Borel sets such that, for all $a < b$,
+
+$$
+\mathbb P\bigl((a,b]\bigr) = F(b) - F(a).
+$$
+
+</Statement>
+
+We use this without its proof, which takes several pages. With $F(x) = x$ between 0 and 1 it gives length on that stretch. In words: **two probabilities on the line that agree on every interval agree on every Borel set**, even on sets that nobody has thought of yet.
+
+</Maths>
+
+<Animation title="Coin flips, turned into lengths">
+
+A probability space for one coin has two outcomes. What is one for infinitely many coins? The line from 0 to 1 is enough. Each point is one series of flips, and probability is length. (A few points, such as $\frac12$, can be read in two ways. They form a list, so together they have length 0.)
+
+<SceneBySlug slug="flips-on-a-line" />
+
+The stripes also show what independence looks like. The stripes of flip 2 cut the "heads" of flip 1 exactly in half, and the "tails" too. Knowing one row says nothing about the next.
+
+So one random number between 0 and 1 holds an endless series of fair coin flips. This is why a computer needs only one kind of random number, and why $\Omega$ is hardly ever written out in practice. We only need to know that it is large enough.
+
+</Animation>
+
+<QuantUse title="By trade 100, or ever?">
+
+**A risk manager** decides how much a trading desk may lose before it is closed for good. The desk wins 1 with a chance of $p = 51\%$ and loses 1 otherwise. The limit is 20 down.
+
+<SceneBySlug slug="ever-closed" />
+
+Let $A_n$ be the event "closed by trade $n$". A desk closed by trade 100 is also closed by trade 250, so the events grow, and
+
+$$
+\mathbb P(\text{ever closed}) = \lim_{n\to\infty} \mathbb P(A_n).
+$$
+
+| Trades | Chance of being closed by then |
+|---:|---:|
+| 100 | 3.0% |
+| 250 | 13.4% |
+| 1,000 | 32.8% |
+| 5,000 | 43.6% |
+| no end | 44.9% |
+
+The limit is $\bigl(\frac{1-p}{p}\bigr)^{20} = \bigl(\frac{49}{51}\bigr)^{20}$, and lesson 4.2 derives it. (These are real-world probabilities. No price is involved.) To bring the chance of *ever* down to 1%, the desk needs room for a loss of 116, almost six times as much.
+
+**A quant who checks models** goes through the three parts of the triple. Is an outcome missing from $\Omega$? Can the data answer the events we ask about? Does $\mathbb P$ come from data or from convenience? Two risk reports with the same scenarios and the same losses can still disagree. Then they differ in the third part.
+
+<InYourPapers>
+
+You plan to run the same test at many placebo dates. What does the union bound say about the chance that at least one of them crosses your line by luck? Does it need the dates to be independent? And for each probability in your notes: over which set of outcomes is it taken, days, expiries or simulated paths?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Measured by what, and for how long?">
+
+<Compare title="Election night">
+
+<Without>
+
+"Party A holds 85% of the map, and it gets 70% there. Averaged over the map that is 64.75%. Print the front page: A has won."
+
+</Without>
+
+<With>
+
+"Votes are cast by voters and not by square kilometres. By voters, A's districts are 22.5% of the region, and A has 42.9% of the votes. A has lost. Stop the press."
+
+</With>
+
+</Compare>
+
+<Compare title="A limit for the new desk">
+
+<Without>
+
+"In a test of 100 trades the chance of being closed is 3%. That is small. Give the desk its limit of 20 and forget about it."
+
+</Without>
+
+<With>
+
+"The event grows with every trade. The chance is 13% after 250 trades and 45% in the long run. Closing a good desk is expensive. Either set the limit at 116, or let the desk trade smaller amounts."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: will the desk be closed one day?">
+
+<ModelStep step="modelling">
+
+<Look at="ever-closed" step={0} />
+
+We are modelling the running profit of a desk. The decision is how much room for losses to give it, when a desk that reaches the limit is closed for good.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Every trade wins or loses the same amount.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The edge stays at 51% for ever. Others may notice a good trade, and then it gets worse.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Trades are independent. Losses often come in runs, because the same market mood stands behind many trades.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Let $u_n(j)$ be the probability that the desk is still open after $n$ trades and stands $j$ above the limit. A desk at the limit is closed, so $u_n(0) = 0$. For $j = 1, 2, 3, \dots$
+
+$$
+\begin{aligned}
+u_{n+1}(j) &= p\,u_n(j-1) \\
+&\quad + (1-p)\,u_n(j+1) \\
+\mathbb P(A_{n+1}) &= \mathbb P(A_n) + (1-p)\,u_n(1)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $p$ | Chance to win a trade | none | 0.51 |
+| $k$ | Room for losses | units of one trade | 20 |
+| $j$ | Distance above the limit | units of one trade | 20 at the start |
+| $u_n(j)$ | Chance to be open and at $j$ | none | computed |
+| $A_n$ | Closed by trade $n$ | yes or no | |
+
+The last line is the third rule at work. $A_{n+1}$ is $A_n$ plus a new piece that does not overlap with it: the desks that were 1 above the limit and lost.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} u_{n+1}(j) &= \htmlData{term=win}{p\,u_n(j-1)} \\ &\quad + \htmlData{term=lose}{(1-p)\,u_n(j+1)} \end{aligned}`,
+    String.raw`\mathbb P(A_{n+1}) = \mathbb P(A_n) + \htmlData{term=fresh}{(1-p)\,u_n(1)}`,
+  ]}
+  terms={[
+    { id: 'win', label: 'Came from below by a win' },
+    { id: 'lose', label: 'Came from above by a loss' },
+    { id: 'fresh', label: 'The new piece of the event' },
+  ]}
+  lines={[
+    { code: 'after[1:] = p * alive[:-1]', term: 'win' },
+    { code: 'after[:-1] += (1 - p) * alive[1:]', term: 'lose' },
+    { code: 'closed[n + 1] = closed[n] + after[0]', term: 'fresh' },
+    { code: 'after[0] = 0.0' },
+    { code: 'alive = after' },
+  ]}
+/>
+
+No random numbers are needed. The array `alive` holds the probability of every position, and each trade moves all of it at once. What arrives at position 0 is taken out and added to `closed`.
+
+<PythonCell cell={cells.ever} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.ever]} />
+
+The numbers rise towards the formula, and after 20,000 trades 0.0001 is missing. That is the rule for growing events, seen in numbers.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.ever, cells.check]} />
+
+The chance to win matters most. Between 50% and 53% the chance of being closed one day runs from certainty to 9%. Room for losses helps too, since each further unit multiplies the chance by $49/51$. The third chart is a warning about reports: the number depends on how many trades they count.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Nobody hands you $p = 0.51$. It comes from a history of trades. Here is a <strong>synthetic</strong> one with 2,500 trades. It has a true long-run win rate of 51%, but wins and losses come in runs.
+
+<PythonCell cell={cells.fit} before={[cells.ever, cells.check, cells.sensitivity]} />
+
+- The win rate comes out right, 51.0%, with a range from 49.1% to 53.0%. For the chance of ever being closed this means "between 9% and 100%". After 2,500 trades we hardly know anything about it.
+- After a win the next trade wins more often than after a loss. That gap is almost five standard errors, so the trades are not independent. The range above assumes that they are, so it is a little too narrow.
+- The runs make things worse. 50.4% of desks with runs were closed within 5,000 trades, and the model with the *true* win rate says 43.6%.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape of the answer.** The chance of being closed grows, and with an edge it has a limit below 1.
+
+**Do not trust one number.** A win rate that is off by one percentage point changes everything.
+
+**What I would do differently because of this:** ask of every probability in a risk report "within what time?", and show it for the lowest win rate that the data allows.
+
+<SaveModel id="5.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.2 Measures and probability spaces" file="5-2-measures" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What size zero does not mean">
+
+<Look at="flips-on-a-line" step={1}>
+
+**Zero is not impossible.** Every single point of the line has length 0, and the dart hits one of them. An exact result had probability 0 before it happened. So "probability 0" does not mean "cannot happen". It means "takes no part in any average".
+
+</Look>
+
+**A model that gives zero gives it for good.** Suppose a model of interest rates gives probability 0 to rates below zero. If a rate then falls below zero, the model cannot be repaired with better weights, since any weight times 0 is 0. It has to be replaced. Lesson 5.6 comes back to this.
+
+**Too many null sets.** Countably many null sets together are null. More than that need not be. Pick a random moment $U$ in one hour, and let a light flash at that moment only. At each fixed time $t$ you see no flash, with probability 1. But over the whole hour there is a flash with probability 1. "True at each moment" and "true at all moments" are different statements, and in continuous time (lesson 6.2) you must know which one you have.
+
+**Adding up fails if the pieces overlap.** Chances of 3% a month do not make 36% a year. They make at most 36%, by the union bound. If the same bad event is counted in several months, the truth can be much lower.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four sizes of one set">
+
+Let $A$ be all numbers from 2 to 5, together with the number 7. Give its size (a) by length, (b) by how many whole numbers it holds, (c) by a point mass at 7. (d) A gauge shows exactly 7 half of the time because it is stuck. The other half of the time it shows a number from 0 to 10, all equally likely. How likely is a reading in $A$?
+
+<Hint>
+
+For (d), measure $A$ with each of the two measures and mix the results.
+
+</Hint>
+
+<Solution>
+
+(a) The stretch has length 3 and the point has none: 3. (b) 2, 3, 4, 5 and 7: 5 numbers. (c) 7 is in $A$, so 1.
+
+(d) $0.5 \times \frac{3}{10} + 0.5 \times 1 = 0.65$.
+
+The gauge is neither discrete nor continuous. A measure does not mind.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Forty alarms">
+
+A pipeline runs 40 checks on the day's data. Each gives a false alarm with probability 0.1%. Nobody knows how the checks are linked. What can you promise about a morning with at least one false alarm? How much better would the promise be if you knew that the checks are independent?
+
+<Hint>
+
+The first part is the union bound. For the second, compute the chance of no false alarm.
+
+</Hint>
+
+<Solution>
+
+Union bound: at most $40 \times 0.001 = 4\%$, whatever the links are.
+
+With independence it is $1 - 0.999^{40} = 3.92\%$.
+
+The assumption buys almost nothing. For rare events the union bound is nearly exact in the independent case, and it is safe in every other. That is why it is used so much: if you want at most 5% for the whole list, allow each of $m$ tests $5\%/m$. Lesson 3.3 calls this the Bonferroni correction.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `covered_length(tiles)`. Each tile is a pair `(left, right)`. They may overlap, and they come in any order. Give back the length of the line that they cover. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.union} />
+
+<Hint>
+
+Go through the tiles from left to right and remember how far the line is covered already. From each tile count only the part beyond that point. `sorted(tiles)` puts them in order of their left ends.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.union.solution} />
+
+This is the proof of the union bound as a program: from each set keep only the part that no earlier one has covered.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A random whole number">
+
+"Pick a whole number at random, all equally likely." Is there a probability space that does this? If not, what do people mean when they say that half of all whole numbers are even?
+
+<Hint>
+
+Give each number the same probability $c$ and add up. Use the second rule in the definition of a measure.
+
+</Hint>
+
+<Solution>
+
+There is none. The whole numbers are a list, so their probabilities must add up to 1. If each has the same $c$, the sum is 0 for $c = 0$ and infinite for $c > 0$.
+
+"Half are even" is a statement about a limit: among the numbers from 1 to $n$, the share of even ones tends to $\frac12$. Such limits are useful, but they are not a measure. Each single number has a limiting share of 0, and all of them together have 1. Adding up fails.
+
+A strong answer names the rule that fails (adding up over a list, not over finitely many), and sees the same trap as in lesson 5.1, where infinitely many equal pieces had to make up one wheel. It then says what to do instead: choose a range from 1 to $n$, or give up equal probabilities.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A dust that cannot be listed">
+
+Take the line from 0 to 1 and remove the open middle third. Remove the open middle third of each of the two pieces that are left, then of the four pieces, and so on for ever. How long is what is left? Can its points be put in a list? Describe a random number that always lands in this set although every single point has probability 0.
+
+<Hint>
+
+For the length use shrinking events. For the points, write each one as a series of choices, left piece or right piece.
+
+</Hint>
+
+<Solution>
+
+After $n$ rounds, $2^n$ pieces of length $3^{-n}$ are left. The sets shrink and the first has finite length, so the limit rule applies: the length is $\lim (2/3)^n = 0$.
+
+A point that is never removed lies in the left or the right piece in every round. So the points match the endless series of "left" and "right", which are the same as endless series of coin flips. If they could be listed, then the points of the line from 0 to 1 could be listed too, because those series cover the whole line (the second animation). They cannot. So here is a set of length 0 that is not a list.
+
+For the random number, flip a fair coin in each round to choose left or right, and take the point where the pieces close in. It lies in the set for sure. Any given point needs one exact series of flips, which has probability $\lim 2^{-n} = 0$. This random number has no lumps. It has no density either, since the area under any density over a set of length 0 is 0. It has a distribution function, as every random variable does, and the theorem above says that this describes it completely.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A measure** gives each event a size, and sizes of pieces that do not overlap add up. A probability is a measure with total 1.
+- **A model** is a triple: outcomes, events, probability. The same set can be large in one measure and small in another.
+- **Ever is a limit:** $\mathbb P(\bigcup_n A_n) = \lim \mathbb P(A_n)$ for growing events.
+- **Union bound:** at least one of many has at most the sum of the chances, whatever the links are.
+- **Size zero** is not impossible. Every list of points has length 0.
+
+This lesson builds on 5.1 (which events may be asked about). Next, 5.3 uses a measure to average, by asking how large the set is on which a quantity is above each level. Lesson 5.4 looks at what limits do to averages, and 5.6 replaces one measure by another on the same outcomes.
+
+<FinishLesson id="5.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

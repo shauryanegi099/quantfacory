@@ -1,0 +1,639 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+How do you calculate with a whole list of numbers at once, and what does that say about the risk of holding several things together?
+
+</Question>
+
+<Intuition title="A table that does the work">
+
+<SceneBySlug slug="canteen-order" />
+
+A school canteen cooks lasagne and soup. The recipes fit in a table: one row for each ingredient, one column for each dish. The orders for tomorrow fit in a short list. To get the shopping list, someone goes through the table row by row, multiplies each entry by the number of trays, and adds up.
+
+Mathematicians call the table a matrix, the list a vector, and the whole job "matrix times vector". There is nothing more to it than the work of that person in the kitchen. What makes it useful is that the same job comes up everywhere: ingredients from recipes, a profit from prices, a risk from a table of correlations.
+
+Once the job has a name, you can write it with two letters, hand it to a computer in one line, and think about the *whole* table instead of its entries.
+
+</Intuition>
+
+<RealWorld title="Two cooks, one bill">
+
+Here are the recipes in kilos per tray, with the price of a kilo.
+
+| | Lasagne | Soup | Price per kilo |
+|---|---:|---:|---:|
+| Flour | 2 | 1 | 1 |
+| Tomatoes | 3 | 4 | 2 |
+| Cheese | 1 | 0 | 10 |
+
+Tomorrow needs 5 trays of lasagne and 3 of soup.
+
+**The first cook** starts with the shopping list.
+
+- Flour: $2\times5 + 1\times3 = 13$
+- Tomatoes: $3\times5 + 4\times3 = 27$
+- Cheese: $1\times5 + 0\times3 = 5$
+
+The bill is $13\times1 + 27\times2 + 5\times10 = 117$.
+
+**The second cook** starts with the cost of a tray. Lasagne: $2\times1+3\times2+1\times10 = 18$. Soup: $1\times1+4\times2 = 9$. The bill is $5\times18+3\times9 = 117$.
+
+The two answers must agree, because both add up the same six products. But the two ways are good for different questions. If the orders change every day and the prices do not, the second cook only has to redo one short line. You will meet this again. With large tables, choosing what to multiply first can save most of the work. Lesson 15.10 builds on that.
+
+</RealWorld>
+
+<Maths title="Lists, tables and arrows">
+
+### The dot product
+
+<Statement kind="Definition" name="Dot product">
+
+For two <Term id="vector">vectors</Term> $a$ and $b$ with $n$ entries each,
+
+$$
+a\cdot b = a_1b_1 + a_2b_2 + \cdots + a_nb_n .
+$$
+
+The length of a vector is $|a| = \sqrt{a\cdot a}$.
+
+</Statement>
+
+Most calculations with money are <Term id="dot-product">dot products</Term>: prices times amounts, chances times payoffs, slopes times moves. The change by slopes in lesson 0.5 is the gradient, dotted with the vector of moves.
+
+Drawn as arrows, the dot product measures an angle.
+
+<Statement kind="Theorem" name="The dot product and the angle">
+
+For two vectors that are not zero, with the angle $\theta$ between them, $a\cdot b = |a|\,|b|\cos\theta$. In particular $-|a||b| \le a\cdot b \le |a||b|$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compute the length of $a+b$ with the definition:**
+
+$$
+|a+b|^2 = |a|^2 + |b|^2 + 2\,a\cdot b .
+$$
+
+<Why>
+
+Multiply out $(a+b)\cdot(a+b)$. This is allowed because each entry $(a_i+b_i)^2$ multiplies out like ordinary numbers.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compute the same length with geometry.** Put $b$ at the tip of $a$. The law of cosines gives
+
+$$
+|a+b|^2 = |a|^2+|b|^2 + 2|a||b|\cos\theta .
+$$
+
+<Why>
+
+The triangle has the inner angle $180°-\theta$ at the tip of $a$, and $\cos(180°-\theta) = -\cos\theta$. That turns the usual minus sign into a plus.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare the two lines.** What is left is $a\cdot b=|a||b|\cos\theta$.
+
+<Why>
+
+Two arrows lie in one plane, however many entries they have, so the triangle argument always applies. The bounds follow because a cosine lies between $-1$ and 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So a dot product of zero means a right angle.
+
+### Matrix times vector, matrix times matrix
+
+A <Term id="matrix">matrix</Term> $A$ with $m$ rows and $n$ columns turns a list of $n$ numbers into a list of $m$ numbers. Entry $i$ of $Ax$ is the dot product of row $i$ with $x$:
+
+$$
+(Ax)_i = \sum_{j=1}^{n} A_{ij}\,x_j .
+$$
+
+There is a second way to read it. $Ax$ is a *mixture of the columns* of $A$, with the amounts $x_1, x_2, \dots$: five lasagne columns plus three soup columns.
+
+The product $AB$ of two matrices applies $B$ first and then $A$. Its entry in row $i$ and column $j$ is row $i$ of $A$ dotted with column $j$ of $B$. Three rules are enough for this course:
+
+- **Brackets may move:** $(AB)x = A(Bx)$. The two cooks are an example.
+- **The order may not:** in general $AB\neq BA$. Often one of them does not even exist, because the sizes do not fit.
+- **The <Term id="transpose">transpose</Term>** $A^{\mathsf T}$ swaps rows and columns, and $(AB)^{\mathsf T} = B^{\mathsf T}A^{\mathsf T}$. A dot product can be written $a^{\mathsf T}b$.
+
+### The return and the risk of a portfolio
+
+Put shares $w_1,\dots,w_n$ of your money into $n$ investments, with the shares adding up to 1. If investment $i$ has the simple return $R_i$, the portfolio returns
+
+$$
+R_p = w_1R_1+\cdots+w_nR_n = w\cdot R .
+$$
+
+For 60% in stocks that rise by 5% and 40% in bonds that fall by 1%, that is $0.6\times5 - 0.4\times1 = 2.6\%$. This works for simple returns and not for log returns, as lesson 0.1 showed.
+
+For the risk we need how the investments move *together*. The covariance of two returns is $\sigma_i\sigma_j\rho_{ij}$: both <Term id="volatility">volatilities</Term> times the <Term id="correlation">correlation</Term>, a number from $-1$ (always opposite) to $1$ (always in step). All covariances in a table are the <Term id="covariance-matrix">covariance matrix</Term> $\Sigma$. Each investment has a correlation of 1 with itself, so the variances $\sigma_i^2$ stand on the diagonal.
+
+<Statement kind="Theorem" name="Variance of a portfolio">
+
+If all $R_i$ have finite variance, and $\Sigma$ is their covariance matrix, then
+
+$$
+\begin{aligned}
+\operatorname{Var}(w\cdot R) &= \sum_{i}\sum_{j} w_iw_j\Sigma_{ij} \\
+&= w^{\mathsf T}\Sigma\,w .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write $X_i$ for the return minus its average.** Then the variance is the average of a square:
+
+$$
+\operatorname{Var}(w\cdot R) = \mathbb E\Bigl[\bigl(\textstyle\sum_i w_iX_i\bigr)^2\Bigr].
+$$
+
+<Why>
+
+This is the definition of the variance. The average of $w\cdot R$ is $w$ dotted with the averages, so taking it away leaves $\sum_i w_iX_i$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply the square out.** Every $i$ meets every $j$:
+
+$$
+\Bigl(\sum_i w_iX_i\Bigr)^2 = \sum_i\sum_j w_iw_j\,X_iX_j .
+$$
+
+<Why>
+
+Like $(a+b)^2 = a\cdot a + a\cdot b + b\cdot a + b\cdot b$. With $n$ terms there are $n^2$ products.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the average of each product.** $\mathbb E[X_iX_j] = \Sigma_{ij}$, which gives the double sum. And $\sum_i w_i\,(\Sigma w)_i$ is the same sum with the inner part done first.
+
+<Why>
+
+An average of a sum is the sum of the averages, and the fixed numbers $w_iw_j$ come out in front. Finite variances make sure that all these averages exist. Lesson 2.8 treats covariance in full.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+</Maths>
+
+<Animation title="Why two risks are less than their sum">
+
+For two investments, the theorem reads
+
+$$
+\begin{aligned}
+\sigma_p^2 = {}& (w_1\sigma_1)^2 + (w_2\sigma_2)^2 \\
+&+ 2\,(w_1\sigma_1)(w_2\sigma_2)\,\rho .
+\end{aligned}
+$$
+
+Compare it with $|a+b|^2 = |a|^2+|b|^2+2|a||b|\cos\theta$. It is the same formula. So a risk $w_i\sigma_i$ behaves like an arrow of that length, and **the correlation is the cosine of the angle** between two arrows.
+
+<SceneBySlug slug="risk-arrows" />
+
+This is <Term id="diversification">diversification</Term> in one picture. Only arrows in the same direction add up fully. Everything else gives you a shorter way home. For three or more investments the arrows live in more dimensions, and the picture still holds.
+
+Take 60% in stocks with 20% volatility and 40% in bonds with 10%, and a correlation of $-0.2$. The arrows have lengths 12% and 4%.
+
+$$
+\begin{aligned}
+\sigma_p^2 &= 0.12^2 + 0.04^2 \\
+&\quad - 2\times0.12\times0.04\times0.2 \\
+&= 0.0160 - 0.0019 = 0.0141
+\end{aligned}
+$$
+
+The volatility is the root, **11.87%**. Averaging the two volatilities would say 16%.
+
+</Animation>
+
+<QuantUse title="Two risks, two hedges, one matrix">
+
+You sold 1,000 one-year <Term id="call">calls</Term>. Your <Term id="delta">delta</Term> is hedged with shares. What remains is <Term id="gamma">gamma</Term>, the bend from lesson 0.3, and <Term id="vega">vega</Term>, the slope in the volatility from lesson 0.5. Shares have neither, so only other options can remove them. You need to buy 18.76 of gamma and 37,524 of vega. Two options are for sale:
+
+| | 3-month call | 2-year call |
+|---|---:|---:|
+| Gamma | 0.03929 | 0.01248 |
+| Vega | 19.64 | 49.91 |
+
+Buy $x$ of the first and $y$ of the second:
+
+$$
+\begin{pmatrix}0.03929 & 0.01248\\ 19.64 & 49.91\end{pmatrix}
+\begin{pmatrix}x\\y\end{pmatrix} =
+\begin{pmatrix}18.76\\37{,}524\end{pmatrix}
+$$
+
+<SceneBySlug slug="two-lines-meet" />
+
+Each equation is a line, and the answer is where they cross: $x = 273$ and $y=644$. These calls have a delta too, about 600 together, so the 637 shares then come down to 37. That spoils nothing, because shares have no gamma and no vega. A computer solves a system of 200 risks and 200 hedges in the same way.
+
+<Statement kind="Theorem" name="Two equations with two unknowns">
+
+The system $ax+by=e$, $cx+dy=f$ has exactly one solution if and only if the <Term id="determinant">determinant</Term> $ad-bc$ is not zero. Then
+
+$$
+x = \frac{de-bf}{ad-bc},\qquad y = \frac{af-ce}{ad-bc}.
+$$
+
+</Statement>
+
+To see it, multiply the first equation by $d$ and the second by $b$, and subtract. The $y$ drops out, and $(ad-bc)\,x = de-bf$ is left. The $y$ comes out the same way, and putting both back shows that they solve the system. If $ad-bc=0$, one row is a multiple of the other, and the lines are parallel or the same.
+
+That case is real. In the Black-Scholes world (European options on one stock, with the same volatility $\sigma$ for every strike), the vega of a call or a put is $\sigma T S^2$ times its gamma, whatever the strike. (Take it on trust until lesson 12.3.) So two options with the *same expiry* $T$ have the same ratio: 500 for 3 months. The one-year calls you sold have 2,000. Then no mix of the two removes both risks, however many you trade.
+
+<InYourPapers>
+
+Suppose you measure the skew of a smile as a fixed weighted sum of the implied volatilities at five strikes. That is a dot product. Which weights would you choose, and what should they add up to? Suppose also that quotes at neighbouring strikes tend to be wrong in the same direction. Which matrix do you need before you can say how uncertain your measure is, and how would you estimate it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What the table adds to the list">
+
+<Compare title="A fund with a risk limit of 12%">
+
+<Without>
+
+"60% at a volatility of 20% and 40% at 10% make 16%. We are over the limit. Sell stocks until they are 20% of the fund."
+
+</Without>
+
+<With>
+
+"The volatilities do not average. With a correlation of −0.2 the fund is at 11.87%, within the limit. Keep the stocks. But if the correlation rises to 0.6, we are at 14.75%, so watch it."
+
+</With>
+
+</Compare>
+
+<Compare title="Hedging the options we sold">
+
+<Without>
+
+"First the gamma: buy 478 of the 3-month calls. Gamma is zero, we are hedged. If volatility rises by 3 points, nothing much should happen."
+
+</Without>
+
+<With>
+
+"Those 478 calls bring only a quarter of the vega. A rise of 3 points would still cost about 844. Solve both equations at once: buy 273 of the short calls and 644 of the long ones."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is the fund within its limit?">
+
+<ModelStep step="modelling">
+
+<Look at="risk-arrows" step={2} />
+
+We are modelling the yearly risk of a fund with four investments: stocks, bonds, property and gold. Its rules allow a volatility of 12%. The decision is whether something has to be sold.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The weights stay at 40, 30, 20 and 10%. In truth they drift when prices move.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility measures the danger. That is fair for returns near a bell curve, and too kind when there are large jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The correlations are known. They are estimates, with errors of their own.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One matrix describes all days. In a crisis, volatilities and correlations rise together. The fit below shows what that does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Sigma_{ij} &= \sigma_i\,\sigma_j\,\rho_{ij} \\[4pt]
+\sigma_p &= \sqrt{w^{\mathsf T}\Sigma\,w} \\[4pt]
+\text{share of risk}_i &= \frac{w_i\,(\Sigma w)_i}{w^{\mathsf T}\Sigma\,w}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $w$ | Shares of the money | none | 0.4, 0.3, 0.2, 0.1 |
+| $\sigma_i$ | Volatilities | per year | 20, 8, 15, 16% |
+| $\rho_{ij}$ | Correlations | none | a 4 × 4 table |
+| $\Sigma$ | Covariance matrix | per year | 4 × 4 |
+| $\sigma_p$ | Volatility of the fund | per year | 10.3% |
+
+The last line splits the variance. The numerators add up to the denominator, so the shares add up to 1.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sigma_p^2 = \htmlData{term=weights}{w^{\mathsf T}}\,\htmlData{term=cov}{\Sigma}\,\htmlData{term=weights}{w}`,
+    String.raw`\htmlData{term=root}{\sigma_p = \sqrt{\sigma_p^2}}`,
+    String.raw`\htmlData{term=cov}{\Sigma_{ij}} = \htmlData{term=vols}{\sigma_i\,\sigma_j}\;\htmlData{term=corr}{\rho_{ij}}`,
+  ]}
+  terms={[
+    { id: 'weights', label: 'Weights, on both sides' },
+    { id: 'cov', label: 'Covariance matrix' },
+    { id: 'vols', label: 'Both volatilities' },
+    { id: 'corr', label: 'Correlation' },
+    { id: 'root', label: 'From variance to volatility' },
+  ]}
+  lines={[
+    { code: 'corr = np.array(table)', term: 'corr' },
+    { code: 'pairs = np.outer(vols, vols)', term: 'vols' },
+    { code: 'cov = pairs * corr', term: 'cov' },
+    { code: 'variance = w @ cov @ w', term: 'weights' },
+    { code: 'fund_vol = np.sqrt(variance)', term: 'root' },
+  ]}
+/>
+
+Two signs look alike and do different things. `@` is the matrix product: rows times columns, added up. `*` multiplies entry by entry and adds nothing. `np.outer(vols, vols)` makes a table with the product of every pair of volatilities.
+
+<PythonCell cell={cells.risk} />
+
+The fund is at 10.3%, within its limit. The averaged volatilities would say 15% and force a sale. The second table is just as useful: the stocks are 40% of the money and 70% of the risk.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A matrix formula is one short line, and a mistake in it is easy to miss. So test it in cases where you know the answer.
+
+<PythonCell cell={cells.check} before={[cells.risk]} />
+
+The third test is worth remembering. When all correlations are 1, all arrows point the same way, and the risk must equal the averaged volatilities. The simulation is 1.4 <Term id="standard-error">standard errors</Term> away from the formula. A standard error is the usual size of the luck in a simulation, so this is an ordinary distance.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What would push the fund over 12%?
+
+<PythonCell cell={cells.sensitivity} before={[cells.risk, cells.check]} />
+
+The volatility of the stocks matters most by far. Half of it brings the fund to 6.9%, one and a half times to 14.0%. Bonds and gold hardly register. On the right, all correlations are pulled towards 1 at the same time. About a third of the way is enough to break the limit, with no change in any volatility.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A real fund does not know its matrix. It estimates one from past days. These days are <strong>synthetic</strong>: 460 calm ones, then a storm of 40 days in which everything swings more and moves together.
+
+<PythonCell cell={cells.fit} before={[cells.risk, cells.check, cells.sensitivity]} />
+
+- One matrix from all days gives a risk of about 14%. That describes no day at all: the calm days are near 10%, the storm days above 30%.
+- In the storm, the correlation of stocks and bonds goes from negative to strongly positive. The bonds stop helping on the days when help is needed.
+- Nine days lie beyond three volatilities, where a normal curve expects one or two. They all come from the storm.
+
+The `±` after each number covers only the noise of a sample from a bell curve. It does not cover the mistake of mixing two kinds of days.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the formula.** It is exact for any weights and any covariance matrix.
+
+**Do not trust one matrix for all days.** The number to worry about is the correlation in a crisis, and calm data does not show it.
+
+**What I would do differently because of this:** report two numbers, the risk with today's matrix and the risk with a storm matrix, and set the limit for the second.
+
+<SaveModel id="0.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.6 Vectors and matrices" file="0-6-matrices" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the table misleads you">
+
+<Look at="two-lines-meet" step={2}>
+
+**The lines are parallel, or nearly.** With the same expiry there is no solution. With 3 months and 3.6 months there is one, and it says: sell 6,686 of the first and buy 7,871 of the second, to hedge 1,000 options. The equations are solved, and the position is absurd. An error of 1% in the second vega would change both amounts by about 6%.
+
+</Look>
+
+**The sizes fit by accident.** With a square matrix, `A @ x` and `x @ A` both run and in general give different answers. Python cannot know which one you meant. Name rows and columns, and test with a case you know.
+
+**`*` instead of `@`.** `w * cov * w` runs without an error and returns a table. If you expect one number and get sixteen, this is why.
+
+**A small correlation is not a small link.** Correlation sees only straight-line links. Two investments can have a correlation of 0 on ordinary days and still crash on the same day. Lesson 3.13 is about that.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One day of a portfolio">
+
+The weights are 50%, 30% and 20%. The returns today are 4%, −2% and 1%. What did the portfolio return? What would the third investment have had to return to bring the total to zero?
+
+<Hint>
+
+One dot product. For the second question, leave the third return unknown.
+
+</Hint>
+
+<Solution>
+
+$0.5\times4 - 0.3\times2 + 0.2\times1 = 1.6\%$.
+
+Without the third investment the sum is 1.4%. So $0.2\,R_3 = -1.4\%$, which gives $R_3=-7\%$. A small weight needs a large return to matter.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How far can you diversify?">
+
+You hold $n$ stocks in equal parts. Each has a volatility of 30%, and each pair has a correlation of 0.25. Find the volatility for $n = 20$ and for very large $n$.
+
+<Hint>
+
+The double sum has $n^2$ terms. How many of them lie on the diagonal? All weights are $1/n$.
+
+</Hint>
+
+<Solution>
+
+There are $n$ terms with $\sigma^2$ and $n(n-1)$ terms with $\rho\sigma^2$, each multiplied by $1/n^2$:
+
+$$
+\sigma_p^2 = \sigma^2\Bigl(\frac1n + \Bigl(1-\frac1n\Bigr)\rho\Bigr).
+$$
+
+- For $n=20$: $0.09\times(0.05+0.2375) = 0.0259$, so 16.1%.
+- For very large $n$: $\sigma\sqrt\rho = 30\%\times0.5 = 15\%$.
+
+Twenty stocks remove nearly all that can be removed. The last 15% are what the stocks have in common, and no number of further stocks helps against it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `portfolio_vol(w, vols, corr)` for any number of investments. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Turn the lists into arrays first. Then build the covariance matrix with `np.outer`, multiply with `@` from both sides, and take the root.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+You do not need to transpose `w`. For a plain list of numbers, NumPy reads `w @ cov` as a row and `cov @ w` as a column.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The third correlation">
+
+A and B have a correlation of 0.8. B and C have a correlation of 0.8. What is the smallest possible correlation between A and C?
+
+<Hint>
+
+Correlations are cosines. What are the two angles, and how far apart can the outer arrows be?
+
+</Hint>
+
+<Solution>
+
+$\cos\theta = 0.8$ gives $\theta = 36.9°$. The arrows A and C are furthest apart when they lie on opposite sides of B in one plane, at an angle of $2\theta = 73.7°$. So the smallest correlation is
+
+$$
+\begin{aligned}
+\cos 2\theta &= 2\cos^2\theta - 1 \\
+&= 2\times0.64-1 = 0.28 .
+\end{aligned}
+$$
+
+A strong answer adds what this means in practice. You cannot fill in a correlation matrix with any numbers you like. If someone hands you 0.8, 0.8 and 0.1, no returns in the world can produce it, and some portfolio would get a negative variance. Lesson 0.7 gives the general test.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The hedge without a computer">
+
+For European options on the same stock, all with the same volatility $\sigma$, take it as given that vega equals $\sigma S^2 T$ times gamma. You need the gamma $G$ and the vega of an option with expiry $T$, and you hedge with two options with expiries $T_1 < T_2$. Show that the first must bring the share
+
+$$
+\frac{T_2-T}{T_2-T_1}
+$$
+
+of the gamma. Check it on the numbers of this lesson, and say what happens when $T_1$ and $T_2$ come close together.
+
+<Hint>
+
+Do not solve for the numbers of options. Solve for the amounts of gamma, $g_1$ and $g_2$, that they bring.
+
+</Hint>
+
+<Solution>
+
+The gammas have to add up: $g_1+g_2=G$. Divide the vega equation by $\sigma S^2$, and it reads $T_1g_1+T_2g_2 = T\,G$. So the hedge must have the same total gamma and the same *average expiry*. Put $g_2=G-g_1$ into the second:
+
+$$
+g_1 = G\,\frac{T_2-T}{T_2-T_1},\qquad g_2 = G\,\frac{T-T_1}{T_2-T_1}.
+$$
+
+Here $T=1$, $T_1=0.25$ and $T_2=2$, so $g_1 = \frac{4}{7}G$. That is $\frac47\times18.76/0.03929 = 273$ calls. The other $\frac37$ need $\frac37\times18.76/0.01248 = 644$ calls.
+
+When $T$ lies between the two expiries, both shares lie between 0 and 1. When it lies outside, they have opposite signs, and they grow without limit as $T_2-T_1$ shrinks. At $T_1=T_2$ the determinant is zero. A good hedge uses one shorter and one longer option than the one you want to be rid of.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Dot product:** multiply entry by entry, add up. It also equals length times length times $\cos\theta$.
+- **Matrix times vector:** one dot product for each row, or a mixture of the columns.
+- **Portfolio:** return $w\cdot R$, variance $w^{\mathsf T}\Sigma\,w$.
+- **Risks are arrows:** the correlation is the cosine of the angle. Two uncorrelated risks of 10% make 14.1%.
+- **Solving for two hedges:** possible if the two lines cross, dangerous if they are nearly parallel.
+
+Lesson 0.7 asks which directions of a matrix matter most and which correlation tables are possible. Lesson 1.2 puts a portfolio into fast code, 2.8 builds covariance from the ground up, and 18.2 looks for the best weights.
+
+<FinishLesson id="0.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

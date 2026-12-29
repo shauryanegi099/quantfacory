@@ -1,0 +1,620 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A call dies as soon as the share touches 90. More than half of all paths do that. The option still keeps five sixths of its price. Where does the price come from, and what changes if somebody looks at the share only once a day?
+
+</Question>
+
+<Intuition title="The barrier kills the poor paths">
+
+An ordinary option asks one question on the last day: where is the price? A <Term id="barrier-option">barrier option</Term> asks a second one: where has it been on the way? A <Term id="knock-out">knock-out</Term> is void after a touch. A <Term id="knock-in">knock-in</Term> is the opposite and begins to live at the touch.
+
+<SceneBySlug slug="killed-on-the-way" />
+
+If you multiply the price of the call by the share of paths that survive, you get 4.70. The true price is 8.67. The mistake is to treat all paths as equal. A path that has fallen to 90 is a path on which a call with strike 100 was unlikely to pay. So the barrier takes many lives and little money.
+
+Turn the picture round, and it tips over. A call that dies when the share *rises* to 130 loses its richest paths. It costs 3.33, a third of the ordinary call. **What counts is not how many paths the barrier kills, but which.**
+
+</Intuition>
+
+<RealWorld title="The logger in the vaccine box">
+
+A clinic receives vaccines in cooled boxes. The carrier is paid 500 for each box that arrives at 8 degrees or less. Here are 1,000 boxes of a made-up year:
+
+| | Arrives cool | Arrives warm |
+|---|---:|---:|
+| Never above 8 degrees | 780 | 0 |
+| Above 8 degrees at some time | 120 | 100 |
+
+The clinic now wants a stricter contract: 500 only if the box was cool *all the way*. That pays for 780 boxes, or 390,000. The old one paid for 900 boxes, or 450,000.
+
+What is the difference of 60,000? It is the value of a third contract, "500 if the box was warm at some time and arrives cool all the same". Each box that arrives cool belongs to exactly one of the two new contracts. Nobody needs to know how boxes warm up to say that the two add up to the old one.
+
+And there is a second line in the contract that matters. The logger in the box writes down one temperature an hour. A box that was at 9 degrees for twenty minutes may pass as cool. **A barrier is only as strict as the watch that is kept on it.**
+
+</RealWorld>
+
+<Maths title="From mirror images to prices">
+
+The share follows the model of lesson 11.1, with a constant rate $r$ and a constant volatility $\sigma > 0$. It pays no dividends. All averages are under the pricing probability $\mathbb Q$. Write
+
+$$
+X_t = \log\frac{S_t}{S} = \nu t + \sigma B_t, \qquad \nu = r - \tfrac12\sigma^2 ,
+$$
+
+where $S$ is today's price and $B$ is a Brownian motion under $\mathbb Q$. The barrier $H$ lies below $S$, so on the log scale it is at $m = \log(H/S) < 0$.
+
+### Two contracts that share one
+
+<Statement kind="Theorem" name="In-out parity">
+
+Take two options with the same payoff at $T$, the same barrier and the same way of looking at the price. One dies at a touch and the other begins to live there. Neither pays anything at the touch itself, and both can be exercised only at $T$. If there is no arbitrage, then
+
+$$
+V_{\text{out}} + V_{\text{in}} = V_{\text{ordinary}} .
+$$
+
+</Statement>
+
+The proof is one sentence. On each path exactly one of the two is alive at $T$, so together they pay what the ordinary option pays, and the same payment has the same price. This is <Term id="in-out-parity">in-out parity</Term>. It needs no model, no volatility and no continuous path. From now on we need only one of the two.
+
+### Mirror images when there is a trend
+
+Lesson 6.6 reflected Brownian paths at a level. After the touch, up and down were equally likely, and that was the whole argument. Here $X$ has the trend $\nu$, so they are not. The way out is to take the trend away, reflect, and put it back.
+
+<Statement kind="Theorem" name="Touched, and where it ended">
+
+For $m < 0$ and $x \ge m$ the paths that touch $m$ before $T$ and end at $x$ have the density
+
+$$
+e^{2\nu m/\sigma^2}\;\frac{1}{\sigma\sqrt T}\,\varphi\Bigl(\frac{x - 2m - \nu T}{\sigma\sqrt T}\Bigr) .
+$$
+
+The path must be watched at every moment.
+
+</Statement>
+
+$\varphi$ is the height of the standard bell curve.
+
+<Derivation>
+
+<Step>
+
+**Take the trend out.** Let $\mathbb Q^0$ be the probabilities under which $X$ has no trend, $X_t = \sigma B^0_t$. Then $\mathbb Q$ counts each path with the weight
+
+$$
+\exp\Bigl(\frac{\nu}{\sigma^2}X_T - \frac{\nu^2T}{2\sigma^2}\Bigr) .
+$$
+
+<Why>
+
+This is <Term id="girsanov">Girsanov's theorem</Term> (lesson 7.8) with the constant $\theta = -\nu/\sigma$, so Novikov's condition holds. One thing matters most: the weight depends only on **where the path ends**, and not on the way.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Reflect.** Under $\mathbb Q^0$ the paths that touch $m$ and end at $x \ge m$ have the density of a bell around 0, taken at the point $2m - x$:
+
+$$
+\frac{1}{\sigma\sqrt T}\,\varphi\Bigl(\frac{x - 2m}{\sigma\sqrt T}\Bigr) .
+$$
+
+<Why>
+
+This is the mirror of lesson 6.6. Without a trend, the way on after the first touch and its mirror image are equally likely. An end at $x$ becomes an end at $2m - x$, below the level, and every path that ends there has touched. The bell is symmetric, so $2m - x$ may be replaced by $x - 2m$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put the trend back.** Multiply by the weight, with $X_T = x$. The exponents add up to
+
+$$
+\begin{aligned}
+&-\frac{(x-2m)^2}{2\sigma^2T} + \frac{\nu x}{\sigma^2} - \frac{\nu^2T}{2\sigma^2} \\
+&\quad = -\frac{(x - 2m - \nu T)^2}{2\sigma^2T} + \frac{2\nu m}{\sigma^2} .
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out $(x-2m-\nu T)^2$. Compared with the left side there is one term too many, $4\nu mT$ divided by $2\sigma^2T$. It does not contain $x$, so it stands in front as a number.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read the result like this. **The touched paths end as if they had started at $2m$ and not at 0,** with the same trend, and each counts as $e^{2\nu m/\sigma^2}$. In prices, the start $2m$ is
+
+$$
+S\,e^{2m} = \frac{H^2}{S} .
+$$
+
+For $S = 100$ and $H = 90$ the twin starts at 81. The weight is $(H/S)^{2\nu/\sigma^2}$, which is the same as
+
+$$
+\Bigl(\frac SH\Bigr)^{\alpha}, \qquad \alpha = 1 - \frac{2r}{\sigma^2} .
+$$
+
+Here $\alpha = -1.5$ and the weight is $(100/90)^{-1.5} = 0.854$.
+
+Add up the density over $x \ge m$ and you have the paths that touched and came back. Those that end below $H$ have touched for certain. So
+
+$$
+\begin{aligned}
+\mathbb Q(\text{touch}) ={}& N\Bigl(\frac{m - \nu T}{\sigma\sqrt T}\Bigr) \\
+&+ \Bigl(\frac SH\Bigr)^{\alpha} N\Bigl(\frac{m + \nu T}{\sigma\sqrt T}\Bigr) ,
+\end{aligned}
+$$
+
+with the normal distribution function $N$. In the example this is $24.9\% + 30.2\% = 55.1\%$. Without a trend the two parts would be equal. Here $\nu = 0.03$ pulls some paths back up.
+
+### The price
+
+<Statement kind="Theorem" name="An option that dies at a level below the share">
+
+Let $V(s)$ be today's price, for the share price $s$, of a payoff $g(S_T)$ that is **zero for** $S_T \le H$ and grows at most like a straight line. Let the barrier be watched at every moment until $T$, with no payment at the touch. Then for $S > H$
+
+$$
+V_{\text{out}}(S) = V(S) - \Bigl(\frac SH\Bigr)^{\alpha}\,V\Bigl(\frac{H^2}{S}\Bigr) .
+$$
+
+</Statement>
+
+The part that is taken away is the knock-in: the average of $g$ over the touched paths. By the last theorem these are the paths of a share that starts at $H^2/S$, with a weight. We could use the density only for $x \ge m$, and that is enough because $g$ pays nothing below. The growth condition makes the averages finite.
+
+For a barrier **above** the share, the same formula holds for $S < H$ if the payoff is zero for $S_T \ge H$. With a dividend yield $q$, put $r - q$ in the place of $r$ in $\alpha$.
+
+**The example.** A call with strike $K = 100 \ge H$ pays nothing below 90, so its payoff qualifies.
+
+$$
+\begin{aligned}
+V_{\text{in}} &= 0.854 \times C(81) \\
+&= 0.8538 \times 2.0907 = 1.785 \\
+V_{\text{out}} &= 10.4506 - 1.7851 = 8.6655
+\end{aligned}
+$$
+
+### When the option dies rich
+
+Now let the call with strike 100 die at 130, above the share. Its payoff rises to almost 30 and falls to nothing at the barrier. Before we use the formula we must cut the payoff: a call with strike 100, less a call with strike 130, less 30 <Term id="digital-option">digital calls</Term> at 130. (The second and third piece remove everything from 130 on.) The result is 3.33.
+
+This is a <Term id="reverse-barrier">reverse barrier</Term>, and it brings back the cliff of lesson 13.1. Look at the value and at the delta per option, for different prices of the share:
+
+| Share price | 120 | 125 | 129 |
+|---|---:|---:|---:|
+| Value, a month left | 15.13 | 9.97 | 2.13 |
+| Delta | −0.4 | −1.7 | −2.1 |
+| Value, a week left | 19.96 | 20.03 | 5.38 |
+| Delta | 0.9 | −1.6 | −5.3 |
+
+The option is a call, and near the barrier its owner fears every rise.
+
+</Maths>
+
+<Animation title="Two bells and what is left between them">
+
+<SceneBySlug slug="twin-behind-the-barrier" />
+
+The survivors are the difference of two bells. At the barrier the bells have the same height at every moment, so the difference is zero there for the whole year, without anybody forcing it. That is what the weight is for. Set it to 1 while there is a trend, and the zero is gone.
+
+</Animation>
+
+<QuantUse title="Two ways to hedge a level">
+
+**Close the position at the barrier.** Lesson 12.5 hedges by trading every day. Some knock-outs allow a <Term id="static-hedge">static hedge</Term>: two trades today and one at the touch.
+
+<Statement kind="Proposition" name="Two legs that meet">
+
+Let a price have no trend under $\mathbb Q$, one volatility and no jumps. This is the futures price of lesson 11.6. When it stands at $H$, one call with strike $K$ is worth as much as $K/H$ puts with strike $H^2/K$ and the same expiry.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Divide by the final price.** From $H$, the call is worth $D$ times
+
+$$
+\begin{aligned}
+&\mathbb E^{\mathbb Q}[\max(F_T - K, 0)] \\
+&\quad = H\,\mathbb E^{F}\Bigl[\max\Bigl(1 - \frac{K}{F_T}, 0\Bigr)\Bigr] .
+\end{aligned}
+$$
+
+<Why>
+
+$\mathbb E^F$ counts each future by the price $F_T/H$ that it brings, as the <Term id="share-measure">share measure</Term> of lesson 11.5 does. These weights average 1, because $F$ has no trend. $D$ is the discount factor.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn the ratio over.** Under the new weights $H/F_T$ has the law that $F_T/H$ has under $\mathbb Q$. So the call is worth $D$ times
+
+$$
+\begin{aligned}
+&H\,\mathbb E^{\mathbb Q}\Bigl[\max\Bigl(1 - \frac{K F_T}{H^2}, 0\Bigr)\Bigr] \\
+&\quad = \frac KH\,\mathbb E^{\mathbb Q}\Bigl[\max\Bigl(\frac{H^2}{K} - F_T, 0\Bigr)\Bigr] .
+\end{aligned}
+$$
+
+<Why>
+
+Under $\mathbb Q$, $\log(F_T/H)$ is normal with mean $-\frac12\sigma^2T$. The new weights move the mean to $+\frac12\sigma^2T$ (lesson 11.5). Changing the sign gives a normal number with mean $-\frac12\sigma^2T$ again.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So sell the knock-out on a futures price of 100, and buy one call with strike 100 for 7.58 and sell 1.11 puts with strike 81 for 1.43. That is 6.15, the price of the knock-out.
+
+- **If 90 is touched,** the two legs are worth the same. Close both. You owe nothing on the dead option.
+- **If 90 is never touched,** the puts end worthless, since 81 lies below 90, and the call pays what you owe.
+
+<SceneBySlug slug="two-legs-meet" />
+
+For the share with $r = 5\%$ this does not work, because there $\alpha$ is not 1. These two legs do not meet at the barrier.
+
+**Move the barrier in your books.** A desk that has sold the call which dies at 130 faces the cliff. It can do what lesson 13.1 did with a digital, and hedge a contract that pays a little more: the same call with the barrier at 132. That one is worth 3.82 in the place of 3.33. At 130 it is still alive, so the hedge has some room behind the level at which the debt ends.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A bet on volatility, and a line in small print">
+
+<Compare title="Volatility will rise. What do you buy?">
+
+<Without>
+
+"I expect the volatility to go from 20% to 25%, with the share staying at 100. Options gain from that. The call that dies at 130 costs only 3.33 in place of 10.45, so I get three times as many. **Buy 10,000 for 33,300.**"
+
+</Without>
+
+<With>
+
+"More volatility means more touches of 130. At 25% this call is worth 2.22, and if my forecast is right I lose 11,100. Ordinary calls for the same money gain about 6,000. **Do not buy the knock-out.** Buy the ordinary call, or sell the knock-out."
+
+</With>
+
+</Compare>
+
+A client bids 8.80 for 100,000 calls that die at 90. The contract says: "The barrier is observed at the daily close."
+
+<Compare title="Do we sell at 8.80?">
+
+<Without>
+
+"Our formula says 8.67. At 8.80 we earn 0.13 on each, or 13,000. **Sell.**"
+
+</Without>
+
+<With>
+
+"The formula is for a watch that never sleeps. Here a path may dip below 90 at noon and live. With one look a day the option is worth 8.91. At 8.80 we would give away about 11,100. **Do not sell below 8.91.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is one look a day worth?">
+
+<ModelStep step="modelling">
+
+<Look at="killed-on-the-way" step={0}>
+
+We are modelling a share for a year, and a call that dies if a look finds the share at 90 or lower. The decision is the price at which a desk sells the contract, given how often it is looked at.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The looks come at fixed times, and nothing is paid at the touch. Both can be read in the contract.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price does not jump. If it opens far below yesterday's close, it passes the barrier without standing there.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One volatility for all levels of the share. The barrier is about what happens near 90, the strike about what happens near 100, and a <Term id="smile">smile</Term> says that the two are not alike.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Let $v_k(x)$ be the value directly after look number $k$, for a call that is still alive and a log price $x$. On the last look it is the payoff. Before that,
+
+$$
+v_{k-1}(x) = e^{-r\Delta t}\int_{h}^{\infty} v_k(y)\,p(y - x)\,dy .
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$, $y$ | Log price, today's price is 0 | none | on a grid |
+| $h$ | Barrier, $\log(H/S)$ | none | −0.105 |
+| $\Delta t$ | Time between two looks | years | 1/252 for daily |
+| $p$ | Density of the move between two looks | per unit of log price | a bell |
+| $r$, $\sigma$ | Rate, volatility | per year, per root of a year | 0.05, 0.20 |
+
+The integral begins at $h$. That is the barrier: whatever a look finds below it counts as zero.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`v_{k-1}(x) = \htmlData{term=disc}{e^{-r\Delta t}}\int_{\htmlData{term=wall}{h}}^{\infty} v_k(y)\,\htmlData{term=move}{p(y - x)}\,dy`,
+  ]}
+  terms={[
+    { id: 'disc', label: 'Discount over one step' },
+    { id: 'wall', label: 'Only prices that are alive' },
+    { id: 'move', label: 'Chance of each move' },
+  ]}
+  lines={[
+    { code: 'x = h + side * dx * np.arange(n)', term: 'wall' },
+    { code: 'P = chances(x)', term: 'move' },
+    { code: 'P = np.exp(-r * dt) * P', term: 'disc' },
+    { code: 'for _ in range(looks - 1):' },
+    { code: '    value = P @ value' },
+  ]}
+/>
+
+`P` is a table: row by row a price today, column by column a price at the next look. One matrix product carries the value back by one look, for all prices at once. It is the tree of lesson 10.3 with many branches.
+
+<PythonCell cell={cells.looks} />
+
+With a single look, at expiry, the barrier does nothing: a price below 90 pays nothing anyway. Each further look takes something away. After 252 looks the price is still 0.25 above 8.666, the price with a watch all the time.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A grid can hide a mistake as well as a simulation can. So here are 60,000 paths. Each is watched twice: by a clerk who looks at the close, and by the formula of lesson 6.6 for a touch between two closes.
+
+<PythonCell cell={cells.check} before={[cells.looks]} />
+
+All four prices agree with what we know from elsewhere, within one <Term id="standard-error">standard error</Term>. The two watchers saw the *same* paths. The clerk found 52.2% of them below 90, and in truth 54.8% were there. The missing 2.6% are alive for the clerk, and those of them that end above 100 pay.
+
+There is a shortcut. Lesson 6.6 tested the rule "move the barrier away by 0.5826 typical moves between two looks". It comes from [Broadie, Glasserman and Kou (1997)](https://ideas.repec.org/a/bla/mathfi/v7y1997i4p325-349.html). For daily looks it moves 90 to 89.34. The formula with this barrier gives 8.914, against 8.911 from the grid.
+
+The rule is an approximation, for one constant volatility and many looks at even distances. It is [not made for a share close to the barrier](https://people.maths.ox.ac.uk/howison/papers/discbarrier.pdf). With the barrier at 99.5, less than half a typical daily move below the share, it is 4% too low.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.looks]} />
+
+- **The distance of the barrier matters most** for the call that dies at 90. With the barrier at 85 it is almost an ordinary call.
+- **The volatility has two signs.** From 15% to 25% the ordinary call gains 3.75, the call that dies at 90 gains only 1.49, and the call that dies at 130 loses more than half of its value. In the left picture its line has a top at a low volatility and falls from there.
+- **The number of looks** is worth more for the barrier at 130. There the paths that slip through are rich.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the volatility comes from data. The closes are <strong>synthetic</strong>: quiet days, and about five sudden falls a year.
+
+<PythonCell cell={cells.fit} before={[cells.looks, cells.sensitivity]} />
+
+- The same uncertain volatility, 19.2% ± 1.9%, leaves the ordinary call open by 0.7 to each side, and the call that dies at 90 by only 0.3. For the call that dies at 130 the low volatility gives the *high* price.
+- **What one volatility does not explain** is in the last lines. When a close first finds the share at 90 or lower, the model expects it at 89.4. With sudden falls it is at 89.0, and in one case out of 20 at 86.5 or lower. A desk that hedges the option with shares and wants to sell them at the barrier sells them there.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** in-out parity, and the difference between one look a day and a watch all the time.
+
+**Do not trust** a price from one volatility if the barrier and the strike are far apart, and no hedge in shares close to a reverse barrier.
+
+**What I would do differently because of this:** before I open a formula I read three lines of the contract: who looks, when, and what is paid at the touch.
+
+<SaveModel id="13.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.2 Barrier options" file="13-2-barrier-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the mirror breaks">
+
+**Nobody looks all the time.** This is <Term id="discrete-monitoring">discrete monitoring</Term>. The formula is then too low for a knock-out and too high for a knock-in. Move the barrier, or use the grid.
+
+**The price jumps over the barrier.** Then the path does not stand *at* 90 when it passes, and the reflection has no place to start. The static hedge fails in the same moment: you cannot close it at 90 if 90 was never traded.
+
+<Look at="two-legs-meet" step={2}>
+
+**The smile is not flat.** On a falling smile, options with low strikes have higher volatilities. If the puts at 81 trade three points above the call, closing the hedge half a year before the end costs 0.61. The formula with one volatility knows nothing about it. Which volatility belongs to a barrier is a question for a model that has a volatility at each level. Lesson 14.6 builds one.
+
+</Look>
+
+**The payoff is alive beyond the barrier.** Put a call that dies at 130 into the price formula without cutting its payoff first, and the result is wrong without any warning. The condition "zero beyond $H$" is part of the theorem.
+
+**The trend is forgotten.** A mirror without a weight is only right for a path without a trend. With $r = 5\%$ the weight is 0.85, with 12% it is 0.59.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. What the logger costs">
+
+A one-year put costs 8.20. The put that dies when the share touches 80, with one look a day, costs 1.90. Both can be exercised only at expiry. (a) What does the put cost that begins to live at a touch of 80, with the same looks? (b) The contract of (a) is changed to a watch all the time. Does it become dearer or cheaper?
+
+<Hint>
+
+For (b), ask which of the two contracts gains when more touches are found.
+
+</Hint>
+
+<Solution>
+
+(a) $8.20 - 1.90 = 6.30$, by in-out parity.
+
+(b) Dearer. More touches are found, so more of these puts begin to live. The knock-out becomes cheaper by the same amount, because their sum stays 8.20.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One mirror by hand">
+
+A share stands at 50, $r = 4\%$, $\sigma = 20\%$, no dividends. A one-year call with strike 50 costs 4.96. If the share stood at 40.50, the same call would cost 0.96. (a) What does the call cost that dies at 45, with a watch all the time? (b) What is the knock-in worth? (c) Someone uses the weight 1. Which way does the error go?
+
+<Hint>
+
+First find $\alpha$, then the mirror image of 50 at 45.
+
+</Hint>
+
+<Solution>
+
+(a) The mirror image is $45^2/50 = 40.5$. $\alpha = 1 - 0.08/0.04 = -1$, so the weight is $(50/45)^{-1} = 0.9$. The price is $4.96 - 0.9 \times 0.96 = 4.10$.
+
+(b) $0.9 \times 0.96 = 0.86$.
+
+(c) The weight 1 takes away 0.96, so the knock-out comes out too cheap, at 4.00.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `out_and_in(paths, K, H, D)`. It takes simulated paths, one per row, and gives back the prices of the call that dies and of the call that begins. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`(paths <= H).any(axis=1)` asks each row whether any of its entries is at $H$ or lower.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The average runs over all paths, dead ones too. If you average only over the survivors, you answer another question: what the option pays *if* it lives.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Volatility doubles">
+
+"You own a call that dies at a barrier above the share. The volatility doubles. Are you happy?"
+
+<Hint>
+
+What happens at a volatility of almost zero, and what at a very high one?
+
+</Hint>
+
+<Solution>
+
+It depends on where the share stands and how high the volatility was.
+
+Two things happen. The share can now end further above the strike, which helps. And it touches the barrier more often, which kills the option exactly where it pays most.
+
+At a very low volatility the first effect wins. A share that hardly moves stays near its forward, and a little more movement helps. At a very high volatility most paths touch 130, and nearly all the others end close to zero. So the price goes to zero. In between there is a top. With the share at 100, strike 100 and barrier 130 for one year, the top lies near 9%. From 20% on I would not be happy.
+
+A strong answer goes on to the hedge. Vega changes its sign, and so does gamma. It is long at one price of the share and short at another. So a hedge with one ordinary option does not stay a hedge, and a book of such options can look neutral today and be far from neutral after a move of 10%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The same price from the equation">
+
+Show without any path that $W(t, s) = (s/H)^{\alpha}\,V(t, H^2/s)$ solves the Black-Scholes equation if $V$ does. Then explain why $V - W$ is the price of the knock-out. Where do you use that the payoff is zero beyond $H$?
+
+<Hint>
+
+Use $x = \log(s/H)$. The equation becomes $v_t + \nu v_x + \frac12\sigma^2v_{xx} - rv = 0$, and $W$ becomes $w(t,x) = e^{\alpha x}v(t,-x)$. Note that $\alpha = -2\nu/\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+With $v$ and its derivatives taken at $-x$:
+
+$$
+\begin{aligned}
+w_x &= e^{\alpha x}(\alpha v - v_x) \\
+w_{xx} &= e^{\alpha x}(\alpha^2v - 2\alpha v_x + v_{xx}) .
+\end{aligned}
+$$
+
+Collect $\nu w_x + \frac12\sigma^2w_{xx}$, without the factor $e^{\alpha x}$:
+
+- in front of $v$: $\alpha(\nu + \frac12\sigma^2\alpha) = \alpha(\nu - \nu) = 0$,
+- in front of $v_x$: $-\nu - \sigma^2\alpha = -\nu + 2\nu = \nu$,
+- in front of $v_{xx}$: $\frac12\sigma^2$.
+
+This is $\nu v_x + \frac12\sigma^2v_{xx}$ at the point $-x$, and with $v_t - rv$ it is zero. So $W$ solves the equation.
+
+Now $U = V - W$ solves it too. At $s = H$ both terms are equal, so $U = 0$ there at all times. At $T$ and for $s > H$ the mirror point $H^2/s$ lies below $H$. **Here** we use that the payoff is zero there: $W(T, s) = 0$ and $U(T,s) = g(s)$.
+
+Follow the discounted $U$ along a path until the first touch or until $T$. It has no trend (lesson 11.2), so $U$ today is its average at that moment: 0 on the paths that touch, and the discounted payoff on the others. That is the knock-out. The growth condition on $g$ makes sure that the average may be taken (lesson 8.6).
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **In-out parity:** out plus in is the ordinary option. It needs the same terms and the same way of looking, and no model.
+- **The mirror with a trend:** the touched paths end like paths that start at $H^2/S$, each with the weight $(S/H)^\alpha$, $\alpha = 1 - 2r/\sigma^2$.
+- **The price:** $V(S) - (S/H)^\alpha\,V(H^2/S)$, for a payoff that is zero beyond $H$, constant $r$ and $\sigma$, no jumps and a watch all the time.
+- **Which paths die** counts for more than how many. A barrier at 90 takes 1.79 from the call at 100, and a barrier at 130 takes 7.12.
+- **Fewer looks** make a knock-out dearer. The gap falls only like one over the root of the number of looks.
+- **A reverse barrier** turns signs round: more volatility can make the option cheaper, and close to the barrier the delta of a call is negative.
+
+This lesson keeps the promise of 6.6 (reflection) and builds on 11.5 (the formula) and 13.1 (the cliff). Lesson 13.4 uses the lowest point of the path itself as a payoff, and lesson 15.1 meets the same barrier in a simulation.
+
+<FinishLesson id="13.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

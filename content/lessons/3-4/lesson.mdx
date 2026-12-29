@@ -1,0 +1,657 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One café has four reviews, all of them good. Another has 200 reviews, and 88% are good. Which one would you choose tonight, and can the feeling behind that choice be calculated?
+
+</Question>
+
+<Intuition title="Four good reviews are not 100%">
+
+<SceneBySlug slug="one-review-at-a-time" />
+
+You would not bet that every guest of the new café is happy, although every review says so. You know other cafés. Most of them please about three guests in four, and very few please everybody. Four reviews are not enough to forget that.
+
+So you hold two pieces of knowledge. One was there before the reviews. The other came with them. A sensible guess lies in between, and it moves towards the reviews as more of them come in.
+
+Lesson 2.2 did this for a claim that is true or false. Here the unknown is a *number*, such as a share or an average. In place of one probability you have a whole curve: a belief for every possible value. Each new piece of data bends the curve, and the rule for bending it is the same.
+
+</Intuition>
+
+<RealWorld title="Two cafés on the same street">
+
+Suppose you know the town well. Among its cafés, the share of happy guests is 75% on average, and two cafés out of three lie between 65% and 85%. The numbers are made up.
+
+This knowledge is worth as much as **16 reviews of which 12 were good**. (The maths below says why.) So put these 16 imagined reviews on the pile first, for every café, and then add the real ones.
+
+| | Real reviews | With the 16 of the town | Best guess |
+|---|---:|---:|---:|
+| Café A | 4 of 4 good | 16 of 20 | 80.0% |
+| Café B | 176 of 200 good | 188 of 216 | 87.0% |
+
+The raw shares say A, 100% against 88%. The best guesses say B. How sure is that? The chance that A is really the better one is 23%. You will compute it in practice problem 3.
+
+Café A may still catch up. If its perfect run goes on, it passes B with the 15th good review: $27/31 = 87.1\%$.
+
+Look at what the 16 reviews do in each row. For A they are most of the pile, and they move the number by 20 points. For B they are a small part, and they move it by one point.
+
+</RealWorld>
+
+<Maths title="A belief for every possible value">
+
+Call the unknown number $\theta$, read "theta". Before the data, your belief is a density $\pi(\theta)$, the <Term id="prior">prior</Term>. The model says how likely the data $x$ are for each $\theta$, and we write that as $f(x \mid \theta)$. Read as a function of $\theta$, this is the likelihood of lesson 3.2.
+
+<Statement kind="Theorem" name="Bayes' rule for an unknown number">
+
+If $0 < \int f(x \mid t)\,\pi(t)\,dt < \infty$, the belief after the data is
+
+$$
+\pi(\theta \mid x) = \frac{f(x \mid \theta)\;\pi(\theta)}{\int f(x \mid t)\,\pi(t)\,dt}.
+$$
+
+</Statement>
+
+This is the <Term id="posterior">posterior</Term>. It is Bayes' rule from lesson 2.2, with a sum over two cases replaced by an integral over all values. The bottom does not depend on $\theta$. It only makes the curve add up to 1. So in short,
+
+$$
+\text{belief after} \;\propto\; \text{likelihood} \times \text{belief before},
+$$
+
+where $\propto$ means "equal up to a constant factor".
+
+### An unknown share
+
+For a share $p$ between 0 and 1 there is a handy family of curves.
+
+<Statement kind="Definition" name="Beta distribution">
+
+For $a > 0$ and $b > 0$, the <Term id="beta-distribution">beta distribution</Term> Beta$(a, b)$ has the density
+
+$$
+\pi(p) = c\;p^{\,a-1}(1-p)^{\,b-1}
+$$
+
+for $0 < p < 1$, where $c$ makes it add up to 1. Its average is $m = \frac{a}{a+b}$ and its variance $\frac{m(1-m)}{a+b+1}$.
+
+</Statement>
+
+The town is Beta$(12, 4)$: average $12/16 = 75\%$, standard deviation $\sqrt{0.75 \times 0.25/17} = 10.5$ points.
+
+<Statement kind="Theorem" name="Counting on">
+
+Let $p$ have the prior Beta$(a,b)$. Given $p$, let the $n$ results be independent, each a success with chance $p$. If $k$ of them are successes, the posterior is Beta$(a+k,\ b+n-k)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Multiply likelihood and prior.**
+
+$$
+\underbrace{p^k(1-p)^{n-k}}_{\text{likelihood}} \times \underbrace{p^{\,a-1}(1-p)^{\,b-1}}_{\text{prior}}
+$$
+
+<Why>
+
+For results in a fixed order, independence turns the chance into a product: a factor $p$ for each success and $1-p$ for each failure. If only the number $k$ is known, there is an extra factor that counts the orders. It does not contain $p$, so it belongs to the constant.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Collect the powers.**
+
+$$
+p^{\,a+k-1}\,(1-p)^{\,b+n-k-1}
+$$
+
+<Why>
+
+Powers of the same base add up. This is the curve of Beta$(a+k, b+n-k)$, apart from the constant, and there is only one constant that makes it add up to 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Write the new average as a compromise.**
+
+$$
+\begin{aligned}
+\frac{a+k}{a+b+n} &= w\,\frac kn + (1-w)\,\frac{a}{a+b} \\[4pt]
+w &= \frac{n}{a+b+n}
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out the right side: $w \cdot \frac kn = \frac{k}{a+b+n}$, and $(1-w)\cdot\frac{a}{a+b} = \frac{a}{a+b+n}$. This needs $n \ge 1$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the prior counts like $a + b$ earlier results. For café A the reviews have the weight $4/20 = 20\%$, for café B $200/216 = 93\%$.
+
+### An unknown average
+
+Now let $\theta$ be an average, such as the true yearly skill of a manager. The data are summed up in an average $\bar x$ with the <Term id="standard-error">standard error</Term> $\mathrm{SE}$. Call $1/\text{variance}$ the <Term id="precision">precision</Term>.
+
+<Statement kind="Theorem" name="Precisions add up">
+
+Let $\theta$ be normal with mean $m$ and standard deviation $\tau > 0$. Given $\theta$, let $\bar x$ be normal with mean $\theta$ and a known standard deviation $\mathrm{SE} > 0$. Then the posterior of $\theta$ is normal, with
+
+$$
+\begin{aligned}
+\text{precision} &= \frac{1}{\tau^2} + \frac{1}{\mathrm{SE}^2} \\
+\text{mean} &= w\,\bar x + (1-w)\,m \\
+w &= \frac{1/\mathrm{SE}^2}{1/\tau^2 + 1/\mathrm{SE}^2} \\
+&= \frac{\tau^2}{\tau^2 + \mathrm{SE}^2}.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add the logarithms.** Up to terms without $\theta$, the logarithm of likelihood times prior is
+
+$$
+-\frac{(\bar x - \theta)^2}{2\,\mathrm{SE}^2} - \frac{(\theta - m)^2}{2\tau^2}.
+$$
+
+<Why>
+
+The density of a normal is $e$ to the power of minus the squared distance over twice the variance. A product becomes a sum of logarithms.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Sort by powers of $\theta$.**
+
+$$
+-\frac12\Bigl(\frac{1}{\mathrm{SE}^2} + \frac{1}{\tau^2}\Bigr)\theta^2 + \Bigl(\frac{\bar x}{\mathrm{SE}^2} + \frac{m}{\tau^2}\Bigr)\theta
+$$
+
+<Why>
+
+Multiply out both squares. The terms with $\bar x^2$ and $m^2$ do not contain $\theta$ and go into the constant.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare with a normal curve.** A normal with mean $M$ and precision $P$ has $-\frac12 P\theta^2 + PM\theta$ in its exponent. So
+
+$$
+\begin{aligned}
+P &= \frac{1}{\mathrm{SE}^2} + \frac{1}{\tau^2} \\
+M &= \frac{\bar x/\mathrm{SE}^2 + m/\tau^2}{P}.
+\end{aligned}
+$$
+
+<Why>
+
+The two factors of $\theta^2$ and $\theta$ fix a normal curve completely. Dividing by $P$ gives the weights in the theorem, and they add up to 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Lesson 3.1 turned an average down by the factor $\mu^2/(\mu^2 + \mathrm{SE}^2)$, and had the trouble that $\mu$ was the unknown itself. Here the same factor comes back with $\tau^2$ in place of $\mu^2$. That is the way out: $\tau$ is not about this one manager. It says how different managers are *in general*, and that can be learned from the others. This is <Term id="shrinkage">shrinkage</Term> with a reason.
+
+**Why the average of the posterior?** For any guess $g$, the average squared error is $\mathbb E[(\theta - g)^2 \mid x] = \operatorname{Var}(\theta \mid x) + (\mathbb E[\theta \mid x] - g)^2$. It is smallest when $g$ is the average of the posterior. For other costs another point may be better.
+
+### Little data and much data
+
+In both formulas the weight of the prior fades like $1/n$. This holds far beyond these two cases. The logarithm of the posterior is the log-likelihood plus the logarithm of the prior, and only the first one grows with $n$. The exact statement is the **Bernstein-von Mises theorem**, which we use without proof: for large $n$ the posterior is close to a normal curve around the maximum likelihood estimate, with its standard error. Its conditions are that the data are independent and the model is right, that the number of unknowns is fixed, that each $\theta$ gives a different distribution, that the conditions of lesson 3.2 hold (a smooth likelihood, the truth not on the edge), and that the prior density is continuous and above zero around the truth. Then two people with different priors end up in the same place.
+
+The last condition matters. **A prior that gives no chance to the truth and to everything near it stays wrong for ever.** Zero times anything is zero.
+
+### Two kinds of 95%
+
+<Statement kind="Definition" name="95% credible range">
+
+A range $C(x)$, computed from the data, is a 95% <Term id="credible-interval">credible range</Term> if $\mathbb P\bigl(\theta \in C(x) \mid x\bigr) = 0.95$.
+
+</Statement>
+
+For a normal posterior, take its mean ± 1.96 of its standard deviations. Compare this with the <Term id="confidence-interval">confidence interval</Term> $\bar x \pm 1.96\,\mathrm{SE}$ of lesson 3.3.
+
+| | Confidence range | Credible range |
+|---|---|---|
+| What is random | the range | the unknown number |
+| What the 95% says | the rule holds the truth in 95% of samples, for every fixed $\theta$ | given these data, $\theta$ is in here with a chance of 95% |
+| What it needs | a model of the data | the model **and** a prior |
+
+If $\tau$ is very large, the prior says almost nothing, $w$ is close to 1, and the two ranges have nearly the same ends. Their meaning still differs. And one more difference is easily missed.
+
+<Statement kind="Proposition" name="A credible range survives picking">
+
+Let $\theta$ be drawn from the prior, and the data from the model. Let $S$ be any set of results with a chance above zero. Then
+
+$$
+\mathbb P\bigl(\theta \in C(x) \mid x \in S\bigr) = 0.95.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Average over the results in $S$.** For every single result $x$ the chance is 0.95, so the average over all $x$ in $S$ is 0.95 too.
+
+<Why>
+
+This is the tower property of lesson 2.10: first condition on the exact result, then average over those that were picked. For a confidence range only the average over *all* results is known, for each fixed $\theta$. The results in $S$ may be the bad ones.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Take $S$ as "one of the best records". (Then $x$ holds the records of all managers. If they are independent, the other records say nothing about this one's skill, so the credible range stays the same.) You will see this at work below.
+
+</Maths>
+
+<Animation title="A beam with two weights">
+
+Put a block on a beam at the typical skill, and another one at the measured average. Each block weighs as much as its precision. The best guess is the point where the beam balances.
+
+<SceneBySlug slug="where-the-beam-balances" />
+
+In Explore, make the managers differ by only 1 point. Then even ten years of 12% move the guess by only about 1 point. That is not stubbornness. If all managers are nearly alike, a large difference between two records is mostly luck.
+
+</Animation>
+
+<QuantUse title="What a record of 12% is worth">
+
+**A pension fund** looks at a manager who beat the market by 12% a year for four years. The difference to the market moves by 10 points a year. So the average has a standard error of $10/\sqrt4 = 5$ points, and the test of lesson 3.3 gives $z = 2.4$ and $p = 0.016$.
+
+Suppose that the fund has followed many managers. Before fees, their true skill is 0 on average with a standard deviation of 2 points. Then
+
+$$
+\begin{aligned}
+w &= \frac{1/25}{1/4 + 1/25} = 0.138 \\
+\text{best guess} &= 0.138 \times 12 = 1.66 \\
+\text{spread} &= 1/\sqrt{1/4 + 1/25} = 1.86.
+\end{aligned}
+$$
+
+The credible range runs from −2.0 to 5.3. There is a chance of 81% that the manager has any skill at all. That sounds good, but the manager charges 2 points a year. The chance that the skill beats the fee is 43%.
+
+**Where does the 2 come from?** From the other managers. Their measured averages differ for two reasons, skill and luck. If the two are independent, the variances add up, as in lesson 2.10:
+
+$$
+\operatorname{Var}(\bar X) = \tau^2 + \mathrm{SE}^2.
+$$
+
+You can measure the left side and you know $\mathrm{SE}$. Subtract, and $\tau^2$ is left. To estimate the prior from many similar cases is called <Term id="empirical-bayes">empirical Bayes</Term>. The Python section does it for 5,000 funds.
+
+**A portfolio desk** can treat its return forecasts in the same way before it optimises (lesson 18.5). Lesson 3.12 does it to a whole table of covariances.
+
+<InYourPapers>
+
+Your main test ends in a range for the size of a change. Which sentence about it are you allowed to write: that it holds the truth in 95% of repetitions, or that the truth is in it with a chance of 95%? What would you have to add for the second one? A reader comes with an own belief about how much a reform can move a smile. With the few expiry cycles you have, how much would that belief still count? And if you report the largest of several changes, which of the two ranges still keeps its promise?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Paying for luck">
+
+<Compare title="A manager with 12% a year">
+
+<Without>
+
+"A record of 12% a year, and $p = 0.016$. The skill is real. After the fee of 2 points we expect 10% a year more than the market. Hire."
+
+</Without>
+
+<With>
+
+"Records like this mostly come from luck, because managers differ by only 2 points. Our best guess is 1.7% a year before the fee and −0.3% after it. Do not hire at this price. At a fee of half a point we would."
+
+</With>
+
+</Compare>
+
+Now 400 managers with the same risk and the same four years. A fund picks the 20 best.
+
+<SceneBySlug slug="ranges-of-the-winners" />
+
+<Compare title="Planning with the best 20 of 400">
+
+<Without>
+
+"Each of the 20 has a correct 95% range, and all of them lie high. Their average record is 11.6%. We plan with that, and lower what our members have to pay in."
+
+</Without>
+
+<With>
+
+"We chose them because of their records, so the ranges no longer hold what they promise. For the best 20 of 400 it is 57% and not 95%. The best guess for the group is 1.6% a year. We leave the payments as they are."
+
+</With>
+
+</Compare>
+
+The animation knows the truth. These 20 had an average skill of 1.5%, and only 11 of the 20 confidence ranges held the true value. We chose a sample whose counts are typical. The evidence is the 57%, which is the average over all samples. The first fund planned with more than seven times the real skill.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is this record worth the fee?">
+
+<ModelStep step="modelling">
+
+<Look at="where-the-beam-balances" step={0} />
+
+We are modelling the true skill of one manager, given a short record and what we know about managers in general. The decision is whether to pay a fee of 2 points a year.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Given the skill, the average of the record is normal around it. Four years hold many days, so the central limit theorem helps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know how skill is spread among managers. It has to be estimated, and funds that closed are often missing from the list.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Skill is normal. If most managers have none and a few have a lot, another prior is right. The `fit` step looks at this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Skill stays the same for years.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\theta &\sim N(m,\ \tau^2) \\
+\bar x \mid \theta &\sim N(\theta,\ \mathrm{SE}^2) \\
+w &= \frac{1/\mathrm{SE}^2}{1/\tau^2 + 1/\mathrm{SE}^2} \\
+\theta \mid \bar x &\sim N\bigl(w\bar x + (1-w)m,\ \text{spread}^2\bigr) \\
+\text{spread} &= \frac{1}{\sqrt{1/\tau^2 + 1/\mathrm{SE}^2}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\theta$ | True skill, before the fee | % a year | unknown |
+| $m$, $\tau$ | Mean and spread of skill among managers | % a year | 0 and 2 |
+| $\bar x$ | Average of the record | % a year | 12 |
+| $\mathrm{SE}$ | Standard error of that average | % a year | 5 |
+| $w$ | Weight of the record | none | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`w = \frac{\htmlData{term=record}{1/\mathrm{SE}^2}}{\htmlData{term=before}{1/\tau^2} + \htmlData{term=record}{1/\mathrm{SE}^2}}`,
+    String.raw`M = \htmlData{term=guess}{w\,\bar x + (1-w)\,m}`,
+    String.raw`\text{spread} = \htmlData{term=spread}{\frac{1}{\sqrt{1/\tau^2 + 1/\mathrm{SE}^2}}}`,
+  ]}
+  terms={[
+    { id: 'before', label: 'Precision of what we knew' },
+    { id: 'record', label: 'Precision of the record' },
+    { id: 'guess', label: 'The compromise' },
+    { id: 'spread', label: 'What stays open' },
+  ]}
+  lines={[
+    { code: 'before = 1 / tau**2', term: 'before' },
+    { code: 'record = 1 / se**2', term: 'record' },
+    { code: 'w = record / (before + record)' },
+    { code: 'guess = w * average + (1 - w) * m', term: 'guess' },
+    { code: 'spread = np.sqrt(1 / (before + record))', term: 'spread' },
+  ]}
+/>
+
+`norm.sf(z)` is the chance that a standard normal lies above $z$. With it we ask the question that matters for the decision: how likely is it that the skill beats the fee?
+
+<PythonCell cell={cells.skill} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The formula came from algebra. Three checks do without it.
+
+<PythonCell cell={cells.check} before={[cells.skill]} />
+
+- **The grid** multiplies prior and likelihood at 80,001 points. It knows nothing about precisions and gives the same answer.
+- **The managers** are drawn from the prior, and each gets a record. We keep those with a record near 12. This is what "given the data" means, carried out by brute force. Their true skill is about 1.6 on average, and not 12.
+- **The promises.** Over all managers both ranges hold 95% of the truths. Among the best 5% of records the confidence ranges fall to 57%, and the credible ones stay at 95%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.skill]} />
+
+**The spread of true skill matters most.** From half a point to 6 points it moves the best guess from 0.1 to 7.1. The length of the record and the risk come next. The measured average, the number everybody looks at, moves the guess from 0.6 to 2.8 while it goes from 4 to 20. So before you study one manager, study how different managers are.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now we learn the prior from data. These 5,000 funds are <strong>synthetic</strong>, so we know the truth, and we made it differ from our model on purpose: most funds have no skill, and a few have a lot. The records for the *next* four years are a test that a real researcher could run as well.
+
+<PythonCell cell={cells.fit} before={[cells.skill, cells.sensitivity]} />
+
+- **The spread of skill** comes out as 1.95, with a range from 1.6 to 2.2. The true value is 1.9. It took 5,000 funds to get there. With 400 funds the range would reach down to zero.
+- **The record itself is the worst forecast,** with a typical error of 5 points. To treat everybody alike is far better, and the best guess is a little better again.
+- **The model fails at the top.** For the 100 best funds it forecasts 2.5, and they earned 4.0 ± 1.3. The two groups furthest to the right in the chart lie well above the teal line. A normal prior does not know that a few funds are much better than the rest, so it takes them for lucky.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction and the rough size of the correction.** It holds up on new data, also for the winners.
+
+**Do not trust it at the far end.** What the best few deserve depends on the shape of the prior in its tail, and that is the part we know least.
+
+**What I would do differently because of this:** ask how different managers are before I look at one, and write the prior down before I see the record.
+
+<SaveModel id="3.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.4 Bayesian inference" file="3-4-bayesian-inference" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the belief is the problem">
+
+<Look at="one-review-at-a-time" step={3}>
+
+**The prior is too sure.** A belief worth 800 reviews cannot be moved by 200. If the raw data lie far outside your credible range, do not only report the range. Ask what the prior was based on.
+
+</Look>
+
+**The prior was made after a look at the data.** Then the same data count twice, and the range is too narrow. A prior learned from many other cases is fine. One that was adjusted until the answer looked right is not.
+
+**"No opinion" is an opinion too.** A flat curve looks neutral. But flat for a volatility $\sigma$ is not flat for the variance $\sigma^2$, and for a rare event a flat prior on the chance expects one case in two. With much data this hardly matters. With little data it can decide the answer.
+
+**The days are linked.** The formula takes $\mathrm{SE}$ as given. If neighbouring days resemble each other and the standard error ignores it, the record gets too much weight. Lesson 3.6 shows when that happens.
+
+**The unknown moves.** Skill fades, and a café changes its cook. Then old data should count less and less, and the belief must not become ever narrower. Lesson 3.14 adds this with the Kalman filter.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A new delivery service">
+
+In your experience, 90% of parcels come on time, and this experience is worth 20 parcels: Beta(18, 2). A new service delivers 10 parcels, and 6 are on time. What is your new belief, its average, and the weight of the 10 parcels?
+
+<Hint>
+
+Add the 6 to the first number and the 4 late ones to the second.
+
+</Hint>
+
+<Solution>
+
+The new belief is Beta(24, 6), with an average of $24/30 = 80\%$. The weight of the data is $10/30 = \frac13$.
+
+As a compromise: $\frac13 \times 60\% + \frac23 \times 90\% = 80\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long a record do you need?">
+
+Skill among managers has a standard deviation of 2 points and an average of 0. The difference to the market moves by 6 points a year for manager C and by 12 for manager D. Both show an average of 5% a year over 4 years. What is the best guess for each? After how many years does each record get half of the weight?
+
+<Hint>
+
+The standard errors are 3 and 6. The weight is one half when the standard error equals $\tau$.
+
+</Hint>
+
+<Solution>
+
+For C: $w = 4/(4+9) = 0.308$, so the best guess is 1.54%. For D: $w = 4/(4+36) = 0.1$, and the best guess is 0.50%.
+
+Half of the weight needs $\text{risk}/\sqrt Y = 2$, so $Y = (\text{risk}/2)^2$. That is 9 years for C and 36 years for D.
+
+The same record says three times as much about C. Low risk does not make a manager better. It makes the skill easier to see.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `chance_a_is_better(good_a, all_a, good_b, all_b)`. It gives back the chance that café A pleases a larger share of guests than café B, when both start from the belief about the town. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.better} />
+
+<Hint>
+
+There is no short formula. Draw many shares for A from its posterior with `rng.beta(first, second, size)`, do the same for B, and count how often A's share is the larger one.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.better.solution} />
+
+`share_a > share_b` is a list of true and false, and its average is the share of true. The exact value is 23.2%, and 200,000 draws come within about 0.2 points.
+
+With a flat first belief, Beta(1, 1), the answer would be 48%, almost a coin toss. The 16 imagined reviews make the difference.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A Sharpe ratio of 2">
+
+A researcher shows a strategy with a Sharpe ratio of 2.0 over one year. In the past, strategies at this desk turned out to have a true Sharpe ratio of 0.3 on average, with a standard deviation of 0.5. What do you expect for next year? It was the best of 30 strategies. Does that change your answer?
+
+<Hint>
+
+The standard error of a Sharpe ratio after $Y$ years is about $1/\sqrt Y$ when the ratio itself is not large. Take it as 1 here.
+
+</Hint>
+
+<Solution>
+
+The weight of the record is $0.25/(0.25 + 1) = 0.2$. So the best guess is $0.2 \times 2.0 + 0.8 \times 0.3 = 0.64$. The spread is $1/\sqrt{4+1} = 0.45$.
+
+Does it matter that it was the best of 30? If the prior describes the 30 strategies well and their results are independent, no. The belief given this result is the same, whatever made you look at it. A confidence range would have to be corrected.
+
+A strong answer adds the condition. The prior must describe the strategies as they were *before* the choice. If the 0.3 and 0.5 come from strategies that had passed a filter, or if the 30 are versions of one idea, the calculation no longer holds. Lesson 19.3 treats the same problem from the other side.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Same data, two p-values">
+
+A machine should make as many parts that are too long as too short, so a fair coin is the claim under test. Two inspectors both see 12 parts, 9 too long and 3 too short. Ann had planned to check 12 parts. Ben had planned to check until he finds the third short one. Compute the one-sided p-value for each. Then show that a Bayesian with any prior on the share $p$ of long parts reaches the same belief in both cases.
+
+<Hint>
+
+For Ann, count results with 9 or more long parts out of 12. For Ben, "at least as extreme" means that the third short part comes at part 12 or later, so there are at most 2 short ones among the first 11.
+
+</Hint>
+
+<Solution>
+
+**Ann:** $\bigl(\binom{12}{9} + \binom{12}{10} + \binom{12}{11} + \binom{12}{12}\bigr)/2^{12} = 299/4{,}096 = 0.073$. Not significant at 5%.
+
+**Ben:** $\bigl(\binom{11}{0} + \binom{11}{1} + \binom{11}{2}\bigr)/2^{11} = 67/2{,}048 = 0.033$. Significant.
+
+The likelihoods are $\binom{12}{9}p^9(1-p)^3$ for Ann and $\binom{11}{2}p^9(1-p)^3$ for Ben, whose last part must be a short one. They differ only by a constant factor, 220 against 55. The constant cancels in Bayes' rule, so any prior gives the same posterior.
+
+A p-value also counts results that did not happen, and the plan decides which ones those are. A posterior uses only the result that did happen. That does not make the plan unimportant: a p-value is honest only if the plan was fixed before, and a posterior is only as good as its prior.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The rule:** belief after ∝ likelihood × belief before.
+- **A share:** Beta$(a, b)$ becomes Beta$(a+k,\ b+n-k)$. The prior is worth $a + b$ results.
+- **An average:** precisions add up, and the record gets the weight $\tau^2/(\tau^2 + \mathrm{SE}^2)$.
+- **How much to believe a record** depends on how different the others are.
+- **Two kinds of 95%:** a confidence range is a promise about a rule, a credible one about this case. Only the second survives picking the winners, and only if the prior is right.
+
+This lesson builds on 2.2 (Bayes' rule) and 3.2 (likelihood), and gives the shrinkage of 3.1 its reason. Lesson 3.12 shrinks a table of covariances, 3.14 lets the unknown number move, and 18.5 uses the same formula to mix a view with the market.
+
+<FinishLesson id="3.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

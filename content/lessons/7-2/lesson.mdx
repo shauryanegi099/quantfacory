@@ -1,0 +1,608 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your position changes all the time, and so does the price. What is the total gain, and does it matter at which moment you fixed each position?
+
+</Question>
+
+<Intuition title="Decide first, then the world moves">
+
+<SceneBySlug slug="decide-then-move" />
+
+A gain is always made in the same order. First you hold something. Then its price moves. The gain is what you held times the move.
+
+If the position changes, you repeat this for each move and add up. Nothing about that is difficult, as long as the changes come one by one.
+
+It gets difficult when the position depends on the price itself and changes all the time. For each move, the position before and the position after are then a little different. Which of the two belongs in the sum? For a smooth price the answer makes no difference in the end. For a Brownian price it can make a lasting difference, however finely you cut.
+
+**The position before the move is the only one you can hold when the move begins.** That is the choice this lesson builds on.
+
+</Intuition>
+
+<RealWorld title="A farmer with a grain store">
+
+A farmer sells and buys back grain every evening. The rule: *keep one tonne for every coin that the price stands above Monday's price*. The price moves overnight.
+
+Here is one week. The price column shows the evening price, counted from Monday's. The tonnes are set by the evening price, or, in the last two columns, by the price of the next morning.
+
+| Night | Price | Move | Held, evening | Gain | Held, morning | "Gain" |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | +2 | 0 | 0 | 2 | +4 |
+| 2 | 2 | −1 | 2 | −2 | 1 | −1 |
+| 3 | 1 | +3 | 1 | +3 | 4 | +12 |
+| 4 | 4 | −2 | 4 | −8 | 2 | −4 |
+| 5 | 2 | +1 | 2 | +2 | 3 | +3 |
+| **All** | | **+3** | | **−5** | | **+14** |
+
+The price rose by 3, the rule follows the price, and the farmer lost 5 coins. The reason is the order of things. After the good third night the farmer went up from 1 tonne to 4, and those 4 tonnes met the fall of the fourth night.
+
+The last column is what a careless record would show. It multiplies each move by the tonnes that the rule gives *after* the move. That farmer sells before each fall and buys before each rise, by magic.
+
+Where does the difference of 19 come from? On each night, the morning tonnes are the evening tonnes plus the move. So each night the careless record is larger by the move times the move: $4 + 1 + 9 + 4 + 1 = 19$. These are the <Term id="quadratic-variation">squared moves</Term> of lesson 7.1 again.
+
+And halfway between the two records stands $4.5 = 3^2/2$. That is what school calculus gives for $\int x\,dx$ from 0 to 3.
+
+</RealWorld>
+
+<Maths title="An integral that respects the order">
+
+From here on, all averages are under one probability P, under which $B$ is a <Term id="brownian-motion">Brownian motion</Term> with $B_0 = 0$.
+
+### Step 1: positions that change a few times
+
+<Statement kind="Definition" name="Simple strategy and its gain">
+
+Take fixed times $0 = t_0 < t_1 < \dots < t_n = T$. Hold the position $\xi_i$ (read "xi") from just after $t_i$ up to $t_{i+1}$. Each $\xi_i$ must be **known at time $t_i$**, and $\mathbb E[\xi_i^2]$ must be finite. The gain is
+
+$$
+\int_0^T H_t\,dB_t \;=\; \sum_{i=0}^{n-1} \xi_i\,\bigl(B_{t_{i+1}} - B_{t_i}\bigr),
+$$
+
+where $H_t = \xi_i$ for $t_i < t \le t_{i+1}$.
+
+</Statement>
+
+"Known at time $t_i$" means: it can be worked out from what has happened up to $t_i$, and it is independent of the moves that come later. This is the farmer's evening decision. The integral sign is so far only a short way to write the sum.
+
+### Step 2: positions that change all the time
+
+Now let $H_t$ change at every moment, for example $H_t = B_t$. We cannot multiply by a speed, because $B$ has none (lesson 6.3). But we can copy $H$ with a staircase: look at $H$ at some times, and hold that value until the next. Finer stairs copy it better. Do the gains of the stairs settle down?
+
+They do, thanks to one rule about distances. For two simple strategies $G$ and $H$,
+
+$$
+\begin{aligned}
+\mathbb E\Bigl[\Bigl(\int_0^T\! G\,dB &- \int_0^T\! H\,dB\Bigr)^2\Bigr] \\
+&= \mathbb E\int_0^T (G_t - H_t)^2\,dt .
+\end{aligned}
+$$
+
+In words: **the gains are exactly as far apart as the positions are.** The distance on the left is between two gains, averaged over all paths. The one on the right is between two positions, averaged over all paths and added up over time. This rule is the Itô isometry. Lesson 7.3 proves it.
+
+<Statement kind="Theorem" name="The Itô integral">
+
+Let the position $H$ satisfy two conditions:
+
+1. **It uses only what is known at the time.** (Strictly: $H$ is progressively measurable. This holds, for example, for every position that is known at the time and has continuous paths.)
+2. **It is not too large:** $\displaystyle\mathbb E\int_0^T H_t^2\,dt < \infty$.
+
+Then there are simple strategies $H^n$ with $\mathbb E\int_0^T (H_t - H^n_t)^2\,dt \to 0$. Their gains converge in <Term id="mean-square">mean square</Term>. The limit is the same for every such choice of $H^n$, up to events of probability 0. It is called the <Term id="ito-integral">Itô integral</Term> $\int_0^T H_t\,dB_t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The gains come together.** If $H^n$ and $H^m$ are both close to $H$, they are close to each other, and so are their gains.
+
+<Why>
+
+This is the distance rule. The difference of two simple strategies is again a simple strategy: use the change times of both.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the gains have a limit.**
+
+<Why>
+
+Random variables with a finite average square are like points in a space, with the root of the average squared difference as distance. This space has no holes: a sequence whose members come together has something to come together at. That fact is taken from analysis.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The limit does not depend on the staircase.** Take two different sequences for the same $H$, and shuffle them into one: $H^1, G^1, H^2, G^2, \dots$
+
+<Why>
+
+The shuffled sequence also comes close to $H$, so its gains have one limit. Both halves of it must go there.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+That a suitable staircase exists for *every* $H$ with the two conditions is a technical proof that we take on trust. For the positions of this module you can see it directly. If $\mathbb E[(H_t - H_s)^2]$ is small whenever $s$ and $t$ are close, then the staircase that takes $H$ at the start of each piece comes close to $H$, and the sums $\sum_i H_{t_i}\,\Delta B_i$ converge to the integral.
+
+</Aside>
+
+### Step 3: the first real example
+
+What is $\int_0^T B_t\,dB_t$? Both conditions hold: $B_t$ is known at time $t$, and $\mathbb E\int_0^T B_t^2\,dt = \int_0^T t\,dt = T^2/2$ is finite.
+
+<Derivation>
+
+<Step>
+
+**Put the staircase into the sum and use the algebra of the rink.**
+
+$$
+\sum_i B_{t_i}\,\Delta B_i = \tfrac12 B_T^2 - \tfrac12\sum_i (\Delta B_i)^2
+$$
+
+<Why>
+
+Lesson 7.1 showed $B_T^2 = \sum 2B_{t_i}\Delta B_i + \sum(\Delta B_i)^2$. Solve for the first sum and halve it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let the pieces shrink.**
+
+$$
+\int_0^T B_t\,dB_t = \tfrac12\bigl(B_T^2 - T\bigr)
+$$
+
+<Why>
+
+The squared moves add up to $T$ in the limit (lesson 6.4). The staircases come close to $B$, because $\mathbb E[(B_t - B_s)^2] = t - s$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Check it on the farmer's week, where the squares add up to 19: $\frac12(3^2 - 19) = -5$.
+
+### Left, middle and right
+
+Now read the position somewhere else. At a share $\lambda$ of the way through each move it is $B_{t_i} + \lambda\,\Delta B_i$. The sum becomes
+
+$$
+\begin{aligned}
+\sum_i \bigl(B_{t_i} &+ \lambda\,\Delta B_i\bigr)\Delta B_i \\
+&\longrightarrow\; \tfrac12\bigl(B_T^2 + (2\lambda - 1)\,T\bigr).
+\end{aligned}
+$$
+
+| Position read | $\lambda$ | Limit | Average | Name |
+|---|---:|---|---:|---|
+| before the move | 0 | $\frac12(B_T^2 - T)$ | $0$ | Itô |
+| halfway | $\frac12$ | $\frac12B_T^2$ | $\frac12T$ | <Term id="stratonovich-integral">Stratonovich</Term> |
+| after the move | 1 | $\frac12(B_T^2 + T)$ | $T$ | backward Itô |
+
+All three limits exist. None of them is a miscalculation. But only the first is made of positions that a person could hold, and only the first has an average gain of 0 on a price that has no direction.
+
+### Which positions are allowed?
+
+| Position at time $t$ | Known? | $\mathbb E\int H^2dt$ finite? | |
+|---|---|---|---|
+| any fixed plan $h(t)$ with $\int_0^T h^2dt < \infty$ | yes | yes | allowed |
+| $B_t$, or $B$ an hour ago | yes | yes | allowed |
+| the highest value of $B$ so far | yes | yes | allowed |
+| the highest value of the whole year | **no** | yes | not allowed |
+| the final value $B_T$ | **no** | yes | not allowed |
+| $e^{B_t^2}$ on $[0,1]$ | yes | **no** | see below |
+
+The word for "known at the time" is <Term id="adapted">adapted</Term>.
+
+The last row is adapted, but a few rare paths make its average infinite. For such positions the integral can still be defined if $\int_0^T H_t^2\,dt$ is finite with probability 1, which holds for every adapted position with continuous paths. The staircase sums then converge in probability, and in general not in mean square. We state this without proof. And one property can get lost: the gain need not be a fair game any more, and its average need not be 0. It is only a *local* martingale. Lesson 7.7 shows how that happens.
+
+</Maths>
+
+<Animation title="Three totals that never meet">
+
+The three rules are now tried on a Brownian path, with 2 pieces, then 4, up to 2,048. In the picture on the left "middle" means the path at the middle *time* of each piece. That has the same limit as the average of both ends.
+
+<SceneBySlug slug="left-middle-right" />
+
+The bars from the start and from the end of each piece soon look the same. The totals do not come together. Each pair of bars differs by one tiny move, the move is multiplied by itself, and there are thousands of them.
+
+</Animation>
+
+<QuantUse title="A trend follower and a formula for the year">
+
+A desk follows trends. The price starts at 100, and the desk holds 10 shares for every 1 that the price stands above 100. Below 100 it is short. Suppose the price has no trend at all: $S_t = 100 + 20B_t$, with $t$ in years. This is a made-up price, and we leave out costs.
+
+The position is $10(S_t - 100) = 200B_t$, and a small move is worth $20\,dB_t$ per share. The gain of a year of constant trading is
+
+$$
+\begin{aligned}
+\int_0^1 200B_t \times 20\,dB_t &= 4{,}000 \times \tfrac12(B_1^2 - 1) \\
+&= \tfrac{10}{2}\bigl(X^2 - 20^2\bigr),
+\end{aligned}
+$$
+
+where $X = 20B_1$ is how far the price moved over the year.
+
+This says a lot about the strategy:
+
+- If the price ends where it began, the desk loses 2,000. That is also the worst case.
+- If it ends 40 away, up *or* down, the desk gains 6,000.
+- It has a good year only when the price moves by more than 20, one standard deviation. That happens in 31.7% of years.
+- On average it gains 0. Many small losses pay for a few large gains.
+
+It is also the farmer's rule, with larger numbers. But nobody trades all the time. How far from the formula is a desk that trades 16 times a year?
+
+<SceneBySlug slug="steps-close-in" />
+
+This is the definition of the integral, seen at work. The staircase of positions comes closer to the wish, and the gain comes closer to the formula. With daily trading the typical miss is $4{,}000/\sqrt{2 \times 252} = 178$, on gains that run into thousands.
+
+<InYourPapers>
+
+A settlement price in your files stands for one day. Is it the price at one instant, or an average over a stretch of trading? The documents about your data will say. Then go through the numbers that one row of your table joins: were they all read at the same moment? For which of your calculations does that matter, and for which does it not?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A profit made of squared moves">
+
+<Compare title="The backtest of the trend rule">
+
+<Without>
+
+"The rule gained 4,000 a year on average, over 5,000 simulated years, without a single losing year. A strategy that never loses deserves more money. Hold 100 shares per point, not 10."
+
+</Without>
+
+<With>
+
+"The simulated price has no trend, so where does the money come from? The code multiplies each move by the position *after* it. That adds 10 times the squared moves: $10 \times 400 = 4{,}000$ a year. With the position before the move the average is 0, and two years out of three lose. Do not trade it."
+
+</With>
+
+</Compare>
+
+<Compare title="Would trading more often help?">
+
+<Without>
+
+"We follow the trend only once a week and react late. If we adjust every hour, we catch each move earlier, and the rule becomes profitable."
+
+</Without>
+
+<With>
+
+"On a price without trend the average is 0 for weekly and for hourly trading. More trades only bring each year closer to $5(X^2 - 400)$, whatever $X$ turns out to be. Hourly trading costs more and earns nothing for it. If you run the rule at all, stay with weekly."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when was the position known?">
+
+<ModelStep step="modelling">
+
+<Look at="steps-close-in" step={1} />
+
+We are modelling the yearly gain of a rule that changes its position with the price. The decision is whether to believe a profit that a backtest shows.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each position is fixed before the move it earns. This is only reasonable if somebody has checked the code.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+You can trade at the price you see, in any amount, at no cost.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price has no trend, and its moves have one typical size. For testing a rule this is useful: a rule that wins here is wrong.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price never jumps, and one can trade day and night.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_t &= S_0 + \nu B_t \\
+\xi_i &= c\,\bigl(S_{t_i} + \lambda\,\Delta S_i - S_0\bigr) \\
+\text{gain} &= \sum_i \xi_i\,\Delta S_i \\
+&\approx \tfrac c2\bigl(X^2 + (2\lambda - 1)\,\nu^2T\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $c$ | Shares per 1 of price above the start | shares per unit of money | 10 |
+| $\nu$ | Spread of the price after one year | money per root of a year | 20 |
+| $\lambda$ | Share of the move already seen | none | 0 honest, 1 peeking |
+| $\xi_i$ | Position during move $i$ | shares | |
+| $X$ | Move of the whole year, $S_T - S_0$ | money | |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=position}{\xi_i} = c\,\bigl(\htmlData{term=read}{S_{t_i} + \lambda\,\Delta S_i} - S_0\bigr)`,
+    String.raw`\text{gain} = \sum_i \htmlData{term=position}{\xi_i}\,\htmlData{term=move}{\Delta S_i}`,
+  ]}
+  terms={[
+    { id: 'read', label: 'The price the rule reads' },
+    { id: 'position', label: 'Position' },
+    { id: 'move', label: 'The move' },
+  ]}
+  lines={[
+    { code: 'move = np.diff(S, axis=1)', term: 'move' },
+    { code: 'read = S[:, :-1] + share * move', term: 'read' },
+    { code: 'position = per_unit * (read - S0)', term: 'position' },
+    { code: 'gain = (position * move).sum(axis=1)' },
+  ]}
+/>
+
+`share` is $\lambda$. With `share=0` the rule reads the price before the move. The whole difference between an honest and an impossible backtest is this one number.
+
+<PythonCell cell={cells.strategy} />
+
+The same price paths, the same rule. Read before the move it earns nothing on average, and has a good year in 31.8% of cases. Read after the move it gains about 4,000, and its worst year out of 5,000 is still a gain.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.strategy]} />
+
+The average is within one standard error of 0. The distance to the formula matches the theory, and it halves with four times as many trades. (The worst year in the first cell, −2,685, is below the limit of −2,000. That is this same distance. With 252 trades you are near the formula, not on it.)
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.strategy]} />
+
+**The moment of reading matters most.** A rule that sees only the first tenth of each move already gains about 400 a year from nothing. The number of trades and the size of the moves do not create a gain: in those rows the average stays within about one standard error of 0.
+
+In the chart, the three curves have the same shape. Reading later shifts the whole curve to the right, by about 2,000 for each half of the move.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now play the auditor. Somebody hands you a backtest: prices and daily gains over two years. The report says "10 shares per 1 of price above the start". When did the rule read the price? The data is <strong>synthetic</strong>, so that we know the answer: it used the average of the old and the new price, $\lambda = 0.5$. It also paid 4 a day that the report does not mention.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.strategy]} />
+
+- The first model estimates $\lambda = 0.41 \pm 0.02$. The range is narrow, and the truth is outside it. A range measures luck. It does not know that the model lacks something.
+- The model gives itself away by what it leaves over: −2.8 a day, which is far from 0. So a fixed amount per day is missing.
+- With that amount in the model, $\lambda$ comes out as 0.50. The report shows a gain of 2,768. With the position fixed before each move it would have been a loss of 993.
+
+This works because we know the rule. If the rule is secret, the squares cannot be told apart from skill in this way. Then ask for the code.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the bookkeeping.** Position before, times the move after. It holds for every price, with or without trend.
+
+**Do not trust the average of 0** for a real price. A trend, a cost or a jump would change it.
+
+**What I would do differently because of this:** run every new rule on simulated prices without a trend first. If it makes money there, search the code for the position that knows too much.
+
+<SaveModel id="7.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.2 Building the Itô integral" file="7-2-ito-integral" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the definition stops">
+
+**The position knows the future.** Take $H_t = B_T$, held from the start. As a sum, $\sum B_T\,\Delta B_i = B_T \times B_T$. That is a number, and its average is $T$, not 0. But it is not an Itô integral. The distance rule needs positions that are independent of the moves after them, and this one is not.
+
+**Trading has a cost.** The sizes of the moves of a Brownian path add up without limit when the pieces get finer (the first row of the table in lesson 7.1). A position like $B_t$ would have to trade an unlimited number of shares per day. With a cost for each share, trading all the time is ruinous. The integral is the limit of *free* trading. Lesson 12.5 looks for the best compromise.
+
+**The price jumps.** If the price can jump at one instant, "before" needs more care. The position must be the one held just before the jump, and not the one at the instant of the jump. On a continuous price path it makes no difference. Lesson 8.8 comes back to it.
+
+<Look at="left-middle-right" step={2}>
+
+**The other integrals are not wrong.** In physics, a rough noise often stands for a smooth and very fast one. Then the halfway rule describes the system better, and it keeps the ordinary chain rule. Lesson 7.6 translates between the two. For gains from trading the question is decided by the order of events.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four moves">
+
+A price, counted from its start, goes 0, 1, 3, −1, 1. Your position is always equal to the last price you have seen. What do you gain? What would you gain if each position were read after its move? Check both with the squared moves.
+
+<Hint>
+
+The moves are $+1, +2, -4, +2$. The positions before them are $0, 1, 3, -1$.
+
+</Hint>
+
+<Solution>
+
+Before: $0 + 2 - 12 - 2 = -12$. After: the positions are $1, 3, -1, 1$, and the gain is $1 + 6 + 4 + 2 = 13$.
+
+The squares add up to $1 + 4 + 16 + 4 = 25$. The price ends at 1. So the formula gives $\frac12(1 - 25) = -12$ and $\frac12(1 + 25) = 13$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Why the miss is 178">
+
+Cut $[0,T]$ into $n$ equal pieces of length $h$, and copy $H_t = B_t$ by a staircase that takes the value at the start of each piece. Compute $\mathbb E\int_0^T(B_t - B_{t_i})^2\,dt$, where $t_i$ is the start of the piece that holds $t$. Use the distance rule to find the typical miss of the staircase's gain. Apply it to the trend follower with daily trading.
+
+<Hint>
+
+At a time $s$ after the start of a piece, the average squared gap is $s$. Add up over one piece first.
+
+</Hint>
+
+<Solution>
+
+Over one piece: $\int_0^h s\,ds = h^2/2$. Over $n$ pieces: $nh^2/2 = Th/2 = T^2/(2n)$.
+
+By the distance rule this is the average squared difference between the gains. So the typical miss is $T/\sqrt{2n}$.
+
+The trend follower's gain is $200 \times 20 = 4{,}000$ times $\int B\,dB$. With $T = 1$ and $n = 252$ the miss is $4{,}000/\sqrt{504} = 178$, as in the second cell. It falls like $1/\sqrt n$, so four times as many trades halve it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `trading_gain(position, price)`. Here `position[i]` was decided when `price[i]` was the newest price. Both arrays have the same length. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.tradingGain} />
+
+<Hint>
+
+There is one move less than there are prices. Which entry of `position` never earns anything?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.tradingGain.solution} />
+
+For the farmer's week it prints −5. The last position is dropped, because no move follows it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Decided at the close, traded at the close">
+
+A backtest decides each position from today's closing price and books the trade at that same closing price. The position then earns tomorrow's move. A colleague says this is look-ahead. Another says it is exactly the Itô integral. Who is right?
+
+<Hint>
+
+Separate two questions: which move does the position earn, and could the trade have been done at that price?
+
+</Hint>
+
+<Solution>
+
+Both have a point. The sum has the right form: the position is known when the move that it earns begins. On a price without trend it gains 0 on average. No squared moves slip in, so it is not the mistake of this lesson.
+
+But it assumes that you see the price and trade at it in the same instant. In practice you must send the order before the closing price is known, or trade a little later at another price. If the rule reacts strongly to the last move, this can matter. For example, a rule that buys after each fall and sells after each rise lives from small reversals, and those may be gone a minute later.
+
+A strong answer proposes a test: delay each trade by one step and see how much of the profit is left. For a slow rule most of it should stay. If one step of delay destroys the profit, the profit was in the assumption.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The path at the middle time">
+
+In the animation, "middle" is the path at the middle time $m_i$ of each piece, and not the average of both ends. Show that $\sum_i B_{m_i}\,\Delta B_i$ tends to $\frac12B_T^2$ in mean square as well, for $n$ equal pieces of length $h$.
+
+<Hint>
+
+Let $u$ be the move over the first half of a piece and $v$ the move over the second half. Compare $(a + u)(u + v)$ with $\frac12\bigl[(a+u+v)^2 - a^2\bigr]$.
+
+</Hint>
+
+<Solution>
+
+With $a = B_{t_i}$, the term of the sum is $(a+u)(u+v)$. The matching piece of $\frac12B_T^2$ is
+
+$$
+\begin{aligned}
+\tfrac12\bigl[(a+&u+v)^2 - a^2\bigr] \\
+&= a(u+v) + \tfrac12(u+v)^2.
+\end{aligned}
+$$
+
+The difference is
+
+$$
+\begin{aligned}
+u(u+v) - \tfrac12(u+v)^2 &= \tfrac12(u+v)(u-v) \\
+&= \tfrac12(u^2 - v^2).
+\end{aligned}
+$$
+
+Now $u$ and $v$ are independent and both $N(0, h/2)$. So $u^2$ and $v^2$ have the same average, and the difference has mean 0. The variance of $u^2$ is $2(h/2)^2 = h^2/2$, so $\frac12(u^2 - v^2)$ has the variance $\frac14(h^2/2 + h^2/2) = h^2/4$.
+
+Different pieces are independent. Over $n = T/h$ of them the variance is $Th/4$, which goes to 0.
+
+What saves the middle is symmetry. The half of the move that has been seen and the half that is still to come have squares of the same average size, and they cancel.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Gain:** position before the move, times the move, added up. Nothing else is a gain.
+- **Itô integral:** copy the position by staircases. When the positions come together, the gains do too. The limit is the integral.
+- **Allowed positions:** known at the time, and $\mathbb E\int_0^T H_t^2\,dt$ finite.
+- **First example:** $\int_0^T B\,dB = \frac12(B_T^2 - T)$. Halfway gives $\frac12B_T^2$, after the move $\frac12(B_T^2 + T)$.
+- **In a backtest:** a position that knows part of its move collects squared moves, and they are never negative.
+
+This lesson builds on 7.1 (the squares that remain), 6.4 (they add up to the time) and 2.10 (only what was known). Next, 7.3 proves the distance rule and shows that the gain is a martingale. Lesson 7.4 finds integrals like $\int B\,dB$ without cutting anything into pieces.
+
+<FinishLesson id="7.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

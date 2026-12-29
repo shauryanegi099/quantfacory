@@ -1,0 +1,598 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You look after four option positions. The evening report says: delta 0, gamma 0, vega 0. A colleague says: "Then you own nothing. Go on holiday." What would you like to see before you pack?
+
+</Question>
+
+<Intuition title="The sum is zero, the parts are not">
+
+<SceneBySlug slug="zero-made-of-large-numbers" />
+
+All option positions that are managed together form an <Term id="options-book">options book</Term>. You do not hedge each position alone. You add up the Greeks, and hedge what is left. That saves a great deal of trading, because much of it cancels.
+
+But a zero can be made in two ways. It can be made of nothing, or of large numbers with different signs. The report does not say which. And the large numbers cancel only
+
+- **at today's price.** A few points further, other strikes become important.
+- **until the next expiry.** Then one of the numbers disappears.
+- **if all volatilities move by the same amount.** Quotes for next week and for next year seldom do.
+
+Running a book means: use the cancelling, and know what it depends on.
+
+</Intuition>
+
+<RealWorld title="A mobile over a cradle">
+
+Four things hang on a thin wooden stick, and the stick hangs on a thread in its middle. How strongly a thing pulls its side down is its weight times its distance from the middle. (The numbers are made up.)
+
+| Side | Thing | Weight | Distance | Pull |
+|---|---|---:|---:|---:|
+| Left | Whale | 60 g | 20 cm | 1,200 |
+| Left | Glass marble in a groove | 50 g | 1 cm | 50 |
+| Right | Bear | 100 g | 11 cm | 1,100 |
+| Right | Snail | 15 g | 10 cm | 150 |
+
+Left 1,250, right 1,250: the stick hangs level. The sum is zero. But the pulls without their signs add up to 2,500. That is what holds itself in balance here.
+
+Now two things can happen.
+
+**The snail's thread breaks.** The left side has 150 too much, and the stick begins to tip. Nobody has touched the other three.
+
+**A draught pushes the left side down.** The marble rolls from 1 cm to the end at 21 cm. Its pull was 50, and now it is $50 \times 21 = 1{,}050$. The draught is over, but the mobile does not come back.
+
+In a list of pulls the marble was the smallest number. The list was correct, for a stick that hangs level. **To find the marble you have to tilt the stick, and look again.** A tilt on paper is called a scenario. The snail is an expiry, and the marble is a sold option far from the price.
+
+</RealWorld>
+
+<Maths title="Adding, netting and three kinds of zero">
+
+The book holds $n_i$ options of kind $i$ on *one* share (negative if sold) and $h$ shares:
+
+$$
+V = \sum_i n_i\,V_i(S, \sigma_i, t) + h\,S .
+$$
+
+### What may be added
+
+<Statement kind="Proposition" name="Greeks add up">
+
+For any input that is the same for all positions,
+
+$$
+\Delta = h + \sum_i n_i\Delta_i , \qquad \Gamma = \sum_i n_i\Gamma_i .
+$$
+
+If the volatilities move by *different* amounts $d\sigma_i$, then to first order
+
+$$
+dV = \sum_i n_i\mathcal V_i\,d\sigma_i ,
+$$
+
+and the sum $\sum_i n_i\mathcal V_i$ gives the result only if all $d\sigma_i$ are equal.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+The derivative of a sum is the sum of the derivatives. The share price $S$ is one number for all positions, so delta and gamma add.
+
+<Why>
+
+The shares themselves have delta 1 each and gamma 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+The volatilities $\sigma_i$ are many inputs. For several inputs, each slope is multiplied by its own move (lesson 0.5). If all moves are equal to $d\sigma$, it can be taken out of the sum, and only then does the total appear.
+
+</Step>
+
+</Derivation>
+
+So vega is a list, not a number. The entries of the list are called <Term id="bucket">buckets</Term>. The usual buckets are the expiries (<Term id="vega-by-expiry">vega by expiry</Term>, lesson 12.3), and within an expiry the strikes.
+
+### How much a zero can cost
+
+<Statement kind="Proposition" name="Quotes that move apart">
+
+If no bucket's volatility moves by more than $m$, then to first order
+
+$$
+\Bigl\lvert\sum_j\mathcal V_j\,\delta_j\Bigr\rvert \le m\sum_j\lvert\mathcal V_j\rvert .
+$$
+
+And there are moves for which this is reached.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+$\bigl\lvert\sum_j\mathcal V_j\delta_j\bigr\rvert \le \sum_j\lvert\mathcal V_j\rvert\,\lvert\delta_j\rvert \le m\sum_j\lvert\mathcal V_j\rvert$.
+
+<Why>
+
+The size of a sum is at most the sum of the sizes. Then use $\lvert\delta_j\rvert \le m$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+It is reached if each bucket moves by $m$ against you: $\delta_j = -m$ where you are long, $+m$ where you are short.
+
+</Step>
+
+</Derivation>
+
+The sum on the right is the <Term id="gross-vega">gross vega</Term>. The mobile's 2,500 was the same kind of number.
+
+### Why one book is better than many
+
+Take a list of scenarios $s$. Let $L_i(s)$ be the loss of position $i$ in scenario $s$.
+
+<Statement kind="Proposition" name="Netting never adds risk">
+
+$$
+\max_s\sum_iL_i(s) \;\le\; \sum_i\max_sL_i(s) .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+In each scenario, $L_i(s) \le \max_{s'}L_i(s')$. Add this up over $i$. The right side does not depend on $s$ any more, so it also holds for the worst $s$.
+
+<Why>
+
+The positions have their worst days in different scenarios. In one scenario they cannot all have their worst day, unless it is the same one.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For our book the four worst losses add up to about 33,900, and the book's worst loss is 10,263. This needs a condition: the positions must really cancel. They must belong to the same owner, and if they were made with different partners, <Term id="netting">netting</Term> must hold with each of them (lesson 9.1).
+
+### In which order to hedge
+
+Shares have a delta and nothing else. So gamma and vega are repaired first, with two kinds of options, and shares come last:
+
+$$
+\begin{aligned}
+n_1\Gamma_1 + n_2\Gamma_2 &= -\Gamma \\
+n_1\mathcal V_1 + n_2\mathcal V_2 &= -\mathcal V \\
+\text{shares} &= -(\Delta + n_1\Delta_1 + n_2\Delta_2)
+\end{aligned}
+$$
+
+This has a solution if $\Gamma_1\mathcal V_2 \ne \Gamma_2\mathcal V_1$. In the Black-Scholes formula each option satisfies $\mathcal V = S^2\sigma\tau\,\Gamma$. For two options of the *same expiry* with the same volatility the two products are equal, and the system has no solution. **You need two expiries.** Problem 5 takes this further.
+
+</Maths>
+
+<Animation title="Tilt the stick on paper">
+
+Here is the book of this lesson. The share is at 100, and the volatility is 20% for all options.
+
+| Position | Days left | Value | Delta | Gamma | Vega per point |
+|---|---:|---:|---:|---:|---:|
+| −4,000 puts 88 | 30 | −78 | 40 | −18 | −30 |
+| +2,560 calls 100 | 30 | 6,383 | 1,382 | 177 | 291 |
+| −1,000 calls 102 | 7 | −413 | −253 | −115 | −44 |
+| −1,140 calls 105 | 91 | −2,817 | −430 | −43 | −216 |
+| −740 shares | | | −740 | 0 | 0 |
+| **Together** | | | **0** | **0** | **1** |
+
+The puts look harmless: 78 in money, and a small number in each column.
+
+<SceneBySlug slug="map-of-bad-days" />
+
+Each field of a <Term id="scenario-table">scenario table</Term> answers one question: what happens to the *whole* book if the price and the volatility move like this? The book is priced again for it. Nothing is assumed to be small.
+
+If the share falls by 15 and the volatility rises by 10 points, the book loses 10,263. The Greeks had promised a gain of about 1,000. The puts are the marble.
+
+</Animation>
+
+<QuantUse title="Four questions for the evening">
+
+### 1. Where is it? Gamma and vega by expiry
+
+| Days left | Gamma | Vega per point |
+|---:|---:|---:|
+| 7 | −115 | −44 |
+| 30 | 159 | 261 |
+| 91 | −43 | −216 |
+| **Sum** | **0** | **1** |
+
+This table tells you what the book *is*: long volatility for one month, short volatility for three months, and short a lot of gamma for this week. "Vega 1" hides that. If the quotes move apart by up to 3 points per bucket, the cost is up to $3 \times 521.4 = 1{,}564$.
+
+Gamma sits near the expiry, and vega sits far from it. That is why both columns are needed.
+
+### 2. What happens by itself? Days to expiry
+
+In seven days the sold calls disappear, and with them a gamma of −115. If the share is then still at 100, the gamma of the book is +148 and its delta +228, so 228 more shares must be sold. A good report shows tomorrow's Greeks, and those after each expiry.
+
+### 3. What is about to be decided? Strikes on the last day
+
+<SceneBySlug slug="hedge-that-is-never-finished" />
+
+With one day left and the price at the strike, 1,000 calls are worth only 424. Yet to hedge them every five minutes you trade 2,800 shares on average. If each trade costs 0.02 per share, that is 56, or 13% of their value.
+
+And then comes the end. If the price stops next to the strike, you do not know which hedge you will need tomorrow. This is called <Term id="pin-risk">pin risk</Term> (lesson 13.1). How bad it is depends on the contract:
+
+- If the option is settled **in shares** and the owner may still decide after the last trade, you can wake up with 1,000 shares more or fewer than planned.
+- If it is settled **in cash** against one price, the amount is small, but the hedge must be sold at exactly this price.
+- If it is settled against an **average** of prices, the delta fades out slowly while the average is being formed (lesson 13.3).
+
+So the report has a list: all strikes that expire soon and are near the price, with the number of options.
+
+### 4. How bad can it get? The scenario table and its limit
+
+A <Term id="risk-limit">risk limit</Term> is a number that you agree on *before* the bad day. A limit on delta, gamma and vega lets our book pass. A limit of 5,000 on the worst field stops it.
+
+Such tables are also in the rules for banks. In the simplified approach of the [Basel framework, chapter MAR40](https://www.bis.org/committees/bcbs/basel-framework/81335/chapter-no-footnotes.pdf) (paragraphs 40.81 to 40.84), a bank may measure the risk of its options with a grid of prices and volatilities. For shares the grid runs from 8% below today's price to 8% above it, with at least seven equally spaced prices, today's among them. The volatility goes up and down by 25% of itself. The largest loss in the table is what counts for that share, before the rules multiply by a further factor.
+
+Try this grid on our book. Prices from 92 to 108, volatility 15%, 20% and 25%: the largest loss is 1,191. The hole begins just behind the edge. At 85, with the same volatility of 25%, the loss is 8,243. **A table sees only as far as its last column.**
+
+<InYourPapers>
+
+You will probably show averages over days, strikes or expiries. Which differences with opposite signs could cancel in such an average, and would your reader see it? Which contracts in your files are close to their last day and close to the strike at the same time, and what happens to a quote there? On what price are your options settled, according to the contract rules that you have actually read?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A holiday, and a view that nobody noticed">
+
+<Compare title="Before the holiday">
+
+<Without>
+
+"Delta, gamma and vega are zero. The puts at 88 are worth 78 in money, so we forget them. See you in a week."
+
+</Without>
+
+<With>
+
+"The worst field says −10,263, and nearly all of it comes from the puts at 88. **We buy them back for 78, and 40 of the sold shares too.** Now the worst field is about −2,430. And the calls at 102 expire while I am away: on that evening somebody has to look at the hedge."
+
+</With>
+
+</Compare>
+
+<Compare title="Do we have an opinion on volatility?">
+
+<Without>
+
+"No. Our vega is 1 per point."
+
+</Without>
+
+<With>
+
+"Yes. We are long 261 for one month and short 216 for three months. If the front falls by 2 points more than the back, we lose about 500. **That is an opinion, and a large one.** Either we want it, and it gets its own limit, or we trade the two expiries back."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a small book, from line to limit">
+
+<ModelStep step="modelling">
+
+<Look at="zero-made-of-large-numbers" step={1}>
+
+We are modelling the result of a whole book when price, volatility and time change. The decision: which positions to reduce, how to hedge the rest, and whether the book stays inside its limit.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The book is the sum of its positions. None of them is so large that closing it would move the market.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One volatility for all strikes and expiries, moved by the same number of points in the scenario table.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The fields of the table are the days that matter. Nothing important happens between or behind them.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The hedge can be traded at any moment at the price on the screen, also on the day of the worst field.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+R(m, x) ={}& V(S + m,\,\sigma + x) \\
+&- V(S, \sigma) + h\,m \\
+\text{Limit:}\quad& \min_{m,\,x}R(m, x) \ge -5{,}000
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Here |
+|---|---|---|---:|
+| $m$ | Move of the share | money | −15 to +15 |
+| $x$ | Move of the volatility | 1.00 = 100 points | −0.05 to +0.10 |
+| $h$ | Shares in the hedge | shares | −740 |
+| $R$ | Result of the book | money | −10,263 at worst |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V = \htmlData{term=sum}{\sum_i}\;\htmlData{term=num}{n_i}\;\htmlData{term=one}{V_i(S,\sigma,\tau_i)}`,
+  ]}
+  terms={[
+    { id: 'sum', label: 'Go through all lines of the book' },
+    { id: 'num', label: 'Number, negative if sold' },
+    { id: 'one', label: 'Value of one option of this line' },
+  ]}
+  lines={[
+    { code: 'total = 0', term: 'sum' },
+    { code: 'for n, K, days, kind in book:', term: 'num' },
+    { code: '    total += n * one(S, sigma, K, days, kind)', term: 'one' },
+  ]}
+/>
+
+`greeks` takes a *list* of lines. So the same function gives the Greeks of one line, of one expiry or of the whole book.
+
+<PythonCell cell={cells.report} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three questions to every report: do the parts add up, does a small move come out right, and is the netting on the correct side?
+
+<PythonCell cell={cells.check} before={[cells.report]} />
+
+- **A small move** (0.5 in the share, 1 point of volatility) gives 359.7 when priced again and 360.0 from the Greeks. This is so far from 0 because it is the options alone. With the −740 shares it is −10. Always ask whether the hedge is inside a number.
+- **Netting:** hedged one by one, the four positions could lose 33,863 in their worst fields. The book loses 10,263.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.scenarios} before={[cells.report, cells.check]} />
+
+- **Near the middle** the two maps agree. For moves of 5 they already differ by hundreds.
+- **In the row without a change of volatility** the Greeks say nearly 0 everywhere. Priced again, the book gains 331 at −5 and loses 6,327 at −15. Between −10 and −15 the result falls by 6,200. With wider steps you might have missed it.
+- **At the edge** the loss is still growing: at −20 with +10 points it is 21,194. If the worst field is in the last column, make the table wider.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How much does a vega of zero move in a year? The volatility changes are <strong>synthetic</strong>: 250 days, a shock that all three expiries share, strongest for the shortest one, plus luck of their own.
+
+<PythonCell cell={cells.fit} before={[cells.report]} />
+
+- **The total says 0.6 per day. The truth is 101.** The total assumes that all expiries move together by the same number of points, and in these data they do not.
+- With the table of covariances you get the 101 without going through the days: $\sqrt{v^{\mathsf T}Cv}$, where $v$ is the vega by expiry (lesson 2.9).
+- A middle way: count each vega in points of *one* reference quote. When the one-month quote moves by 1, the one-week quote moves by 1.68 and the three-month quote by 0.55. In this unit the vega of the book is 69 and not 0.
+
+The weights 1.68 and 0.55 are estimates from one year. In another year they will be different, so keep the gross vega beside them.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the sums** for small moves, for one underlying and until the next expiry.
+
+**Do not trust a zero** before you have seen its parts, and do not trust a table whose worst field is at its edge.
+
+**What I would do differently because of this:** read the report in another order. First the worst field, then the strikes that expire this week, then vega by expiry, and the total of the Greeks last.
+
+<SaveModel id="12.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.7 Running an options book" file="12-7-running-an-options-book" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What no table contains">
+
+<Look at="map-of-bad-days" step={0}>
+
+**The path.** The table compares today with one later moment. A share that falls by 15 in small steps gives you the chance to correct the hedge. A share that opens 15 lower does not. The number in the field is for the second case.
+
+</Look>
+
+**One volatility for all.** The fields move all volatilities by the same amount. In a fall the quotes at low strikes may rise more than the others. Then the sold puts cost more than the table says. A better table moves the slope of the smile too (lesson 14.3).
+
+**The way out.** "Buy the puts back for 78" is a price for today. On the day on which everybody wants them, the price is different, and so is the spread. A limit that is only checked after the move is not a limit.
+
+**The same error in every line.** All lines are priced with one model. If it is wrong, it is wrong in every line for the same reason, and nothing makes these errors cancel. Netting helps against moves, not against a wrong formula.
+
+**Sums over different things.** The delta of one share and the delta of another cannot be added like this. They have different prices and do not move together. For that you need the covariance of the two (lesson 2.9).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Net and gross">
+
+A book holds +500 calls with a delta of 0.6, −800 calls with a delta of 0.3, +200 puts with a delta of −0.4, and −50 shares. What is its delta? What do you trade? And how many shares would you hold in total, bought and sold, if each position were hedged alone?
+
+<Hint>
+
+Number times delta, with signs. For the last question add the sizes.
+
+</Hint>
+
+<Solution>
+
+$300 - 240 - 80 - 50 = -70$. You **buy 70 shares**.
+
+Hedged alone, the three option positions need 300 sold, 240 bought and 80 bought, so 620 shares. Together with the 50 that are already sold, the book gets by with 20 bought ($-50 + 70$).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A vega of zero">
+
+A book has these vegas per point: one month +300, three months −180, one year −120. Yesterday the quotes rose by 3 points, 1.5 points and 0.5 points. What was the result from vega? What is the largest possible loss if each quote moves by at most 2 points? Can two trades, each in one bucket, bring the gross vega to zero?
+
+<Hint>
+
+Each bucket has its own move. The largest loss is the gross vega times 2.
+
+</Hint>
+
+<Solution>
+
+$300 \times 3 - 180 \times 1.5 - 120 \times 0.5 = 900 - 270 - 60 = +570$. The report had said 0.
+
+The gross vega is 600, so at most $2 \times 600 = 1{,}200$.
+
+No. A gross vega of zero needs all three buckets at zero, and that takes three trades. With two trades you can empty only two buckets, and then the total is not zero any more. For example, sell 300 of one month and buy 180 of three months: −120 per point in the one-year bucket remains, gross and net.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `flatten(book, first, second)`. It finds how many options of two kinds, and how many shares, make delta, gamma and vega zero. If the two options cannot do it, it gives back three times `nan`.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+First the two equations for gamma and vega. Their determinant tells you whether there is a solution. Then the delta of everything that you now hold.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+For the example: buy 465 options of one month and 392 of one year, and then buy 38 shares. The delta of −540 has nearly disappeared through the options alone. If you had bought 540 shares first, you would now have to sell 502 of them.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is this book too large?">
+
+"A trader shows you a book with zero delta, gamma and vega. How do you decide whether it is too large?"
+
+<Hint>
+
+Take the zero apart. Then tilt. Then think about the way out.
+
+</Hint>
+
+<Solution>
+
+"I would ask for four things.
+
+First the parts of the zeros: gamma and vega by expiry and strike, without netting. If the gross number is a thousand times the net one, the zero depends on many quotes moving together.
+
+Second a scenario table in which the book is priced again. I look at the worst field and check that it is not at the edge. I would also move the front and the back expiry against each other, and the slope of the smile.
+
+Third a calendar: what expires this week, how close it is to the price, and what the Greeks are afterwards.
+
+Fourth the way out: how many days of normal trading it takes to close the largest position.
+
+Then I compare the worst field with the money that we are ready to lose. That amount I would have fixed before I saw the book."
+
+A strong answer adds that all of this uses one pricing model, and asks how the numbers change with another one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How many expiries hide behind two zeros?">
+
+All options have the same volatility $\sigma$, and the Black-Scholes relation $\mathcal V = S^2\sigma\tau\,\Gamma$ holds for each. Let $\Gamma_j$ be the gamma of expiry $j$ with the time left $\tau_j$. The book has gamma 0 and vega 0.
+
+(a) Show that with one or two expiries, *every* $\Gamma_j$ must be zero. (b) With three expiries there is a whole family of solutions. Find it, and check it with the book of this lesson: −115.3 (7 days), 158.8 (30 days), −43.4 (91 days).
+
+<Hint>
+
+The vega condition becomes $\sum_j\tau_j\Gamma_j = 0$. Together with $\sum_j\Gamma_j = 0$ you have two equations.
+
+</Hint>
+
+<Solution>
+
+(a) The factor $S^2\sigma$ is the same for all, so vega 0 means $\sum_j\tau_j\Gamma_j = 0$. With one expiry, $\Gamma_1 = 0$. With two, $\Gamma_2 = -\Gamma_1$, and $(\tau_1 - \tau_2)\Gamma_1 = 0$, so $\Gamma_1 = 0$ because the times are different.
+
+(b) With three expiries: two equations, three unknowns. All solutions are multiples of
+
+$$
+(\tau_3 - \tau_2,\; -(\tau_3 - \tau_1),\; \tau_2 - \tau_1) .
+$$
+
+In days: $(61, -84, 23)$. Multiply by $-1.89$: $(-115.3, 158.8, -43.5)$. That is our book.
+
+So the signs always alternate: if the middle is long, both ends are short. **With three expiries, a book with gamma 0 and vega 0 that is not empty is a bet on the middle against the ends,** or it hides something within an expiry: strikes that cancel each other, like the 88 and the 100.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Net for the hedge, gross for the limit.** Delta and gamma of one share may be added. Vega is a list with one entry per expiry.
+- **A zero has a date and a price on it.** It holds today, at this price, until the next expiry.
+- **Hedge in this order:** gamma and vega with options of two different expiries, then delta with shares.
+- **A scenario table prices the book again** for moves of price and volatility together. It finds the position that no Greek shows.
+- **If the worst field is at the edge,** make the table wider.
+- **On the last day** a strike near the price decides about your hedge, however small the value of the option is.
+
+This lesson builds on 12.4 (vanna) and 12.6 (which volatility to hedge with). It ends the part about hedging. Lesson 13.1 begins with options whose delta grows without limit near the strike as expiry comes.
+
+<FinishLesson id="12.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

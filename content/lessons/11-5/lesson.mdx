@@ -1,0 +1,564 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The delta of a call is 0.64. It is tempting to read this as "it will be exercised with 64%". Under the probabilities that price the call it is 56%, and in the real world it may be 69%. What is each of these numbers for?
+
+</Question>
+
+<Intuition title="First ask what is being counted">
+
+The Black-Scholes formula has two parts:
+
+$$
+C = S\,N(d_1) - Ke^{-rT}N(d_2) .
+$$
+
+Both parts look at the same futures, those in which the share ends above the strike. $N(d_2)$ counts them **one by one**. $N(d_1)$ counts each of them **by the share price that it brings**. Futures that end above the strike have high share prices, so the second way of counting gives more.
+
+You need the first number for the strike, because the strike is the same amount in each of these futures. You need the second one for the share, because the share is not.
+
+Neither number says how often the call will pay in the real world. That is a third question, and the formula does not answer it.
+
+</Intuition>
+
+<RealWorld title="How large is the share of the large ships?">
+
+Ships enter a harbour. 4 of 10 are large and carry 40 thousand tonnes each. The other 6 carry 10 thousand tonnes each. What part of the traffic is large ships?
+
+<SceneBySlug slug="ships-and-cargo" />
+
+- **The pilot** guides one ship at a time. For the pilot it is 40%.
+- **The crane driver** moves tonnes. Large ships bring $4 \times 40 = 160$ of every $160 + 60 = 220$ thousand tonnes. For the crane driver it is 73%.
+
+Nobody is wrong, and the ships are the same. But if the harbour hires cranes by the pilot's number, the cargo stays on the quay.
+
+A call has a pilot and a crane driver too. The strike is paid once per future, whatever the share price is. The share is worth more in some futures than in others.
+
+</RealWorld>
+
+<Maths title="Two numbers, three probabilities, one hedge">
+
+The market is that of lesson 11.1, with the share at $S$, the bank rate $r$, the volatility $\sigma$ and no dividends. The call has the strike $K$ and the time $T$ to expiry. Lesson 11.3 derived the formula with
+
+$$
+\begin{aligned}
+d_2 &= \frac{\log(S/K) + (r - \frac12\sigma^2)T}{\sigma\sqrt T}, \\
+d_1 &= d_2 + \sigma\sqrt T .
+\end{aligned}
+$$
+
+### What the two numbers count
+
+<Statement kind="Theorem" name="The two numbers">
+
+Under $\mathbb Q$, where the share grows at $r$ on average,
+
+$$
+N(d_2) = \mathbb Q(S_T > K),
+$$
+
+$$
+N(d_1) = \frac{\mathbb E^{\mathbb Q}\bigl[S_T\,\mathbf 1\{S_T > K\}\bigr]}{\mathbb E^{\mathbb Q}[S_T]} .
+$$
+
+</Statement>
+
+Both lines were steps in the proof of lesson 11.3: the first is the step for the strike, the second the step for the share, with $\mathbb E^{\mathbb Q}[S_T] = Se^{rT}$. The symbol $\mathbf 1\{S_T > K\}$ is 1 if the share ends above the strike, and 0 if not. So the fraction is the part of the total share price that lies in the futures above the strike. These are the tonnes in the large ships.
+
+<SceneBySlug slug="hundred-futures" />
+
+### The two parts in money
+
+Divide the second line by the first. The average share price in the futures in which the call pays is
+
+$$
+\mathbb E^{\mathbb Q}[S_T \mid S_T > K] = Se^{rT}\,\frac{N(d_1)}{N(d_2)} .
+$$
+
+For $S = K = 100$, one year, $r = 5\%$ and $\sigma = 20\%$ this is $105.13 \times 0.6368 / 0.5596 = 119.63$. Now each part of the formula has a plain meaning:
+
+| Part | Meaning | Value |
+|---|---|---:|
+| $S\,N(d_1)$ | Today's value of the share you may receive | 63.68 |
+| $Ke^{-rT}N(d_2)$ | Today's value of the strike you may pay | 53.23 |
+| Difference | The call | 10.45 |
+
+You can check the first line by hand: in 55.96% of the futures you receive a share worth 119.63 on average, and $0.5596 \times 119.63 \times e^{-0.05} = 63.68$.
+
+**A frequent mistake** is to read $S\,N(d_1)$ as "today's share price times the chance of exercise". That would be $100 \times 0.5596 = 55.96$. It forgets that you receive the share only in the good futures.
+
+### Three growth rates, three probabilities
+
+Counting by the share price is a change of probabilities. The weight of a future is $e^{-rT}S_T/S$, and these weights average 1 under $\mathbb Q$. The new probabilities are called the <Term id="share-measure">share measure</Term>. Write the weight with the Brownian motion of $\mathbb Q$:
+
+$$
+\frac{e^{-rT}S_T}{S} = e^{\sigma B^{\mathbb Q}_T - \frac12\sigma^2T} .
+$$
+
+This is the weight of Girsanov's theorem from lesson 11.3, with $\theta = -\sigma$. So under the share measure $B^{\mathbb Q}_t - \sigma t$ is a Brownian motion, and the share grows at $r + \sigma^2$ on average.
+
+That puts all probabilities of ending above the strike into one formula. If the share grows at the rate $m$, it is
+
+$$
+N\!\left(\frac{\log(S/K) + (m - \frac12\sigma^2)T}{\sigma\sqrt T}\right).
+$$
+
+| Growth $m$ | Question it answers | Here |
+|---|---|---:|
+| $r = 5\%$ | What is a claim worth that pays 1 above $K$, before discounting? This is $N(d_2)$. | 56% |
+| $r + \sigma^2 = 9\%$ | How many shares are in the hedge? This is $N(d_1)$. | 64% |
+| $\mu$, say $12\%$ | How often does it happen? | 69% |
+
+The first two come from the formula. The third needs an estimate of the real growth, and the formula contains no such thing.
+
+### Why the first number is the delta
+
+If you take the slope of $S\,N(d_1) - Ke^{-rT}N(d_2)$ in $S$, you must not forget that $d_1$ and $d_2$ depend on $S$ too. It turns out that these extra terms cancel.
+
+<Statement kind="Theorem" name="The delta of a call">
+
+For $S, K, \sigma, T > 0$ and without dividends, $\dfrac{\partial C}{\partial S} = N(d_1)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare the two bells.** With $\varphi(x) = e^{-x^2/2}/\sqrt{2\pi}$ for the height of the bell,
+
+$$
+S\,\varphi(d_1) = Ke^{-rT}\,\varphi(d_2) .
+$$
+
+<Why>
+
+$d_1 - d_2 = \sigma\sqrt T$ and $d_1 + d_2 = 2\,(\log(S/K) + rT)/(\sigma\sqrt T)$. Multiply them: $d_1^2 - d_2^2 = 2\log(S/K) + 2rT$. So $\varphi(d_2)/\varphi(d_1) = e^{(d_1^2 - d_2^2)/2} = (S/K)\,e^{rT}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the slope with the product and the chain rule.**
+
+$$
+\begin{aligned}
+\frac{\partial C}{\partial S} ={}& N(d_1) + S\,\varphi(d_1)\,\frac{\partial d_1}{\partial S} \\
+&- Ke^{-rT}\varphi(d_2)\,\frac{\partial d_2}{\partial S}
+\end{aligned}
+$$
+
+<Why>
+
+The slope of $N$ is the bell $\varphi$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The last two terms cancel.** What is left is $N(d_1)$.
+
+<Why>
+
+$d_1$ and $d_2$ differ by $\sigma\sqrt T$, which does not contain $S$. So both have the same slope in $S$, namely $1/(S\sigma\sqrt T)$. The factors in front of it are equal by the first step.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+There is a reason behind this. At the strike the payoff of the call is zero. If the share price rises a little, some futures cross the strike and start to pay, but they pay almost nothing at first. What counts is that all futures that pay already pay more, each in proportion to its share price.
+
+**So the formula is a shopping list.** Lesson 11.2 copied a call with $V_S$ shares and the rest in the bank. Here the shares are $N(d_1)$, and the rest is a debt of $Ke^{-rT}N(d_2)$. The price of the call is what is missing between the two.
+
+### The signs for a put
+
+A put pays in the other futures, those that end below the strike. By number they are $1 - N(d_2) = N(-d_2)$, here 44%. By share price they are $1 - N(d_1) = N(-d_1)$, here 36%. The holder of a put *gives* the share and *receives* the strike, so the two parts change places:
+
+$$
+P = Ke^{-rT}N(-d_2) - S\,N(-d_1) .
+$$
+
+With put-call parity, the delta of the put is $N(d_1) - 1 = -N(-d_1)$, here −0.36. So the copy of a put is short 0.36 shares and has $Ke^{-rT}N(-d_2)$ in the bank. Without its sign, this delta is *smaller* than the pricing probability of 44%, because the futures that end low count less by share price.
+
+</Maths>
+
+<Animation title="Ten years at 40%">
+
+<SceneBySlug slug="delta-and-chance-part-ways" />
+
+How can a call pay in fewer than half of the futures and move almost like the share? Because the few futures in which it pays are enormous. With 40% volatility and ten years, the share ends at 344 on average where the call pays. The price today lives in those futures, and there the call is nearly as good as the share.
+
+</Animation>
+
+<QuantUse title="Three desks, three numbers">
+
+**Someone who sells calls** reads the formula as a list. For 1,000 calls on a share at 100:
+
+| Item | Amount |
+|---|---:|
+| Buy 637 shares | 63,683 |
+| Receive from the client | 10,451 |
+| Borrow | 53,232 |
+
+As the share moves, the list is worked out again, and only the difference is traded.
+
+**Someone who quotes yes-or-no claims** needs $N(d_2)$. A claim that pays 100 if the share ends above 100 costs $100 \times e^{-0.05} \times 0.5596 = 53.23$.
+
+**Someone who writes risk reports** needs neither. "How likely is it that we have to deliver shares?" is a question about the real world. The honest answer is an estimate with a range.
+
+Suppose a trading screen shows the delta next to each option, and somebody uses it as a quick stand-in for the probability. For options that run a few weeks and are near the money, this is off by a few points. For long ones it can be off by forty.
+
+<InYourPapers>
+
+Volatility smiles are often drawn against the delta and not against the strike. Which of the numbers of this lesson is on that axis, and which volatility do you need to work it out? If the volatility itself changes at some date, does an option with the same delta still have the same strike? What does that mean for a comparison of smiles before and after?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The wrong number, twice">
+
+<Compare title="A claim that pays 100,000">
+
+<Without>
+
+"The claim pays 100,000 if the share ends above 100 in a year. The delta of the call is 0.6368, so this has a 63.7% chance. Discounted, that is 60,577. **We buy at 59,000.**"
+
+</Without>
+
+<With>
+
+"This claim pays the same in every future above 100, so I count by number: 0.5596. It is worth **53,232, and we do not buy at 59,000.** The mistake would have cost up to 7,345 for each claim."
+
+</With>
+
+</Compare>
+
+<Compare title="Options for the staff">
+
+<Without>
+
+"We gave our staff 1,000 options with strike 100 for ten years. Our share has 40% volatility, and the delta is 0.85. So 85% will be exercised, and we can **plan with 85,000 of strike money.**"
+
+</Without>
+
+<With>
+
+"The delta counts futures by share price. Even if our share really grows by 8% a year, it ends above 100 in only half of all cases. **Count on 50,000 on average, and plan for nothing as well,** because all options pay together or not at all."
+
+</With>
+
+</Compare>
+
+The second comparison leaves out dividends, and staff who leave early.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: count the futures yourself">
+
+<ModelStep step="modelling">
+
+<Look at="hundred-futures" step={0}>
+
+We are modelling which futures of a share carry the price of a call. The decision: which number goes into the hedge, which into the price of a yes-or-no claim, and which into a report?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+One volatility for all strikes. In real markets each strike has its own, and then $N(d_2)$ is no longer exactly the pricing probability.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+No dividends until expiry. With dividends, the delta gets a factor below 1 (lesson 11.6).
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The call can be exercised only at expiry.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+With $n$ futures $S_T^{(1)}, \dots, S_T^{(n)}$ drawn under $\mathbb Q$, the two counts are
+
+$$
+\hat p = \frac1n\sum_i \mathbf 1\{S_T^{(i)} > K\},
+$$
+
+$$
+\hat h = \frac{\sum_i S_T^{(i)}\,\mathbf 1\{S_T^{(i)} > K\}}{\sum_i S_T^{(i)}} .
+$$
+
+The price is $S\,\hat h - Ke^{-rT}\,\hat p$.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\hat p$ | Count by number | none | about 0.56 |
+| $\hat h$ | Count by share price | none | about 0.64 |
+| $S$, $K$ | Share price today, strike | currency | 100, 100 |
+| $r$ | Bank rate | per year | 0.05 |
+| $\sigma$ | Volatility | per square root of a year | 0.20 |
+| $T$ | Time to expiry | years | 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat p = \htmlData{term=number}{\tfrac1n\textstyle\sum_i \mathbf 1\{S_T^{(i)} > K\}}`,
+    String.raw`\hat h = \htmlData{term=price}{\frac{\sum_i S_T^{(i)}\,\mathbf 1\{S_T^{(i)} > K\}}{\sum_i S_T^{(i)}}}`,
+    String.raw`C = \htmlData{term=received}{S\,\hat h} - \htmlData{term=paid}{Ke^{-rT}\hat p}`,
+  ]}
+  terms={[
+    { id: 'number', label: 'Count by number' },
+    { id: 'price', label: 'Count by share price' },
+    { id: 'received', label: 'Share received' },
+    { id: 'paid', label: 'Strike paid' },
+  ]}
+  lines={[
+    { code: 'pays = S_T > K' },
+    { code: 'by_number = np.mean(pays)', term: 'number' },
+    { code: 'by_price = np.sum(S_T * pays) \\', term: 'price' },
+    { code: '           / np.sum(S_T)', term: 'price' },
+    { code: 'received = S0 * by_price', term: 'received' },
+    { code: 'paid = K * today * by_number', term: 'paid' },
+  ]}
+/>
+
+<PythonCell cell={cells.count} />
+
+There is no formula for the call in this code. The two numbers are counted, and the price that they give agrees with the average payoff to the cent.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.count]} />
+
+The two counts come back as **slopes**. If the share price moves by 1, the call moves by the count by share price. If the strike moves by 1, the call falls by the discounted count by number. The last line shows why there are exactly two parts: the call on twice the share with twice the strike costs twice as much.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.count]} />
+
+- **What matters is $\sigma\sqrt T$.** After 0.1 years, a little more than a month, the two counts differ by 2.5 to 5 points. After ten years at 40% they differ by 44.
+- **The count by share price is always the larger one.** The count by number may fall below one half, even for a strike at today's price.
+- The last column needs a guess for the real growth. No option price will tell you whether 8% is right.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share over 20 years, cut into quarters. Imagine a call at the money at the start of each quarter. In how many quarters does it pay? You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.count]} />
+
+- The volatility is measured from past returns. The two counts follow from it: 53.0% and 56.9%.
+- **The share ended higher in 60% of the quarters, give or take 10.7.** The range covers both counts. Twenty years of data cannot tell them apart. It would take more than 600 quarters, which is over 150 years.
+- The true number in this made-up market is 59.9%, because it grows by 12% a year. Neither count was meant to be that number, and only the data can speak about it, slowly.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the two counts** for what they are: the shares and the debt of a hedge, and the price of a yes-or-no claim, if one volatility fits all strikes.
+
+**Do not trust either as a forecast.** For short options near the money all these numbers are close to each other, because no growth rate has much time to act. That is no reason to mix them up.
+
+**What I would do differently because of this:** when somebody quotes a probability from option prices, I would ask which one.
+
+<SaveModel id="11.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.5 Reading the formula: what N(d1) and N(d2) mean" file="11-5-reading-the-formula" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the reading goes wrong">
+
+**Each strike has its own volatility.** Then the price of the claim that pays 1 is minus the slope of the call price in the strike, and this slope also contains the change of the volatility from strike to strike. $N(d_2)$ with the volatility of the strike misses that piece. Suppose the volatility falls by 0.1 points for each unit of the strike. For the one-year claim of this lesson, the undiscounted price then rises by 3.9 points, from 56.0 to 59.9 per 100 paid.
+
+**The share pays dividends.** The holder of the call does not get them. The delta is then $N(d_1)$ times a factor below 1, and no longer equal to the count by share price (lesson 11.6).
+
+**The delta is right and the hedge still fails.** $N(d_1)$ is the hedge for a *small* move. If the share jumps, or if you wait a week, the number was right for a price that is gone.
+
+<Look at="delta-and-chance-part-ways" step={1}>
+
+**Long expiries.** Staff options and guarantees in insurance can run for many years. Here the three numbers are far apart, and mixing them up changes decisions and not only decimals.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read a price tag">
+
+A share stands at 100, the rate is 5%, and a one-year call has the strike 110. A colleague gives you $N(d_1) = 0.4496$ and $N(d_2) = 0.3720$. (a) What does the call cost? (b) How many shares hedge 200 calls, and how much money is borrowed? (c) When the call pays, what is the share worth on average, under $\mathbb Q$?
+
+<Hint>
+
+$110\,e^{-0.05} = 104.64$. For (c) divide the two parts in money at expiry by the number of futures that pay.
+
+</Hint>
+
+<Solution>
+
+(a) $44.96 - 104.64 \times 0.3720 = 44.96 - 38.92 = 6.04$.
+
+(b) $200 \times 0.4496 \approx 90$ shares, for 8,992. The loan is $200 \times 38.92 = 7{,}784$. The difference, about 1,208, is what the client pays.
+
+(c) $100\,e^{0.05} \times 0.4496/0.3720 = 127.06$. That is 17 above the strike, in 37% of the futures.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A price by heart">
+
+Let the strike be the forward price, $K = Se^{rT}$. (a) Show that $d_1 = \frac12\sigma\sqrt T$ and $d_2 = -\frac12\sigma\sqrt T$. (b) Show that $C \approx 0.4\,S\,\sigma\sqrt T$ if $\sigma\sqrt T$ is small. (c) Compare for $S = 100$, $\sigma = 20\%$: the exact values are 7.97 for one year and 2.30 for one month.
+
+<Hint>
+
+Near zero, $N(x) \approx \frac12 + x\,\varphi(0)$, and $\varphi(0) = 1/\sqrt{2\pi} \approx 0.4$.
+
+</Hint>
+
+<Solution>
+
+(a) $\log(S/K) = -rT$, which cancels the interest in $d_1$ and $d_2$. Only $\pm\frac12\sigma^2T$ is left, divided by $\sigma\sqrt T$.
+
+(b) $Ke^{-rT} = S$, so $C = S\,[N(d_1) - N(d_2)]$. With the hint this is about $S\,(d_1 - d_2)\,\varphi(0) = 0.4\,S\,\sigma\sqrt T$.
+
+(c) One year: $0.4 \times 100 \times 0.2 = 8.00$, and the exact value is 7.97. One month: $8 \times \sqrt{1/12} = 2.31$, and the exact value is 2.30.
+
+The rule shows at a glance that a call at the money grows in proportion to the volatility, and with the square root of time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `read_call(S_T, K, r, T)`. It gets final share prices drawn under $\mathbb Q$ and gives back the count by number, the count by share price, and the average share price in the futures above the strike. It must also work if no future ends above the strike.
+
+<PythonCell cell={cells.read} />
+
+<Hint>
+
+`S_T > K` is a list of true and false, and numpy treats true as 1. One of the inputs of the function is not needed for these three numbers. Which one, and why?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.read.solution} />
+
+$r$ is not needed, and neither is $T$. Both are already inside the draws, because the futures were simulated with growth $r$ up to time $T$. You need them only to bring money back to today, as the last line of the example does. It gives 6.08, and the exact price is 6.04.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is delta a probability?">
+
+"I always use delta as the probability that an option ends in the money. Is that right?"
+
+<Hint>
+
+Say which probability it is, when it is close, and when it is dangerous.
+
+</Hint>
+
+<Solution>
+
+Delta is a probability, but not the one you want. For a call without dividends it is $N(d_1)$: the probability of ending above the strike if every future is counted by its share price. The pricing probability is $N(d_2)$, which is lower. The real one needs the real growth of the share, and option prices do not contain it.
+
+As a rough guide for short options near the money it does little harm, because $d_1 - d_2 = \sigma\sqrt T$ is small. For a month at 20% the two differ by about 2 points.
+
+It goes wrong when $\sigma\sqrt T$ is large. A ten-year call at 40% volatility has a delta of 0.85 and a pricing probability of 41%.
+
+A strong answer ends with the use: delta for the hedge, $N(d_2)$ for the price of a digital, and an estimate from data for a forecast.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A call that runs for ever">
+
+A share pays no dividends. Let $\sigma = 40\%$, $r = 5\%$ and $S = K = 100$, and let $T$ grow without end. (a) Where do $d_1$ and $d_2$ go? (b) Where does the price of the call go, and where does the pricing probability of exercise go? (c) Explain how a call that almost never pays can cost as much as the share. (d) For which volatilities is this so?
+
+<Hint>
+
+(a) With $S = K$, both $d_1$ and $d_2$ are a constant times $\sqrt T$. (c) What is the average of $S_T$ under $\mathbb Q$, and what does the middle future do?
+
+</Hint>
+
+<Solution>
+
+(a) $d_1 = \frac{r + \sigma^2/2}{\sigma}\sqrt T = 0.325\sqrt T$ goes to $+\infty$. $d_2 = \frac{r - \sigma^2/2}{\sigma}\sqrt T = -0.075\sqrt T$ goes to $-\infty$.
+
+(b) $N(d_1) \to 1$ and $Ke^{-rT}N(d_2) \to 0$, so $C \to S = 100$. The probability $N(d_2)$ goes to 0. For 100 years: $N(d_1) = 0.9994$, $N(d_2) = 0.2266$, and the price is 99.79.
+
+(c) Under $\mathbb Q$ the discounted share has the average 100 for every $T$. But the middle future, $100\,e^{(r - \sigma^2/2)T}$, goes to zero. So the average is held up by fewer and fewer futures with larger and larger prices. In those futures the strike does not matter, and the call is as good as the share. The call has all the value because it is worth nothing only where the share is worth little.
+
+(d) The price goes to $S$ for every $\sigma > 0$ if $r > 0$, because the strike is worth nothing in the end. The probability goes to 0 only if $\frac12\sigma^2 > r$, here for volatilities above $\sqrt{0.10} = 31.6\%$. Below that it goes to 1, and at exactly 31.6% it stays at one half.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **$N(d_2)$ counts futures by number, under $\mathbb Q$.** It prices a claim that pays 1.
+- **$N(d_1)$ counts the same futures by share price.** It is the delta, the shares in the hedge.
+- **The formula is a shopping list:** $N(d_1)$ shares, less a debt of $Ke^{-rT}N(d_2)$.
+- **Three growth rates:** $\mu$ for forecasts, $r$ for prices, $r + \sigma^2$ for the delta.
+- **For a put, use $N(-d_2)$ and $N(-d_1)$.** The delta is $-N(-d_1)$, so the hedge is short shares.
+- **They differ by $\sigma\sqrt T$.** Close for a month, far apart for ten years.
+- **At the money, $C \approx 0.4\,S\,\sigma\sqrt T$.**
+
+This lesson builds on 11.3 (where the formula comes from) and 11.2 (the hedge). Lesson 11.6 adds dividends and forward prices. Lesson 11.7 uses the share as money in its own right, and module 12 follows the delta through time.
+
+<FinishLesson id="11.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

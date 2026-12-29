@@ -1,0 +1,674 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You may watch a fair game for as long as you like, and choose your own moment to play. How much is that worth?
+
+</Question>
+
+<Intuition title="No direction, from any point">
+
+<SceneBySlug slug="martingale-fan" />
+
+In a fair game the next step has an average of zero. That is easy to accept at the start. It is harder after a long climb, when it feels as if a fall were due, or as if the climb had to go on.
+
+A fair game has neither. Freeze it anywhere, with everything that has happened so far, and look at all futures from that point. Their average is where you are now.
+
+Such a process is called a martingale. The word covers more than games: a best guess that learns, the share of winning tickets left in a drum, and, with the right probabilities, the discounted price of an asset that pays nothing on the way. Lesson 2.10 showed that a best guess has no direction. Here this becomes a tool.
+
+</Intuition>
+
+<RealWorld title="The tombola">
+
+A school fair sells 200 tickets, and 40 of them win. You can stand beside the drum and count. If the first tickets sold are blanks, the share of winners left goes up. So why not wait until it is 25%, and buy then?
+
+Look at one step first. The share is 20% now. If the next ticket wins, 39 of 199 are left, which is 19.6%. If it is a blank, 40 of 199 are left, which is 20.1%. On average:
+
+$$
+0.2 \times \tfrac{39}{199} + 0.8 \times \tfrac{40}{199} = 20\%.
+$$
+
+The share of winners left has no direction. Now try the plan.
+
+<SceneBySlug slug="waiting-for-the-moment" />
+
+There is a short argument without any calculation. At the moment you decide to buy, the tickets left are in random order. So the next ticket is as good as the **last one in the drum**. You would win just as often if you always took the last ticket. And the last ticket wins in 20% of all evenings, whatever you were waiting for.
+
+Your moment to play is worth nothing here. The evenings on which it never comes pay for the others.
+
+</RealWorld>
+
+<Maths title="Fair, given what is known">
+
+$\mathcal F_t$ is what is known at time $t$ (lesson 4.5). <Term id="adapted">Adapted</Term> means that the value at time $t$ is known at time $t$.
+
+<Statement kind="Definition" name="Martingale">
+
+$M_0, M_1, M_2, \dots$ is a <Term id="martingale">martingale</Term> for the <Term id="filtration">filtration</Term> $\mathcal F_t$ if
+
+1. $M$ is adapted,
+2. $\mathbb E\lvert M_t\rvert$ is finite for every $t$,
+3. for every $t$,
+
+$$
+\mathbb E[M_{t+1} \mid \mathcal F_t] = M_t.
+$$
+
+With $\ge$ in the third line it is a <Term id="submartingale">submartingale</Term>, and with $\le$ a <Term id="supermartingale">supermartingale</Term>.
+
+</Statement>
+
+A submartingale is a game in your favour, and a supermartingale is one against you. Whether a process is fair depends on two things that are easy to forget: **what is known**, and **which probabilities** are used.
+
+One step is enough, because the <Term id="tower-property">tower property</Term> chains the steps together:
+
+$$
+\begin{aligned}
+\mathbb E[M_{t+2} \mid \mathcal F_t] &= \mathbb E\bigl[\,\mathbb E[M_{t+2} \mid \mathcal F_{t+1}] \bigm| \mathcal F_t\,\bigr] \\
+&= \mathbb E[M_{t+1} \mid \mathcal F_t] = M_t.
+\end{aligned}
+$$
+
+So $\mathbb E[M_t \mid \mathcal F_s] = M_s$ for all $s \le t$, and $\mathbb E[M_t] = \mathbb E[M_0]$.
+
+### Three examples
+
+**The fair walk.** Let $S_t$ be a <Term id="fair-walk">fair random walk</Term> with steps $+1$ and $-1$. The next step is independent of the past and has mean 0, so the average of $S_{t+1}$, given $\mathcal F_t$, is $S_t$.
+
+**Its square, corrected.** $S_t^2$ is not fair. But $S_t^2 - t$ is.
+
+<Derivation>
+
+<Step>
+
+**Write out the next square.** Let $\xi$ be the next step.
+
+$$
+S_{t+1}^2 = S_t^2 + 2S_t\,\xi + \xi^2
+$$
+
+<Why>
+
+$S_{t+1} = S_t + \xi$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average, given what is known.**
+
+$$
+\mathbb E[S_{t+1}^2 \mid \mathcal F_t] = S_t^2 + 2S_t \cdot 0 + 1
+$$
+
+<Why>
+
+$S_t$ is known, so it comes out of the average. $\xi$ is independent of the past, with $\mathbb E[\xi] = 0$, and $\xi^2$ is always 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract $t+1$ on both sides.**
+
+$$
+\mathbb E[S_{t+1}^2 - (t+1) \mid \mathcal F_t] = S_t^2 - t
+$$
+
+<Why>
+
+$t + 1$ is a plain number.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**A best guess.** For any $X$ with finite $\mathbb E\lvert X\rvert$, $M_t = \mathbb E[X \mid \mathcal F_t]$ is a martingale. That is the tower property of lesson 4.5, read as a statement about time. The chance on the screen on election night, a forecast of tomorrow's weather, a credit rating turned into a number: if they are honest, they are martingales.
+
+### Playing with stakes
+
+You choose a stake $H_t$ for the round from $t$ to $t+1$. It has to be known at time $t$. Your gain after $n$ rounds is
+
+$$
+G_n = \sum_{t=0}^{n-1} H_t\,(M_{t+1} - M_t).
+$$
+
+<Statement kind="Theorem" name="No rule beats a fair game">
+
+Let $M$ be a martingale and $H$ adapted, with $\lvert H_t\rvert \le c$ for some number $c$. Then $G$ is a martingale. In particular, $\mathbb E[G_n] = 0$ for every fixed $n$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at one round.**
+
+$$
+\begin{aligned}
+&\mathbb E[G_{t+1} - G_t \mid \mathcal F_t] \\
+&\quad= \mathbb E[H_t(M_{t+1} - M_t) \mid \mathcal F_t]
+\end{aligned}
+$$
+
+<Why>
+
+This is the definition of $G$. The average exists, because $H_t$ has a limit and $M$ has finite averages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the stake out.**
+
+$$
+H_t\,\bigl(\mathbb E[M_{t+1} \mid \mathcal F_t] - M_t\bigr) = H_t \cdot 0 = 0
+$$
+
+<Why>
+
+$H_t$ and $M_t$ are known at time $t$. The rest is the third line of the definition.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $G$ is fair, and it starts at 0.** Hence $\mathbb E[G_n] = \mathbb E[G_0] = 0$.
+
+<Why>
+
+$G$ is adapted, since it uses only rounds that are over.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+"Wait, and then buy" is such a rule: the stake is 0 until your moment comes, and 1 afterwards. So are "sell when you are ahead" and "bet more after a loss". The theorem covers them all, **as long as the stakes have a limit and the end is fixed**. Lesson 4.7 shows what happens without a limit, in the famous trap of doubling.
+
+### What can be expected, and the rest
+
+<Statement kind="Theorem" name="Doob's decomposition">
+
+Let $X$ be adapted with finite averages. Then
+
+$$
+X_t = X_0 + A_t + M_t,
+$$
+
+where $A_0 = M_0 = 0$, the value $A_{t+1}$ is already known at time $t$, and $M$ is a martingale. There is only one such split.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The part you can expect.** Let $A$ grow by the average change:
+
+$$
+A_{t+1} - A_t = \mathbb E[X_{t+1} - X_t \mid \mathcal F_t].
+$$
+
+<Why>
+
+The right side is an average given $\mathcal F_t$, so it is known at time $t$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rest is fair.** With $M_t = X_t - X_0 - A_t$,
+
+$$
+\begin{aligned}
+&\mathbb E[M_{t+1} - M_t \mid \mathcal F_t] \\
+&= \mathbb E[X_{t+1} - X_t \mid \mathcal F_t] - (A_{t+1} - A_t) = 0.
+\end{aligned}
+$$
+
+<Why>
+
+$A_{t+1} - A_t$ is known at time $t$ and is equal to the first term.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There is no other split.** In any split, the average change of $X$ given $\mathcal F_t$ is the change of $A$.
+
+<Why>
+
+The change of $M$ has average 0, and the change of $A$ is known, so it is its own average. This fixes every change of $A$, and with it $A$ and $M$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+$A$ is called the <Term id="compensator">compensator</Term>. For $S_t^2$ it is $t$. For the calls at the fire station in lesson 4.4 it is $\lambda t$. In continuous time the same split is drift plus noise, and module 8 is built on it.
+
+</Maths>
+
+<Animation title="A rule changes the shape">
+
+If a rule cannot move the average, what does it do? Choose one and look at the histogram.
+
+<SceneBySlug slug="rules-and-shapes" />
+
+In Explore, move the chance of a step up to 51%. Now every rule has a positive average, and it depends on how much you hold and for how long. A rule spreads an edge over many shapes. It does not create one.
+
+</Animation>
+
+<QuantUse title="A price as a fair game">
+
+**An execution desk** has to buy shares today. The price moves 100 times, by one tick up or down. The idea: place a <Term id="limit-order">limit order</Term> 10 ticks below, and buy at the close if it is not filled.
+
+The order is filled on 32% of days and saves 10 ticks. On the other days the desk buys at the close, and on average it pays more there than at the start. The theorem says how much, without any simulation. The average gain is 0, so
+
+$$
+0.32 \times 10 = 0.68 \times x, \qquad x = 4.7.
+$$
+
+**A pricing desk** uses martingales in a different way. A share costs 100. In a year it will be at 107 or 98, and money earns 2%. A claim pays what the share is above 100, so 7 or 0.
+
+With real-world probabilities $\mathbb P$, the discounted share need not be a fair game. If holders want a reward for their risk, it rises on average. But the desk may *look for* probabilities that make it one. Let $q$ be the chance of 107. The price in a year, discounted by 1.02, must average 100:
+
+$$
+\begin{aligned}
+\frac{107q + 98(1-q)}{1.02} &= 100 \\
+q &= \tfrac49
+\end{aligned}
+$$
+
+Under these probabilities, called $\mathbb Q$ or <Term id="risk-neutral">risk-neutral</Term>, the claim is worth
+
+$$
+\frac{\frac49 \times 7 + \frac59 \times 0}{1.02} = 3.05.
+$$
+
+This is not a forecast, and it needs none. Buy $\frac79$ of a share for 77.78 and borrow 74.73. That costs 3.05. In a year you hold 83.22 or 76.22 in shares and owe 76.22, which leaves 7 or 0. The claim has been built, so it must cost the same. Lessons 10.1 and 10.2 develop this.
+
+<InYourPapers>
+
+Which series in your study should be a fair game, given whose information, and under which probabilities? If a number read from option prices is taken as a forecast, would you expect its next change to be zero on average? What else could be inside that number and give it a direction?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Look at the average, and at all the runs">
+
+<Compare title="Waiting for the dip">
+
+<Without>
+
+"The limit order is filled on 32% of days and saves 10 ticks. On the others we buy at the close as before. That is 3.2 ticks saved a day."
+
+</Without>
+
+<With>
+
+"On the days without a fill the close is 4.7 ticks above the start. The saving is 0 on average, and our costs vary more. Use the order only if it saves the spread, and count the missed days."
+
+</With>
+
+</Compare>
+
+<Compare title="A manager with 77 winning quarters out of 100">
+
+<Without>
+
+"Three of four quarters end with a gain. That cannot be luck. Invest."
+
+</Without>
+
+<With>
+
+"Selling at a small profit wins 77 of 100 times on pure chance. Ask how large the losing quarters were. If the average is not well above zero, there is nothing to invest in."
+
+</With>
+
+</Compare>
+
+<Look at="rules-and-shapes" step={2} />
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is a forecaster honest?">
+
+<ModelStep step="modelling">
+
+An analyst publishes, week after week, the chance that a takeover will go through. The decision is whether to use these numbers as they are. An honest best guess is a martingale, so we test for that. We do not need to know anything about takeovers.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+After 21 weeks the result is known, and the last number is 0 or 1.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The deals are independent of each other. In a crisis many fail at once.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The analyst wants to be right, and not only to be noticed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+M_k &= \mathbb P(\text{deal goes through} \mid \mathcal F_k) \\
+F_k &= M_k + a\,(M_k - M_{k-1}) \\
+V &= \textstyle\sum_k (F_{k+1} - F_k)^2 \\
+B &= \textstyle\sum_k -(F_k - F_{k-1})(F_{k+1} - F_k)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $k$ | Week | weeks | 0 to 21 |
+| $M_k$ | Honest chance in week $k$ | none | 0 to 1 |
+| $F_k$ | What the analyst says, kept between 0 and 1 | none | 0 to 1 |
+| $a$ | Share of the last change added on top | none | 0 or 0.4 |
+| $V$ | Movement of one deal | none | random |
+| $B$ | Gain of betting against the last move | none | random |
+
+If $a = 0$, then $\mathbb E[V] = p(1-p)$, where $p$ is the first number (problem 5), and $\mathbb E[B] = 0$, because $B$ is the gain of a rule. In week 0 and in the last week, $F = M$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V = \sum_k \htmlData{term=square}{(F_{k+1} - F_k)^2}`,
+    String.raw`B = \sum_k \htmlData{term=stake}{-(F_k - F_{k-1})}\,\htmlData{term=next}{(F_{k+1} - F_k)}`,
+  ]}
+  terms={[
+    { id: 'square', label: 'Squared change' },
+    { id: 'stake', label: 'Stake: against the last move' },
+    { id: 'next', label: 'Next change' },
+  ]}
+  lines={[
+    { code: 'move = np.diff(F, axis=1)' },
+    { code: 'V = (move**2).sum(axis=1)', term: 'square' },
+    { code: 'H = -move[:, :-1]', term: 'stake' },
+    { code: 'change = move[:, 1:]', term: 'next' },
+    { code: 'B = (H * change).sum(axis=1)' },
+  ]}
+/>
+
+The honest chances come from a table that is filled from the end: each week's value is the average of the two possible values a week later. That is the martingale property, used as a recipe.
+
+<PythonCell cell={cells.forecast} />
+
+The average change is zero for *both* analysts. A look at the average alone finds nothing. The movement of the excited one is 0.47 where 0.25 is honest, and betting against each of their changes earns money.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.forecast]} />
+
+The first check needs no random numbers. It goes through every point of the table. The other two use 100,000 deals.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much excitement is needed before the record shows it? Negative values are an analyst who changes the number too slowly.
+
+<PythonCell cell={cells.sensitivity} before={[cells.forecast]} />
+
+Both tests answer quickly. If 40% of each change is added on top, about ten deals can be enough to be two standard errors from fair. At 10% it takes 80 to 100. The reason is that every deal gives 21 changes and not one result.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the record of one analyst, with 300 <strong>synthetic</strong> deals. We estimate $a$ from the movement, and then ask what a single $a$ fails to explain.
+
+<PythonCell cell={cells.fit} before={[cells.forecast]} />
+
+- The average change is fine, and the two other tests are far from fair.
+- The estimate is $a = 0.36$, with a range of 0.30 to 0.42.
+- The last two lines show what is wrong with it. In the first half of a deal the analyst is honest, 0.001 where the model says 0.041. In the second half they are more excited than the model says. One number for all weeks is not enough.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the two tests.** They need no opinion about the subject, only the record of what was said.
+
+**Do not trust the average change** as a sign of honesty, and do not trust one $a$ for the whole life of a deal.
+
+**What I would do differently because of this:** I take back a quarter or more of every late change before I use this analyst's numbers. And whenever somebody shows me a forecast or a win rate, I ask for the full record of changes.
+
+<SaveModel id="4.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.6 Martingales" file="4-6-martingales" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the word fair leaves out">
+
+**No limit on the stake or on time.** The theorem needs both limits. Without them there are rules that win with probability 1 on a fair game, on paper. Lesson 4.7 shows what they cost.
+
+**The stake was not known in time.** If $H_t$ contains anything from after time $t$, the proof stops at its second step. This is the look-ahead of lesson 4.5.
+
+**Other probabilities, other verdict.** The same price can be a fair game under $\mathbb Q$ and favour its holder under $\mathbb P$. Use $\mathbb Q$ to price, and $\mathbb P$ to say how likely a loss is.
+
+**Costs.** Every trade pays the spread. A fair game with costs is a supermartingale for the player, and a rule that trades more loses more on average.
+
+**Fair is not safe.** All four rules of the animation have an average of 0, and one of them lost hundreds in its worst run. An average says nothing about the worst case.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Fair, for you or against you?">
+
+$S$ is a fair walk with steps of 1, starting at 0. Which of these are martingales, and which are submartingales or supermartingales?
+
+(a) $5 - S_t$ (b) $\lvert S_t\rvert$ (c) the lowest value so far (d) $S_t - 0.1\,t$
+
+<Hint>
+
+For each one, ask what the average change is, given what is known. For (b), look at $S_t = 0$ separately.
+
+</Hint>
+
+<Solution>
+
+(a) A martingale. The other side of a fair game is fair.
+
+(b) A submartingale. Away from 0 the average change is 0. At 0 the next value is 1 for certain.
+
+(c) A supermartingale. It can fall and never rises.
+
+(d) A supermartingale. A fair game with a fee of 0.1 a round.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A fair quantity in an unfair game">
+
+A walk goes up by 1 with probability $p$ and down by 1 with probability $q = 1 - p$, where $0 < p < 1$. Show that
+
+$$
+M_t = \Bigl(\frac qp\Bigr)^{S_t}
+$$
+
+is a martingale. Compute one step from $S_t = 0$ with $p = 0.6$.
+
+<Hint>
+
+$M_{t+1}$ is $M_t \cdot \frac qp$ or $M_t \cdot \frac pq$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\mathbb E[M_{t+1} \mid \mathcal F_t] &= M_t\Bigl(p\cdot\frac qp + q\cdot\frac pq\Bigr) \\
+&= M_t\,(q + p) = M_t
+\end{aligned}
+$$
+
+It is adapted, and at time $t$ it has only finitely many values, so its averages are finite.
+
+With $p = 0.6$, $\frac qp = \frac23$. From 1 it goes to $\frac23$ with chance 0.6 or to $1.5$ with chance 0.4. The average is $0.4 + 0.6 = 1$.
+
+The walk rises on average, and this function of it does not. Lesson 4.2 finds the chance of ruin in the same numbers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `running_gain(M, H)`: the gain so far, $G_0, \dots, G_n$, of stakes $H$ on the paths $M$.
+
+<PythonCell cell={cells.running} />
+
+<Hint>
+
+`np.diff(M, axis=1)` has the changes $M_{t+1} - M_t$, in the same places as $H_t$. Then add up along the rows, and put a column of zeros in front.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.running.solution} />
+
+This one sum is the profit of every trading strategy without costs. In lesson 7.2 the steps become infinitely small, and it turns into the Itô integral.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten times the price">
+
+A share trades at 100. Its price is a martingale and can never be negative. What is the largest possible chance that it reaches 1,000 within the next ten years?
+
+<Hint>
+
+Buy one share today and sell it when the price first reaches 1,000. What is the average of what you hold at the end?
+
+</Hint>
+
+<Solution>
+
+At most 10%.
+
+"Hold one share until the price reaches 1,000, then sell" is a rule with a limited stake and a fixed end. So the average of your wealth at the end is what you paid, 100. If the price gets there, you hold at least 1,000. If not, you hold at least 0. So
+
+$$
+100 \ge 1{,}000 \times \mathbb P(\text{reached}).
+$$
+
+The bound is reached by a price that only ever ends at 0 or at 1,000. A strong answer says which probabilities are meant: under $\mathbb Q$, with no interest and no dividends, the price is a martingale. Under $\mathbb P$ the share may have a positive trend, and then the chance can be higher.
+
+The tombola knows this rule too: the share of winners reaches 25% on $20/25 = 80\%$ of evenings.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How much may a forecast move?">
+
+$M_0 = p$ is a known number, $M$ is a martingale, and $M_n$ is 0 or 1. Show that
+
+$$
+\mathbb E\Bigl[\sum_{k=0}^{n-1}(M_{k+1} - M_k)^2\Bigr] = p(1-p).
+$$
+
+A forecast starts at 50% and is updated on 100 days. How large is a typical daily change, if all days bring about the same amount of news?
+
+<Hint>
+
+Show first that $\mathbb E[(M_{k+1} - M_k)^2] = \mathbb E[M_{k+1}^2] - \mathbb E[M_k^2]$.
+
+</Hint>
+
+<Solution>
+
+Expand the square: $M_{k+1}^2 - 2M_{k+1}M_k + M_k^2$. For the middle term, $M_k$ is known at time $k$, so
+
+$$
+\begin{aligned}
+\mathbb E[M_{k+1}M_k] &= \mathbb E\bigl[M_k\,\mathbb E[M_{k+1} \mid \mathcal F_k]\bigr] \\
+&= \mathbb E[M_k^2].
+\end{aligned}
+$$
+
+This leaves $\mathbb E[M_{k+1}^2] - \mathbb E[M_k^2]$. The sum over $k$ telescopes to $\mathbb E[M_n^2] - p^2$. Since $M_n$ is 0 or 1, $M_n^2 = M_n$, and $\mathbb E[M_n] = p$. So the sum is $p - p^2$.
+
+From 50% the budget is 0.25. Over 100 days that is 0.0025 a day, a typical change of $\sqrt{0.0025} = 5$ percentage points. A forecaster whose numbers move by 10 points every day, in one event after another, spends four times the budget and cannot be honest. A single event proves less, because the budget is an average.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Martingale:** given all that is known now, the average of the future is the value of now.
+- **Two questions first:** given which information, and under which probabilities?
+- **No rule beats a fair game,** if stakes are known in time, have a limit, and the end is fixed.
+- **Shape:** a rule can turn a fair game into many small wins and a few large losses. A win rate proves nothing.
+- **Split:** every adapted process with finite averages is a part you can expect plus a martingale.
+- **Price:** find the probabilities that make the discounted price fair, and average the claim under them.
+
+This lesson builds on 4.5 (what is known) and 4.1 (the walk). Next, 4.7 takes away the limits and meets the doubling trap. Lesson 5.7 moves martingales to continuous time, 7.3 finds one in every Itô integral, and 10.2 prices with them.
+
+<FinishLesson id="4.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

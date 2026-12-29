@@ -1,0 +1,570 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A fund earned 9% in a year in which the market earned 6%. Is that skill, or a larger bet on the same market? And if the average of 250 days looks far from zero, how far is far, when each day repeats most of the day before?
+
+</Question>
+
+<Intuition title="With the tide, and against it">
+
+A hotel in a ski valley has 9% more guests than last season. That sounds good, until you hear that the whole valley has 10% more. And this hotel is known to swing harder than the valley: in good years it gains more than the others, in bad years it loses more. Judged by its own habit, it should be up by about 14%. So it had a poor season.
+
+Two numbers did that work. **Beta** says how far the hotel moves for each 1% of the valley. **Alpha** is what is left after that, here −5%. Shares and funds are judged in the same way, with the market in place of the valley.
+
+What is left over is the hotel's own news: a new chef, a burst pipe. For a single share the own news can be the larger part.
+
+<SceneBySlug slug="own-news-fades" />
+
+One more thing matters, and it is easy to miss. Good snow in one week usually means good snow in the next. The hotel's luck comes in *runs*. Ten weeks of good luck may be two or three spells of snow, and an error bar that counts ten separate weeks is too short. The second half of this lesson is about that.
+
+</Intuition>
+
+<RealWorld title="The hotel's beta from five seasons">
+
+| Season | Valley, % | Hotel, % | Product |
+|---|---:|---:|---:|
+| 1 | −8 | −12 | 96 |
+| 2 | −4 | −5 | 20 |
+| 3 | 0 | 2 | 0 |
+| 4 | 4 | 3 | 12 |
+| 5 | 8 | 12 | 96 |
+| **Average or sum** | 0 | 0 | **224** |
+
+The squares of the valley add up to 160. By lesson 3.5 the slope is $224/160 = 1.4$ and the line passes through zero. This season the valley was up by 10%, so the hotel's own habit gives 14%. It reached 9%. The −5% is the part that the manager has to explain.
+
+If the valley had shrunk by 10% and the hotel by 9%, the same sum would give $-9 + 14 = +5\%$. That would be a very good season, with fewer guests.
+
+</RealWorld>
+
+<Maths title="Beta, alpha, and the pairs of days that count">
+
+Let $r$ be the return of an asset and $r_m$ the return of the market, both above the risk-free rate. The **market model** is a regression:
+
+$$
+r_t = \alpha + \beta\, r_{m,t} + e_t.
+$$
+
+$e_t$ is the asset's own news on day $t$. By lesson 3.5,
+
+$$
+\beta = \frac{\operatorname{Cov}(r, r_m)}{\operatorname{Var}(r_m)}, \qquad \alpha = \mathbb E[r] - \beta\,\mathbb E[r_m].
+$$
+
+With this <Term id="beta">beta</Term>, own news and market are uncorrelated, so the variances add: $\sigma^2 = \beta^2\sigma_m^2 + \sigma_e^2$. Now hold $n$ assets in equal parts, all with the same $\beta$ and $\sigma_e$, whose own news is not linked. Then
+
+$$
+\text{variance} = \beta^2\sigma_m^2 + \frac{\sigma_e^2}{n}.
+$$
+
+<Term id="own-risk">Own risk</Term> can be spread away, market risk cannot. If the assets share a second influence, it stays as well, and it belongs into the model. A <Term id="factor-model">factor model</Term> has several inputs:
+
+$$
+r_t = \alpha + \beta_1 f_{1,t} + \beta_2 f_{2,t} + \dots + e_t.
+$$
+
+Leave out a factor $f_2$ that is not correlated with the first, and <Term id="alpha">alpha</Term> becomes $\alpha + \beta_2\,\mathbb E[f_2]$. **Alpha is always alpha against a certain list of factors.**
+
+### Where the ordinary error goes wrong
+
+<Derivation>
+
+<Step>
+
+**A slope is a weighted sum of the results.** $\hat b = \sum w_i y_i$ with $w_i = (x_i - \bar x)/\sum_j (x_j-\bar x)^2$. So it misses the truth by $\sum w_i e_i$.
+
+<Why>
+
+This is the first step of the Gauss-Markov proof in lesson 3.5. It uses nothing about the errors.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The variance of a sum runs over all pairs of days.**
+
+$$
+\operatorname{Var}(\hat b) = \sum_{i}\sum_{j} w_i\,w_j\,\operatorname{Cov}(e_i, e_j)
+$$
+
+<Why>
+
+Square the sum, and take the average of each product. The errors have mean zero, so the average of $e_i e_j$ is their covariance. The inputs are taken as given.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For the average of $n$ days,** with equal variances and a correlation $\rho_\ell$ between days at distance $\ell$, this is the ordinary $\sigma^2/n$ times
+
+$$
+1 + 2\sum_{\ell=1}^{n-1}\Bigl(1-\frac{\ell}{n}\Bigr)\rho_\ell.
+$$
+
+<Why>
+
+For an average all $w_i = 1/n$. There are $n$ days, and $n - \ell$ pairs at distance $\ell$, each counted twice.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Picture the double sum as a square with a row and a column for each day. The ordinary formula makes two assumptions about it.
+
+- Off the diagonal everything is zero: no two days are linked.
+- On the diagonal all values are equal: every day has the same variance.
+
+If each day keeps 80% of the day before, then $\rho_\ell = 0.8^\ell$, and the square looks like this.
+
+<SceneBySlug slug="whole-square" />
+
+### Repair 1: uneven variance
+
+Wild days have larger errors. This is called <Term id="uneven-variance">uneven variance</Term>. Keep the diagonal, but let each day bring its own squared residual $\hat e_i^2$. (Lesson 3.5 wrote $r_i$ for residuals. Here $r$ is a return.)
+
+<Statement kind="Theorem" name="White">
+
+Let the errors have mean zero whatever the inputs, let the days be independent, let the inputs keep varying, and let inputs and errors have finite fourth moments. Then
+
+$$
+\widehat{\operatorname{Var}}(\hat b) = \sum_i w_i^2\,\hat e_i^2
+$$
+
+divided by the true variance of the slope tends to 1 as the number of days grows, **however the variance changes from day to day** along with the input.
+
+</Statement>
+
+A single $\hat e_i^2$ is a very poor estimate of the variance on that day. The sum over many days is a good one. Independent days are more than the theorem needs. It is enough that input times error is uncorrelated from day to day, and that any link between their sizes fades with time.
+
+For several columns the same idea reads
+
+$$
+(X^{\mathsf T}X)^{-1}\Bigl(\sum_i \hat e_i^2\, x_i x_i^{\mathsf T}\Bigr)(X^{\mathsf T}X)^{-1},
+$$
+
+where $x_i$ is row $i$ of $X$, written as a column. Because of its shape it is called a sandwich.
+
+### Repair 2: linked days
+
+White's formula still sets everything off the diagonal to zero. If days are linked, take in the pairs next to the diagonal. Write $u_i = w_i \hat e_i$ for what day $i$ adds to the miss.
+
+<Statement kind="Definition" name="Newey-West variance">
+
+For a number $L$ of neighbours,
+
+$$
+\begin{aligned}
+&\widehat{\operatorname{Var}}(\hat b) = \sum_i u_i^2 \\
+&\;\; + 2\sum_{\ell=1}^{L} \Bigl(1 - \frac{\ell}{L+1}\Bigr) \sum_{i > \ell} u_i\, u_{i-\ell}.
+\end{aligned}
+$$
+
+</Statement>
+
+$\ell$ is the distance between two days. The first line is White. The second adds each pair up to $L$ days apart, twice, because the square has two halves. The square root is the <Term id="newey-west">Newey-West standard error</Term>.
+
+**Why do the weights fall?** With equal weights the sum can come out negative, and a negative variance is useless. With these weights it never does (problem 6). They also trust the near pairs, which hold most of the link, more than the far ones, which are mostly noise.
+
+**Why stop at $L$?** The residuals of an average add up to zero, so the *whole* square of products adds up to exactly zero, as the animation shows. The formula works because it stops early.
+
+**How large should $L$ be?** It is a compromise, and no formula removes the judgement.
+
+- **Too few** neighbours: links beyond $L$ are ignored. If the links are positive, the error bar is too short.
+- **Too many**: noise comes in, and the sum shrinks towards zero. The error bar is again too short, and it varies a lot from sample to sample.
+- $L$ must reach as far as the links do. It may grow with the number of days, but much more slowly. For these weights, called Bartlett weights, the $L$ that estimates the variance with the smallest squared error grows like $n^{1/3}$: eight times the days allow twice the neighbours. The stronger the links, the larger the factor in front. Other weights have other rates. So do other goals, such as a test with the right share of false alarms.
+
+When does it work? The errors must average zero whatever the inputs. The links of input times error must fade fast enough with the distance, and it needs slightly more than four finite moments. If $L$ then grows in this way, the estimate divided by the true variance tends to 1. With strong positive links and a short sample it stays too small on average, for every $L$.
+
+### Which slopes are hurt
+
+What counts is the link of $u_i = w_i e_i$, the input *times* the error. Daily market returns are hardly linked. If the errors are linked, but independent of the market, the product loses the link, and beta's ordinary error stays about right. Alpha has the constant 1 as its input, so the links stay in full. The same holds for a switch that is 0 before some date and 1 after it.
+
+</Maths>
+
+<Animation title="Watch ordinary error bars miss">
+
+Here are many records of 250 days in which each day keeps 80% of the day before. The true average is zero every time.
+
+<SceneBySlug slug="bars-that-miss" />
+
+For such a series and many days, the true variance of the average is $(1+0.8)/(1-0.8) = 9$ times the ordinary one, so the error bar should be 3 times as long. Lesson 3.9 derives this. For daily returns, 80% would be extreme. For *levels*, such as a volatility, a spread between two prices or a trading cost, it need not be. Measure it before you choose a formula.
+
+</Animation>
+
+<QuantUse title="What a hedge leaves, and what a fund adds">
+
+**A trader** holds one share with a beta of 1.2. The market moves by 1% a day, the share's own news by 1.5%. To <Term id="hedge">hedge</Term>, the trader sells index worth 1.2 times the position. That takes out the market part, 39% of the variance. The daily spread falls from 1.92% to 1.5%, by only 22%. A hedge with the index is worth much more for a portfolio of 50 shares, where the market is 97% of the variance.
+
+**An investor** looks at a fund that earned 9% a year above the risk-free rate, for five years. The market earned 6%, and the fund's beta is 1.2. Beta explains $1.2 \times 6 = 7.2\%$, and alpha is 1.8%. The own risk of the fund is 4% a year, so the standard error of alpha is about $4/\sqrt5 = 1.79\%$ (this leaves out the small error from beta). An alpha of 1.8% with this own risk needs about 20 years to reach two standard errors.
+
+**A researcher** decides which error to report by asking two questions about $u$, input times residual.
+
+| | $u$ not linked over time | $u$ linked over time |
+|---|---|---|
+| **Even variance** | ordinary | Newey-West, blocks (3.7) |
+| **Uneven variance** | White | Newey-West, blocks (3.7) |
+
+Whatever the choice, the test of the choice is the same: run it on placebo dates (lesson 3.3), where nothing happened, and count the false alarms.
+
+You will write the Newey-West error yourself, for your first paper. This lesson gives the formula and not the code. [The workshop](/research/workshop/) has the empty function, a set of tests, and hints.
+
+<InYourPapers>
+
+Is the thing you measure each day linked to the day before, and how strongly? How many neighbours will you count, and did you choose that number before you saw the result? What happens to the answer if you count half as many, or twice as many? How often does your test find a "change" on dates where nothing happened?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Skill that was a bet, and certainty that was not">
+
+<Compare title="The fund">
+
+<Without>
+
+"9% against 6%. The manager beats the market by 3% a year. Put a third of the pension money in."
+
+</Without>
+
+<With>
+
+"With a beta of 1.2, 7.2% was to be expected. The rest is $1.8 \pm 3.5\%$, which may well be nothing. Buy a cheap index fund, and 20% more of it if you want this much risk."
+
+</With>
+
+</Compare>
+
+<Compare title="The broker">
+
+<Without>
+
+"Over 250 days our broker cost us 0.25 points a day more than agreed, with a daily spread of 1. The standard error is $1/\sqrt{250} = 0.063$, so $z = 4$. They overcharge. Change the broker."
+
+</Without>
+
+<With>
+
+"Costs keep 80% of the day before. The right standard error is three times as long, 0.19, so $z = 1.3$ and $p = 0.18$. This may be one long expensive spell. Keep the broker, and compare with a second one on the *same* days."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which error bar survives what?">
+
+<ModelStep step="modelling">
+
+<Look at="own-news-fades" step={0} />
+
+We are modelling the return of a share or a fund as a line in common factors. The decision is whether what is left, alpha, is worth paying for. That needs an error bar we can trust.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The errors of daily *returns* are hardly linked from one day to the next.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Beta stays the same over the whole sample. Companies and managers change.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All days have the same variance. Wild days come in clusters, and own news is wilder when the market is.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+r_t &= \alpha + \beta\,r_{m,t} + e_t \\
+w_t &= \frac{r_{m,t}-\bar r_m}{\sum_s (r_{m,s}-\bar r_m)^2} \\
+\mathrm{SE}_{\text{White}} &= \sqrt{\textstyle\sum_t w_t^2\,\hat e_t^2}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_{m,t}$ | Market return on day $t$ | % a day | spread 1 |
+| $\beta$ | Slope on the market | none | 1.2 |
+| $\hat e_t$ | Residual: own news of day $t$ | % a day | spread 1.5 |
+| $w_t$ | Weight of day $t$ in the slope | 1 / % | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat\beta = \htmlData{term=slope}{\textstyle\sum_t w_t\,r_t}`,
+    String.raw`\hat e_t = \htmlData{term=rest}{r_t - \hat\alpha - \hat\beta\,r_{m,t}}`,
+    String.raw`\mathrm{SE} = \htmlData{term=white}{\sqrt{\textstyle\sum_t w_t^2\,\hat e_t^2}}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Beta' },
+    { id: 'rest', label: 'Residual' },
+    { id: 'white', label: 'White error' },
+  ]}
+  lines={[
+    { code: 'dx = market - market.mean()' },
+    { code: 'w = dx / np.sum(dx**2)' },
+    { code: 'beta = np.sum(w * r)', term: 'slope' },
+    { code: 'rest = r - r.mean() - beta * dx', term: 'rest' },
+    { code: 'white = np.sum((w * rest)**2)**0.5', term: 'white' },
+  ]}
+/>
+
+New to Python? The cell does the same with matrices, for any number of factors. `X * rest[:, None]` multiplies each row of `X` by the residual of that day. `np.diag` takes the diagonal out of a matrix.
+
+<PythonCell cell={cells.white} />
+
+The share is wilder on days when the market moves a lot. White's error of beta is 0.098, the ordinary one 0.069. For alpha the two agree.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The next cell repeats a study of 500 days 4,000 times, with errors of three kinds. We know the true slope, so we can count how often each range holds it.
+
+<PythonCell cell={cells.check} before={[cells.white]} />
+
+- **Uneven errors:** the ordinary ranges hold the truth in 82% of studies, White's in 95%. It got there without being told which days are wild.
+- **Linked errors, market as input:** both are fine. The input jumps around, and the links cancel.
+- **Linked errors, a switch as input:** both fail. The true error is 0.27, and both report 0.09. The ranges hold the truth half the time. White has no cure for links.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.white, cells.check]} />
+
+The strength of the link decides, and the number of days hardly matters. The dots for 60, 250 and 1,000 days lie on almost the same curve. Even a mild link of 0.4 leaves only about 80% where 95% was promised.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A **synthetic** fund over 2,500 days. Its true alpha is 0, but it holds small companies, and these earned more than the market explains.
+
+<PythonCell cell={cells.fit} before={[cells.white, cells.check, cells.sensitivity]} />
+
+- With the market alone, alpha is $8.4 \pm 6.5\%$ a year. A test at 5% calls that skill.
+- With the second factor it is $-1.1 \pm 4.4\%$. The true betas, 0.9 and 0.8, are found within 0.02. The "skill" can be bought as a basket of small companies.
+- Neighbouring residuals have a correlation of −0.01, so White's error is enough here. But their *sizes* have a correlation of 0.27. The model does not explain why wild days come together. Lesson 3.11 does.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust beta** with White's error, for returns over a period in which the business stayed the same.
+
+**Do not trust alpha** before you know which factors are in the model, and how many models were tried.
+
+**What I would do differently because of this:** before any error bar, plot input times residual against the day before. For alpha that is the residual itself. If neighbours are linked, the ordinary error is wrong, and so is White's.
+
+<SaveModel id="3.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.6 Regression in finance" file="3-6-factors" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What robust errors do not repair">
+
+**A missing factor.** A robust error is an honest error bar around the wrong number, if something is left out. It repairs the bar and not the slope.
+
+<Look at="bars-that-miss" step={3}>
+
+**Strong links and few days.** With 250 days and links of 0.8, even 20 neighbours give ranges that hold the truth 88% of the time, not 95%. The bars are still somewhat short. Say so, use placebo dates, or use blocks (lesson 3.7).
+
+</Look>
+
+**Choosing $L$ after the fact.** If you try ten values of $L$ and report the one with $p < 5\%$, you have run ten tests. Fix $L$, or a rule for it, in advance, and show how the answer changes with others.
+
+**Overlap that you made yourself.** Five-day returns, measured every day, share four days with their neighbour. Even if the market has no memory, these numbers do. Problem 5 shows how much.
+
+**Beta that moves.** A fund that doubles its bets halfway has two betas. The regression reports one number in between, which was never true.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A hedge">
+
+You hold 2,000,000 of a share with a beta of 0.7. The market has a daily volatility of 1%, the share's own news 1.2%. How much of the index do you sell to take the market out? What is the daily volatility of the position before and after?
+
+<Hint>
+
+Square, add, take the root. After the hedge only the own news is left.
+
+</Hint>
+
+<Solution>
+
+Sell index worth $0.7 \times 2{,}000{,}000 = 1{,}400{,}000$.
+
+Before: $\sqrt{0.7^2 + 1.2^2} = 1.39\%$, about 27,800 a day. After: 1.2%, or 24,000 a day. The hedge removes 25% of the variance and 14% of the volatility. For a single share the index is a weak hedge.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One neighbour, by hand">
+
+Five days have the deviations 2, 1, −1, −2 and 0 from their average. Find the ordinary sum of squares, the sum of products of neighbouring days, and the Newey-West sum with $L = 1$. What are the two standard errors of the average? (To keep it short, divide by $n$ and not by $n - 1$.)
+
+<Hint>
+
+For $L = 1$ the weight is $1 - 1/2$, and each pair counts twice. For an average, $w_i = 1/5$.
+
+</Hint>
+
+<Solution>
+
+Squares: $4 + 1 + 1 + 4 + 0 = 10$. Neighbours: $2\cdot1 + 1\cdot(-1) + (-1)(-2) + (-2)\cdot 0 = 3$.
+
+With one neighbour: $10 + 2 \times \tfrac12 \times 3 = 13$.
+
+The standard errors are $\sqrt{10}/5 = 0.63$ and $\sqrt{13}/5 = 0.72$. The neighbours resemble each other, so the bar grows. Keep this example: a function that you write yourself should give 0.72 for it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `white_error(x, y)`, which returns the slope and White's error. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.own} />
+
+<Hint>
+
+First the weights, then the slope, then the residuals. Square `w * rest` for each day *before* you add up.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.own.solution} />
+
+The true slope is 0.5. In this example the errors grow with the size of $x$, so the far-off days, which decide the slope, are also the noisiest. The ordinary formula would not notice.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten good years">
+
+A manager beat the market by 3% a year for ten years. The fund has a beta of 1.3 and an own risk of 6% a year. The market earned 6% a year above the risk-free rate. Is this skill?
+
+<Hint>
+
+How much of the 3% comes from the extra beta? What is the standard error of the rest?
+
+</Hint>
+
+<Solution>
+
+The extra beta of 0.3 explains $0.3 \times 6 = 1.8\%$. Alpha is 1.2%. Its standard error is about $6/\sqrt{10} = 1.9\%$, so $z = 0.63$. Ten years cannot tell this alpha from zero. To reach $z = 2$ you would need $(2\times 6/1.2)^2 = 100$ years.
+
+A strong answer goes on. Which other factors did the fund hold? How many managers were there to choose from ten years ago, and what became of the others? Is the return after fees?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Overlapping weeks">
+
+To get more data, somebody computes 5-day returns starting on *every* day, and tests their average with the ordinary formula. Daily returns are independent. By what factor is the standard error wrong, with many days? How many neighbours would you count?
+
+<Hint>
+
+The correlation of two 5-day returns that start $\ell$ days apart is the share of days they have in common, $1 - \ell/5$. Add up a row of the square.
+
+</Hint>
+
+<Solution>
+
+A row of the square holds 1 on the diagonal and, on each side, 0.8, 0.6, 0.4 and 0.2. The sum is $1 + 2 \times 2 = 5$. So the variance is 5 times the ordinary one, and the standard error is too short by a factor of $\sqrt5 = 2.24$.
+
+That makes sense. There are five times as many numbers, but they say nothing new about the average. The links reach 4 days, so $L$ must be at least 4. As the weights fall with the distance, a somewhat larger $L$ is better. The clean way out is to test the daily returns.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Why the sum cannot be negative">
+
+Show that $\sum_i u_i^2 + 2\sum_{\ell=1}^{L}\bigl(1-\tfrac{\ell}{L+1}\bigr)\sum_{i>\ell}u_i u_{i-\ell}$ is never negative, for any numbers $u_1, \dots, u_n$. Then find numbers for which the sum with *equal* weights is negative.
+
+<Hint>
+
+Slide a window of $L + 1$ days over the series, starting before the first day and ending after the last. Add up the $u_i$ in each window and square. How often does a pair with distance $\ell$ share a window?
+
+</Hint>
+
+<Solution>
+
+Set $u_i = 0$ outside $1, \dots, n$, and let $S_k = u_k + u_{k+1} + \dots + u_{k+L}$ for every whole number $k$. Look at $\sum_k S_k^2$. Two days at distance $\ell \le L$ lie together in exactly $L + 1 - \ell$ windows, and each day alone in $L + 1$. Opening the squares gives
+
+$$
+\begin{aligned}
+\sum_k S_k^2 = {}&(L+1)\sum_i u_i^2 \\
+&+ 2\sum_{\ell=1}^{L}(L+1-\ell)\sum_{i>\ell}u_i u_{i-\ell}.
+\end{aligned}
+$$
+
+Divide by $L + 1$, and the right side is the Newey-West sum. The left side is a sum of squares, so it is not negative.
+
+With equal weights take $u = (1, -1, 1)$ and $L = 1$: the squares give 3, the neighbours $-1 - 1 = -2$, and $3 + 2\times(-2) = -1$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Beta** is the slope on the market, **alpha** the average that is left. Alpha depends on the factors in the model.
+- **Own risk** fades like $1/n$ in a portfolio. What does not fade is a factor.
+- **The variance of a slope** is a sum over all pairs of days. The ordinary formula takes the diagonal and assumes it is even.
+- **White** repairs uneven days. **Newey-West** also counts neighbours, with weights that fall with the distance. If the links are positive, too few and too many both make the bar too short.
+- **The habit:** ask whether the *input times the error* is linked over time. Then test your test on dates where nothing happened.
+
+This lesson builds on 3.5 (regression) and 3.3 (tests). Next, 3.7 repairs error bars by drawing whole blocks of days, 3.9 explains where the factor 9 comes from, and 18.4 builds portfolios from factors. To write the Newey-West error, go to [the workshop](/research/workshop/).
+
+<FinishLesson id="3.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

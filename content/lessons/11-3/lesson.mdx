@@ -1,0 +1,720 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share grows by 12% a year on average. The price of a call on it is an average too, but one in which the share grows by only 5%. Who gave us the right to change the growth?
+
+</Question>
+
+<Intuition title="Move the futures, or weigh them">
+
+Lesson 11.2 ended with a surprise: the price of an option does not contain the growth rate $\mu$ of the share. So two markets with different growth, and everything else the same, have the same option prices. Then we may work in the most convenient one. That is the market in which the share grows, on average, exactly like the bank. There everything grows like the bank on average, and a price is nothing but an average, discounted.
+
+There are two ways to get there from the real world.
+
+- **Move** every future down, until the average growth is that of the bank.
+- **Weigh** the futures. Leave each one as it is, and let the good years count less and the bad years more.
+
+Both give the same average. The first is easy to simulate. The second explains what is going on, because in it nothing about the real world is changed, only the way we count.
+
+</Intuition>
+
+<RealWorld title="A cycling club and its coffee">
+
+A cycling club rides the same loop every week. By chance there was always a tailwind. The recorded times look like a bell curve with an average of 31 minutes, give or take 2. The café on the way promises a free coffee for every ride under 30 minutes, and 31% of the rides earned one.
+
+Next season the club changes the direction, and there will be no tailwind. The club knows that the wind took off 2 minutes. How many coffees should the café plan for?
+
+<SceneBySlug slug="tailwind-rides" />
+
+**First way: move the rides.** Add 2 minutes to every time and count again. 6.7% stay under 30.
+
+**Second way: weigh the rides.** Keep the records. Ask of every ride: how much more or less common would it be without wind? For a time $x$ the answer is one bell divided by the other,
+
+$$
+w(x) = \frac{e^{-(x-33)^2/8}}{e^{-(x-31)^2/8}}.
+$$
+
+| Ride | Weight | In words |
+|---:|---:|---|
+| 29 min | 0.22 | More than four times rarer without wind |
+| 32 min | 1.00 | As common as before |
+| 35 min | 4.48 | More than four times as common |
+
+Add up the weights of all rides under 30, divide by the number of rides, and the answer is 6.7% again. No cyclist had to ride a second time.
+
+For the pricing of options, the rides are the futures of a share, the wind is its extra growth over the bank, and the coffee is the payoff.
+
+</RealWorld>
+
+<Maths title="From the real world to a price">
+
+The market is that of lesson 11.1: $dS_t = \mu S_t\,dt + \sigma S_t\,dB_t$, where $B$ is a <Term id="brownian-motion">Brownian motion</Term> under the real-world probabilities $\mathbb P$, and a bank that pays $r$.
+
+### How much wind is in the share?
+
+Look at the share in today's money, $\tilde S_t = e^{-rt}S_t$. The product rule gives
+
+$$
+d\tilde S_t = (\mu - r)\,\tilde S_t\,dt + \sigma\tilde S_t\,dB_t .
+$$
+
+Take $\sigma\tilde S_t$ out of both terms:
+
+$$
+\begin{aligned}
+d\tilde S_t &= \sigma\tilde S_t\,(dB_t + \theta\,dt), \\
+\theta &= \frac{\mu - r}{\sigma}.
+\end{aligned}
+$$
+
+$\theta$, read "theta", is the <Term id="market-price-of-risk">market price of risk</Term>: the extra growth over the bank for each unit of volatility. (It has nothing to do with the theta of an option.) With $\mu = 12\%$, $r = 5\%$ and $\sigma = 20\%$ it is 0.35. This is the wind.
+
+So the discounted share would be a fair game if $B_t + \theta t$ were a Brownian motion without drift. Under $\mathbb P$ it is not, because it drifts upwards at the rate $\theta$. Under other probabilities it can be.
+
+### Weights that remove the wind
+
+<Statement kind="Theorem" name="Girsanov, for a constant drift">
+
+Let $B$ be a Brownian motion under $\mathbb P$ for $0 \le t \le T$, and let $\theta$ be a fixed number. Give every path the weight
+
+$$
+\frac{d\mathbb Q}{d\mathbb P} = e^{-\theta B_T - \frac12\theta^2T}.
+$$
+
+These weights average 1 under $\mathbb P$, so they define new probabilities $\mathbb Q$. Under $\mathbb Q$,
+
+$$
+B^{\mathbb Q}_t = B_t + \theta t, \qquad 0 \le t \le T,
+$$
+
+is a Brownian motion. $\mathbb P$ and $\mathbb Q$ agree on which events up to time $T$ have probability zero.
+
+</Statement>
+
+This is **Girsanov's theorem**, and lesson 7.8 proves it. You already know the idea from lesson 5.6: there a weight of the form $e^{\theta z - \theta^2/2}$ moved a bell by $\theta$. Here the bells have to move the other way, by $-\theta$ per year, so $\theta$ has a minus sign. A path is a long row of small bells. The weight moves each of them by a little, and the small weights multiply to one weight for the whole path.
+
+In words, a path that ran strongly upwards could have got there by luck or by wind. If there is no wind, it needed more luck, so it is rarer. It gets a smaller weight. A path that fell did so *against* the wind. Without wind it is more common, and it gets a larger one.
+
+| | Under $\mathbb P$ | Under $\mathbb Q$ |
+|---|---|---|
+| Which paths can happen | the same | the same |
+| Volatility of the share | $\sigma$ | $\sigma$ |
+| Average growth of the share | $\mu$ | $r$ |
+| $B_t$ | no drift | drifts at $-\theta$ |
+| $B_t + \theta t$ | drifts at $\theta$ | no drift |
+
+The second row deserves attention. A path shows its volatility to anybody who looks closely enough (lesson 11.1). Weights do not change a path, and what is impossible under $\mathbb P$ stays impossible under $\mathbb Q$. So **a change of probabilities can change the growth. It cannot change the volatility.**
+
+<SceneBySlug slug="weigh-the-futures" />
+
+### Why the average is the price
+
+Under $\mathbb Q$ the discounted share follows $d\tilde S_t = \sigma\tilde S_t\,dB^{\mathbb Q}_t$. It has no drift left. In general that is not enough: lesson 7.7 shows a process without drift whose average still changes. Here $\sigma$ is constant, and we know the solution,
+
+$$
+\tilde S_t = S_0\,e^{\sigma B^{\mathbb Q}_t - \frac12\sigma^2t} .
+$$
+
+The next moves of $B^{\mathbb Q}$ do not depend on the past, and the factor that they bring averages 1 (lesson 5.6). So the best guess of $\tilde S$ at any later time is its value now. **The discounted share is a <Term id="martingale">martingale</Term> under $\mathbb Q$**, and that is what the proof needs.
+
+<Statement kind="Theorem" name="The price as an average">
+
+In the market of lesson 11.1, let a claim pay $g(S_T)$ at time $T$, with $|g(s)| \le a + bs$ for fixed numbers $a$ and $b$. Then its only price without <Term id="arbitrage">arbitrage</Term> is
+
+$$
+V_0 = e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[g(S_T)\bigr],
+$$
+
+where under $\mathbb Q$ the share follows $dS_t = rS_t\,dt + \sigma S_t\,dB^{\mathbb Q}_t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Follow the average through time.** Let $M_t$ be the best guess at time $t$ of the discounted payoff:
+
+$$
+M_t = \mathbb E^{\mathbb Q}\bigl[e^{-rT}g(S_T) \mid \text{known at } t\bigr].
+$$
+
+It starts at the average that we claim is the price, and it ends at the discounted payoff itself.
+
+<Why>
+
+The average is finite because of the bound on $g$. At $T$ the payoff is known, so there is nothing left to guess. And the best guess of tomorrow's best guess is today's (lesson 2.10). In other words, $M$ is a martingale under $\mathbb Q$ as well.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Everything random here comes from one Brownian motion.** So there is a process $H$ with
+
+$$
+dM_t = H_t\,dB^{\mathbb Q}_t .
+$$
+
+<Why>
+
+This is the martingale representation theorem of lesson 7.9. It needs that all information comes from the path of $B$. That is the case in this model, and $B$ and $B^{\mathbb Q}$ carry the same information.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The share can play the role of the Brownian motion.** Let $\varphi_t = H_t/(\sigma\tilde S_t)$. Then
+
+$$
+dM_t = \varphi_t\,d\tilde S_t .
+$$
+
+<Why>
+
+$dB^{\mathbb Q}_t = d\tilde S_t/(\sigma\tilde S_t)$. The division is allowed because the share price and the volatility are above zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**That is a trading strategy.** Start with the money $M_0$, hold $\varphi_t$ shares, and keep the rest in the bank. In today's money the strategy is worth $M_t$ at every moment.
+
+<Why>
+
+For a self-financing strategy with value $\Pi$, lesson 11.2 gave $d\Pi = \varphi\,dS + r(\Pi - \varphi S)\,dt$. With the product rule, $d(e^{-rt}\Pi_t) = \varphi_t\,d\tilde S_t$. So $e^{-rt}\Pi_t$ and $M_t$ start equal and change equally.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It ends with $g(S_T)$, and it costs $M_0$.** So $M_0$ is the price.
+
+<Why>
+
+This is a copy of the claim. If the claim cost anything else, you would buy the cheaper of the two and sell the dearer. The bound on $g$ keeps $M_t$ between $-(a + b\tilde S_t)$ and $a + b\tilde S_t$, because the discounted share is a martingale. So the copy respects the limit on debts.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Compare this with lesson 11.2. There we first found an equation, and a solution of it gave us a copy. Here we first took an average, and a theorem gave us a copy. The copy is the same, so the average, as a function of $S$ and $t$, solves the Black-Scholes equation. (Lesson 8.6 shows this link between averages and equations in general.)
+
+**Notice what the average is not.** Nobody claims that shares grow at the rate $r$. $\mathbb E^{\mathbb Q}$ is the cost of a copy, written as an average.
+
+### The average, worked out for a call
+
+Now the integral. Under $\mathbb Q$, with a standard normal $Z$,
+
+$$
+S_T = S\,e^{(r - \sigma^2/2)T + \sigma\sqrt T\,Z} .
+$$
+
+<Statement kind="Theorem" name="The Black-Scholes formula">
+
+Let $S$, $K$, $\sigma$ and $T$ be positive. In the market of lesson 11.1, a European call with strike $K$ and expiry $T$ costs
+
+$$
+C = S\,N(d_1) - Ke^{-rT}N(d_2),
+$$
+
+$$
+\begin{aligned}
+d_1 &= \frac{\log(S/K) + (r + \frac12\sigma^2)T}{\sigma\sqrt T}, \\
+d_2 &= d_1 - \sigma\sqrt T .
+\end{aligned}
+$$
+
+$N(x)$ is the probability that a standard normal variable is below $x$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**When does it pay?** $S_T > K$ exactly when $Z > -d_2$.
+
+<Why>
+
+Take logarithms: $\sigma\sqrt T\,Z > \log(K/S) - (r - \frac12\sigma^2)T$. Divide by $\sigma\sqrt T$, which is positive, and the right side is $-d_2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split the payoff** into the share received and the strike paid:
+
+$$
+\begin{aligned}
+C ={}& e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[S_T\,\mathbf 1\{Z > -d_2\}\bigr] \\
+&- e^{-rT}K\;\mathbb Q(Z > -d_2) .
+\end{aligned}
+$$
+
+<Why>
+
+$\max(S_T - K, 0)$ is $S_T - K$ where the call pays, and 0 elsewhere. $\mathbf 1\{\cdot\}$ is 1 if the condition holds and 0 if not. Both parts have finite averages, so the average of the difference is the difference of the averages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The strike.** $\mathbb Q(Z > -d_2) = N(d_2)$. This gives the second term.
+
+<Why>
+
+The bell is symmetric around 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The share.** Let $s = \sigma\sqrt T$. The discounted share price is $S\,e^{sZ - s^2/2}$, so the first part is
+
+$$
+S\int_{-d_2}^{\infty} e^{sz - s^2/2}\;\frac{e^{-z^2/2}}{\sqrt{2\pi}}\,dz .
+$$
+
+<Why>
+
+$e^{-rT}S_T = S\,e^{-\sigma^2T/2 + \sigma\sqrt T Z}$. The interest cancels.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.** The exponent is $-\frac12(z - s)^2$. So the integral is an area under a bell that stands at $s$ and not at 0:
+
+$$
+S\;N(d_2 + s) = S\,N(d_1) .
+$$
+
+<Why>
+
+$sz - \frac12s^2 - \frac12z^2 = -\frac12(z-s)^2$. The area of the moved bell beyond $-d_2$ is the area of the old bell beyond $-d_2 - s$, which is $N(d_2 + s)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $S = K = 100$, $T = 1$, $r = 5\%$ and $\sigma = 20\%$: $d_2 = 0.15$ and $d_1 = 0.35$. The tables give $N(0.15) = 0.5596$ and $N(0.35) = 0.6368$. With $Ke^{-rT} = 95.12$,
+
+$$
+\begin{aligned}
+C &= 100 \times 0.6368 - 95.12 \times 0.5596 \\
+&= 63.68 - 53.23 = 10.45 .
+\end{aligned}
+$$
+
+The last step of the proof is the one to picture. It is a change of weights once more: each future is weighed by its share price, and the bell slides.
+
+</Maths>
+
+<Animation title="Where the two numbers come from">
+
+<SceneBySlug slug="slide-the-bell" />
+
+The formula has two normal probabilities because the call has two parts. The strike is a fixed amount, so for the strike each future counts the same. The share is worth more in the futures in which it ends high, so those futures count more. Lesson 11.5 is about these two numbers and what they do and do not mean.
+
+You will write this formula in Python yourself, in a more general form, in [the workshop](/research/workshop/). This lesson prices with averages, which need no formula.
+
+</Animation>
+
+<QuantUse title="How much of the rise can we give away?">
+
+**Someone who designs savings products** wants to sell this certificate for 100: after one year the client gets the 100 back, plus a share $x$ of any rise of the stock above 100. How large can $x$ be?
+
+The bank has two costs.
+
+- **The guarantee.** 100 in one year costs $100\,e^{-0.05} = 95.12$ today.
+- **The rise.** $x$ calls with strike 100, at 10.45 each.
+
+That leaves 4.88 for calls, and $4.88/10.45 = 46.7\%$. The bank offers 45%. Its cost is $95.12 + 4.70 = 99.83$. The other 0.17 is its margin, and with the copy of lesson 11.2 it does not depend on where the share goes, as far as the model holds.
+
+**Two questions about the same certificate need different probabilities.**
+
+| Question | Average under | Answer |
+|---|---|---:|
+| What do the calls cost? | $\mathbb Q$ | 10.45 each |
+| How often will a client get more than 100? | $\mathbb P$ | 69%, if the real growth is 12% |
+
+Under $\mathbb Q$ the second number would be 56%. Printed in the brochure, it would be wrong. The 69% is only as good as the estimate of 12%.
+
+The average works for payoffs without a formula as well: a rise that is capped, or two shares at once. Simulate with growth $r$, average the payoff, discount. Lesson 15.1 builds on this.
+
+<InYourPapers>
+
+Which probabilities, P or Q, does the shape of the smile speak about? If a reform changed who buys options, but not how the index moves, could the smile change? P and Q have to agree about what is possible. So what can option prices tell you about whether the index is able to jump, and what can they not tell you about how often it does?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that hang on the weights">
+
+<Compare title="The certificate">
+
+<Without>
+
+"The share grows by 12% a year. So the average payoff of the call is 15.53 in today's money, and that is what the rise will cost us. $4.88/15.53 = 31.4\%$. **Offer clients 31% of the rise.**"
+
+</Without>
+
+<With>
+
+"15.53 is an average over real years. We do not have to pay for the average, only for the copy, and that costs 10.45. **Offer 45% and hedge.** The bank with the 31% will not sell many."
+
+</With>
+
+</Compare>
+
+<Compare title="Old scenarios, new use">
+
+<Without>
+
+"The risk team has 1,000 paths of one year, day by day, with growth 12% and volatility 30%. We need growth 5% and volatility 20%. Weights turn one set of probabilities into another, so we weigh the paths for both. **No new simulation.**"
+
+</Without>
+
+<With>
+
+"For the growth that is fine: the 1,000 paths are then worth about 947. For the volatility, their worth shrinks by a factor of 1.2 with every day. After 38 days it is below one path. **Simulate again with 20%.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one price from two worlds">
+
+<ModelStep step="modelling">
+
+<Look at="weigh-the-futures" step={0}>
+
+We are modelling the final price of a share, in the real world and in the world of prices. The decision: what does a claim cost, if all we have are draws from the real world?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is no arbitrage, so a claim and its copy cost the same.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The real growth $\mu$ is constant and known. We use it for the weights. A mistake in it hurts the weights but not the method with growth $r$.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One constant bank rate for a year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Constant volatility and no jumps. This is what gives every claim a copy, and $\mathbb Q$ its right to be the only choice.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\theta &= \frac{\mu - r}{\sigma}, \qquad L = e^{-\theta B_T - \frac12\theta^2T} \\
+V_0 &= e^{-rT}\,\mathbb E^{\mathbb P}\bigl[L\;g(S_T)\bigr] \\
+&= e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[g(S_T)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mu$ | Real growth, under $\mathbb P$ | per year | 0.12 |
+| $r$ | Bank rate | per year | 0.05 |
+| $\sigma$ | Volatility, under both | per square root of a year | 0.20 |
+| $\theta$ | Market price of risk | per square root of a year | 0.35 |
+| $B_T$ | Brownian motion at $T$, under $\mathbb P$ | square root of a year | random |
+| $L$ | Weight of a year | none | random, average 1 |
+| $g$ | Payoff | currency | call |
+| $V_0$ | Price today | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`L = \htmlData{term=weight}{e^{-\theta B_T - \frac12\theta^2T}}`,
+    String.raw`V_0 = \htmlData{term=today}{e^{-rT}}\;\htmlData{term=average}{\mathbb E^{\mathbb P}\bigl[L\;g(\htmlData{term=real}{S_T})\bigr]}`,
+  ]}
+  terms={[
+    { id: 'real', label: 'Final prices of the real world' },
+    { id: 'weight', label: 'Weight of each year' },
+    { id: 'average', label: 'Weighted average' },
+    { id: 'today', label: 'In today’s money' },
+  ]}
+  lines={[
+    { code: 'growth = (mu - sigma**2/2) * T', term: 'real' },
+    { code: 'real = S0*np.exp(growth + sigma*B)', term: 'real' },
+    { code: 'half = theta**2 * T / 2', term: 'weight' },
+    { code: 'weight = np.exp(-theta*B - half)', term: 'weight' },
+    { code: 'mean = np.mean(weight*call(real))', term: 'average' },
+    { code: 'V0 = np.exp(-r * T) * mean', term: 'today' },
+  ]}
+/>
+
+<PythonCell cell={cells.routes} />
+
+Read the column of the share first. With plain counting, a share that costs 100 seems to be worth 107.22. No method that gets the share itself wrong can get the call right. With weights, or with growth $r$, it is back at 100.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.routes]} />
+
+The errors are measured in standard errors, so numbers between −2 and 2 are what chance allows. The last four lines test the fair game: in today's money, the weighted average of the share stays at 100, quarter after quarter.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.routes, cells.check]} />
+
+- **The plain average of the call follows the growth**, from 5.28 to 87.03. The weighted one stays at the price.
+- **The volatility and the bank rate move the price**: 12.30 and 11.51.
+- **The weights have a limit.** At $\theta = 3$ the 200,000 years are worth 0.2% of their number. The put comes out at 3.38 and not at 5.57, and its own error bar is too small to warn you. Hardly any real year is bad enough to price a put.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> history of ten years, cut into five parts. For each part we estimate the growth and the volatility, and price the same call twice. You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.routes]} />
+
+- The true growth is 12% throughout. The estimates run from 13% to 25%, with ranges of ±22 to ±34 points. **An average that needs the growth moves with this noise**, from 15.53 to 29.55.
+- The price under $\mathbb Q$ needs only the volatility, which is known to about one point.
+- One thing the model does not explain: the volatility goes from 16% to 24% between part 3 and part 4, far beyond the error bars. So the price under $\mathbb Q$ is not constant either. The model says that this cannot happen.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the average under $\mathbb Q$** as a price, whenever a copy exists that somebody could really run.
+
+**Do not trust it** as a forecast, and do not trust weighted samples without looking at what they are worth.
+
+**What I would do differently because of this:** I would first price the share itself with every simulation. If it does not cost what it costs, I stop there.
+
+<SaveModel id="11.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.3 Second derivation: risk-neutral expectation" file="11-3-risk-neutral-expectation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the right weights are missing">
+
+**There is more than one Q.** If the share can jump, or if its volatility is random, the share alone does not carry all the chance. Step 2 of the proof fails, and many sets of weights make the share a fair game. Each gives another price for the option. The market chooses among them, and the model does not (lesson 10.4).
+
+<Look at="tailwind-rides" step={2}>
+
+**The sample does not reach far enough.** This is the storm of the cycling club. The mathematics of the weights is exact, but a sample is finite. With $\theta^2T$ much above 1, a few futures carry almost all the weight. The sign of trouble is a simulated price that jumps when you change the seed.
+
+</Look>
+
+**The weights do not average 1.** For a constant $\theta$ they do. If $\theta$ is itself random and can grow very large, it is possible that they average less than 1. Then they define no probabilities, and the method has no foundation. Lesson 7.8 gives a condition that rules this out.
+
+**The growth is inside the volatility.** The argument removes $\mu$ from the price, not from life. If a market falls *and* becomes wilder at the same time, a forecast of the fall is also a forecast of the volatility, and that does move option prices.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The weight of a bad year">
+
+A share stands at 80. It grows by 9% a year on average, with a volatility of 25%, and the bank pays 4%. In one simulated year of the real world, $B_1 = -1.5$. Where does the share end? What is the weight of this year for pricing? What would the weight be for $B_1 = +1.5$?
+
+<Hint>
+
+First $\theta = (0.09 - 0.04)/0.25$. For the final price use $S_0e^{(\mu - \sigma^2/2)T + \sigma B_T}$.
+
+</Hint>
+
+<Solution>
+
+$\theta = 0.2$. The share ends at $80\,e^{0.05875 - 0.375} = 58.31$.
+
+The weight is $e^{0.2 \times 1.5 - 0.02} = 1.32$. For $B_1 = +1.5$ it is $e^{-0.3 - 0.02} = 0.73$.
+
+The bad year counts nearly twice as much as the good one, although under $\mathbb P$ the two are equally likely.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The put, with the same five steps">
+
+Derive the price of a European put, $P = Ke^{-rT}N(-d_2) - S\,N(-d_1)$, from the average under $\mathbb Q$. Work it out for $S = K = 100$, one year, $r = 5\%$ and $\sigma = 20\%$. Check it against the call.
+
+<Hint>
+
+The put pays when $Z < -d_2$. In the last step the bell slides to the right again, but now you need the area to the *left* of the cut.
+
+</Hint>
+
+<Solution>
+
+The put pays $K - S_T$ where $Z < -d_2$. The strike part is $Ke^{-rT}\,\mathbb Q(Z < -d_2) = Ke^{-rT}N(-d_2)$.
+
+The share part is $S$ times the area of the moved bell to the left of $-d_2$. In terms of the old bell this is the area below $-d_2 - s = -d_1$, so it is $S\,N(-d_1)$.
+
+Numbers: $95.12 \times N(-0.15) - 100 \times N(-0.35) = 95.12 \times 0.4404 - 36.32 = 5.57$.
+
+Check: the call minus the put is $10.45 - 5.57 = 4.88$, and $S - Ke^{-rT} = 100 - 95.12 = 4.88$. That is put-call parity.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `price_from_futures(S_T, payoff, S0, mu, r, sigma, T)`. It gets final share prices from the real world and gives back a *price*. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.futures} />
+
+<Hint>
+
+The function does not get $B_T$. But the formula for $S_T$ can be solved for it: take the logarithm of `S_T / S0`, subtract the part that is not random, and divide by the volatility.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.futures.solution} />
+
+The example prices a put from 100,000 real futures. It gives 5.57, and the exact price is 5.5735.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Nobody believes that">
+
+"You price options as if every share grew at the risk-free rate. Nobody believes that. Why should I trust your prices?"
+
+<Hint>
+
+Do not defend the growth rate. Say what the average *is*.
+
+</Hint>
+
+<Solution>
+
+I do not believe it either, and I do not claim it. The price of an option is the cost of a strategy in shares and cash that ends with the same payoff. That cost does not depend on the growth of the share, because the strategy holds the share.
+
+Since the growth does not matter, I may choose any value for it, and get the same price. If I choose the risk-free rate, the calculation becomes an average, discounted at the rate that I know. With any other growth I would have to weigh the futures, and I would get the same number after more work.
+
+A strong answer names what does have to be right: the volatility, the absence of jumps, and the possibility to trade often enough. And it says where this average must not be used: for the chance that something will really happen.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why weights cannot change the volatility">
+
+One daily move is normal with mean 0. In the sample its standard deviation is $a$, and you want it to be $b$. The weight is one bell divided by the other. (a) Show that the average of the squared weight, under the sample's probabilities, is
+
+$$
+\frac{a^2}{b\sqrt{2a^2 - b^2}}, \qquad \text{if } 2a^2 > b^2 .
+$$
+
+(b) A weighted sample of $n$ paths is worth about $n$ divided by the average squared weight. What are 1,000 paths worth after one day, and after 38 days, for $a = 30\%$ and $b = 20\%$ a year? (c) Why is there no such problem with the growth?
+
+<Hint>
+
+(a) The average of the squared weight is $\int q(x)^2/p(x)\,dx$, where $p$ and $q$ are the two densities. Collect the exponents. (b) The days are independent, so the averages multiply.
+
+</Hint>
+
+<Solution>
+
+(a) With $p$ and $q$ the normal densities with standard deviations $a$ and $b$,
+
+$$
+\frac{q^2}{p} = \frac{a}{b^2\sqrt{2\pi}}\;e^{-x^2\left(\frac{1}{b^2} - \frac{1}{2a^2}\right)} .
+$$
+
+The integral of $e^{-cx^2}$ is $\sqrt{\pi/c}$ for $c > 0$, which needs $2a^2 > b^2$. Put in $c = \frac{2a^2 - b^2}{2a^2b^2}$, and the result follows.
+
+(b) Only the ratio of $a$ and $b$ matters, so yearly numbers are fine: $0.09/(0.2\sqrt{0.14}) = 1.2027$. After one day the paths are worth $1{,}000/1.2027 = 831$. After 38 days the factor is $1.2027^{38} \approx 1{,}110$, and the 1,000 paths together are worth less than one.
+
+(c) For the growth, the average squared weight is $e^{\theta^2T}$. It depends on the total time and not on the number of steps. If you cut the year into finer and finer steps, the growth costs no more. The factor for the volatility is taken to a higher and higher power. In the limit there are no weights at all: a path shows its volatility, and a path with 30% has no place in a world with 20%.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **$\theta = (\mu - r)/\sigma$** is the extra growth per unit of volatility. It is the wind in the share.
+- **Weights $e^{-\theta B_T - \theta^2T/2}$** take the wind out. The paths and the volatility stay as they are.
+- **The price is $e^{-rT}\,\mathbb E^{\mathbb Q}[g(S_T)]$,** because under $\mathbb Q$ the discounted copy is a martingale.
+- **Two routes, one price:** weigh real futures, or simulate with growth $r$.
+- **$C = S\,N(d_1) - Ke^{-rT}N(d_2)$.** The two numbers differ because the bell slides by $\sigma\sqrt T$ when futures are counted by the share price.
+- **$\mathbb Q$ prices and $\mathbb P$ forecasts.**
+
+This lesson builds on 11.1 (the model), 7.8 (Girsanov's theorem) and 10.2 (risk-neutral probabilities). Lesson 11.4 reaches the same average by solving the equation of 11.2, and 11.5 reads the formula. Lesson 11.7 uses other weights, and 15.1 turns the average into a simulation engine.
+
+<FinishLesson id="11.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,592 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your loan costs a different rate every year. Somebody offers to take over the ups and downs if you pay a fixed rate instead, and asks for no money today. How can that be fair, and which fixed rate should it be?
+
+</Question>
+
+<Intuition title="Two worries that cancel">
+
+An ice rink buys electricity at the market price. A wind farm sells its electricity at the market price. When the price rises, the rink suffers and the farm is happy. When it falls, it is the other way round. Both would like to stop thinking about it.
+
+They need not change a single supplier. They only agree on this, for 1,000 units a quarter: "At the end of each quarter we look at the market price. If it was above 80, the farm pays the rink the difference on each unit. If it was below, the rink pays the farm." From now on these units cost the rink 80 each and bring the farm 80 each, whatever the market does.
+
+This is a **swap**. A fixed price is exchanged for one that moves, and only the difference is paid. The swap of this lesson does it with interest rates, and the rink has a loan as well.
+
+<SceneBySlug slug="loan-with-a-swap" />
+
+Nobody had to foresee the rates. Each side gave away an uncertainty that the other one wanted, because it came with the opposite sign.
+
+</Intuition>
+
+<RealWorld title="A year at the ice rink">
+
+The rink uses 1,000 units of electricity a quarter. The prices are made up.
+
+| Quarter | Market price | Bill at the market | Swap at 80 | Rink pays in all |
+|---|---:|---:|---:|---:|
+| 1 | 60 | 60,000 | pays 20,000 | 80,000 |
+| 2 | 95 | 95,000 | gets 15,000 | 80,000 |
+| 3 | 110 | 110,000 | gets 30,000 | 80,000 |
+| 4 | 70 | 70,000 | pays 10,000 | 80,000 |
+
+Over the year the market price averaged 83.75. The bill was 320,000 in place of 335,000, so this time the rink was lucky. In another year it can pay more than the market. That was never the point. In January it could plan with 320,000.
+
+Look at what moved. In the first quarter only 20,000 changed hands, for electricity worth 60,000. **The amounts paid in a swap are usually small next to what it covers**, because only differences are paid.
+
+Is 80 a fair price? That depends on what the market asks today for electricity to be delivered in each of the four quarters. Lesson 9.4 called these <Term id="forward">forward prices</Term>. The fair fixed price must be some average of them. The rest of this lesson finds out which one, for interest rates.
+
+</RealWorld>
+
+<Maths title="One fixed rate for many periods">
+
+<Statement kind="Definition" name="Interest rate swap">
+
+Two sides agree on a <Term id="notional">notional</Term> $N$, payment dates $t_1 < \dots < t_n$, and a fixed rate $K$. The time from $t_{i-1}$ to $t_i$ is $\tau_i$ years, and $t_0 = 0$ is today. On each date $t_i$
+
+- the *payer* pays $N K \tau_i$,
+- the *receiver* pays $N R_i \tau_i$, where $R_i$ is the <Term id="floating-rate">floating rate</Term> of that period.
+
+Only the difference is paid. $N$ itself is not exchanged.
+
+</Statement>
+
+"Payer" and "receiver" always refer to the fixed rate. This contract is an <Term id="interest-rate-swap">interest rate swap</Term>.
+
+**Which floating rate?** Today it is usually built from an <Term id="overnight-rate">overnight rate</Term>. If working day $d$ has the rate $r_d$, and $\delta_d$ years pass until the next working day, then
+
+$$
+1 + \tau_i R_i = \prod_{d}\,(1 + \delta_d\,r_d),
+$$
+
+with one factor for each working day of the period. The rate of a Friday usually counts for three days. This is what a deposit grows to when it is lent out again every working day. The rate is <Term id="in-arrears">compounded in arrears</Term>: it is known only when the period is over. Older swaps, and some of today's, use a rate for the whole period that is already known at its start. LIBOR was the best-known one, and lesson 16.2 tells what replaced it.
+
+### What the floating side is worth
+
+It looks impossible to price payments that nobody knows. It is not, and no forecast is needed. As in lesson 9.2, $D_i$ is the <Term id="discount-factor">discount factor</Term> for $t_i$, with $D_0 = 1$.
+
+<Statement kind="Theorem" name="Value of a swap">
+
+Suppose nobody fails to pay, and there are no costs. Suppose money can be lent and borrowed overnight at the very rate that the swap uses, and until each date $t_i$ at the discount factor $D_i > 0$. Let $\tau_i > 0$, and
+
+$$
+A = \sum_{i=1}^n \tau_i D_i .
+$$
+
+Then today the floating side is worth $N(1 - D_n)$, the fixed side $NKA$, and the swap is worth to the payer
+
+$$
+V = N\,(1 - D_n - K A).
+$$
+
+It is zero for one single fixed rate, the <Term id="swap-rate">swap rate</Term>
+
+$$
+S = \frac{1 - D_n}{A}.
+$$
+
+</Statement>
+
+$A$ is called the <Term id="annuity">annuity</Term>: it is what you pay today to receive 1 a year.
+
+<Derivation>
+
+<Step>
+
+**Build one floating payment.** Lend $N$ from $t_{i-1}$ to $t_i$, overnight, again and again. At $t_i$ you hold $N(1 + \tau_i R_i)$. Give away $N$, and exactly the floating payment $N\tau_i R_i$ is left.
+
+<Why>
+
+The deposit grows by the same daily rates from which $R_i$ is made. So this holds whatever the rates turn out to be.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What does that cost today?**
+
+$$
+N D_{i-1} - N D_i
+$$
+
+<Why>
+
+You need $N$ at time $t_{i-1}$, which costs $ND_{i-1}$ today. You give away $N$ at time $t_i$, which is worth $ND_i$ today. Both amounts are certain, so lesson 9.2 prices them. Two things that pay the same must cost the same.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up all periods.** Almost everything cancels:
+
+$$
+N\sum_{i=1}^n (D_{i-1} - D_i) = N(1 - D_n).
+$$
+
+<Why>
+
+Each $D_i$ between the first and the last appears once with a plus and once with a minus.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The fixed side** pays $NK\tau_i$ at $t_i$, together worth $NK\sum_i \tau_iD_i = NKA$. The payer receives floating and pays fixed, so $V = N(1-D_n) - NKA$. Set it to zero and solve for $K$.
+
+<Why>
+
+The fixed payments are known, so each one is multiplied by its discount factor. $A > 0$, so one may divide by it, and there is exactly one solution.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+Here one set of discount factors does two jobs. It says what a later payment is worth, and it says what floating rates can be locked in. That is right when the floating rate is the same overnight rate at which money for the payments is lent and borrowed. In other swaps the two jobs need two curves. Lesson 16.4 separates them.
+
+</Aside>
+
+### An average of forward rates
+
+The rate for one future period that can be locked in today is its <Term id="forward-rate">forward rate</Term> $F_i$:
+
+$$
+1 + \tau_i F_i = \frac{D_{i-1}}{D_i}.
+$$
+
+Multiply by $D_i$, and $D_{i-1} - D_i = \tau_i F_i D_i$. So the top of the swap rate is a sum over the periods, and
+
+$$
+\begin{aligned}
+S &= \frac{\sum_i \tau_i D_i\,F_i}{\sum_i \tau_i D_i} = \sum_i w_i F_i \\
+w_i &= \frac{\tau_i D_i}{A}
+\end{aligned}
+$$
+
+The weights are positive and add up to 1. **The swap rate is the average of the forward rates. The weight of each period is its length times its discount factor.**
+
+For the rink's loan, take made-up forward rates of 2, 3, 4 and 5% for four years, on 10 million.
+
+| Year | Forward | $D_i$ | Forward less $S$, on 10 million | Worth today |
+|---:|---:|---:|---:|---:|
+| 1 | 2% | 0.9804 | −145,122 | −142,276 |
+| 2 | 3% | 0.9518 | −45,122 | −42,949 |
+| 3 | 4% | 0.9152 | 54,878 | 50,226 |
+| 4 | 5% | 0.8716 | 154,878 | 134,999 |
+
+$A = 3.7191$ and $S = (1 - 0.8716)/3.7191 = 3.4512\%$. The last column adds up to zero. Each line is a forward contract, as in lesson 9.4, on the interest of one year. A new forward contract at its own fair price is worth zero. Here all four have the *same* price $S$, so each one alone is worth something, and only the sum is zero.
+
+### A swap is two bonds
+
+Let both sides also pay $N$ to each other on the last day. That changes nothing. But now the payer pays a bond with coupon rate $K$ and receives a bond with floating interest. On a payment date, right after the payment, the floating bond is worth exactly $N$, since $N$ lent overnight makes all payments that are left. This needs the conditions of the theorem: the money is lent at the floating rate itself, and the same curve discounts the payments. So, on such a day,
+
+$$
+V = N - P_K,
+$$
+
+where $P_K$ is the price of the fixed bond. Three things follow.
+
+- $S$ is the coupon with which a new bond costs exactly its <Term id="face-value">face value</Term>. Lesson 9.2 called that <Term id="par">at par</Term>.
+- When rates rise, the fixed bond falls and the payer gains.
+- After some years, on a payment date, let $S_{\text{now}}$ and $A_{\text{now}}$ belong to the dates that are left. Then the old swap is worth $V = N\,(S_{\text{now}} - K)\,A_{\text{now}}$.
+
+</Maths>
+
+<Animation title="Where the areas are equal">
+
+Every step below is as wide as its discount factor. So its width is money of today for 1 a year, and an area is a value of today.
+
+<SceneBySlug slug="level-that-balances" />
+
+The plain average ignores that early money counts more. With four years the difference is 5 <Term id="basis-point">basis points</Term>. With thirty years and a steep curve it can be much larger.
+
+</Animation>
+
+<QuantUse title="A quote, a bank and a partner that may fail">
+
+**A treasurer** gets an offer of 3.60%. The fair rate is 3.45%. How bad is that? One basis point on the fixed rate is worth $10{,}000{,}000 \times 3.7191 \times 0.0001 = 3{,}719$ today. The offer is 14.9 basis points too high, so signing costs 55,333. The quote itself does not show this number, and that is why it pays to compute it.
+
+**A bank** holds the 10-year bonds of lesson 9.2, bought at 100, and pays its customers a rate that follows the market. When rates went from 4% to 6%, the bonds fell to 84.66. Had the bank paid the matching fixed coupon in a swap with a notional of 100, valued with the same rates as the bonds, the swap would now be worth $100 - 84.66 = 15.34$ to it. The two changes cancel. That is an everyday use of swaps: not to bet on rates, but to stop betting on them.
+
+### Who stands on the other side?
+
+A swap can run for decades. Watch what happens after a perfectly quiet year.
+
+<SceneBySlug slug="zero-on-day-one" />
+
+If the partner fails while the swap is worth something to you, you can lose that value. So many swaps are now <Term id="clearing">cleared</Term>: once both sides have agreed, a clearing house steps in between and becomes the partner of each. Four things change.
+
+1. **You no longer depend on one partner.** You depend on the clearing house and its reserves.
+2. **Gains and losses are paid in cash every day.** This is <Term id="variation-margin">variation margin</Term>. The side that has received money so far pays interest on it to the side that has paid. The daily payments of a future (lesson 9.4) have no such interest. It is there so that paying every day does not change what the swap is worth.
+3. **Both sides leave a deposit** as well, for the days between the last payment and the moment a failed member's swaps have been sold on.
+4. **Many contracts become one balance.** A gain on one swap and a loss on another in the same clearing house are set off, even if they were agreed with different partners.
+
+What does not change is what the payments of the swap are worth. The danger has moved from "will my partner be there in ten years" to "do I have the cash tomorrow morning".
+
+<InYourPapers>
+
+Your plan takes the discount factor from Treasury bill yields. A swap on an overnight rate gives another discount factor for the same date. If the two rates differ by a third of a point, how much does $D$ change for 7 days, and for 90? Is that larger or smaller than the smallest price step of the options you use?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A price, a forecast and a bill in cash">
+
+<Compare title="The rink's decision">
+
+<Without>
+
+"Our loan costs 2% this year, and the bank wants 3.45% for the swap. That is 145,000 more in the first year alone. The bank is robbing us. We stay with the floating rate."
+
+</Without>
+
+<With>
+
+"3.45% is the average of the forward rates 2, 3, 4 and 5%. At that rate the swap is worth zero, and nobody is robbed. The real question is what we can bear. Our profit is 200,000 a year. At a floating rate of 6% the loan would cost 255,000 more than with the swap, and we would be closed. We sign, at 3.45% and not at 3.60%."
+
+</With>
+
+</Compare>
+
+A pension fund has promised payments for the next 30 years. It *receives* 4% fixed on 100 million for 30 years, so that its income matches its promises. The swap is cleared.
+
+<Compare title="A perfect match">
+
+<Without>
+
+"If rates rise, the swap loses value, but our promises lose the same. The two cancel, so rates cannot hurt us. We invest every last bit in buildings."
+
+</Without>
+
+<With>
+
+"If all rates rise from 4% to 5%, a 30-year bond with a coupon of 4 falls to 84.6. So the swap loses 15.4 million, and the clearing house collects every day's loss in cash. The promises have shrunk too, but nobody pays us for that. A rise like this can come fast. We keep at least 16 million in things that can be sold in a day."
+
+</With>
+
+</Compare>
+
+Both managers speak about the same swap, with the same value. What the first one left out is the day on which money is due.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: should the rink sign at 3.60%?">
+
+<ModelStep step="modelling">
+
+<Look at="level-that-balances" step={1} />
+
+We are modelling the value of a swap over four years. The decision is whether to accept a quoted fixed rate, and how much a bad quote costs on the first day.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Money can be lent and borrowed at the overnight rate that the swap uses. Large banks come close.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Both sides will pay until the end.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One curve gives the forward rates and the discount factors.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The forward rates are what the floating rate will be.
+
+</Assumption>
+
+The last one is false, and the model does **not** need it. It is listed because people believe that it does.
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+D_i &= \frac{D_{i-1}}{1 + \tau_i F_i} \\
+A &= \sum_i \tau_i D_i \\
+S &= \frac{1 - D_n}{A} \\
+V &= N\,(1 - D_n - K A)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $N$ | Notional | currency | 10 million |
+| $\tau_i$ | Length of period $i$ | years | 1 |
+| $F_i$ | Forward rate of period $i$ | per year | 2, 3, 4, 5% |
+| $D_i$ | Value today of 1 paid at $t_i$ | none | computed |
+| $K$ | Fixed rate of the contract | per year | 3.60% |
+| $S$ | Swap rate | per year | computed |
+| $V$ | Value for the side that pays fixed | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`D_i = \htmlData{term=disc}{\prod_{j\le i}\frac{1}{1+\tau_jF_j}}`,
+    String.raw`S = \frac{\htmlData{term=float}{1 - D_n}}{\htmlData{term=ann}{\sum_i \tau_i D_i}}`,
+    String.raw`V = \htmlData{term=value}{N\,(1 - D_n - K A)}`,
+  ]}
+  terms={[
+    { id: 'disc', label: 'Discount factors' },
+    { id: 'float', label: 'Floating side' },
+    { id: 'ann', label: 'Annuity' },
+    { id: 'value', label: 'Value of paying fixed' },
+  ]}
+  lines={[
+    { code: 'g = 1 + tau * F' },
+    { code: 'D = np.cumprod(1 / g)', term: 'disc' },
+    { code: 'floating = 1 - D[-1]', term: 'float' },
+    { code: 'A = np.sum(tau * D)', term: 'ann' },
+    { code: 'S = floating / A' },
+    { code: 'V = N * (floating - K * A)', term: 'value' },
+  ]}
+/>
+
+`np.cumprod` multiplies as it goes along: the second entry is the product of the first two numbers, the third the product of the first three.
+
+<PythonCell cell={cells.price} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A second route to the same numbers: do the opposite of the swap by hand, with an overnight loan and a bond, and see whether anything is left over.
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+At 3.4512% the bond costs exactly what was borrowed. Nothing is needed at the start and nothing is left at the end of any year, in 10,000 different futures. At 3.60% the same plan needs 55,333 on day one. That is the number from the first cell, found without the formula for $S$.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+**Of all changes in rates, a move of all together matters most**, and it matters more the longer the swap runs. One point on every forward rate is worth 359,000 to the payer, and one point on the first year alone 97,000. The lines in the chart are not quite straight, because the discount factors move as well.
+
+One input is missing from the table: the volatility of rates. It has no place in the formula. The loan and the bond of the last cell copy the swap however wildly rates move, so the size of the moves cannot matter for its value. An option on a swap is another matter (lesson 16.9).
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+People read the swap rate as a forecast. We test this on <strong>synthetic</strong> data in which we know the truth: the forward rates are the best possible forecast plus an extra that grows with the wait.
+
+<PythonCell cell={cells.fit} before={[cells.price]} />
+
+- The fixed rate was above the floating rate by 0.32 points on average. About 0.38 had been built in, as a reward for whoever takes the risk of long rates.
+- The range runs from −0.14 to 0.78. **Fifty years of data cannot even show the sign**, because a swap over four years gives only twelve results in that time.
+- If you use all 200 quarters as if they were separate, the error looks four times smaller. Neighbouring swaps share most of their years, so they are not separate results.
+- Single swaps scatter around that average by about 0.7 points. The rink cannot expect the fixed rate to be close to what the floating rate will be.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the value.** It comes from an overnight loan and a bond that do the same as the swap.
+
+**Do not trust the swap rate as a forecast**, and do not trust a hedge until you know who pays whom tomorrow.
+
+**What I would do differently because of this:** turn every quote into money on day one before I sign, and ask in the same breath how much cash the contract could demand in a bad week.
+
+<SaveModel id="9.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.8 Swaps" file="9-8-swaps" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the two sides no longer cancel">
+
+**The loan and the swap do not use the same rate.** The rink's loan may follow a rate that its own bank sets, and the swap an overnight rate. In a crisis the first can rise while the second falls. The rink then pays on both.
+
+**The loan is paid back early.** The swap does not vanish with it. What was a hedge is now a bet on rates. To leave it, one pays or receives its value on that day.
+
+<Look at="zero-on-day-one" step={2}>
+
+**The partner fails.** On a rising curve the payer usually pays first and waits for the return. If the partner fails on a day on which the swap is worth something to the payer, that value can be lost, unless margin covers it.
+
+</Look>
+
+**One curve is not enough.** If the floating rate contains a risk that the overnight rate does not have, such as three months of lending to a bank, then $N$ lent overnight does not produce the floating payments. The first step of the derivation fails, and $1 - D_n$ with it. Lesson 16.4 repairs this.
+
+**Payment days are shifted.** A payment that comes a few days after the end of its period, or a period whose days are counted by another rule, changes the calculation. Lesson 16.1 shows what a careless day count costs.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two years">
+
+The forward rates for the next two years are 3% and 5%, compounded once a year. Find both discount factors, the swap rate, and the two net payments on 1 million if the forward rates come true.
+
+<Hint>
+
+$D_1 = 1/1.03$ and $D_2 = D_1/1.05$. The swap rate is $(1 - D_2)/(D_1 + D_2)$.
+
+</Hint>
+
+<Solution>
+
+$D_1 = 0.97087$ and $D_2 = 0.92464$. So $S = 0.07536/1.89552 = 3.976\%$, a little below 4%.
+
+In the first year the payer pays $3.976\% - 3\%$ on 1 million, which is 9,756. In the second year it receives $5\% - 3.976\%$, which is 10,244. The second payment is larger because it comes a year later: $9{,}756 \times 1.05 = 10{,}244$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Leaving early">
+
+The rink signed at 3.4512%. A year has passed and the first payment is made. The forward rates for the three years that are left were 3, 4 and 5%. They have fallen to 2, 3 and 4%. The rink sells its building, repays the loan and wants to leave the swap. What does that cost? A colleague says: "It cost nothing to enter, so it costs nothing to leave." What do you answer?
+
+<Hint>
+
+Find the new annuity and the new swap rate for three years. Then use $V = N(S_{\text{now}} - K)A_{\text{now}}$.
+
+</Hint>
+
+<Solution>
+
+The discount factors are $1/1.02$, then divided by 1.03 and by 1.04: 0.9804, 0.9518 and 0.9152. So $A_{\text{now}} = 2.8475$ and $S_{\text{now}} = 0.0848/2.8475 = 2.977\%$.
+
+$V = 10{,}000{,}000 \times (2.977\% - 3.451\%) \times 2.8475 = -135{,}000$. The rink must pay 135,000 to leave.
+
+Entering was free because the rate was the fair one of *that day*. A new partner would today accept only 2.977%. Whoever takes over the duty to pay 3.451% wants to be paid for the difference. If rates had risen, the rink would have received money for leaving.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `swap_value(fixed, D, notional)`: the value for the side that pays fixed, right after a payment, when the payments are yearly. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The floating side is worth $1 - D_n$ for each 1 of notional. The fixed side is the fixed rate times the sum of the discount factors.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`np.asarray` turns a list into an array, so that `.sum()` works for both.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Who is lending to whom?">
+
+The forward rates rise from year to year. You pay fixed in a new swap at the fair rate, without margin payments. Who is more at risk if the other side fails, you or your partner? What if the forward rates fall from year to year?
+
+<Hint>
+
+Suppose the forward rates come true. Who pays net in the first years, and who in the last ones?
+
+</Hint>
+
+<Solution>
+
+With rising forwards the swap rate lies above the first forward rates and below the last ones. If they come true, you pay net at first and receive net later. In effect you lend to your partner, and the swap is worth something to you most of the time. So **you** are more at risk.
+
+With falling forwards it is the other way round, and your partner is the one who lends.
+
+A strong answer adds two points. "If they come true" is only the middle case, and with moving rates either side can end up being owed money. And at the start the value is zero for both, so nobody is at risk on day one. Risk of failure is about the value on later days, which is why daily margin helps. Lesson 17.5 turns this into a price.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A swap that starts later">
+
+The rink will need a loan for years 3 and 4 only, and wants to fix its rate today. Find the fair rate $S_{m,n}$ of a swap that starts at $t_m$ and ends at $t_n$. Compute it for the last two years of the example. Then show how to build it out of two ordinary swaps that start today, of the same notional, each at its own fair rate. What is left over in the first two years?
+
+<Hint>
+
+The floating side runs only over the periods $m+1$ to $n$. What is left when you add up $D_{i-1} - D_i$ over these?
+
+</Hint>
+
+<Solution>
+
+The floating side is worth $N(D_m - D_n)$ and the annuity is $A_n - A_m$. So
+
+$$
+S_{m,n} = \frac{D_m - D_n}{A_n - A_m}.
+$$
+
+For years 3 and 4 it is $(0.95184 - 0.87165)/(0.91523 + 0.87165) = 4.488\%$, close to the average of 4% and 5%.
+
+**Out of two swaps:** pay fixed for four years at 3.4512%, and receive fixed for two years at 2.4926%. Both cost nothing today. The floating payments of the first two years cancel. What is left:
+
+- in years 1 and 2 you pay $3.4512\% - 2.4926\% = 0.9586\%$,
+- in years 3 and 4 you receive floating and pay 3.4512%.
+
+That is not yet a swap that starts later, since you pay in the first two years. But it is worth zero, and so is the late swap at 4.488%. In years 3 and 4 you pay less than 4.488%, and the early payments make up for it exactly: $0.9586\% \times (D_1 + D_2) = (4.4878\% - 3.4512\%) \times (D_3 + D_4)$. Both sides are 1.852%. Lend and borrow these certain amounts, and the two are the same.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A swap** exchanges a fixed rate for a floating one on the same notional. Only the difference is paid.
+- **The floating side** is worth $N(1 - D_n)$, because overnight lending produces it. No forecast is needed.
+- **The swap rate** $S = (1-D_n)/A$ is the average of the forward rates, with the weights $\tau_iD_i/A$. It makes a new swap worth zero.
+- **All this needs one curve:** the rate that is paid is the rate at which money is lent and discounted.
+- **Two bonds:** paying fixed means owning a floating bond and owing a fixed one. It gains when rates rise.
+- **Zero on day one only.** After that the value moves, and one side owes the other.
+- **Clearing** changes who owes you, and when cash is due. It does not change what the payments are worth.
+
+This lesson builds on 9.2 (discount factors, par) and 9.4 (forward contracts). Next, 16.1 gives every payment a rate of its own and counts the days correctly. Lesson 16.4 uses two curves, 16.9 prices options on swaps, and 17.2 swaps the risk of a default in the same way.
+
+<FinishLesson id="9.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

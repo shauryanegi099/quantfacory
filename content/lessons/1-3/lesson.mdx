@@ -1,0 +1,512 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A speed is a distance divided by a time. The shorter the time, the closer you come to the speed of this very moment. So why does a computer give you nonsense, or zero, when you make the step very small?
+
+</Question>
+
+<Intuition title="Two errors that pull in opposite directions">
+
+You sit in a car whose speedometer is broken. You still have the counter that shows the distance driven, in steps of 100 metres. So you read the counter, wait, read it again, and divide.
+
+How long should you wait? If you wait a minute, you get the average speed of that minute, and the car is speeding up. If you wait a second, the counter has jumped by one step or not at all. The first error shrinks when you wait less. The second one grows.
+
+<SceneBySlug slug="speed-counter" />
+
+This is the whole lesson in one picture. A computer has a counter too. It is much finer, with about 16 digits, but it also moves in steps. Whoever divides by a very small number makes those steps visible.
+
+</Intuition>
+
+<RealWorld title="The car, and a cat">
+
+Here is the arithmetic of the car. It does 72 km/h and gains 2 km/h every second. After $h$ seconds it is $2h$ faster. So the average speed over the wait is too high by half of that, $h$ km/h.
+
+The counter can be wrong by up to one step of 0.1 km between two readings. Over $h$ seconds that is up to $0.1 \times 3600/h = 360/h$ km/h.
+
+| Wait | Too long | Steps, up to | Together |
+|---:|---:|---:|---:|
+| 1 s | 1 | 360 | 361 |
+| 5 s | 5 | 72 | 77 |
+| 19 s | 19 | 19 | 38 |
+| 60 s | 60 | 6 | 66 |
+
+The best wait is where the two are equal: $h = 360/h$, so $h = \sqrt{360} \approx 19$ seconds. Even then you may be wrong by 38 km/h. With this counter nobody can do better, unless the rule is changed.
+
+**The cat.** You step on a scale that shows steps of 0.1 kg. With the cat in your arms it says 71.4, and without the cat 67.1. The cat weighs 4.3 kg, give or take 0.1. Each reading was good to 0.05 kg, about one part in 1,400. The difference is only good to one part in 43. Now weigh a letter in this way. Both readings are the same, or they differ by a whole step. The scale has not become worse. You have subtracted away everything it knew. This is called <Term id="cancellation">cancellation</Term>.
+
+</RealWorld>
+
+<Maths title="The best step">
+
+A computer keeps 53 binary digits of a number. So it stores a number with a relative error of at most $2^{-53} \approx 1.1 \times 10^{-16}$. The gap between 1 and the next number it knows is $\varepsilon = 2^{-52} \approx 2.2 \times 10^{-16}$, called <Term id="machine-epsilon">machine epsilon</Term>.
+
+A <Term id="finite-difference">finite difference</Term> estimates a derivative from values a step $h$ apart. The simplest one is
+
+$$
+D = \frac{f(x+h) - f(x)}{h}.
+$$
+
+<Statement kind="Theorem" name="Error of the slope with one neighbour">
+
+Let $h > 0$, and let $f$ have a continuous second derivative with $|f''| \le M$ between $x$ and $x+h$. Let each of the two values be known with an error of at most $\eta$. Then
+
+$$
+|D - f'(x)| \;\le\; \frac{M h}{2} + \frac{2\eta}{h}.
+$$
+
+If the same $M > 0$ holds for all steps you consider, the right side is smallest at $h^* = 2\sqrt{\eta/M}$, where it equals $2\sqrt{\eta M}$.
+
+</Statement>
+
+$\eta$, read "eta", is the uncertainty of one value. It may come from rounding, from a price list in cents, or from a rough calculation. The theorem does not ask where it comes from.
+
+<Derivation>
+
+<Step>
+
+**Without rounding.** For some point $c$ between $x$ and $x+h$,
+
+$$
+\frac{f(x+h) - f(x)}{h} = f'(x) + \frac{h}{2}\,f''(c).
+$$
+
+<Why>
+
+This is the Taylor series of lesson 0.3, stopped after the first term, with its exact remainder $\frac{h^2}{2}f''(c)$. Then divide by $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With rounding.** The two values carry errors $e_1$ and $e_0$. They add
+
+$$
+\frac{e_1 - e_0}{h}, \qquad \text{at most } \frac{2\eta}{h} \text{ in size.}
+$$
+
+<Why>
+
+In the worst case the two errors have opposite signs. Then they are $2\eta$ apart.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Balance.** The sum $\frac{Mh}{2} + \frac{2\eta}{h}$ has the derivative $\frac M2 - \frac{2\eta}{h^2}$ in $h$. It is zero at
+
+$$
+h^* = 2\sqrt{\frac{\eta}{M}}.
+$$
+
+<Why>
+
+The derivative is negative for smaller $h$ and positive for larger $h$, so this is the lowest point. There both parts equal $\sqrt{\eta M}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The first part is the <Term id="truncation-error">truncation error</Term>, the price for cutting off the Taylor series. The second is the <Term id="rounding-error">rounding error</Term>, enlarged by the division.
+
+For $e^x$ at $x = 1$ we have $M \approx e$ and $\eta \approx \varepsilon e$. So $h^* \approx 2\sqrt\varepsilon = 3.0 \times 10^{-8}$, and the error is at most $8.1 \times 10^{-8}$. The computer knows 16 digits, and the slope has only half of them.
+
+### Better rules
+
+Take one neighbour on each side. The Taylor terms with $h^2$ are the same on both sides, and in the difference they cancel. For the bend you need both neighbours and the point itself.
+
+$$
+\begin{aligned}
+f'(x) &\approx \frac{f(x+h) - f(x-h)}{2h} \\[4pt]
+f''(x) &\approx \frac{f(x+h) - 2f(x) + f(x-h)}{h^2}
+\end{aligned}
+$$
+
+The same three steps give their limits. Here $M$ bounds the next derivative that does not cancel: the third for the slope, and the fourth for the bend.
+
+| Rule | Error at most | Best step |
+|---|---|---|
+| Slope, one side | $\frac{Mh}{2} + \frac{2\eta}{h}$ | $2\sqrt{\eta/M}$ |
+| Slope, both sides | $\frac{Mh^2}{6} + \frac{\eta}{h}$ | $\sqrt[3]{3\eta/M}$ |
+| Bend | $\frac{Mh^2}{12} + \frac{4\eta}{h^2}$ | $\sqrt[4]{48\eta/M}$ |
+
+For $e^x$ at 1, the best steps are $3.0 \times 10^{-8}$, $8.7 \times 10^{-6}$ and $3.2 \times 10^{-4}$. The errors there are at most $8.1 \times 10^{-8}$, $1.0 \times 10^{-10}$ and $4.7 \times 10^{-8}$.
+
+<Aside>
+
+The subtraction itself is not to blame. If two stored numbers are within a factor of 2 of each other, a computer finds their difference without any rounding. The errors were in the two numbers before. The subtraction removes what hid them.
+
+</Aside>
+
+</Maths>
+
+<Animation title="How deep can you zoom?">
+
+A smooth curve looks straight if you enlarge it enough. That is the idea behind the derivative. On a computer there is an end to it.
+
+<SceneBySlug slug="zoom-breaks" />
+
+Look at the slopes of the two dashed lines on the right. One falls by a digit for each digit of $h$, and the other rises by a digit. They cross in the middle of the 16 digits. For the bend the lines are steeper, two digits for each digit of $h$, and they cross much further to the right.
+
+</Animation>
+
+<QuantUse title="Gamma from a price list">
+
+**An options desk** measures how a price reacts by moving one input and pricing again. The results, such as delta and gamma, are called the **Greeks**. The small move is called a <Term id="bump">bump</Term>. Suppose the prices come from a list in whole cents, so $\eta = 0.005$. A <Term id="call">call</Term> costs 10.45 when the share costs 100. Its true gamma, the bend of the price, is 0.0188.
+
+With a bump of 1, rounding alone can move the answer by $4\eta/h^2 = 0.02$. That is more than gamma itself. The table says to take $h^* = \sqrt[4]{48\eta/M}$. For this option the fourth derivative at 100 is about $2.76 \times 10^{-5}$ in size, and the best bump is 9.7. That is a tenth of the share price.
+
+<SceneBySlug slug="three-prices" />
+
+**A calibration** has the same problem in disguise. A search for the best parameters needs slopes. If you do not supply them, the program measures them with a step of its own. In SciPy's `minimize`, for example, the usual methods take a step near $10^{-8}$ unless you say otherwise. That suits a function with 16 good digits. If your pricing function solves something on a grid and is only good to $10^{-5}$, the slope can be wrong by $2 \times 10^{-5}/10^{-8} = 2{,}000$. The search may then walk off in a meaningless direction.
+
+<InYourPapers>
+
+An <Term id="implied-volatility">implied volatility</Term> is worked out from a price that is listed in steps. How much does the volatility change if the price moves by half a step? The answer depends on how strongly the price reacts to volatility. At which strikes is that reaction weakest? Would you keep those strikes, and how would you decide before looking at the results?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Is there a gamma or not?">
+
+<Compare title="The smallest bump">
+
+<Without>
+
+"For the most precise gamma I take the smallest bump, 0.1. The list says 10.39, 10.45 and 10.51. So gamma is $(10.51 - 2 \times 10.45 + 10.39)/0.01 = 0$. The option has no curvature. We set the hedge once and leave it."
+
+</Without>
+
+<With>
+
+"At a bump of 0.1 the list can only answer 0, 1, −1 or other whole numbers. I take a bump of 8 and get 0.0186. We sold 10,000 options, so a move of 5 in the share changes our hedge by 930 shares. We check the hedge every day."
+
+</With>
+
+</Compare>
+
+<Compare title="One side or both">
+
+<Without>
+
+"I bump the share up by 5 and price again. Delta is 0.6815. For 10,000 options we buy 6,815 shares."
+
+</Without>
+
+<With>
+
+"One more price, at 95, removes the error from the bend. Delta is 0.6347. We buy 6,347 shares. The true number is 6,368, so I am off by 21 and you are off by 447. Yours is too high by about $\frac12 \times 0.0188 \times 5 = 0.047$ per option, just as the theorem says."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: find the best step, and test it">
+
+<ModelStep step="modelling">
+
+<Look at="three-prices" />
+
+We are modelling the error of a derivative that is measured from values. The decision is which bump to use for a delta or a gamma. First on a function whose slope we know, and then on prices.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each value is off by at most $\eta$. For rounding we know $\eta$ exactly.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The function is smooth between the points. An option price is, as long as there is time left. On the last day it has a corner at the strike.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+$M$ is about the same over the whole bump. For a bump of 10 or 20 that is no longer true.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+If the prices come from a simulation, there is no largest error $\eta$. The error is random, and new at every call unless you prevent it.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+D &= \frac{f(x+h)-f(x)}{h} \\
+|D - f'(x)| &\le \frac{Mh}{2} + \frac{2\eta}{h} \\
+h^* &= 2\sqrt{\frac{\eta}{M}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Value for $e^x$ at 1 |
+|---|---|---:|
+| $h$ | Step, or bump | we choose |
+| $M$ | Bound on the size of $f''$ near $x$ | 2.7 |
+| $\eta$ | Largest error of one value | $6 \times 10^{-16}$ |
+| $D$ | Measured slope | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`D = \htmlData{term=slope}{\frac{f(x+h) - f(x)}{h}}`,
+    String.raw`|D - f'| \le \htmlData{term=cut}{\frac{M h}{2}} + \htmlData{term=digits}{\frac{2\eta}{h}}`,
+    String.raw`h^* = \htmlData{term=best}{2\sqrt{\eta/M}}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Slope from one neighbour' },
+    { id: 'cut', label: 'Error from the bend' },
+    { id: 'digits', label: 'Error from the digits' },
+    { id: 'best', label: 'Best step' },
+  ]}
+  lines={[
+    { code: 'D = (f(x + h) - f(x)) / h', term: 'slope' },
+    { code: 'cut = M * h / 2', term: 'cut' },
+    { code: 'digits = 2 * eta / h', term: 'digits' },
+    { code: 'h_best = 2 * np.sqrt(eta / M)', term: 'best' },
+  ]}
+/>
+
+In `forward(f, x, h)` the first input is itself a function. You can hand over `np.exp` like any other value, without brackets after it. `1e-08` is Python's way to write $10^{-8}$.
+
+<PythonCell cell={cells.slopes} />
+
+The first line surprises everybody once. In binary digits, 0.1 never ends, like 1/3 in decimal digits. So the computer stores a neighbour of 0.1.
+
+Read the two columns from top to bottom. The slope gets one digit better in each row, until $10^{-8}$, and then roughly one digit worse. The bend turns round already at $10^{-4}$. From $10^{-8}$ down its error is $-2.7$, or 441, or 44,000 and more. The $-2.7$ is a computed bend of zero, minus the truth.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+How do you test a rule for derivatives? Use a function whose derivative you know, and look at *how the error changes*. If you halve a large step, the error of the first rule must halve, and the error of the bend must fall to a quarter. A rule with a mistake in it does not do that.
+
+<PythonCell cell={cells.check} before={[cells.slopes]} />
+
+`2.0**-np.arange(1, 50)` is an array of 49 steps, and `forward` works on all of them at once. That is the vectorised code of lesson 1.2. For none of the 49 steps is the error above the bound of the theorem. The best step found is within a factor of 2 of the predicted one.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now a real use. The price of a call is worked out as an average of its payoff. Then it is rounded, as in a list. We measure gamma with 60 different bumps and three kinds of rounding. `np.geomspace` makes each bump larger than the last by the same factor, and `np.interp` reads off a value between two of them.
+
+<PythonCell cell={cells.sensitivity} before={[cells.slopes, cells.check]} />
+
+Each line falls and then rises, like the letter V. On the left the rounding decides, on the right the bump. **The bump matters more than the precision of the prices.** With prices in cents and a bump near 8, the error is 0.0002, about 1% of gamma. (The 9.7 from above plans for the worst rounding. Typical rounding is smaller, and so is the best bump.) With prices a hundred times finer and a bump of 0.1, it is 0.006, a third of gamma. On the far right all three lines are the same: there better prices do not help at all.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Three prices waste a list that has 61. Fit a parabola through all prices within some distance of 100, and take its bend. `np.polyfit` does this and also gives an uncertainty. The list is <strong>synthetic</strong>, and we know the truth: gamma is 0.0188.
+
+<PythonCell cell={cells.fit} before={[cells.slopes, cells.check, cells.sensitivity]} />
+
+- Three neighbours give 0.0200. It could as well have been 0.0100 or 0.0300.
+- Eleven prices within 5 of 100 give 0.0187 ± 0.0004. The rounding errors largely average out.
+- **Within 20 the answer is 0.0179 ± 0.0005, and the truth is outside.** More data and a small error bar, and the result is worse.
+- The charts tell the two cases apart. Within 5 the misses are smaller than a cent and have no pattern. Within 20 they form a wave that reaches more than 20 cents. A parabola is the wrong shape for so wide a piece of the curve.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a bump that you have tested.** Compute with $h$, $h/2$ and $2h$. If the three answers agree, use the middle one.
+
+**Do not trust the default step** of a program for a function that is not exact to 16 digits. And do not trust an error bar that only knows about rounding.
+
+**What I would do differently because of this:** ask first how precise my prices are. Then choose the bump, and write it down beside every Greek that I report.
+
+<SaveModel id="1.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.3 Numerical error: finite differences, and why a smaller step is not always better" file="1-3-numerical-error" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four traps around the best step">
+
+**The step disappears.** Near $x = 10^9$ the stored numbers are $1.2 \times 10^{-7}$ apart. There $x + 10^{-8}$ is the same number as $x$, and the slope is 0. A step must fit the size of $x$. For an input of size 100, take 100 times the step you would take at 1.
+
+**The function has a corner.** At expiry a call pays $\max(S - K, 0)$. At $S = K$ the rule with both neighbours says 0.5 for every $h$, and the bend is $1/h$, as large as you like. There is no derivative to be found. The rule does not know that.
+
+**The noise is random.** A price from a simulation may have a typical error of 0.05. With a bump of 1, errors of that size can move a gamma by 0.2, ten times its true value. Two runs with *the same* random numbers have nearly the same error, and in the difference it cancels. This time cancellation helps. Lesson 15.4 uses it.
+
+<Look at="three-prices" step={1}>
+
+**Too large looks fine.** A bump that is too small makes the answers jump, and somebody notices. A bump that is too large gives smooth, steady and wrong numbers. Only a second bump reveals it.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A thermometer in a clinic">
+
+A thermometer shows steps of 0.1 degrees, rounded to the nearest step. A patient's temperature reads 38.2 now and 38.3 five minutes later. How fast is it rising, per hour? How uncertain is that? What changes if the nurse waits an hour and reads 39.4?
+
+<Hint>
+
+Each reading can be off by 0.05. How far off can the difference be?
+
+</Hint>
+
+<Solution>
+
+The difference is 0.1, and it can be off by 0.1. Five minutes are 1/12 of an hour, so the rise is $1.2 \pm 1.2$ degrees per hour. It could be nothing at all.
+
+After an hour the difference is $1.2 \pm 0.1$. The estimate is the same and twelve times more certain. The price is that you have waited an hour, and that you only know the average over that hour.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `central_difference(f, x, h)`, the slope from one neighbour on each side. The hidden check tests it on $x^2$, where this rule is exact, and looks at how the error falls. It tells you what is wrong.
+
+<PythonCell cell={cells.central} />
+
+<Hint>
+
+How far apart are the two points?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.central.solution} />
+
+Ten times smaller steps give a hundred times smaller errors: $4.5 \times 10^{-3}$, $4.5 \times 10^{-5}$, $4.5 \times 10^{-7}$. The brackets around `2 * h` are needed. Without them, Python divides by 2 and then multiplies by $h$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A bump for delta">
+
+Find the best step for the slope with both neighbours, from its limit $\frac{Mh^2}{6} + \frac{\eta}{h}$. Then use it for the delta of the call of this lesson. The list is in whole cents, and the third derivative of the price at 100 is about $5.2 \times 10^{-4}$ in size. Why is the best bump for gamma so different?
+
+<Hint>
+
+Set the derivative in $h$ to zero. For the second part, $\eta = 0.005$.
+
+</Hint>
+
+<Solution>
+
+$\frac{Mh}{3} - \frac{\eta}{h^2} = 0$ gives $h^* = \sqrt[3]{3\eta/M}$.
+
+With the numbers: $h^* = \sqrt[3]{0.015/0.00052} \approx 3.1$. The error of delta is then at most 0.0024.
+
+Gamma divides by $h^2$ and not by $h$. Rounding hurts it more, so its best bump is larger, 9.7. One bump cannot be the best for all Greeks.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Which bump?">
+
+You are given a pricing function. It returns about 10 for your option and is good to ten digits. You need gamma, and you guess that the fourth derivative is about $3 \times 10^{-5}$. Which bump do you choose, and how precise is the result? What do you do if you do not know how precise the function is? And if it is a simulation?
+
+<Hint>
+
+Ten digits of a number near 10: what is $\eta$?
+
+</Hint>
+
+<Solution>
+
+Ten digits of a number near 10 leave an error of about $\eta = 10^{-9}$. The best bump is $\sqrt[4]{48 \times 10^{-9}/(3 \times 10^{-5})} \approx 0.2$. The error is about $2\sqrt{M\eta/3} = 2 \times 10^{-7}$, which is far better than anybody needs.
+
+If the precision is unknown, compute gamma with a whole range of bumps, each half of the one before. For large bumps the changes shrink by a factor of 4 each time. Then comes a flat stretch, and then the answers begin to jump. Choose a bump on the flat stretch. This also *measures* $\eta$.
+
+For a simulation, use the same random numbers for all three prices. If it is still noisy, take a larger bump, or a method that needs no bump at all.
+
+A strong answer also asks what gamma is for. If the hedge is changed for moves of 2 in the share, the bend over a distance of 2 is the useful number, and not the one at a point.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Better without a smaller step">
+
+Let $D(h)$ be the slope with both neighbours. For a smooth function its error is $a h^2 + b h^4 + \cdots$, with numbers $a$ and $b$ that do not depend on $h$. Find a mix of $D(h)$ and $D(h/2)$ in which the $h^2$ term cancels. What happens to the rounding error in this mix? Try it on $e^x$ at 1 with $h = 0.1$.
+
+<Hint>
+
+Write down both errors. Which weights $p$ and $q$ with $p + q = 1$ remove $a$?
+
+</Hint>
+
+<Solution>
+
+$D(h/2)$ has the error $\frac{a h^2}{4} + \frac{b h^4}{16}$. We need $\frac q4 + p = 0$ and $p + q = 1$. So $q = \frac43$ and $p = -\frac13$:
+
+$$
+\frac{4\,D(h/2) - D(h)}{3}.
+$$
+
+Its error is $\frac13\bigl(\frac14 - 1\bigr)b h^4 = -\frac{b h^4}{4}$. This is called Richardson extrapolation.
+
+For the rounding, $D(h)$ is off by at most $\eta/h$ and $D(h/2)$ by at most $2\eta/h$. The mix is off by at most $\frac{4 \times 2 + 1}{3}\frac{\eta}{h} = \frac{3\eta}{h}$. That is worse than each of them, but $h$ can now be large.
+
+On $e^x$: $D(0.1)$ is off by $4.5 \times 10^{-3}$ and $D(0.05)$ by $1.1 \times 10^{-3}$. The mix is off by $-5.7 \times 10^{-7}$, two thousand times better than the better one. Both steps are huge, and rounding plays no part at all. If a small step is dangerous, a better rule is the way out.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two errors:** the neglected terms shrink with $h$, and the rounding is divided by $h$.
+- **Best steps:** $2\sqrt{\eta/M}$ for the slope with one neighbour, $\sqrt[3]{3\eta/M}$ with both, $\sqrt[4]{48\eta/M}$ for the bend.
+- **$\eta$ is the error of one value.** With all 16 digits the best steps for $e^x$ are near $10^{-8}$, $10^{-5}$ and $10^{-4}$. With prices in cents they are whole units.
+- **Test a rule** by halving the step: factor 2 for one neighbour, factor 4 for both.
+- **Test a bump** with $h$, $h/2$ and $2h$.
+
+This lesson builds on 0.3 (Taylor series) and 1.2 (arrays). The grid of lesson 0.8 had another limit: there the steps in time had to stay small, or the answer exploded. Lesson 1.8 uses slopes to search, 12.1 explains delta and gamma, and 15.4 measures them by simulation.
+
+<FinishLesson id="1.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

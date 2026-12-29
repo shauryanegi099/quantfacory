@@ -1,0 +1,643 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You can hold many funds at once, and each has an average return and a risk. Among all possible mixes, which ones deserve a second look, and how sure can you be of them?
+
+</Question>
+
+<Intuition title="Left before up">
+
+Think of a market garden. Tomatoes earn more than cabbage and swing more. A sunny summer is good for the tomatoes and bad for the cabbage.
+
+<SceneBySlug slug="two-crops-one-mix" />
+
+Start with cabbage only and give some beds to the wilder crop. You expect the point to go up and to the right: more income, more risk. It goes up and to the **left**. The income rises and the risk falls, because the two crops have their bad years at different times.
+
+The point cannot go left for ever. It turns, and from there on more income costs more risk. That upper part of the bend is all you have to choose from.
+
+</Intuition>
+
+<RealWorld title="A garden with 120 beds">
+
+The grower may also let beds to the neighbour for a sure rent. All numbers are made up, per bed and season.
+
+| Plan | Average | Standard deviation |
+|---|---:|---:|
+| Tomatoes | 9 | 6 |
+| Cabbage | 6 | 3 |
+| Two beds in seven with tomatoes, the rest cabbage | 6.86 | 1.96 |
+| One bed in three with tomatoes, the rest cabbage | 7 | 2 |
+| Let to the neighbour | 3 | 0 |
+
+The fourth row can be checked by hand. The covariance of the crops is $-0.5 \times 6 \times 3 = -9$, so the variance is
+
+$$
+\tfrac19 \times 36 + \tfrac49 \times 9 + 2 \times \tfrac13 \times \tfrac23 \times (-9) = 4,
+$$
+
+and the standard deviation is 2.
+
+A cautious grower wants a standard deviation of at most 1 per bed.
+
+- **With cabbage only,** a third of the beds may be planted. The average is $\frac13 \times 6 + \frac23 \times 3 = 4$ per bed, 480 for the garden.
+- **With the mix of the fourth row,** half of the beds may be planted. The average is $\frac12 \times 7 + \frac12 \times 3 = 5$ per bed, 600 for the garden.
+
+The careful plan contains tomatoes, the riskiest crop. **What counts is not the risk of a part, but what the part does to the risk of the whole.**
+
+</RealWorld>
+
+<Maths title="The best mix, with and without cash">
+
+Let $R$ be the list of the returns of $n$ funds over one period, with averages $\mu$ and <Term id="covariance-matrix">covariance matrix</Term> $\Sigma$. A portfolio is a list of weights $w$. Its average is $w^\top\mu$ and its variance $w^\top\Sigma\,w$ (lesson 2.8). To choose by these two numbers only is called <Term id="mean-variance">mean-variance optimisation</Term>.
+
+We need two conditions throughout this part.
+
+- $\Sigma$ is **positive definite**: every mix of the funds has some risk, except the empty one. Then $\Sigma^{-1}$ exists.
+- **Short positions are allowed:** a weight may be negative. The case without them comes last.
+
+### Without cash
+
+All money is in the funds, so $\mathbf 1^\top w = 1$, where $\mathbf 1$ is a list of ones. For a target average $m$ we want the lowest variance.
+
+<Statement kind="Theorem" name="The frontier">
+
+Let $\Sigma$ be positive definite and let the averages $\mu_i$ not all be equal. Among all $w$ with $\mathbf 1^\top w = 1$ and $\mu^\top w = m$ exactly one has the lowest variance:
+
+$$
+w = \lambda\,\Sigma^{-1}\mathbf 1 + \kappa\,\Sigma^{-1}\mu.
+$$
+
+With $a = \mathbf 1^\top\Sigma^{-1}\mathbf 1$, $b = \mathbf 1^\top\Sigma^{-1}\mu$, $c = \mu^\top\Sigma^{-1}\mu$ and $d = ac - b^2 > 0$,
+
+$$
+\begin{aligned}
+\lambda &= \frac{c - bm}{d}, \qquad \kappa = \frac{am - b}{d}, \\[4pt]
+\sigma^2 &= \frac1a + \frac ad\Bigl(m - \frac ba\Bigr)^2.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Lagrange with two conditions.** Half the variance has the gradient $\Sigma w$, so
+
+$$
+\Sigma w = \lambda\,\mathbf 1 + \kappa\,\mu.
+$$
+
+<Why>
+
+This is lesson 0.5 with one multiplier for each condition. The gradients of the two conditions are $\mathbf 1$ and $\mu$, and they do not point the same way because the averages differ. Multiply by $\Sigma^{-1}$ to get $w$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The conditions fix $\lambda$ and $\kappa$.**
+
+$$
+\begin{aligned}
+a\lambda + b\kappa &= 1 \\
+b\lambda + c\kappa &= m
+\end{aligned}
+$$
+
+<Why>
+
+Put $w$ into $\mathbf 1^\top w = 1$ and $\mu^\top w = m$. The two equations have one solution if $d \ne 0$. By the inequality of Cauchy and Schwarz $b^2 < ac$, because $\mu$ is not a multiple of $\mathbf 1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Nothing else is as good.** Take any other mix $w + v$ that meets both conditions. Then
+
+$$
+\begin{aligned}
+&(w+v)^\top\Sigma\,(w+v) \\
+&\quad = w^\top\Sigma\,w + v^\top\Sigma\,v > w^\top\Sigma\,w.
+\end{aligned}
+$$
+
+<Why>
+
+Both mixes meet the conditions, so $\mathbf 1^\top v = 0$ and $\mu^\top v = 0$. The mixed term is $2v^\top\Sigma w = 2v^\top(\lambda\mathbf 1 + \kappa\mu) = 0$. Lagrange alone only finds candidates. This step shows that the candidate wins.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The variance** is $w^\top\Sigma\,w = \lambda + \kappa m$. Put in the two numbers and complete the square.
+
+<Why>
+
+$w^\top\Sigma\,w = w^\top(\lambda\mathbf 1 + \kappa\mu) = \lambda\cdot 1 + \kappa\cdot m$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Drawn with the volatility across and the average upwards, this is a bowl that lies on its side. Its leftmost point is the <Term id="minimum-variance">safest mix</Term>, with the average $b/a$ and the variance $1/a$. The part above that point is the <Term id="efficient-frontier">efficient frontier</Term>.
+
+Now look at the formula for $w$ again. It is a straight line in $m$. So if you know the best mix for 3% and the one for 8%, the best mix for 6% is 40% of the first and 60% of the second. **Two funds build the whole frontier.** This is <Term id="two-fund-separation">two-fund separation</Term>.
+
+### With cash
+
+Now some money may lie in cash, and money may be borrowed, both at the same sure rate $r$. Write $e = \mu - r\mathbf 1$ for the averages above cash. The weights $w$ need not add up to 1. The rest, $1 - \mathbf 1^\top w$, is cash.
+
+<Statement kind="Theorem" name="The best ratio">
+
+Let $\Sigma$ be positive definite and $e \ne 0$. For every portfolio with $w \ne 0$,
+
+$$
+\frac{w^\top e}{\sqrt{w^\top\Sigma\,w}} \le S, \qquad S = \sqrt{e^\top\Sigma^{-1}e}.
+$$
+
+Equality holds exactly for $w = k\,\Sigma^{-1}e$ with $k > 0$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Cauchy and Schwarz, in the shape of $\Sigma$.** For lists $x$ and $y$,
+
+$$
+(x^\top\Sigma\,y)^2 \le (x^\top\Sigma\,x)(y^\top\Sigma\,y).
+$$
+
+<Why>
+
+$x^\top\Sigma\,y$ is the covariance of two portfolios, and a correlation lies between $-1$ and $1$. Equality needs $x$ and $y$ to be multiples of each other, because $\Sigma$ is positive definite.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take $x = w$ and $y = \Sigma^{-1}e$.**
+
+$$
+(w^\top e)^2 \le (w^\top\Sigma\,w)\,(e^\top\Sigma^{-1}e)
+$$
+
+<Why>
+
+$\Sigma\,y = e$, and $y^\top\Sigma\,y = e^\top\Sigma^{-1}e$. Take the root and divide. A positive ratio needs $k > 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The ratio is the <Term id="sharpe-ratio">Sharpe ratio</Term>, and $S$ is the largest one that these funds can give. All best portfolios are multiples of one list, $\Sigma^{-1}e$. So the picture has a straight line from cash with the slope $S$.
+
+If you want the best portfolio with no cash in it, scale that list to a sum of 1. This is the <Term id="tangency-portfolio">tangency portfolio</Term>:
+
+$$
+t = \frac{\Sigma^{-1}e}{\mathbf 1^\top\Sigma^{-1}e}.
+$$
+
+It needs a condition that is easily forgotten. The sum below the line is $b - ar$, and it must be positive: $r < b/a$. **Cash must earn less than the safest mix does on average.** If $r > b/a$, the best portfolios are short the funds in total, and hold more than all the money in cash. Then no mix without cash has the best ratio. You can always find a better one further out.
+
+For the garden, $\Sigma^{-1}e$ is $(\frac13, \frac23)$ and $S = 2$.
+
+### How much of it?
+
+Lesson 18.1 values a portfolio by its average minus half the variance times the <Term id="risk-aversion">risk aversion</Term> $\gamma > 0$. Look for the largest
+
+$$
+w^\top e - \frac\gamma2\,w^\top\Sigma\,w.
+$$
+
+The gradient is $e - \gamma\,\Sigma w$. Set it to zero:
+
+$$
+w^* = \frac1\gamma\,\Sigma^{-1}e.
+$$
+
+The goal is concave, so this is the highest point. Its volatility is $S/\gamma$, and it is as good as a sure $S^2/(2\gamma)$ above cash. **Risk aversion decides how much you hold, and never which mix.** For one fund it is the $\mu/(\gamma\sigma^2)$ of lesson 18.1.
+
+Written for one fund at a time, the condition says
+
+$$
+\mu_i - r = \gamma\,\operatorname{Cov}(R_i,\, w^{*\top}R).
+$$
+
+At the best mix, every fund earns the same extra return for each unit of covariance with the whole. If one of them earned more, you would hold more of it. Lesson 18.3 turns this line round and gets a theory of prices.
+
+### When are two numbers enough?
+
+| Case | Why average and variance decide |
+|---|---|
+| Normal returns, exponential utility | The rule above is exact (18.1) |
+| Jointly normal returns, any increasing concave utility with a finite average | Every portfolio is normal, and two numbers fix a normal. A larger variance is the same bell plus noise with average 0, which nobody with a concave utility wants |
+| Quadratic utility $u(W) = W - \frac k2W^2$, any returns with a finite variance | $\mathbb E[u(W)]$ holds only $\mathbb E[W]$ and $\mathbb E[W^2]$. But beyond $W = 1/k$ this utility *falls*, and it makes rich people more afraid of risk |
+| Small risks | The rule is an approximation, for a smooth utility |
+
+### Without short positions
+
+A grower cannot plant minus ten beds, and many funds may not go short. Now every $w_i \ge 0$. There is no formula, but there is a test for the answer.
+
+<Statement kind="Theorem" name="How to recognise the best mix without short positions">
+
+Let $\Sigma$ be positive definite and $\gamma > 0$. A list $w \ge 0$ gives the largest $w^\top e - \frac\gamma2 w^\top\Sigma w$ among all lists with $w \ge 0$ if and only if
+
+$$
+\begin{aligned}
+e_i &= \gamma\,(\Sigma w)_i \quad\text{where } w_i > 0, \\
+e_i &\le \gamma\,(\Sigma w)_i \quad\text{where } w_i = 0.
+\end{aligned}
+$$
+
+There is exactly one such list.
+
+</Statement>
+
+In words: all funds you hold are in balance, and a fund you leave out would earn no more than its extra risk costs. A search finds the list, because the goal is concave and has a single top.
+
+*Proof.* Call the goal $f$, and let $g = e - \gamma\,\Sigma w$ be its gradient at $w$. The two lines say that $g_i = 0$ for the funds you hold and $g_i \le 0$ for the others.
+
+- **If the lines hold, $w$ is best.** The goal is concave, so $f(v) \le f(w) + g^\top(v - w)$ for every $v \ge 0$. Each product $g_i(v_i - w_i)$ is zero or negative. So nothing beats $w$.
+- **If $w$ is best, the lines hold.** With $g_i > 0$, a little more of fund $i$ would raise $f$, and more is always allowed. With $g_i < 0$ and $w_i > 0$, a little less would raise it, and that is allowed too. So neither can happen.
+- **There is exactly one.** For large lists the variance wins and $f$ falls below $f(0) = 0$. So it is enough to search a bounded region, and there a continuous function reaches a highest value. Two lists cannot share it: $f$ is strictly concave, so the list half way between them would be better. $\square$
+
+</Maths>
+
+<Animation title="A line that turns until it touches">
+
+Four made-up funds with cash at 2%. The numbers are averages and volatilities a year. Shares and property have a correlation of 0.8, all other pairs 0.2 or less.
+
+| | Shares | Bonds | Property | Metals |
+|---|---:|---:|---:|---:|
+| Average | 7% | 3.5% | 6.5% | 4% |
+| Volatility | 16% | 6% | 14% | 15% |
+
+<SceneBySlug slug="frontier-and-tangent" />
+
+The best mix earns 4.63% with a volatility of 6.54%. Metals are the worst of the four on their own, and they still get 11%, because they hardly move with the others.
+
+In Explore, lower the correlation of shares and property step by step. The edge moves to the left, and the weights react less and less when you change an average.
+
+</Animation>
+
+<QuantUse title="One kitchen, many guests">
+
+**A wealth manager** with a thousand clients does not need a thousand portfolios. If all of them share the same view of the funds, and can lend and borrow at the same rate, one risky mix serves everybody. The clients differ in the amount of cash.
+
+<SceneBySlug slug="how-much-of-the-mix" />
+
+A bold client could take the risk of 10.1% in another way: 63% in shares and the rest in cash. That earns 5.15% on average. The same risk taken with the mix earns 6.06%, with borrowed money.
+
+**A risk team** uses the balance condition as a test. It computes $e_i / (\Sigma w)_i$ for each holding of a portfolio. If the numbers differ, then either the portfolio can be improved, or the people who run it believe in other averages than the ones on paper. Lesson 18.5 reads those beliefs off the holdings.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about risk">
+
+<Compare title="The cautious grower">
+
+<Without>
+
+"I want little risk, so I plant the calm crop. A third of the beds gets cabbage, the others I let. Tomatoes swing twice as much, so they are not for me. That makes 480 a season."
+
+</Without>
+
+<With>
+
+"I choose the mix first and the amount second. The mix with the best ratio is one bed of tomatoes for two of cabbage. With half of the beds planted in this way, my risk is the same as before, and the garden brings 600."
+
+</With>
+
+</Compare>
+
+<Compare title="A new opinion about property">
+
+<Without>
+
+"Our forecast for property goes from 6.5% to 5.5%. The optimiser moves it from 14% to −10%. It has computed the best mix, so we trade today: 24% of the portfolio."
+
+</Without>
+
+<With>
+
+"The average of ten years of property returns has a standard error of 4.4 points. One point is far inside it. If the old forecast was right after all, the new mix has a ratio of 0.384 where 0.403 was possible. The weights look very different, and the portfolios are nearly equally good. We do not pay for a trade of 24% on this."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how firm is the best mix?">
+
+<ModelStep step="modelling">
+
+<Look at="frontier-and-tangent" step={0} />
+
+We are modelling the return of a portfolio over one year. The decision is how to split the money between four funds and cash.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The four funds have a positive definite covariance matrix. None is a copy of the others.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Average and variance are enough. That needs normal returns or small risks.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Lending and borrowing cost the same, and any amount can be sold short.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The averages are known. They are the least certain numbers of all.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+t &= \frac{\Sigma^{-1}(\mu - r\mathbf 1)}{\mathbf 1^\top\Sigma^{-1}(\mu - r\mathbf 1)} \\[4pt]
+S &= \frac{t^\top\mu - r}{\sqrt{t^\top\Sigma\,t}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mu$ | Average returns, a list of 4 | % a year | 3.5 to 7 |
+| $\Sigma$ | Covariances, 4 by 4 | %² a year | made up |
+| $r$ | Interest on cash | % a year | 2 |
+| $t$ | Weights of the best mix, sum 1 | none | computed |
+| $S$ | Best ratio | none | 0.403 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`x = \htmlData{term=solve}{\Sigma^{-1}}(\htmlData{term=excess}{\mu - r\mathbf 1})`,
+    String.raw`t = \htmlData{term=scale}{\frac{x}{\mathbf 1^\top x}}`,
+    String.raw`S = \frac{\htmlData{term=average}{t^\top\mu - r}}{\htmlData{term=risk}{\sqrt{t^\top\Sigma\,t}}}`,
+  ]}
+  terms={[
+    { id: 'excess', label: 'Averages above cash' },
+    { id: 'solve', label: 'Divide by the whole table' },
+    { id: 'scale', label: 'Make the weights add up to 1' },
+    { id: 'average', label: 'What the mix earns above cash' },
+    { id: 'risk', label: 'Its volatility' },
+  ]}
+  lines={[
+    { code: 'above = mean - cash', term: 'excess' },
+    { code: 'x = np.linalg.solve(cov, above)', term: 'solve' },
+    { code: 't = x / x.sum()', term: 'scale' },
+    { code: 'earn = t @ mean - cash', term: 'average' },
+    { code: 'risk = np.sqrt(t @ cov @ t)', term: 'risk' },
+    { code: 'S = earn / risk' },
+  ]}
+/>
+
+<PythonCell cell={cells.best} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A formula that claims to be the best can be attacked. We throw random mixes at it, and compare the frontier with a numerical search that knows nothing of Lagrange.
+
+<PythonCell cell={cells.check} before={[cells.best]} />
+
+None of the 300,000 mixes is better, and the best of them comes close. The curve agrees with the search. The last lines build the mix for 6% out of two others.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How far does the best mix move if one input is wrong by the error that ten years of monthly data leave in it?
+
+<PythonCell cell={cells.sensitivity} before={[cells.best]} />
+
+**The averages matter most, by a wide margin.** One standard error in the average of property moves its weight between −93% and 120%. The same exercise with its volatility gives 7% to 23%, and with the correlation 13% to 15%.
+
+The last column holds the damage. With the wrong average the true ratio can fall from 0.403 to 0.201. With the other two errors it stays above 0.40. More frequent data would make the volatility more exact still. For the average only more *years* help (lesson 3.1), and to know it to one point you would need 196 of them.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now estimate everything from ten years of <strong>synthetic</strong> monthly returns. To see how firm the weights are, we redraw the months 400 times, as in lesson 3.7.
+
+<PythonCell cell={cells.fit} before={[cells.best, cells.check, cells.sensitivity]} />
+
+- **On paper** the mix has a ratio of 0.51, more than the best possible one. In truth it has 0.21, less than equal weights with 0.373. This is not bad luck. In 2,000 other made-up histories the middle true ratio is about 0.26, and nine mixes in ten do worse than equal weights. Lesson 18.5 computes how large the disappointment is on average.
+- **The ranges are useless.** For shares, nine redrawn weights in ten lie between −274% and 241%. In some redrawn samples cash beats the safest mix. Then the formula gives weights that are not the best mix at all.
+- **Without short positions** the true ratio is 0.29. The rule cannot make the averages right. It limits what a wrong average can do.
+- **What the model fails to explain** is the worst month, 3.8 standard deviations below the average. A normal model expects such a month about once in a thousand years. We put wild months into the data.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the structure:** mix first, amount second, and judge a part by what it does to the whole.
+
+**Do not trust the weights** from a formula that was fed with past averages.
+
+**What I would do differently because of this:** I ask which input a weight depends on most, and move that input by one standard error before I believe the weight.
+
+<SaveModel id="18.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.2 Mean-variance optimisation" file="18-2-mean-variance" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the picture misleads">
+
+**A table that cannot be inverted.** With more funds than months, or with a fund that is a mix of others, some portfolio has no risk on paper. The formula then fails, or finds a "riskless" profit that does not exist (lesson 3.12).
+
+<Look at="frontier-and-tangent" step={4}>
+
+**Cash that pays too much.** If cash earns more than the safest mix, a program that divides by the sum still prints weights. They belong to the point where the line touches the *lower* part of the curve, which is the worst mix and not the best. Check the sign of the sum.
+
+</Look>
+
+**Borrowing that costs more than lending.** Then there are two lines and two tangency portfolios, with a piece of the curve between them. Careful and bold clients no longer hold the same mix.
+
+**Risk that the variance does not see.** Selling protection against rare crashes earns a steady income, and has a fine ratio until the crash comes. In lesson 18.1 two bets had the same average and variance, and one was far worse.
+
+**One period only.** What to do when you may trade again next year is the subject of lesson 18.8.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two unrelated funds">
+
+Fund A earns 4% above cash with 20% volatility, fund B 2% above cash with 10%. They are uncorrelated. Find the best mix and its ratio. Each fund alone has a ratio of 0.2.
+
+<Hint>
+
+For uncorrelated funds $\Sigma$ is diagonal, so $\Sigma^{-1}e$ is each excess average divided by the variance.
+
+</Hint>
+
+<Solution>
+
+$4/400 = 0.01$ and $2/100 = 0.02$. So a third in A and two thirds in B.
+
+$S^2 = 0.2^2 + 0.2^2 = 0.08$ and $S = 0.283$. For uncorrelated funds the *squares* of the ratios add up. Two equally good unrelated funds are better than one by the factor $\sqrt2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How much for this client?">
+
+The best ratio is 0.40, and the best mix has a volatility of 6.54%. A client has the risk aversion 4. Which volatility should the client choose, what does the portfolio earn above cash on average, and how much of the money is in the mix? What changes if the client becomes twice as careful?
+
+<Hint>
+
+The best volatility is $S/\gamma$.
+
+</Hint>
+
+<Solution>
+
+The volatility is $0.40/4 = 10\%$. The average above cash is $0.40 \times 10 = 4\%$. In the mix are $10/6.54 = 1.53$, so the client borrows 53% of the money.
+
+With $\gamma = 8$ all three numbers are halved: 5%, 2% and 76%. The mix stays the same.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `tangency_mix(mean, cov, cash)`. It gives back the weights of the best mix without cash, or `None` if there is none. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.linalg.solve(cov, mean - cash)` gives the raw weights. Before you divide by their sum, look at its sign.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+With a rent of 7 the safest garden brings only 6.86 on average, so letting beds beats it. Every mix without letting can then be improved by moving further up the curve.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. 180% long, 80% short">
+
+An optimiser gets two funds, both with a volatility of 15% and a correlation of 0.95. The averages are 6% and 5.5%, and cash earns 2%. It proposes 180% in the first and −80% in the second. Is that a bug? What do you tell the person who wants to trade it?
+
+<Hint>
+
+Compute $\Sigma^{-1}e$ up to a constant. Then compute the ratio of this mix, and of half and half.
+
+</Hint>
+
+<Solution>
+
+**It is no bug.** With equal volatilities, $\Sigma^{-1}e$ is a multiple of $(4 - 0.95 \times 3.5,\ 3.5 - 0.95 \times 4) = (0.675,\ -0.3)$. Scaled to a sum of 1 this is $(1.8,\ -0.8)$.
+
+The funds are nearly the same, so long one and short the other is a bet with little risk on a difference of half a point. The computer uses it.
+
+**What it is worth:** the ratio is 0.274. Half and half has 0.253. All this comes from half a point, and nobody can measure an average that well. If the averages were equal, half and half would be the best mix.
+
+A strong answer names the input to blame, says how large its error is, and proposes a limit on the weights or an average that is pulled towards a common value. It also mentions the cost of the short position.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The safest mix and everybody else">
+
+Let $w_0 = \Sigma^{-1}\mathbf 1/a$ be the safest mix without cash. Show that it has the **same covariance** with every fully invested portfolio $p$. Find its correlation with a portfolio of volatility $\sigma_p$. The safest mix of our four funds has a volatility of 5.44%. What is its correlation with the shares fund?
+
+<Hint>
+
+Compute $\Sigma w_0$ first.
+
+</Hint>
+
+<Solution>
+
+$\Sigma w_0 = \mathbf 1/a$, so for every $p$ with $\mathbf 1^\top p = 1$
+
+$$
+p^\top\Sigma\,w_0 = \frac{\mathbf 1^\top p}{a} = \frac1a = \sigma_0^2.
+$$
+
+This must be so. If $p$ had a smaller covariance with $w_0$ than another portfolio, then a little more of $p$ and less of the other would lower the variance, and $w_0$ would not be the safest.
+
+The correlation is $\sigma_0^2/(\sigma_0\sigma_p) = \sigma_0/\sigma_p$. For shares it is $5.44/16 = 0.34$. So the safest mix is positively correlated with *every* portfolio that holds no cash.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Judge a part by the whole.** A risky fund can lower the risk of a portfolio.
+- **Frontier without cash:** the lowest variance for each average is a bowl on its side. Two of its mixes build all others.
+- **With cash:** the best holdings are $\frac1\gamma\Sigma^{-1}(\mu - r\mathbf 1)$. Risk aversion sets the amount, not the mix.
+- **The tangency portfolio** is the best mix without cash, if cash earns less than the safest mix.
+- **The averages are the weak input.** An error that ten years of data cannot remove throws the weights about.
+
+This lesson builds on 0.5 (Lagrange), 2.9 (the normal cloud), 3.1 (standard errors) and 18.1 (utility). Next, 18.3 asks what happens if everybody holds the best mix. Lesson 18.5 repairs the weak input, and 18.6 builds portfolios without averages.
+
+<FinishLesson id="18.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

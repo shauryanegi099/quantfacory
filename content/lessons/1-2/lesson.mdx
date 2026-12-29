@@ -1,0 +1,573 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You hold three shares, and you have a year of daily returns for each of them. How do you get your profit for all 250 days in one line of code? And what does that one line take for granted?
+
+</Question>
+
+<Intuition title="Multiply, add, next row">
+
+The profit of one day is a small calculation. For each share, take the money you hold in it, times its return on that day. Then add up. A share for 600,000 that falls by 2% costs you 12,000.
+
+The next day the returns are different, and the calculation is the same. So put the returns into a table, one row per day and one column per share. Your holdings are one more set of numbers, with one entry per column. Then the whole year is a single thought: **every row meets the holdings.**
+
+<SceneBySlug slug="row-by-row" />
+
+One of the three positions in the animation is a <Term id="short-sale">short sale</Term>. The trader has borrowed shares and sold them, and must buy them back later. Such a position is written with a minus sign, and the arithmetic does the rest: a minus times a fall is a gain.
+
+In lesson 1.1 a loop did one thing after the other. Here you describe the whole calculation, and the machine takes care of the order. Code of this kind is called <Term id="vectorised">vectorised</Term>.
+
+</Intuition>
+
+<RealWorld title="Five days in a harbour">
+
+A made-up harbour charges 120 for a ferry, 900 for a cargo ship and 40 for a yacht. These are the ships of five days.
+
+| Day | Ferries | Cargo | Yachts | Income |
+|---:|---:|---:|---:|---:|
+| 1 | 6 | 2 | 15 | 3,120 |
+| 2 | 6 | 3 | 12 | 3,900 |
+| 3 | 7 | 1 | 20 | 2,540 |
+| 4 | 6 | 4 | 9 | 4,680 |
+| 5 | 8 | 2 | 30 | 3,960 |
+
+The first day is $6 \times 120 + 2 \times 900 + 15 \times 40 = 3{,}120$. The other days go the same way, and the total is 18,200.
+
+You can ask the same table another question. Add up each *column* first, and then multiply. There were 12 cargo ships in five days, and they brought $12 \times 900 = 10{,}800$. The busiest day, with 40 ships, was only the second best. The best day had 19 ships, four of them cargo.
+
+What if the harbour raises the cargo fee by 50? With the same ships, the income rises by $12 \times 50 = 600$. No other number matters, because the income is a sum in which each fee stands alone. This is what "linear" means. But some captains may choose another harbour, and then the table itself changes. The arithmetic cannot know that.
+
+</RealWorld>
+
+<Maths title="One product for all days">
+
+Let $R_{t,j}$ be the return of share $j$ on day $t$, and $v_j$ the money held in share $j$. It is negative for a short sale.
+
+<Statement kind="Definition" name="Linear P&L model">
+
+The profit of day $t$ is
+
+$$
+P_t = \sum_{j} R_{t,j}\,v_j .
+$$
+
+For all days at once this is $P = R\,v$.
+
+</Statement>
+
+P&L is short for <Term id="pnl">profit and loss</Term>. The table $R$ has one row per day. The product $R\,v$ is the matrix product of lesson 0.6: each row of $R$ makes a dot product with $v$.
+
+**When is it exact?** For a share, always, if its return counts any dividend. If you hold $n$ shares and the price goes from $S$ to $S'$, you gain $n(S' - S)$. That is $nS \times \frac{S'-S}{S}$, the money at the start times the *simple* return. With log returns it is only approximately right. That is why lesson 0.1 kept simple returns for adding across holdings.
+
+### Shapes
+
+A product needs a partner for every number. The <Term id="array-shape">shapes</Term> tell you whether there is one:
+
+$$
+(250,\,\mathbf 3) \times (\mathbf 3) \;\longrightarrow\; (250)
+$$
+
+The inner numbers must agree, and they disappear. What is left are the days.
+
+### Risk without the profits
+
+How large is a typical day? You could compute all the profits and take their standard deviation. Or you never look at them, and use the <Term id="covariance-matrix">covariance matrix</Term> of the returns.
+
+<Statement kind="Theorem" name="Risk of a portfolio">
+
+Let $C$ be the sample covariance matrix of the columns of $R$, and let the holdings $v$ be the same on every day. Then the sample variance of the profits $P = Rv$ is exactly
+
+$$
+\operatorname{Var}(P) = v^{\mathsf T} C\, v = \sum_i \sum_j v_i\,C_{ij}\,v_j .
+$$
+
+</Statement>
+
+It needs no bell curve and no independence. It is a fact about any table of numbers.
+
+<Derivation>
+
+<Step>
+
+**Take the average over the days.** A bar means average.
+
+$$
+\bar P = \sum_j v_j\,\bar R_j
+$$
+
+<Why>
+
+The average of a sum is the sum of the averages. $v_j$ is the same on every day, so it can stand in front.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract it from each day.**
+
+$$
+P_t - \bar P = \sum_j v_j\,(R_{t,j} - \bar R_j)
+$$
+
+<Why>
+
+Subtract the first line from the definition of $P_t$, share by share.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Square.**
+
+$$
+\begin{aligned}
+(P_t - \bar P)^2 = \sum_i\sum_j\; &v_i v_j\,(R_{t,i} - \bar R_i) \\[-4pt]
+&\times (R_{t,j} - \bar R_j)
+\end{aligned}
+$$
+
+<Why>
+
+The square of a sum contains the product of every pair of terms, including each term with itself.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add over the days and divide by the number of days minus one.**
+
+$$
+\operatorname{Var}(P) = \sum_i\sum_j v_i v_j\,C_{ij}
+$$
+
+<Why>
+
+Again $v_i v_j$ does not depend on the day and can stand in front. What is left inside is the definition of the sample covariance $C_{ij}$, with the same divisor.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the holdings change from day to day, the first and the last step fail, and so does the theorem.
+
+</Maths>
+
+<Animation title="When the shapes do not match">
+
+A list of numbers that the computer treats as one thing is called an <Term id="array">array</Term>. With `*` and `-`, NumPy works cell by cell. For that, both arrays need the same shape, or a rule for what to do when they differ.
+
+<SceneBySlug slug="stretch-to-fit" />
+
+<Statement kind="Definition" name="Broadcasting">
+
+Compare the two shapes from the right. In each place the numbers must be equal, or one of them must be 1 or missing. A side that is 1 or missing is copied until it fits. If any place fails, NumPy stops with an error.
+
+</Statement>
+
+<Term id="broadcasting">Broadcasting</Term> saves you most loops. It also makes the mistake of the first step possible. The defence costs one line: print the shape of a result before you use it.
+
+</Animation>
+
+<QuantUse title="A hedge is a minus sign in v">
+
+**A trader** owns two shares, for 600,000 and 400,000, and fears a bad week for the whole market. Selling them would take time. So the trader sells a third share short, which tends to move with the other two. Such a position is called a <Term id="hedge">hedge</Term>.
+
+Let each share have a typical day of 1.5%, and each pair a correlation of 0.8. The theorem gives the typical day of the portfolio for each size of the short sale.
+
+| Sold short | Typical day |
+|---:|---:|
+| 0 | 14,262 |
+| 800,000 | 7,707 |
+| 900,000 | 7,852 |
+
+The hedge takes away almost half of the risk and no more. On a day when everything falls by exactly 2%, 900,000 would look nearly perfect. Real days are not like that. The best size is 800,000, and you will find out why in problem 5.
+
+**A bank** sells an <Term id="call">option</Term> and hedges it with shares. For small moves the value of this option changes by 0.6368 when the share moves by 1, so the bank buys 0.6368 shares for each option. In the linear model the two cancel, and the profit is zero whatever happens. Look at what the model leaves out.
+
+<SceneBySlug slug="line-lets-go" />
+
+The linear model is the first term of a Taylor series. Lesson 0.3 calls the next term curvature. For this bank the first term cancels, and the next one decides.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What adds up, and what does not">
+
+<Compare title="Two trading desks">
+
+<Without>
+
+"Desk A had a worst day of −50 this week, and desk B one of −40. Together we must be ready to lose 90. We only have 60 to spare, so we close desk B."
+
+</Without>
+
+<With>
+
+"Profits add up day by day, worst days do not. Desk A made −50, 20, 10, −5, 30. Desk B made 45, −40, 5, 10, −20. The sums are −5, −20, 15, 5, 10. The worst day together is −20. Closing desk B would leave us with a worst day of −50. We keep it."
+
+</With>
+
+</Compare>
+
+<Compare title="The hedged bank">
+
+<Without>
+
+"The P&L report for our 10,000 hedged options shows zero for a fall, zero for a rise, zero for everything. There is no risk here. Raise the limit tenfold."
+
+</Without>
+
+<With>
+
+"The report is linear, and options are not. I value the options again at a share price of 70 and of 130. We lose 9.1 and 5.9 on each, so a fall of 30 costs us 91,000. We do not raise the limit. We look for options to buy back."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a year of profits in one line">
+
+`import numpy as np` loads NumPy, a package for calculations with whole arrays. Its loops still exist. They run inside NumPy and not in your code. `np.array([...])` turns a list into an array, and a list of rows into a table.
+
+<ModelStep step="modelling">
+
+We are modelling the daily profit of three share positions. The decision is how much to sell short. First the harbour, to learn the four pieces of grammar on numbers you know:
+
+- `ships.shape` gives the number of rows and columns.
+- `ships[0]` is the first row, because counting starts at 0. `ships[:, 1]` is the second column. The colon stands for "all rows".
+- `*` multiplies cell by cell. `@` multiplies and adds up along the rows.
+- `sum(axis=0)` adds down the rows and leaves one number per column.
+
+<PythonCell cell={cells.harbour} />
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Profit is money times return. For shares this is exact, apart from trading costs, the fee for borrowed shares, and dividends that the return leaves out.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The money in each share is the same every morning. In truth it drifts with the prices, unless somebody trades it back.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Correlations tomorrow are what they were last year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Everything we might hold moves in a straight line with the share. Options do not. Step 7 shows how that looks in data.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+P = R\,v, \qquad \operatorname{sd}(P) = \sqrt{v^{\mathsf T} C\,v}
+$$
+
+| Symbol | Meaning | Unit | Shape |
+|---|---|---|---|
+| $R$ | Daily simple returns | none | (250, 3) |
+| $v$ | Money in each share | currency | (3,) |
+| $P$ | Profit of each day | currency | (250,) |
+| $C$ | Covariance matrix | none | (3, 3) |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+The formula and the code look almost the same. That is the point of writing it this way.
+
+<EquationCode
+  tex={[
+    String.raw`P = \htmlData{term=product}{R\,v}`,
+    String.raw`C = \htmlData{term=cov}{\operatorname{Cov}(R)}`,
+    String.raw`\operatorname{sd}(P) = \htmlData{term=root}{\sqrt{\htmlData{term=form}{v^{\mathsf T} C\,v}}}`,
+  ]}
+  terms={[
+    { id: 'product', label: 'Every row meets the holdings' },
+    { id: 'cov', label: 'Covariance matrix of the columns' },
+    { id: 'form', label: 'Variance of the profit' },
+    { id: 'root', label: 'Typical day' },
+  ]}
+  lines={[
+    { code: 'P = R @ v', term: 'product' },
+    { code: 'C = np.cov(R, rowvar=False)', term: 'cov' },
+    { code: 'variance = v @ C @ v', term: 'form' },
+    { code: 'typical = np.sqrt(variance)', term: 'root' },
+  ]}
+/>
+
+The returns are <strong>synthetic</strong>. Each day has one random number that all three shares share, and one for each share alone. Look at the line with `return`. `market` has the shape (250, 1) and `own` has (250, 3), so the shared number is copied to all three columns. That is broadcasting at work.
+
+<PythonCell cell={cells.pnl} before={[cells.harbour]} />
+
+`P < 0` gives 250 answers, true or false, and `.sum()` counts the true ones. `P[:3]` means the first three. `argmin` tells you *where* the smallest number is. `std` is the standard deviation, and `ddof=1` makes it divide by the number of days minus one, as in the theorem.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three checks of different kinds: a day you can do in your head, the same calculation with the loops of lesson 1.1, and the theorem.
+
+<PythonCell cell={cells.check} before={[cells.harbour, cells.pnl]} />
+
+The loop and the one line agree. The typical day comes out the same from the profits and from the covariance matrix, up to the last digits the computer keeps. The number is 7,829 and the formula with a true correlation of 0.8 says 7,852. The small gap is the luck of 250 days.
+
+`try` and `except` catch an error so that the cell can go on. `v @ R` fails because the 3 of the holdings meets the 250 of the days.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now 151 hedges at once. `np.linspace` gives 151 numbers at equal distances, `np.full` repeats one number 151 times, and `np.column_stack` puts the three side by side as columns. So `V` has one portfolio in each row. The line `((V @ C_rho) * V).sum(axis=1)` works out $v^{\mathsf T}Cv$ for every row: first the matrix product, then cell by cell, then add along the row.
+
+<PythonCell cell={cells.sensitivity} before={[cells.harbour, cells.pnl, cells.check]} />
+
+**The correlation matters most.** At 0.95 the best hedge leaves 4,067 of 14,819. At 0.3 it leaves 11,364 of 12,223, which is hardly worth the cost. And there a hedge of 900,000 is worse than none: it gives 14,497. The size matters less near the best point, where each curve is flat. So estimate the correlation with care, and do not worry about the last 50,000 of the hedge.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Turn the question round. A fund reports its daily profit and keeps its holdings secret. You know the returns of the shares. Which holdings explain the profits best? `np.linalg.lstsq` finds the ones with the smallest sum of squared misses. Lesson 1.7 explains how, and lesson 3.5 where the error bars come from. Until then, skip the two lines before `return found, error, miss`. `np.argsort` lists the places of the numbers from the smallest to the largest, so its last 25 are the places of the largest moves. The fund here is <strong>synthetic</strong>, so we know what it holds, and we have given it one more thing: it has sold options on share 1.
+
+<PythonCell cell={cells.fit} before={[cells.harbour, cells.pnl, cells.check, cells.sensitivity]} />
+
+- The three holdings are found, each inside its range of about ± 50,000.
+- On an average day the straight line misses by about −1,800. That could pass for costs.
+- **On the 25 days when share 1 moved most, it misses by −7,969 on average.** The chart shows a clean arch. After a large move in either direction the fund has less than the line says, and no straight line can follow that.
+- The error bars gave no warning. They measure how well the straight line is placed, and say nothing about whether a straight line was the right thing to draw.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the linear P&L for shares,** and use it to compare hedges while the correlations hold.
+
+**Do not trust it for anything that bends,** and do not add up worst days.
+
+**What I would do differently because of this:** print the shape after every line that combines two arrays. And plot the misses against the largest driver before I believe a hedge.
+
+<SaveModel id="1.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.2 NumPy and vectorised code: a linear portfolio P&L model" file="1-2-linear-pnl" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four quiet failures">
+
+<Look at="stretch-to-fit" step={0}>
+
+**The wrong shape that works.** An array of shape (250,) minus one of shape (250, 1) is a table of 62,500 numbers. No error appears. Its average is even right, and its standard deviation is not.
+
+</Look>
+
+**The holdings moved.** The model keeps $v$ fixed. If a share doubles and nobody trades, the money in it doubles too. Over a day this does not matter, over a year it does. Then compute with numbers of shares and price changes, as in problem 2.
+
+**The hedge that was a second bet.** A short sale helps only while the shares move together. If the correlation falls to 0.3, the 900,000 short position adds risk. Correlations are estimated from the past, and they can change just when they are needed.
+
+**A curve in the portfolio.** With options, $Rv$ is the first term of a series. Lesson 12.1 adds the second one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read the shapes">
+
+A bakery writes down how many loaves of 3 kinds it sells on each of 7 days, in an array `sold` of shape (7, 3). `price` has the shape (3,). On day 1 it sold 40, 25 and 10, and the prices are 3, 4 and 2.50.
+
+What are the shapes and meanings of `sold @ price`, `sold * price` and `sold.sum(axis=0)`? What is the first entry of `sold @ price`? Why does `price @ sold` fail?
+
+<Hint>
+
+For `@`, the inner numbers must agree and disappear. For `*`, the shapes are compared from the right.
+
+</Hint>
+
+<Solution>
+
+`sold @ price` has shape (7,): the income of each day. The first entry is $40 \times 3 + 25 \times 4 + 10 \times 2.5 = 245$.
+
+`sold * price` has shape (7, 3): the income by day and kind. The prices are copied to every row.
+
+`sold.sum(axis=0)` has shape (3,): the loaves of each kind in the week.
+
+`price @ sold` puts (3,) before (7, 3). The inner numbers are 3 and 7, and they do not agree.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `desk_pnl(shares, prices)`. Here the holdings are *numbers of shares*, not money, and `prices` has one row per evening. The answer is one profit per day. Four evenings give three days. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.desk} />
+
+<Hint>
+
+`prices[1:]` is every evening but the first. `prices[:-1]` is every evening but the last. Their difference is what you need.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.desk.solution} />
+
+No return appears at all. Shares go with price *changes*, and money goes with *returns*. Mixing them up is a common mistake, and the numbers it gives are far too small.
+
+This version is exact over any number of days, even if the prices double.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A risk by hand">
+
+Share X has a typical day of 2%, share Y one of 1%, and their correlation is 0.5. You own X for 100,000 and are short Y for 200,000. What is the typical day of the portfolio? And if you owned both?
+
+<Hint>
+
+Write out $v^{\mathsf T}Cv$ for two shares. There are two squares and twice the product. The covariance is $0.5 \times 0.02 \times 0.01$.
+
+</Hint>
+
+<Solution>
+
+In currency, X alone has a typical day of 2,000 and so has Y.
+
+$$
+\begin{aligned}
+\operatorname{Var}(P) &= 2000^2 + 2000^2 \\
+&\quad - 2 \times 0.5 \times 2000 \times 2000 \\
+&= 4{,}000{,}000
+\end{aligned}
+$$
+
+The typical day is 2,000. The short sale has not reduced the risk of X at all. It has replaced a part of it by a risk of its own.
+
+If you own both, the last term has a plus sign. The variance is 12,000,000 and the typical day 3,464, which is less than $2000 + 2000$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Adding up worst days">
+
+A bank adds up the worst day of each of its ten desks over the past year. Is the result too high, too low, or right as the worst day of the bank? Prove it. When is it exact?
+
+<Hint>
+
+Start with two desks. Compare the profit of any single day with the two worst days.
+
+</Hint>
+
+<Solution>
+
+Let $A_t$ and $B_t$ be the profits of two desks on day $t$. On *every* day $A_t \ge \min A$ and $B_t \ge \min B$, so
+
+$$
+A_t + B_t \;\ge\; \min A + \min B .
+$$
+
+This holds for the worst day too. So the bank's worst day is never worse than the sum, and usually it is better. With ten desks the same argument is used for each of them. The sum is exact only if all desks had their worst day on the same day.
+
+A strong answer adds two things. First, this is about the past table. Next year can be worse than either number. Second, the argument works for the *worst* day and not for every measure of risk. A loss that is exceeded on 5% of the days can be larger for two desks together than the sum of the two. Lesson 18.10 is about measures of risk that do not have this problem.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The best hedge">
+
+A portfolio has the daily profit $P_L$. You sell an amount $h$ of share H short, so the profit becomes $P_L - h\,R_H$. Which $h$ gives the smallest variance? What share of the risk is left? Check both with the trader of this lesson.
+
+<Hint>
+
+Write the variance as a parabola in $h$. Its lowest point is where the derivative is zero.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\operatorname{Var} = \operatorname{Var}(P_L) &- 2h\operatorname{Cov}(P_L, R_H) \\
+&+ h^2\operatorname{Var}(R_H)
+\end{aligned}
+$$
+
+The derivative is zero at
+
+$$
+h^* = \frac{\operatorname{Cov}(P_L, R_H)}{\operatorname{Var}(R_H)}.
+$$
+
+It is a minimum, because the factor of $h^2$ is positive. Put it back:
+
+$$
+\operatorname{Var}_{\min} = \operatorname{Var}(P_L)\,(1 - \rho^2),
+$$
+
+where $\rho$ is the correlation of $P_L$ and $R_H$.
+
+For the trader, each owned share has the covariance $0.8 \times 0.015^2$ with H. So $\operatorname{Cov} = 0.8 \times 0.015^2 \times 1{,}000{,}000$, and dividing by $0.015^2$ gives $h^* = 800{,}000$.
+
+The correlation of the *portfolio* with H is 0.841. That is more than 0.8, because holding two shares averages out some of their own luck. What is left is $\sqrt{1 - 0.841^2} = 54\%$ of 14,262, or 7,707.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **`R @ v`** multiplies each row of $R$ by $v$ and adds up: one profit per day.
+- **Shapes:** for `@` the inner numbers must agree. For `*` compare from the right, and only a 1 is copied.
+- **Linear P&L** is exact for shares and only the first term for options.
+- **Risk** is $\sqrt{v^{\mathsf T}Cv}$ for fixed holdings, whatever the distribution.
+- **Profits add up day by day.** Worst days do not.
+
+This lesson builds on 1.1 (loops and functions) and 0.6 (the dot product). Lesson 1.3 asks what happens to the last digits, 1.4 puts dates on the rows, 1.7 explains the fit, and 12.1 adds the curve.
+
+<FinishLesson id="1.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

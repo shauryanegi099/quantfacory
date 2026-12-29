@@ -1,0 +1,687 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A price has a chance of 16% to stand below 90 at the end of the quarter. How likely is it that it touches 90 at some time before? And how long does it take, on average, until a random path reaches a level?
+
+</Question>
+
+<Intuition title="Every visitor who stays above has a twin who came back">
+
+A random path has just climbed to a level for the first time. What does it do next? Up and down are equally likely. So at the end it stands above the level as often as below it.
+
+That is nearly the whole lesson. Suppose that 16 of 100 paths end above the level. All of them must have passed it on the way. And just as many passed it and came back down. So 32 of 100 were there at some time. **A path touches a level twice as often as it ends beyond it.**
+
+People who see only the end underestimate what happens on the way. A stop order, a credit limit, or a contract that ends at a touch reacts to the way.
+
+There is a second surprise about time. A path without direction reaches every level one day, with certainty. But the average of the waiting time is infinite.
+
+</Intuition>
+
+<RealWorld title="The bike station again">
+
+Lesson 4.1 had a bike station. Each customer takes a bike or brings one back, with equal chances and independently.
+
+**Will the rack be full?** A station has 3 free places, and 8 customers come today. If the rack is full, bikes are left beside it and still count. How often is the rack full at some moment?
+
+There are $2^8 = 256$ equally likely courses. At the end, the number of bikes has gone up by 3 or more in 37 of them (one with 8 returns, 8 with 7 returns, 28 with 6). That is 14.5%.
+
+Now take a course in which the rack was full at some moment, and swap "takes" and "brings" for all customers *after* the first time it was full. A course that ends above becomes one that ends below, and the other way round. Each course has exactly one partner. (It cannot end exactly at 3, because 8 customers change the number by an even amount.) So there are $37 + 37 = 74$ courses in which the rack was full, or 28.9%.
+
+**When must the van come?** Now watch a station until it is either empty or full.
+
+<SceneBySlug slug="full-or-empty" />
+
+With 20 bikes and 20 free places it takes 400 customers on average, and with 40 and 40 it takes 1,600. And if only an empty station counts, there is no average at all. We now prove all three, for Brownian paths.
+
+</RealWorld>
+
+<Maths title="First visits, mirror images, and a certain event that takes for ever">
+
+$B$ is a <Term id="brownian-motion">Brownian motion</Term> from 0 without a drift, under the real-world probabilities $\mathbb P$. $\Phi$ is the normal distribution function. The <Term id="hitting-time">hitting time</Term> of a level $a$ is the first moment at which the path is there:
+
+$$
+T_a = \min\{t \ge 0 : B_t = a\},
+$$
+
+and $T_a = \infty$ if it never comes. The paths are continuous. So at time $t$ you can see whether $T_a$ has come: look whether the highest point so far, $M_t = \max_{s \le t}B_s$, is at least $a$ (for $a > 0$). That makes $T_a$ a stopping time (lessons 4.7 and 5.7). $M_t$ is the <Term id="running-maximum">running maximum</Term>.
+
+### Every band is left, and soon
+
+Let $T$ be the first time at which the path is at $-a$ or at $b$, with $a, b > 0$.
+
+<Statement kind="Theorem" name="Leaving a band">
+
+1. $T$ is finite with probability one, and $\mathbb E[T]$ is finite.
+2. The path is at $b$ before $-a$ with the chance $\dfrac{a}{a+b}$.
+3. $\mathbb E[T] = a\,b$. For the symmetric band from $-a$ to $a$ this is $a^2$.
+
+</Statement>
+
+If the path has the variance $\sigma^2$ per unit of time instead of 1, divide the time by $\sigma^2$.
+
+<Derivation>
+
+<Step>
+
+**It cannot stay for ever.** Let $p = \mathbb P(\lvert B_1\rvert > a+b)$. This is above 0. Then
+
+$$
+\begin{aligned}
+\mathbb P(T > n) &\le (1-p)^n \to 0, \\
+\mathbb E[T] &\le \sum_{n=0}^\infty\mathbb P(T > n) \le \frac1p < \infty .
+\end{aligned}
+$$
+
+<Why>
+
+As long as the path is in the band, no unit of time can bring a move larger than its width $a+b$. The moves of different units are independent, and each is that large with the same chance $p$. So the chance of $n$ units without one is $(1-p)^n$. This is a crude bound and it is enough. In particular a store that runs like this model runs empty or full one day, whatever its size.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average of the path does not move:** $\mathbb E[B_T] = 0$.
+
+<Why>
+
+This is optional stopping. $B$ is a <Term id="martingale">martingale</Term>. Which condition of lesson 4.7 holds? Condition (b): the stopped path stays between $-a$ and $b$, and by the first step $T$ is certain to come. Lesson 5.7 has the same condition for continuous time.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So** $b\,q - a\,(1-q) = 0$ with $q = \mathbb P(b \text{ first})$, and $q = \frac{a}{a+b}$.
+
+<Why>
+
+At $T$ the path is at $b$ or at $-a$, and nowhere else. It has no jumps, so it cannot shoot past.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The time comes from the second martingale,** $B_t^2 - t$ (lesson 6.5). For every fixed $t$,
+
+$$
+\mathbb E[B_{T \wedge t}^2] = \mathbb E[T \wedge t],
+$$
+
+where $T \wedge t$ is the earlier of the two times.
+
+<Why>
+
+$B_t^2 - t$ has no limits, because $t$ can be large. So we may not use condition (b) with $T$ directly. We stop at $T \wedge t$, which is at most $t$. That is condition (a).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $t$ grow.** Then $\mathbb E[B_T^2] = \mathbb E[T]$, and
+
+$$
+\begin{aligned}
+\mathbb E[T] &= b^2\,\frac{a}{a+b} + a^2\,\frac{b}{a+b} \\
+&= ab .
+\end{aligned}
+$$
+
+<Why>
+
+On the left, $B_{T\wedge t}^2$ is never above the larger of $a^2$ and $b^2$, so dominated convergence applies. On the right, $T \wedge t$ grows towards $T$, so monotone convergence applies. Both are in lesson 5.4.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Lesson 6.5 corrected a hedge whenever its gap reached $\pm a$, with a variance of 1 a day. That happens after $a^2$ days on average.
+
+### A fresh start at a random moment
+
+The <Term id="markov-property">Markov property</Term> of lesson 6.5 says that a Brownian path starts afresh at a time $s$ that is *fixed in advance*. The mirror argument needs a fresh start at the first visit to a level, and that moment is random.
+
+<Statement kind="Theorem" name="Strong Markov property">
+
+Let $T$ be a stopping time that is finite with probability one: at every moment you can tell, without the future, whether it has come. Then
+
+$$
+W_u = B_{T+u} - B_T, \qquad u \ge 0,
+$$
+
+is a Brownian motion, and it is independent of everything that is known at $T$. If $T$ may be infinite, the same holds among the runs in which it is finite.
+
+</Statement>
+
+**What it adds:** the Markov property allows a clock time, this one also allows "as soon as something has happened". It fails for "the moment of the highest point of the day". You learn only later that this was the moment, and right after it the path cannot rise above it.
+
+The proof rounds $T$ up to the next multiple of $1/2^n$. The rounded time $T_n$ is still a stopping time, and it takes only a countable list of values. For each of these values the ordinary Markov property applies, so $B_{T_n+u} - B_{T_n}$ is a Brownian motion that is independent of what was known at $T$. Now let $n$ grow. $T_n$ comes down to $T$, and because the path is continuous, so do the values. The law and the independence carry over to the limit. This is only a sketch, and the full proof is left out.
+
+### The reflection principle
+
+<Statement kind="Theorem" name="Reflection principle">
+
+For every $a > 0$ and $t > 0$,
+
+$$
+\begin{aligned}
+\mathbb P(M_t \ge a) &= \mathbb P(T_a \le t) \\
+&= 2\,\mathbb P(B_t \ge a) \\
+&= 2\,\Phi\Bigl(-\frac{a}{\sqrt t}\Bigr).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Sort the paths that touched $a$** by where they end:
+
+$$
+\begin{aligned}
+\mathbb P(T_a \le t) ={}& \mathbb P(T_a \le t,\ B_t > a) \\
+&+ \mathbb P(T_a \le t,\ B_t < a).
+\end{aligned}
+$$
+
+<Why>
+
+The third case, $B_t = a$ exactly, has probability 0, because $B_t$ has a density.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The first part is $\mathbb P(B_t > a)$.**
+
+<Why>
+
+A continuous path that starts at 0 and ends above $a$ has passed $a$. So the condition $T_a \le t$ adds nothing.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second part is just as large.**
+
+<Why>
+
+At $T_a$ the path stands at $a$. By the strong Markov property it goes on as a new Brownian motion that knows nothing of the past, not even how much time is left. A Brownian motion and its mirror image have the same law. So "above $a$ at time $t$" and "below $a$ at time $t$" are equally likely after the touch.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up:** $\mathbb P(T_a \le t) = 2\,\mathbb P(B_t > a)$.
+
+<Why>
+
+$\{T_a \le t\}$ and $\{M_t \ge a\}$ are the same event, again because the path is continuous.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So $M_t$ has the same distribution as $\lvert B_t\rvert$ at each fixed time. This does not hold for the paths as a whole: $M$ never falls, and $\lvert B\rvert$ comes back to 0 again and again. The average of $M_t$ is $\sqrt{2t/\pi} \approx 0.798\sqrt t$, the number that lesson 6.1 saw in a simulation.
+
+The mirror gives more than that. A path that touches $m > 0$ and ends below some $x \le m$ has a mirror image that ends above $2m - x$. Every path that ends there has passed $m$. So
+
+$$
+\mathbb P(M_t \ge m,\ B_t \le x) = \mathbb P(B_t \ge 2m - x).
+$$
+
+### Certain, and infinite on average
+
+Let $t$ go to infinity in the reflection principle. Then $\mathbb P(T_a \le t) \to 2\,\Phi(0) = 1$. **Every level is reached with probability one.** (For a level below 0, turn the path upside down.)
+
+The median waiting time solves $2\,\Phi(-a/\sqrt t) = \frac12$, so it is $a^2/0.6745^2 \approx 2.2\,a^2$. The average is another matter. By the reflection principle, the path is still waiting at time $t$ with the chance
+
+$$
+\begin{aligned}
+\mathbb P(T_a > t) &= \mathbb P\Bigl(\lvert Z\rvert < \frac{a}{\sqrt t}\Bigr) \\
+&\ge 0.48\,\frac{a}{\sqrt t},
+\end{aligned}
+$$
+
+with a standard normal $Z$. The second line holds for $t \ge a^2$, because the density of $\lvert Z\rvert$ is at least 0.48 between 0 and 1. The average waiting time is the integral of this chance over all $t$, and $1/\sqrt t$ has an infinite integral. So $\mathbb E[T_a] = \infty$.
+
+There is no contradiction with optional stopping. $\mathbb E[B_{T_a}] = a$ and not 0, and neither condition holds: the path can fall without limit before it reaches $a$, and there is no last day.
+
+### Between two known points
+
+Lesson 5.1 used a formula on trust: a path that is known at two moments, at $a$ and then at $b$, both above a level $H$, touches $H$ in between with the chance $e^{-2(a-H)(b-H)/\sigma^2}$. Here it is. Turn the picture round and shift it, so that the path starts at 0, ends at $x$, and the level is $m \ge \max(x, 0)$. The time between is $t$. In the last formula, take the density at $x$ in place of the probability below $x$. The density of touching $m$ and ending at $x$ is the bell at $2m - x$. Divide by the bell at $x$:
+
+$$
+\begin{aligned}
+\mathbb P(M_t \ge m \mid B_t = x) &= \frac{e^{-(2m-x)^2/(2t)}}{e^{-x^2/(2t)}} \\
+&= e^{-2m(m-x)/t} .
+\end{aligned}
+$$
+
+With $m = a - H$, $m - x = b - H$ and $t = \sigma^2$ this is the formula of lesson 5.1.
+
+</Maths>
+
+<Animation title="Count the pairs">
+
+One path touches the level, and its mirror image splits off. Then thousands of paths are counted.
+
+<SceneBySlug slug="reflection-pairs" />
+
+The mirror trick does not use the bell curve at all. It uses three things: the path does not jump over the level, it starts afresh there, and up and down are equally likely from there on. Take one of them away and the factor 2 is gone. The step with the drift shows it.
+
+</Animation>
+
+<QuantUse title="Stops, barriers, and the best price of the quarter">
+
+Take a price that starts at 100, has no drift, and moves like a Brownian path with a spread of 10 over a quarter. (Over short periods the drift is small beside the spread. This is an assumption all the same.)
+
+**A stop order.** It sells as soon as the price is at 90. The price ends below 90 with the chance $\Phi(-1) = 15.9\%$. It touches 90 with 31.7%. And in half of the cases in which the stop has sold, the price ends the quarter above 90.
+
+**A <Term id="barrier-option">barrier contract</Term>** that pays only if a level is never touched is worth less than one that looks at the last day only. For the level 90 the chance to lose the payment is again twice as large, 31.7% in place of 15.9%. Lesson 13.2 builds prices from mirror images, and there a drift must be handled with care.
+
+**The best price.** On average the highest price of the quarter is $100 + 10 \times 0.798 = 108$. Nobody can sell there as a rule, because the highest point is no stopping time.
+
+**The volatility from highs and lows.** One more consequence of the mirror. $M_1$ and $M_1 - B_1$ have the same distribution as $\lvert B_1\rvert$. (For the second, run the path backwards.) So $M_1^2$, $(M_1 - B_1)^2$ and $B_1^2$ all average 1, and
+
+$$
+\begin{aligned}
+1 = \mathbb E[(M_1 - B_1)^2] &= 1 - 2\,\mathbb E[M_1B_1] + 1, \\
+\mathbb E[M_1(M_1 - B_1)] &= 1 - \tfrac12 = \tfrac12 .
+\end{aligned}
+$$
+
+The lowest point gives another half. So a day's high $H$, low $L$ and close $C$, as log distances from the open, give an estimate of the day's variance: $H(H-C) + L(L-C)$. It is known as the Rogers-Satchell estimator. We test it below.
+
+<InYourPapers>
+
+A settlement price is one look per day. Which statements about the path between two settlements can such data support, and which not?
+
+Think about how a sample begins and ends. If a first or last day is chosen because the index had just reached some level, is that day still "fixed in advance"? What does this do to averages over the days before it and after it? And how will you choose the fake reform dates so that nobody can ask this question?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A stop that sells too often, and a contract that dies unseen">
+
+A fund holds a position that starts at 100, with a spread of 10 per quarter as above. It can live with a stop that sells in one quarter out of six.
+
+<Compare title="Where to put the stop">
+
+<Without>
+
+"The price ends below 90 in 16% of the quarters, about one in six. So the stop goes to 90."
+
+</Without>
+
+<With>
+
+"A stop reacts to the way and not to the end. At 90 it sells in 32% of the quarters, one in three, and half of these end above 90 after all. For 16% it has to stand at 85.9. If a loss of 14 is too much, the position must be smaller."
+
+</With>
+
+</Compare>
+
+A contract pays 1,000 after a quarter if the price has never touched 90. The contract is watched all the time. Suppose that the probabilities above are the pricing ones and leave out interest. The contract is offered at 700.
+
+<Compare title="Is 700 cheap?">
+
+<Without>
+
+"I simulated the quarter with daily closes. In 28.4% of the runs a close was below 90. So the contract pays with 71.6% and is worth 716. Buy."
+
+</Without>
+
+<With>
+
+"Closes miss the touches between two looks, one in ten. The contract does not. The chance of a touch is 31.7%, so it is worth 683. Do not pay 700."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: ended, touched, and seen">
+
+<ModelStep step="modelling">
+
+We are modelling a price over a quarter and three questions about it: is it below the barrier at the end, was it there at a daily look, was it there at all? The decision is where to put a stop, or what to pay for a contract that dies at a touch.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is no drift. Over a quarter the drift is usually small beside the spread.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The path has no jumps. If the price opens far below yesterday's close, it passes the barrier without standing there.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is constant. Touches come in clusters when it is not.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Someone watches all the time. Data have a finite number of looks.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_t &= S_0 + \sigma B_t \\
+\mathbb P(\text{touch } H) &= 2\,\Phi\Bigl(-\frac{S_0 - H}{\sigma\sqrt T}\Bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$ | Price now | currency | 100 |
+| $H$ | Barrier, below the price | currency | 90 |
+| $\sigma\sqrt T$ | Spread over the period | currency | 10 |
+| $n$ | Looks in the period | none | 63 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=bridge}{e^{-2(a-H)(b-H)/s^2}}`,
+    String.raw`\mathbb P(\text{no touch}) = \htmlData{term=product}{\prod\bigl(1 - \dots\bigr)}`,
+  ]}
+  terms={[
+    { id: 'bridge', label: 'Touch between two looks' },
+    { id: 'product', label: 'No touch in any gap' },
+  ]}
+  lines={[
+    { code: 'hit = np.exp(-2 * a * b / step**2)', term: 'bridge' },
+    { code: 'untouched *= 1 - hit', term: 'product' },
+  ]}
+/>
+
+Only the closes are simulated. The bridge formula adds what they cannot show. In the code `a` and `b` are the distances from the barrier. If one of them is 0, the exponential is 1 and the path counts as touched.
+
+<PythonCell cell={cells.touch} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A fair walk leaves its band after exactly $a \times b$ steps on average, by the same proof with coins. We compare, and we also test the law of the time for one side only.
+
+<PythonCell cell={cells.check} />
+
+For the last three rows the average would be useless, since it is infinite. The share of runs that still go on is a number that we can compare.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much do the looks miss? The second function below does not simulate. It carries the density of all paths that no look has caught yet from one look to the next.
+
+<PythonCell cell={cells.sensitivity} />
+
+- **The distance matters most.** From half a typical move to two of them, the chance falls from 62% to 5%.
+- **Four times as many looks about halve what is missed.** In the chart all three lines fall roughly like one over a root, and more slowly between 3 and 13 looks.
+- The rule with 0.5826 is a known correction (Broadie, Glasserman and Kou, 1997), which we take on trust and test here. From 13 looks on it is right to about half a point. For 3 looks it is too low.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the estimator from highs and lows, on 250 <strong>synthetic</strong> days that are seen 390 times each. The true volatility is 20%.
+
+<PythonCell cell={cells.fit} />
+
+- Highs and lows give a range that is less than half as wide as the one from closes.
+- **But their range, 18.4% to 19.9%, misses the truth.** The model assumes that the day was watched all the time. The highest of 390 looks is a little too low. Move highs and lows out by 0.5826 steps and the estimate is 20.1%.
+- The last table compares the law of the high with that of the size of the close. In 250 days they agree roughly, as the reflection principle says.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the factor 2 for short periods without jumps, and $a \times b$ for the average time in a band.
+
+**Doubt** every average waiting time for a single level, and each touch probability that was measured from closes.
+
+**What I would do differently because of this:** when a rule or a contract reacts to the path, I ask first how often somebody looks.
+
+<SaveModel id="6.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.6 Hitting times, the reflection principle and the running maximum" file="6-6-hitting-times" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Looks, drifts and jumps">
+
+**Somebody looks only now and then.** This is <Term id="discrete-monitoring">discrete monitoring</Term>, and it is the trap you will meet most often.
+
+<SceneBySlug slug="looks-miss-touches" />
+
+The error does not vanish quickly. It falls like one over the root of the number of looks. A simulation with 63 steps has the same blind spot as a file with 63 closes, even if it runs a million paths.
+
+**A drift.** For a path with drift $\mu$ and variance 1, the chance to touch $a > 0$ before $t$ is
+
+$$
+\Phi\Bigl(\frac{\mu t - a}{\sqrt t}\Bigr) + e^{2\mu a}\,\Phi\Bigl(\frac{-a - \mu t}{\sqrt t}\Bigr).
+$$
+
+The second term is the mirror image with a weight. It comes from Girsanov's theorem (lesson 7.8). With $\mu = 0$ both terms are $\Phi(-a/\sqrt t)$, and the factor 2 is back.
+
+**Jumps.** A price that opens lower can pass the barrier without standing on it. Then the path at the first moment beyond the level is not *at* the level, and the mirror argument fails at its first step. A stop order at 90 may sell at 84.
+
+**Moves that pull back.** If a gap tends to close, as in lesson 8.3, up and down are not equally likely after the touch. A path that has just risen to a high level is more likely to come back.
+
+**Sample averages of waiting times.** Record how long it took each of 50 paths to rise by 1. The average of these numbers is finite, and it means little. With 500 paths it would probably be much larger. Use the median, or the share that has arrived by a given date.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Out of the band">
+
+A Brownian path starts at 0 and has the variance 1 per day. How likely is it to reach 6 before −2, and how long does it take on average until one of the two is reached? What changes if the spread is 3 per day in place of 1?
+
+<Hint>
+
+For the last part, measure the distances in units of 3.
+
+</Hint>
+
+<Solution>
+
+It reaches 6 first with the chance $2/(2+6) = 25\%$, and the average time is $2 \times 6 = 12$ days.
+
+With a spread of 3 per day the chances stay the same, and the time is $12/9 = 1.33$ days.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A store that must not run empty">
+
+The blood bank A of lesson 6.1 changes by about 120 bags in 16 days, without a direction. It started with 235 bags, so that blood is left *at the end* in 97.5% of the cases. How often does it run empty at some time in the 16 days? How many bags does it need so that this happens in 2.5% of the cases only? Treat the level as a Brownian path.
+
+<Hint>
+
+$2\,\Phi(-z) = 0.025$ has the solution $z = 2.24$.
+
+</Hint>
+
+<Solution>
+
+It runs empty at some time with twice the chance, 5.0%.
+
+It needs $2.24 \times 120 = 269$ bags. For the bank C, whose spread is 379, the same calculation gives 851 in place of 744.
+
+A real bank would order more when it runs low. And if a level below zero means that a patient had to wait, "at the end" was the wrong question from the start.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. How long until nearly all have arrived?">
+
+A Brownian path without a drift has to rise by $a$. Find the time by which half of all paths have arrived, and the time by which 95% have. What do the two numbers say about the average?
+
+<Hint>
+
+$2\,\Phi(-0.6745) = 0.5$ and $2\,\Phi(-0.0627) = 0.95$.
+
+</Hint>
+
+<Solution>
+
+Half have arrived when $a/\sqrt t = 0.6745$, so $t = 2.2\,a^2$. 95% have arrived when $a/\sqrt t = 0.0627$, so $t = 254\,a^2$.
+
+The last of every 20 paths takes more than 100 times as long as the median. With every further step into the tail the times grow faster than their chances shrink, so the average has no limit.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Write the chance of a touch">
+
+Write `touch_chance(distance, spread, looks)` with the correction for looks.
+
+<PythonCell cell={cells.chance} />
+
+<Hint>
+
+Change the distance first, if `looks` is given. Then use one formula for both cases.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.chance.solution} />
+
+The level moves *away* from the price, because an unseen touch does not count.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. Up to 1, and back below 0">
+
+A Brownian path starts at 0. How likely is it that it reaches 1 at some time before $t = 1$ and stands below 0 at $t = 1$? Do it without an integral.
+
+<Hint>
+
+Where does the mirror image of such a path end?
+
+</Hint>
+
+<Solution>
+
+Reflect the path at the level 1 from the first touch on. An end below 0 becomes an end above 2. Every path that ends above 2 has touched 1, so the pairs match exactly:
+
+$$
+\begin{aligned}
+\mathbb P(M_1 \ge 1,\ B_1 \le 0) &= \mathbb P(B_1 \ge 2) \\
+&= 2.3\% .
+\end{aligned}
+$$
+
+A strong answer names what was used: continuous paths, a fresh start at the first touch (the strong Markov property), and symmetric moves without a drift.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Will it ever be lost?">
+
+A strategy gains $\mu > 0$ per year on average with a volatility $\sigma$, so its result is $X_t = \mu t + \sigma B_t$. It starts with the capital $c$. How likely is it that the capital is ever lost? Use the martingale $L_t = e^{-2\mu X_t/\sigma^2}$, and justify the stopping, because here $T$ may be infinite. Then put in $\mu = 1$, $\sigma = 2$ and $c = 6$.
+
+<Hint>
+
+$L$ is the exponential martingale of lesson 6.5 with $-2\mu/\sigma$ in the place of $\sigma$. Up to $T$ it stays between 0 and $e^{2\mu c/\sigma^2}$. What does $L_t$ do on the runs that never lose the capital?
+
+</Hint>
+
+<Solution>
+
+With $\lambda = -2\mu/\sigma$ we have $\lambda B_t - \lambda^2t/2 = -\frac{2\mu}{\sigma^2}(\sigma B_t + \mu t)$, so $L$ is that martingale, and $L_0 = 1$. Let $T$ be the first time at which $X = -c$. For every fixed $t$, $\mathbb E[L_{T\wedge t}] = 1$.
+
+Now let $t$ grow. Up to $T$ we have $X \ge -c$, so $L_{T\wedge t}$ stays below $e^{2\mu c/\sigma^2}$, and dominated convergence applies.
+
+- On the runs with $T < \infty$, $L_{T\wedge t}$ ends at $e^{2\mu c/\sigma^2}$.
+- On the runs with $T = \infty$, $X_t/t \to \mu > 0$, because $B_t/t \to 0$. So $X_t \to \infty$ and $L_t \to 0$.
+
+Together, $1 = e^{2\mu c/\sigma^2}\,\mathbb P(T < \infty)$, and
+
+$$
+\mathbb P(\text{ever lost}) = e^{-2\mu c/\sigma^2}.
+$$
+
+With the numbers it is $e^{-3} = 5.0\%$. We could not say "$T$ is certain to come", because it is not. The work was in finding out what happens on the other runs.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Touching is twice as likely as ending beyond**, for a path without drift and without jumps that is watched all the time.
+- **Two limits:** the path leaves the band for certain, and after $a \times b$ on average. **One limit:** it arrives for certain, and the average time is infinite.
+- **Stopping needs a reason.** In a band the stopped path has limits and the end is certain. For one level there is no such limit, and the average moves from 0 to $a$.
+- **The strong Markov property** allows a fresh start at a random moment that you can recognise without the future.
+- **Looks miss touches.** One in ten with daily looks over a quarter, one in five with weekly ones, for a level one typical move away.
+
+This lesson builds on 6.5 (the martingales) and 4.7 (stopping). Lesson 7.9 uses the highest point of a path as a payoff. Lesson 8.2 asks for the lowest point of a share price, and 13.2 prices contracts with a barrier.
+
+<FinishLesson id="6.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

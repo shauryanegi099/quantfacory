@@ -1,0 +1,745 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+An option and its share are both at the mercy of chance. How can two uncertain things together become as safe as a bank account? And what does that say about the price?
+
+</Question>
+
+<Intuition title="Take the chance out, and only the bank is left">
+
+A call gains when the share rises. Somebody who has sold shares short loses when the share rises. Hold both in the right proportion, and for a short moment the two cancel.
+
+What is left is certain. And anything certain has to earn what the bank pays. If it earned more, everybody would borrow from the bank and buy it. So the price of the option is fixed, without a single opinion about where the share will go.
+
+There is one difficulty. The right proportion changes with the price of the share, so the trader has to keep swapping. Does that cost extra money?
+
+<SceneBySlug slug="swap-adds-nothing" />
+
+This lesson has three ideas: **cancel** the chance, **swap** without adding money, and **compare** with the bank. Together they give one equation. The price of every option has to obey it, as long as that price depends only on the share price and the time.
+
+</Intuition>
+
+<RealWorld title="A power plant that likes rain">
+
+A town owns a hydro plant. In a normal year it earns 1.4 million, and for every 100 mm of extra rain it earns 0.3 more. The region also has gas plants. When it rains, power is cheap and they earn less: 0.2 million in a normal year, and 0.1 less for every 100 mm. A gas plant is sold for 3 million. The bank pays 5% a year. (All numbers are made up, and we suppose that the plants run for ever.)
+
+What is the hydro plant worth?
+
+<SceneBySlug slug="rain-cancels" />
+
+| Millions a year | Dry (−200 mm) | Normal | Wet (+200 mm) |
+|---|---:|---:|---:|
+| Hydro plant | 0.8 | 1.4 | 2.0 |
+| Three gas plants | 1.2 | 0.6 | 0.0 |
+| **Together** | **2.0** | **2.0** | **2.0** |
+
+The four plants together earn 2.0 million in every year. That is a bank account in disguise. At 5% it takes a deposit of 40 million to earn 2.0 a year. The gas plants cost 9. So the hydro plant is worth **31 million**.
+
+Suppose that the town sells it for 28, because $1.4/0.05 = 28$. Then you borrow 37 million, buy the hydro plant and three gas plants, and pay 1.85 a year in interest. You earn 2.0. The other 0.15 million a year is yours, in every weather, and you never put in any money of your own.
+
+Two remarks for later.
+
+- **Nobody asked for a weather forecast.** Rain decides how much each plant earns, but not what the hydro plant is worth *compared with* a gas plant.
+- Suppose that a new turbine makes the hydro plant less sensitive, 0.2 for each 100 mm. Now two gas plants are enough. You sell the third for 3 million and put the money into the bank. Are you richer? No. Three million in bricks have become three million in the bank. That is what a swap is.
+
+</RealWorld>
+
+<Maths title="From the hedge to the equation">
+
+We work in the market of lesson 11.1: a share with $dS_t = \mu S_t\,dt + \sigma S_t\,dB_t$ under the real-world probabilities P, a bank account $M_t = e^{rt}$, and trading at every moment without costs.
+
+### What self-financing means, exactly
+
+<Statement kind="Definition" name="Self-financing strategy">
+
+A strategy holds $\varphi_t$ shares and $\psi_t$ units of the bank account. Both numbers use only what is known at time $t$, and they are tame enough for the sums below to exist. Its value is
+
+$$
+\Pi_t = \varphi_tS_t + \psi_tM_t .
+$$
+
+It is <Term id="self-financing">self-financing</Term> if
+
+$$
+d\Pi_t = \varphi_t\,dS_t + \psi_t\,dM_t .
+$$
+
+</Statement>
+
+$\varphi$ and $\psi$ are read "phi" and "psi". $\Pi$, a capital "pi", stands for the value of the portfolio. A negative $\psi$ is a loan. If the strategy also holds options or other assets, each one adds its own term.
+
+In words: **the value changes because prices change, and for no other reason.** This is a condition and not a rule of calculus. The product rule of lesson 7.5 gives the change of $\varphi_tS_t$ three terms: $\varphi\,dS + S\,d\varphi + d\varphi\,dS$. The last two are the money spent on new shares. Self-financing says that the bank account pays for exactly these two terms.
+
+So you may choose the number of shares freely. The bank account takes the rest, $\Pi_t - \varphi_tS_t$, and
+
+$$
+d\Pi_t = \varphi_t\,dS_t + r\,(\Pi_t - \varphi_tS_t)\,dt .
+$$
+
+### What riskless means, exactly
+
+<Statement kind="Theorem" name="Without chance, only the bank rate">
+
+Let a self-financing strategy have the value $\Pi_t$, with
+
+$$
+d\Pi_t = a_t\,dt
+$$
+
+and **no $dB_t$ term**. If the market has no <Term id="arbitrage">arbitrage</Term>, then with probability 1, $a_t = r\,\Pi_t$ at almost every time $t$.
+
+</Statement>
+
+Riskless does not mean that nothing changes. $a_t$ may depend on the past and change from day to day. It means that the change over the *next* moment is known when the moment begins.
+
+<Derivation>
+
+<Step>
+
+**Suppose that it sometimes earns more than the bank.** Follow the strategy only while $a_t > r\Pi_t$, and pay for it with a loan. Start with nothing.
+
+<Why>
+
+At time $t$ you can see $a_t$ and $\Pi_t$, so the rule uses only the past. Stepping in and out costs nothing in this market.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Your own wealth $Z$ then follows**
+
+$$
+dZ_t = rZ_t\,dt + (a_t - r\Pi_t)^+\,dt .
+$$
+
+<Why>
+
+$x^+$ stands for $x$ where it is positive, and for 0 elsewhere. While you are in, you earn $a_t\,dt$ and pay $r\Pi_t\,dt$ for the loan. What you have gained so far stands in the bank and earns $r$. This step uses "self-financing" twice: no other money comes in, neither for the strategy nor for stepping in and out.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So your wealth is never negative:**
+
+$$
+e^{-rt}Z_t = \int_0^t e^{-rs}(a_s - r\Pi_s)^+\,ds \ge 0 .
+$$
+
+<Why>
+
+The product rule on $e^{-rt}Z_t$ removes the term with $r$. An integral of something that is never negative is never negative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Without arbitrage it must be zero.** So $a_t \le r\Pi_t$ at almost every time. Holding the opposite of the strategy gives $a_t \ge r\Pi_t$.
+
+<Why>
+
+If the integral were positive with a positive probability, you would have a gain that costs nothing and can never lose. As $Z$ is never negative, the limit on debts from lesson 11.1 is respected as well.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### The equation
+
+Now suppose that an option trades at the price $V(S_t, t)$, a function of the share price and the time and of nothing else. Write $V_t$, $V_S$ and $V_{SS}$ for its derivatives: by time, by the share price, and twice by the share price.
+
+<Statement kind="Theorem" name="The Black-Scholes equation">
+
+Let $V$ have continuous derivatives $V_t$, $V_S$ and $V_{SS}$ for $S > 0$ and $0 \le t < T$. If the market of lesson 11.1, with this option in it, has no arbitrage, then for all $S > 0$ and $0 \le t < T$
+
+$$
+V_t + \tfrac12\sigma^2S^2\,V_{SS} + rS\,V_S - rV = 0 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**How the option changes.**
+
+$$
+\begin{aligned}
+dV &= V_t\,dt + V_S\,dS_t \\
+&\quad + \tfrac12V_{SS}\,\sigma^2S_t^2\,dt
+\end{aligned}
+$$
+
+<Why>
+
+This is Itô's lemma with time (lesson 7.5). The last term comes from $(dS_t)^2 = \sigma^2S_t^2\,dt$. The chance is all inside $dS_t$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Hold one option and be short $V_S(S_t,t)$ shares.** Put the money that comes in into the bank, or borrow what is missing. Call the bank account $b_t$. The strategy is self-financing, so
+
+$$
+\begin{aligned}
+d\Pi &= dV - V_S\,dS_t + r\,b_t\,dt \\
+&= \bigl(V_t + \tfrac12\sigma^2S_t^2V_{SS} + r\,b_t\bigr)\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+$V_S\,dS_t$ is in both, and it cancels *as a whole*. The random part $\sigma S\,dB$ goes, and the growth part $\mu S\,dt$ goes with it. This works because $V_S$ is known when the move begins, and because the price does not jump.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No $dB$ is left, so the portfolio earns the bank rate:**
+
+$$
+\begin{aligned}
+&V_t + \tfrac12\sigma^2S_t^2V_{SS} + r\,b_t \\
+&\quad = r\,(V - V_SS_t + b_t) .
+\end{aligned}
+$$
+
+<Why>
+
+This is the theorem above. The bracket on the right is the value $\Pi_t$: the option, minus the shares, plus the bank account. $r\,b_t$ stands on both sides and drops out. What remains is the equation, at the point $(S_t, t)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It holds everywhere, not only where the share happens to go.**
+
+<Why>
+
+Suppose that the two sides differed at some price $S$ and some time before $T$. Both sides are continuous, so they would differ on a small patch around that point. In this model the share visits every such patch with a positive probability, and stays in it for a while. That contradicts the step before.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The equation is easier to remember when you sort it:
+
+$$
+\underbrace{V_t}_{\text{clock}} + \underbrace{\tfrac12\sigma^2S^2V_{SS}}_{\text{bend}} = \underbrace{r\,(V - SV_S)}_{\text{interest}}
+$$
+
+**What time takes from the option, plus what its bend earns, is the interest on the money that the hedged position ties up.** Traders call $V_t$ <Term id="theta">theta</Term>, $V_S$ delta and $V_{SS}$ <Term id="gamma">gamma</Term>.
+
+Try it with the call that runs through this module: $S = K = 100$, one year, $r = 5\%$, $\sigma = 20\%$. Its price is 10.4506, its delta 0.63683, its gamma 0.018762 and its theta −6.414 per year.
+
+- Bend: $\frac12 \times 0.04 \times 100^2 \times 0.018762 = 3.752$.
+- Clock and bend: $-6.414 + 3.752 = -2.662$.
+- Interest: $0.05 \times (10.451 - 63.683) = -2.662$.
+
+The two sides agree. The interest is negative here because the hedged buyer has money in the bank: the short shares bring in more than the call costs.
+
+### One equation, many contracts
+
+Nowhere did we use what the option pays. **The equation is the same for every claim whose price depends only on $S$ and $t$.** What makes a call a call is the condition at expiry, $V(S,T) = \max(S - K, 0)$.
+
+And the argument can be turned round. Then it gives not only a price but a plan.
+
+<Statement kind="Theorem" name="A solution is a trading plan">
+
+Let $V$ have continuous derivatives $V_t$, $V_S$ and $V_{SS}$ and solve the equation for $S > 0$ and $t < T$. Let it reach the payoff continuously at $T$. Suppose that $|V(S,t)| \le a + bS$ with fixed numbers $a$ and $b$. Start with the money $V(S_0, 0)$, hold $V_S(S_t, t)$ shares at every moment before $T$, and keep the rest in the bank. With probability 1 this self-financing strategy is worth $V(S_t,t)$ all the way, and it ends with the payoff.
+
+So $V(S_0,0)$ is the only price for the claim without arbitrage.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare the strategy with the solution.** Let $\Pi$ be the value of the strategy and $D = \Pi - V$.
+
+$$
+\begin{aligned}
+d\Pi &= V_S\,dS_t + r\,(\Pi - S_tV_S)\,dt \\
+dV &= V_S\,dS_t + r\,(V - S_tV_S)\,dt
+\end{aligned}
+$$
+
+<Why>
+
+The first line is the self-financing condition. The second is Itô's lemma, with the equation used to replace $V_t + \frac12\sigma^2S^2V_{SS}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The difference has nothing to start from.** $dD = rD\,dt$ and $D_0 = 0$, so $D_t = 0$ for all $t$.
+
+<Why>
+
+This is the equation for money in the bank from lesson 0.8. An account that starts empty stays empty.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the price is fixed.** If the claim costs more, sell it and follow the plan. If it costs less, buy it and follow the opposite plan. The difference is yours on the first day.
+
+<Why>
+
+The plan ends with the payoff in every case, so it covers what you owe. The bound $a + bS$ keeps the debts of the plan and of its opposite within the limit of lesson 11.1. This is <Term id="replication">replication</Term>, as in lesson 10.1, with a swap at every moment.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Only one solution counts
+
+The equation and the payoff alone do not fix $V$. Without a limit on its growth there are other solutions, as for the heat equation in lesson 0.8. **The condition $|V| \le a + bS$ leaves only one.** Suppose that two solutions met it for the same payoff and differed at some point. Start there, run the plan of the cheaper one and the opposite plan of the dearer one. The difference is yours on the first day, and at the end the two payoffs cancel. That would be free money from shares and a bank alone, and lesson 11.1 says that there is none.
+
+</Maths>
+
+<Animation title="What the clock takes, the bend earns">
+
+The equation makes a claim about every single day of a hedged buyer. Over a short time $\Delta t$ the bend earns $\frac12V_{SS}(\Delta S)^2$, whichever way the share goes. The clock, with the interest, takes $\frac12\sigma^2S^2V_{SS}\,\Delta t$. Together:
+
+$$
+\tfrac12\,V_{SS}\,S^2\Bigl[\Bigl(\frac{\Delta S}{S}\Bigr)^2 - \sigma^2\,\Delta t\Bigr]
+$$
+
+This is zero if the share moves by $\sigma\sqrt{\Delta t}$, one typical move.
+
+<SceneBySlug slug="bend-against-clock" />
+
+No single day is balanced. The squared move is chance, and $\sigma^2\Delta t$ is not. But squared moves add up to time (lesson 6.4), so the more often the hedge is adjusted, the closer the two totals run together. The equation is what remains when no gap is left.
+
+</Animation>
+
+<QuantUse title="Two uses before lunch">
+
+**A trader** is the hedged buyer of 1,000 of these calls. In the morning they work out what the day can bring. If the share does not move, the clock takes 14.9.
+
+| The share moves by | Bend earns | Clock takes | Result |
+|---:|---:|---:|---:|
+| 0% | 0 | 14.9 | −14.9 |
+| 0.6% | 3.4 | 14.9 | −11.5 |
+| 1.26% | 14.9 | 14.9 | 0 |
+| 3% | 84.4 | 14.9 | +69.5 |
+
+The direction does not matter, only the size. So a hedged buyer of options does not bet on the share. They bet that the share will move *more* than the price assumes, and the seller bets that it will move less. (The table uses the bend of today and squares only. For very large moves the curve itself changes its bend.)
+
+**A risk analyst** checks two systems that report prices and derivatives for the same call. The analyst does not need the code of either. The numbers have to satisfy the equation.
+
+| | System A | System B |
+|---|---:|---:|
+| Price | 10.45 | 10.45 |
+| Delta | 0.637 | 0.637 |
+| Gamma | 0.01876 | 0.01876 |
+| Theta | −6.41 | −3.75 |
+| Theta plus bend | −2.66 | 0.00 |
+| Interest, $r(V - SV_S)$ | −2.66 | −2.66 |
+
+System B fails. Its theta is what remains when the interest is forgotten. A desk that uses it would explain its result wrongly every day.
+
+<InYourPapers>
+
+Take a put whose strike lies far below the share, a few days before expiry. In the equation, where does its value come from: which of the terms are close to zero there? If the price can only move in small steps, how does value ever get to such a strike as you go back from expiry? And if it can jump, which line of the derivation fails, and what would have to be added to the equation?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Is the hedge broken?">
+
+<Compare title="A losing day">
+
+<Without>
+
+"The share rose by 0.8% and our hedged book of 1,000 calls lost 8.9. A hedged book should not lose money. The number of shares must be wrong. **Change the hedge.**"
+
+</Without>
+
+<With>
+
+"A typical day is 1.26%. At 0.8% the bend earns 6.0 and the clock takes 14.9, which makes −8.9. The loss is exactly what the equation says. **Leave the hedge alone.** I would be worried by any other number."
+
+</With>
+
+</Compare>
+
+<Compare title="Income from the clock">
+
+<Without>
+
+"Theta is −6.41 a year, so whoever *sells* this call gains 6.41 a year from the passing of time. That is income without work. **Sell more of them.**"
+
+</Without>
+
+<With>
+
+"Of the 6.41, I pay 2.66 as interest on the loan for my shares. The other 3.75 is what the bend will cost me on average, if the volatility really is 20%. Nothing is left over. **I sell only if I expect less than 20%.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: solve the equation, then live by it">
+
+<ModelStep step="modelling">
+
+<Look at="bend-against-clock" step={0}>
+
+We are modelling the value of a claim at every share price and every time before expiry. Two decisions hang on it: what to charge today, and how many shares to hold tomorrow, wherever the share goes.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is no arbitrage. Whoever finds a riskless position that beats the bank will use it until it is gone.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One constant rate for lending and borrowing. The interest term would differ for a buyer and a seller otherwise.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading at every moment without costs. We test below what happens with 4 swaps in the year and with 252.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A known, constant volatility and no jumps. The chance cancels only if both hold for the next move.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&V_t + \tfrac12\sigma^2S^2V_{SS} \\
+&\quad = r\,(V - S\,V_S), \\
+&V(S,T) = \max(S - K,\,0)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V$ | Value of the claim | currency | the answer |
+| $V_t$ | Theta, the clock | currency per year | computed |
+| $V_S$ | Delta, shares to hold | none | computed |
+| $V_{SS}$ | Gamma, the bend | per currency | computed |
+| $S$, $K$ | Share price, strike | currency | grid, 100 |
+| $\sigma$ | Volatility | per square root of a year | 0.20 |
+| $r$ | Interest rate | per year | 0.05 |
+| $T - t$ | Time left | years | 1 to 0 |
+
+We know $V$ at expiry. The equation gives $V_t$ from the shape of the curve, so we can take a small step back in time, and then another. This is Euler's method from lesson 0.8, for 299 share prices at once. Lesson 15.6 explains how small the steps have to be.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=clock}{V_t} = \htmlData{term=interest}{r\,(V - S\,V_S)} - \htmlData{term=bend}{\tfrac12\sigma^2S^2V_{SS}}`,
+    String.raw`V_S \approx \htmlData{term=slope}{\frac{V_{\text{right}} - V_{\text{left}}}{2}}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Slope: shares to hold' },
+    { id: 'bend', label: 'What the bend earns' },
+    { id: 'interest', label: 'Interest on the money tied up' },
+    { id: 'clock', label: 'One step back in time' },
+  ]}
+  lines={[
+    { code: 'slope = (V[2:] - V[:-2]) / 2', term: 'slope' },
+    { code: 'bend = V[2:] - 2*V[1:-1] + V[:-2]', term: 'bend' },
+    { code: 'earned = sigma**2 * s**2/2 * bend', term: 'bend' },
+    { code: 'interest = r * (V[1:-1] - s*slope)', term: 'interest' },
+    { code: 'V[1:-1] += dt * (earned - interest)', term: 'clock' },
+  ]}
+/>
+
+The share prices on the grid are one apart, so nothing has to be divided by the distance. Going *back* in time turns the sign of $V_t$, which is why the last line adds what the bend earns.
+
+<PythonCell cell={cells.solve} />
+
+The last two lines are the two sides of the equation. They differ a little, because the clock was measured over a whole day.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A price can be right by accident. So we also check the plan. 4,000 sellers get the price, hold the slope of our solution, adjust once a day and pay out the call at the end.
+
+<PythonCell cell={cells.check} before={[cells.solve]} />
+
+They end at zero on average, give or take 0.41. A seller who takes the same money and holds no shares has a spread of 14.7.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.solve, cells.check]} />
+
+- **Fewer swaps** make the result a gamble, but a fair one. Four times as many swaps halve the spread, roughly.
+- **The growth of the share** changes nothing on average.
+- **The volatility matters most.** At 25%, a seller who priced with 20% loses 1.89 on average, more than four times the spread that daily swaps leave.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Nobody knows the volatility of next year. Here it is measured on one year of a <strong>synthetic</strong> share and used to price and hedge a call through the next year. You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.solve]} />
+
+The measured volatility is 24.0%, with a range of ±2.1 points, so the price is uncertain by about 0.8 in both directions. The hedged buyer ends the year at +1.12. On 251 of the 252 days together they gain 0.08. One single day, the crash of 9%, brings 1.03. The seller on the other side loses it.
+
+The shaded band shows how far the total should stray if the model holds, about 19 times out of 20. **On ordinary days this total stays inside. One jump throws it out, and no swap could have prevented that.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the equation** for a claim on one share price at one date, if you can adjust the hedge daily and know the volatility well.
+
+**Do not trust it** when the price can jump by much more than a typical day.
+
+**What I would do differently because of this:** every evening I would split the result of a hedged book into bend, clock and interest. If the three do not explain it, something is missing in the model or in the book.
+
+<SaveModel id="11.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.2 First derivation: delta hedging and the PDE" file="11-2-delta-hedging-and-the-pde" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Which line of the proof fails">
+
+**The price jumps.** The share falls by 10% before anybody can trade. The hedge was right for small moves, but the option follows its curve and the shares follow the straight line. The buyer gains 1.01 on each call at that moment, and the seller loses it. That is as much as 68 still days bring the seller. In step 1, Itô's lemma would need an extra term for jumps, and one hedge cannot cancel jumps of many sizes.
+
+**The volatility has a life of its own.** Then $V$ depends on it too, and Itô's lemma brings in a second source of chance. Shares can cancel one of them, not both. The equation gets a term with a price for volatility risk that no share can tell you (lesson 14.7).
+
+<Look at="swap-adds-nothing" step={2}>
+
+**Every swap costs something.** Then the strategy is no longer self-financing: fees leave the account. Trading four times as often halves each swap, roughly, so the total amount traded doubles. With a fixed percentage fee and a swap at every moment, the cost would grow without limit.
+
+</Look>
+
+**The payoff looks back.** A claim on the *average* price of the year is not a function of $S_t$ and $t$ alone. The average so far has to become a third input, and the equation changes with it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The missing number">
+
+For a put with strike 100 and one year to run, a system reports the price 5.5735, delta −0.3632 and gamma 0.018762. The share stands at 100, $r = 5\%$ and $\sigma = 20\%$. Theta is missing on the screen. What is it, per year and per trading day (252 a year)?
+
+<Hint>
+
+Solve the equation for $V_t$. All other terms are known.
+
+</Hint>
+
+<Solution>
+
+$V_t = rV - rS\,V_S - \frac12\sigma^2S^2V_{SS} = 0.279 + 1.816 - 3.752 = -1.66$ per year, which is −0.0066 per trading day.
+
+The put loses much less to the clock than the call (−6.41). Its hedge holds shares and has money tied up, on which interest is due. The call's hedge is the other way round.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Three solutions you already know">
+
+Check that each of these solves the Black-Scholes equation: (a) $V = S$, (b) $V = e^{-r(T-t)}$, (c) $V = S - Ke^{-r(T-t)}$. Which contract is each one, and how many shares does its hedge hold?
+
+<Hint>
+
+Find $V_t$, $V_S$ and $V_{SS}$ for each. For (c), use (a) and (b).
+
+</Hint>
+
+<Solution>
+
+(a) $V_t = 0$, $V_S = 1$, $V_{SS} = 0$. The equation reads $rS - rS = 0$. This is the share itself, and the hedge is one share.
+
+(b) $V_t = rV$, and the other two are zero: $rV - rV = 0$. This is a certain payment of 1 at $T$. No shares.
+
+(c) The equation contains $V$ and its derivatives only to the first power, never multiplied by each other. So a sum of solutions with fixed weights is a solution. This is (a) minus $K$ times (b): a forward contract with delivery price $K$. Its hedge is one share, held without any adjusting.
+
+None of the three has a bend, so the volatility does not appear in their prices.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `run_portfolio(prices, shares, start, r, dt)`, which runs a self-financing portfolio and gives back its final value. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.portfolio} />
+
+<Hint>
+
+Work step by step. At the start of a step you have a total value. The shares take a part of it, and the bank gets the rest, which may be negative. Then prices move and interest is paid.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.portfolio.solution} />
+
+In the example the portfolio ends at 11.07.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The quiet week">
+
+"You own 1,000 one-year calls at the money, hedged with shares. The share stands at 100, and the implied volatility is 20%. For a week nothing happens. How do you feel?"
+
+<Hint>
+
+What does each day cost? What would have had to happen for you to break even?
+
+</Hint>
+
+<Solution>
+
+Poorer. A still day costs 14.9 for 1,000 calls, so five trading days cost about 74. The theta of the calls alone is larger, 25.5 a day, but I earn 10.6 a day on the money from the short shares.
+
+To break even, each day needed a move of about 1.26%, in either direction. If I leave the hedge alone for the whole week, one move of about 2.8% by the end of it does the same, because $1.26 \times \sqrt5 = 2.82$.
+
+A strong answer adds what this says about the trade. I am not betting on the direction. I am betting that the share moves by more than 20% a year suggests. One quiet week proves little. If the share stays this quiet, I paid too much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A shortcut under suspicion">
+
+Many texts write: "Take the portfolio $\Pi = V - \Delta S$ with $\Delta = V_S$. Holding $\Delta$ constant over the short time, $d\Pi = dV - \Delta\,dS$. It is riskless, so $d\Pi = r\Pi\,dt$." A colleague objects: "$\Delta$ is not constant. The product rule gives more terms." Who is right? How large is the term $d\Delta\,dS$ for the call of this lesson?
+
+<Hint>
+
+Work out $d(\Delta S)$ with the product rule. Then ask what each extra term means in money, and where that money goes.
+
+</Hint>
+
+<Solution>
+
+Both have a point. The product rule gives
+
+$$
+d(\Delta S) = \Delta\,dS + S\,d\Delta + d\Delta\,dS .
+$$
+
+So the *worth* of "one call and minus $\Delta$ shares" does not change by $dV - \Delta\,dS$. The colleague is right about that. The last two terms are what the trader receives for selling $d\Delta$ more shares at the new price $S + dS$. They are not small: Itô's lemma for $\Delta = V_S(S,t)$ gives $d\Delta\,dS = V_{SS}\,\sigma^2S^2\,dt$, which is $0.04 \times 100^2 \times 0.018762 = 7.50$ a year.
+
+But this money does not disappear. It goes into the bank account. "One call and minus $\Delta$ shares" alone is not self-financing, and with the bank account it is. For the complete portfolio, $d\Pi = dV - \Delta\,dS + r\,b\,dt$ is the *definition* of self-financing and not an approximation. The two extra terms go into $b$, and the interest on $b$ cancels in the end.
+
+The textbooks reach the right equation because they use the self-financing condition without saying so.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A claim on the square">
+
+A contract pays $S_T^2$ at time $T$. Find its price by trying $V(S,t) = S^2h(t)$ in the equation. What does it cost today for $S = 100$, $T = 1$, $r = 5\%$ and $\sigma = 20\%$, and how many shares does the hedge hold?
+
+<Hint>
+
+$V_S = 2S\,h$ and $V_{SS} = 2h$. After you put them in, $S^2$ cancels and a differential equation for $h$ is left.
+
+</Hint>
+
+<Solution>
+
+$S^2h' + \sigma^2S^2h + 2rS^2h - rS^2h = 0$, so $h' = -(r + \sigma^2)\,h$ with $h(T) = 1$. Therefore
+
+$$
+V(S,t) = S^2\,e^{(r + \sigma^2)(T-t)} .
+$$
+
+Today that is $10{,}000\,e^{0.09} = 10{,}941.74$. The hedge holds $V_S = 2S\,e^{0.09} = 218.83$ shares.
+
+The price is above $S^2$ even without interest, because the bend always earns. One condition of the theorem fails: $S^2$ grows faster than any straight line. The plan still works for the seller, because its value $V$ is never negative, so no large debt arises. The opposite plan can owe more than $a + bS$, and this proof then no longer shows that the claim cannot be cheaper.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Self-financing:** $d\Pi = \varphi\,dS + \psi\,dM$. The value changes through prices, and swaps add nothing.
+- **Riskless:** no $dB$ term over the next moment. With self-financing and no arbitrage, such a position earns $r$.
+- **The equation:** $V_t + \frac12\sigma^2S^2V_{SS} = r(V - SV_S)$. Clock plus bend is interest.
+- **$\mu$ is gone,** because the hedge removes $dS$ as a whole. **$\sigma$ stays,** because the bend earns on squared moves.
+- **The payoff** is the only thing that tells one claim from another.
+- **A solution is a plan:** start with $V(S_0,0)$ and hold $V_S$ shares.
+
+This lesson builds on 11.1 (the model), 7.5 (Itô's lemma) and 10.1 (replication). Lesson 11.3 finds the same price as an average, and 11.4 solves the equation. Lesson 12.2 looks at the bend and the clock as a trade, and 12.5 at the error that is left when you swap only now and then.
+
+<FinishLesson id="11.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

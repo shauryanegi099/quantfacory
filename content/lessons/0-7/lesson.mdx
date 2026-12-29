@@ -1,0 +1,679 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Somebody hands you a table of correlations. How can you tell whether such a world can exist, and how do you simulate it if it can?
+
+</Question>
+
+<Intuition title="Most arrows are turned, two are not">
+
+<SceneBySlug slug="keep-direction" />
+
+A matrix is a machine for arrows. Put one in, and another comes out. In general the new arrow is longer or shorter, and it points somewhere else.
+
+Turn the arrow slowly and watch. At two angles the machine does not swing it at all. It only stretches it. These directions are called <Term id="eigenvector">eigenvectors</Term>, and the stretch factors are called <Term id="eigenvalue">eigenvalues</Term>. "Eigen" is German for "own": they are the matrix's own directions.
+
+Why look for them? Because along its own directions a matrix is only a multiplication by a number. A table of four numbers that all pull on each other becomes two separate stories, each with one number.
+
+For a table of risks, the two stories are easy to name. One is "everything moves together". The other is "one moves against the other".
+
+</Intuition>
+
+<RealWorld title="Two bakeries and one van">
+
+A family runs two bakeries in one town. Each sells about 300 loaves a day, with a <Term id="standard-deviation">standard deviation</Term> of 20. A sunny market day helps both, so their sales have a <Term id="correlation">correlation</Term> of 0.5.
+
+Put this in a table. On the diagonal stands the <Term id="variance">variance</Term> of each shop, $20^2 = 400$. Beside it stands the <Term id="covariance">covariance</Term>, which is correlation times both standard deviations, $0.5 \times 20 \times 20 = 200$:
+
+$$
+\Sigma = \begin{pmatrix} 400 & 200 \\ 200 & 400 \end{pmatrix}
+$$
+
+This is a <Term id="covariance-matrix">covariance matrix</Term>. The letter $\Sigma$, a capital sigma, is its usual name. Now feed it two arrows. The first is $(1, 1)$, "both shops sell one more". The second is $(1, -1)$, "one more here, one less there".
+
+$$
+\begin{aligned}
+\Sigma\begin{pmatrix}1\\1\end{pmatrix} &= \begin{pmatrix}600\\600\end{pmatrix} = 600\begin{pmatrix}1\\1\end{pmatrix} \\[4pt]
+\Sigma\begin{pmatrix}1\\-1\end{pmatrix} &= \begin{pmatrix}200\\-200\end{pmatrix} = 200\begin{pmatrix}1\\-1\end{pmatrix}
+\end{aligned}
+$$
+
+Both keep their direction. So the sales of this town are two stories. "A good day for the whole town" has the eigenvalue 600. "One shop takes customers from the other" has 200. Three quarters of all the swing, 600 out of 800, is the town.
+
+What does the family do with that? It keeps a reserve of dough of two standard deviations.
+
+| Kitchen | Standard deviation | Reserve |
+|---|---:|---:|
+| Each shop bakes for itself | 20 and 20 | 80.0 loaves |
+| One kitchen for both | $\sqrt{400+400+2\times200} = 34.6$ | 69.3 loaves |
+
+One shared kitchen and a van save 10.7 loaves of dough a day. The van can smooth out the second story, one shop against the other. It can do nothing about the first. With a correlation of 0.9 the shared reserve would be 78.0, and the van would hardly pay for its fuel.
+
+</RealWorld>
+
+<Maths title="Own directions, possible tables, and a square root">
+
+<Statement kind="Definition" name="Eigenvector and eigenvalue">
+
+A vector $v$ that is not zero is an eigenvector of the square matrix $A$, with eigenvalue $\lambda$, if
+
+$$
+A v = \lambda v.
+$$
+
+</Statement>
+
+$\lambda$, read "lambda", is an ordinary number. It may be negative, and then the arrow is turned round. If $v$ works, then $2v$ and $-v$ work too. Only the direction counts, so we usually pick the arrow of length 1.
+
+A matrix is **symmetric** if it does not change when you flip it along its diagonal. That flip is called the <Term id="transpose">transpose</Term> and written $A^\top$. Tables of covariances are symmetric, because shop 1 with shop 2 is the same pair as shop 2 with shop 1.
+
+<Statement kind="Theorem" name="The spectral theorem">
+
+Let $A$ be a symmetric $n \times n$ matrix of real numbers. Then it has $n$ eigenvectors of length 1 that are all at right angles to each other, and their eigenvalues are real numbers.
+
+</Statement>
+
+Without symmetry this fails. The matrix that turns every arrow by 90° keeps no direction at all.
+
+The full proof is long. We prove the part that makes the theorem useful: the directions are at right angles.
+
+<Derivation>
+
+<Step>
+
+**Take two eigenvectors with different eigenvalues.** Say $A u = \lambda u$ and $A v = \mu v$, with $\lambda \ne \mu$. Work out $u^\top A v$ in two ways.
+
+$$
+u^\top (A v) = \mu\, u^\top v, \qquad (A u)^\top v = \lambda\, u^\top v
+$$
+
+<Why>
+
+$u^\top v$ is the dot product of lesson 0.6: multiply the entries in pairs and add up. The two left sides are the same number, because $(Au)^\top = u^\top A^\top$ and $A^\top = A$. This is the only place where symmetry is used.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.**
+
+$$
+(\lambda - \mu)\, u^\top v = 0 \quad\Longrightarrow\quad u^\top v = 0
+$$
+
+<Why>
+
+$\lambda - \mu$ is not zero, so the other factor must be. A dot product of zero means a right angle. If two eigenvalues are equal, every direction between them is kept too, and we may choose two at right angles.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a table of two the eigenvalues have a formula. With $a$ and $d$ on the diagonal and $b$ beside it,
+
+$$
+\lambda = \frac{a+d}{2} \pm \sqrt{\Bigl(\frac{a-d}{2}\Bigr)^2 + b^2}.
+$$
+
+Under the root stand two squares, so the root always exists. The bakeries give $400 \pm 200$.
+
+### What a covariance matrix says about every mix
+
+Let $X$ be the list of random quantities, such as the sales of the two shops, and let $w$ be a list of weights. The mix $w^\top X = w_1X_1 + w_2X_2 + \cdots$ has the variance
+
+$$
+\operatorname{Var}(w^\top X) = w^\top \Sigma\, w = \sum_i\sum_j w_i w_j \Sigma_{ij}.
+$$
+
+With $w = (1,1)$ for the bakeries, this is $400 + 200 + 200 + 400 = 1{,}200$. You know this formula from the portfolio of lesson 0.6, and lesson 2.8 looks at it for any random quantities. In the matrix's own directions it becomes much simpler.
+
+<Derivation>
+
+<Step>
+
+**Write the weights in the own directions.** With $v_1, \dots, v_n$ the eigenvectors of length 1,
+
+$$
+w = c_1 v_1 + \cdots + c_n v_n, \qquad c_i = v_i^\top w.
+$$
+
+<Why>
+
+There are $n$ arrows at right angles in a space with $n$ dimensions, so they can serve as axes. The coordinate along an axis of length 1 is the dot product with it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Apply the matrix.** Each part is only stretched.
+
+$$
+\Sigma w = \lambda_1 c_1 v_1 + \cdots + \lambda_n c_n v_n
+$$
+
+<Why>
+
+A matrix may be applied to each part of a sum on its own, and $\Sigma v_i = \lambda_i v_i$ by definition.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the dot product with $w$.**
+
+$$
+w^\top \Sigma\, w = \lambda_1 c_1^2 + \cdots + \lambda_n c_n^2
+$$
+
+<Why>
+
+$v_i^\top v_j = 0$ whenever $i \ne j$, so all mixed terms vanish. $v_i^\top v_i = 1$, because the length is 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the variance of a mix is a sum of separate contributions, one for each direction. If $w$ has length 1, the squares $c_i^2$ add up to 1, and the variance lies between the smallest and the largest eigenvalue. That is the curve you saw in the animation.
+
+### Which tables are possible?
+
+<Statement kind="Definition" name="Positive semi-definite">
+
+A symmetric matrix $\Sigma$ is positive semi-definite if $w^\top\Sigma\,w \ge 0$ for **every** $w$. It is positive definite if the result is above zero for every $w \ne 0$.
+
+</Statement>
+
+A variance is an average of squares and cannot be negative. So every covariance matrix is <Term id="positive-semi-definite">positive semi-definite</Term>. The formula above turns this into a test you can run.
+
+<Statement kind="Theorem" name="The test">
+
+A symmetric matrix is positive semi-definite if and only if all its eigenvalues are zero or more. It is positive definite if and only if they are all above zero.
+
+</Statement>
+
+If every $\lambda_i \ge 0$, the sum $\sum_i \lambda_i c_i^2$ cannot be negative. If one $\lambda_i$ is negative, choose $w = v_i$, and the "variance" is $\lambda_i$ itself. Checking the entries one by one is not enough. The next animation shows why.
+
+### A square root for a table
+
+To simulate one quantity with standard deviation $\sigma$, you multiply a standard draw $Z$ by $\sigma$, the square root of the variance. For several linked quantities you need the square root of a table.
+
+<Statement kind="Theorem" name="Cholesky">
+
+Every symmetric positive definite matrix can be written in exactly one way as
+
+$$
+\Sigma = L L^\top,
+$$
+
+where $L$ has zeros above its diagonal and positive numbers on it.
+
+</Statement>
+
+If some eigenvalue is exactly zero, such an $L$ still exists, with a zero on its diagonal, but it need not be the only one. If one is negative, there is none.
+
+$L$ is the <Term id="cholesky">Cholesky factor</Term>. For two quantities with standard deviations $\sigma_1$, $\sigma_2$ and correlation $\rho$, read "rho", we can find it by hand.
+
+<Derivation>
+
+<Step>
+
+**Multiply out an unknown $L$ and compare.**
+
+$$
+\begin{pmatrix} p & 0 \\ q & s \end{pmatrix}\begin{pmatrix} p & q \\ 0 & s \end{pmatrix} = \begin{pmatrix} p^2 & pq \\ pq & q^2 + s^2 \end{pmatrix}
+$$
+
+<Why>
+
+Row times column, as in lesson 0.6. The second matrix is the transpose of the first.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve from the top left.** This must equal the table with $\sigma_1^2$, $\rho\sigma_1\sigma_2$ and $\sigma_2^2$.
+
+$$
+p = \sigma_1, \quad q = \rho\,\sigma_2, \quad s = \sigma_2\sqrt{1-\rho^2}
+$$
+
+<Why>
+
+$p^2 = \sigma_1^2$ gives $p$. Then $pq = \rho\sigma_1\sigma_2$ gives $q$. Then $s^2 = \sigma_2^2 - \rho^2\sigma_2^2$. The root exists as long as $\rho$ is between $-1$ and $1$. Larger tables are solved the same way, one row after the other.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use it.** Let $Z$ be a list of independent draws with mean 0 and variance 1. Then $X = LZ$ has the covariance matrix $\Sigma$.
+
+$$
+\mathbb E[X X^\top] = L\, \mathbb E[Z Z^\top]\, L^\top = L L^\top = \Sigma
+$$
+
+<Why>
+
+$\mathbb E$ is the average over all outcomes, and constant matrices can be moved outside it. $ZZ^\top$ is the table of all products $Z_iZ_j$. Its average is 1 on the diagonal and 0 beside it, because the draws are independent with mean 0. A matrix with ones on the diagonal and zeros elsewhere changes nothing when you multiply by it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In words: the first quantity gets its own luck. The second gets a share $\rho$ of the first one's luck, and $\sqrt{1-\rho^2}$ of fresh luck.
+
+</Maths>
+
+<Animation title="Correlations are angles">
+
+Take the Cholesky factor of a table of *correlations*. Each row of $L$ is an arrow. Its length is 1, because the diagonal of the table is 1. The dot product of two rows is the correlation of the two quantities. And the dot product of two arrows of length 1 is the cosine of the angle between them.
+
+So a table of three correlations is possible exactly when you can place three arrows in space with those angles. Try it.
+
+<SceneBySlug slug="three-correlations" />
+
+The edge has a formula. If B and C lie on opposite sides of A, their angle is the sum of the other two, and the cosine of a sum gives
+
+$$
+\rho_{BC} \ge \rho_{AB}\rho_{AC} - \sqrt{(1-\rho_{AB}^2)(1-\rho_{AC}^2)}.
+$$
+
+For 0.9 and 0.9 this is $0.81 - 0.19 = 0.62$. The highest value has a plus sign in place of the minus.
+
+</Animation>
+
+<QuantUse title="A thousand bad years, made to order">
+
+**A risk analyst** has to say how much a fund could lose in a year. The fund holds two shares, with volatilities of 20% and 30% and a correlation of 0.5. The analyst wants thousands of possible years. Independent draws are easy to get, and $L$ does the rest:
+
+$$
+L = \begin{pmatrix} 0.20 & 0 \\ 0.15 & 0.2598 \end{pmatrix}
+$$
+
+One draw is $Z = (-1,\ 0.5)$. The first share returns $0.20 \times (-1) = -20\%$. The second returns $0.15 \times (-1) + 0.2598 \times 0.5 = -2.0\%$. Bad luck for the first share pulled the second one down, and its own good luck nearly made up for it. Repeat this 100,000 times and count the years beyond the limit.
+
+<SceneBySlug slug="mixing-luck" />
+
+**An options desk** uses the same step to price an option on several shares at once. **A rates desk** uses the other half of this lesson. It takes the covariance matrix of the interest rates for ten maturities apart and finds that a few own directions carry most of the movement. Lesson 3.8 does this with the name principal component analysis.
+
+<InYourPapers>
+
+When you fit a model with several parameters to one day's option prices, there is a table behind it that says how the error grows as you move away from the best fit. Its own directions with **small** eigenvalues are combinations of parameters that hardly change the fit. Your research log already contains one: many small jumps and a few large ones give almost the same smile. Which combinations of your parameters could the data never tell apart? And what should your paper report about them?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two tables that looked fine">
+
+<Compare title="A table put together from three sources">
+
+<Without>
+
+"A and B: 0.9. A and C: 0.9. B and C: 0.3, from another report. Every number is between −1 and 1, so the table is fine. The computer has found a portfolio with no risk at all: buy 3 of A, sell 2 of B and 2 of C. Put it on."
+
+</Without>
+
+<With>
+
+"With equal volatilities, the variance of 3, −2, −2 comes out as $17 - 21.6 + 2.4 = -2.2$ units. No portfolio has a negative variance. The smallest eigenvalue is −0.132, so the table describes no possible world. Send it back. If the two 0.9s are right, the third number is at least 0.62."
+
+</With>
+
+</Compare>
+
+<Compare title="A loss limit">
+
+<Without>
+
+"Two shares, 20% volatility each, half the money in each. I drew them one by one. The fund loses more than 30% in 1.7% of years. The rule allows 2%, so we are inside the limit."
+
+</Without>
+
+<With>
+
+"Their correlation is 0.8, so I mixed the draws with $L$. The fund loses more than 30% in 5.7% of years. We are far outside the limit and must sell."
+
+</With>
+
+</Compare>
+
+The second calculation uses bell curves with an average return of zero.
+
+Both mistakes pass every check that looks at one number at a time. In the first, each correlation is believable. In the second, each share behaves perfectly on its own.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how risky is a mix, and can you trust the table?">
+
+The code uses NumPy arrays, as in lesson 0.1. A table is an array with rows and columns, written as a list of rows. Module 1 teaches this from the start, so here it is enough to follow the comments.
+
+<ModelStep step="modelling">
+
+<Look at="mixing-luck" />
+
+We are modelling the yearly return of a portfolio of three shares. The decision is how much money may go into it without breaking a risk limit. We need one number, its volatility, and a way to simulate it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The table is symmetric and positive definite. This one can be checked, and we do.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatilities and correlations stay the same all year. In practice both drift, and correlations between shares tend to rise when prices fall together.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know the numbers in the table. In practice they are estimated from a short history.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Returns follow a bell curve, linked by one number for each pair. Real shares have more joint crashes than any such model.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Sigma &= D\,C\,D \\
+\sigma_w &= \sqrt{w^\top \Sigma\, w} \\
+\Sigma &= L L^\top, \qquad X = L Z
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $D$ | Volatilities on the diagonal, zeros elsewhere | per year | 0.20, 0.30, 0.25 |
+| $C$ | Table of correlations | none | 0.6, 0.3, 0.5 |
+| $\Sigma$ | Covariance matrix | per year | computed |
+| $w$ | Share of the money in each | none | 0.5, 0.3, 0.2 |
+| $\sigma_w$ | Volatility of the portfolio | per year | the answer |
+| $Z$, $X$ | Independent draws, and correlated returns | none | random |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\Sigma = \htmlData{term=table}{D\,C\,D}`,
+    String.raw`\sigma_w = \htmlData{term=risk}{\sqrt{w^\top \Sigma\, w}}`,
+    String.raw`\htmlData{term=root}{\Sigma = L L^\top}`,
+    String.raw`X = \htmlData{term=mix}{L}\,\htmlData{term=luck}{Z}`,
+  ]}
+  terms={[
+    { id: 'table', label: 'Correlations become covariances' },
+    { id: 'risk', label: 'Volatility of the mix' },
+    { id: 'root', label: 'Square root of the table' },
+    { id: 'luck', label: 'Independent luck' },
+    { id: 'mix', label: 'Mixing the luck' },
+  ]}
+  lines={[
+    { code: 'cov = np.diag(vol) @ corr @ np.diag(vol)', term: 'table' },
+    { code: 'risk = np.sqrt(w @ cov @ w)', term: 'risk' },
+    { code: '' },
+    { code: 'L = np.linalg.cholesky(cov)', term: 'root' },
+    { code: 'Z = rng.standard_normal((3, 100_000))', term: 'luck' },
+    { code: 'X = L @ Z', term: 'mix' },
+  ]}
+/>
+
+`@` is Python's sign for multiplying matrices. `np.linalg.eigh` finds the own directions of a symmetric matrix and sorts the eigenvalues from small to large. The `h` stands for a kind of symmetry, so never use it on a matrix that is not symmetric.
+
+<PythonCell cell={cells.factor} />
+
+The two answers agree, 19.72% and 19.72%. If the shares were unrelated, it would be 14.4%. Now look at $L$. The second row starts with $0.18 = 0.6 \times 0.30$. That is the first share's luck inside the second.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The factor must give back the table. The eigenvalues must add up to the variances. And the simulated returns must have the covariances we asked for, within their <Term id="standard-error">standard errors</Term>.
+
+<PythonCell cell={cells.check} before={[cells.factor]} />
+
+The first two errors are as small as a computer can make them. The third table counts errors in standard errors, and entries between −2 and 2 are ordinary.
+
+Always look at the smallest eigenvalue before you factor a table. On your own computer, `np.linalg.cholesky` stops with an error message when it meets an impossible table. In the browser it says nothing and fills the answer with `nan`, "not a number". A check that you write yourself works in both places.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Move one input at a time and read off the volatility of the whole portfolio. To keep the picture simple, all three pairs now share one correlation.
+
+<PythonCell cell={cells.sensitivity} before={[cells.factor]} />
+
+**The correlation moves the risk most**, from 11.5% to 23.2%. It is also the input people know least about. The third chart has a lesson of its own: the curve is flat on the left. Adding a little of the *riskiest* share changes almost nothing, because part of its swing cancels against the others.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Where does the table come from? From past returns, and that is where trouble starts. This cell uses <strong>synthetic</strong> returns of ten shares, so we know the true table. It asks for the safest mix among all weights of length 1 (their squares add up to 1), which is the direction with the smallest eigenvalue. Then it asks two questions: what volatility does the data promise for this mix, and what volatility does it really have?
+
+<PythonCell cell={cells.fit} before={[cells.factor, cells.sensitivity]} />
+
+- With 60 days of data the safest mix promises 12.1% and really has 19.5%. This is not bad luck. It happens on average, over 300 repeats.
+- The reason is the search itself. We looked through all mixes for the one that *seemed* calmest. The winner is partly calm and partly lucky, and the luck does not come back.
+- The storm days are what a covariance matrix cannot express. The largest direction moved more than 4 standard deviations on 6 days out of 2,500. A normal model expects 0.2 such days.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the arithmetic.** Given a possible table, $w^\top\Sigma\,w$ is exact and the simulation agrees with it.
+
+**Do not trust the smallest eigenvalues of an estimated table.** They come out too small, and a computer that searches for low risk goes straight to them.
+
+**What I would do differently because of this:** check the smallest eigenvalue of every table I am given, and never quote the risk of a portfolio that was chosen with the same data. Lesson 3.12 shows how to repair the estimate.
+
+<SaveModel id="0.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.7 Eigenvalues, positive semi-definite matrices, Cholesky" file="0-7-eigenvalues" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Three ways a good table goes bad">
+
+<Look at="three-correlations" step={1}>
+
+**The pieces come from different places.** One correlation is measured over five years, another over one, and a third is somebody's opinion. Each is fair on its own. Together they may describe no world. It looks like a negative eigenvalue, or an optimiser that finds a portfolio with no risk.
+
+</Look>
+
+**There are more columns than days.** With 60 days of returns for 100 shares, at least 41 eigenvalues of the estimated table are exactly zero. The table claims that 41 separate mixes never move. They do. You have run out of data, not of risk.
+
+<Look at="keep-direction" step={1}>
+
+**The matrix is not symmetric.** Tables of transition probabilities, which you meet in lesson 4.3, are an example. Eigenvalues still exist and are useful, but they can be complex numbers, and the directions need not be at right angles. `np.linalg.eigh` does not warn you. It reads only half of the table and answers a different question.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Which arrows are kept?">
+
+Take the matrix with rows $(3, 1)$ and $(1, 3)$. Multiply it by $(1, 1)$, $(1, 0)$ and $(1, -1)$. Which of them are eigenvectors, and with which eigenvalues?
+
+<Hint>
+
+Each entry of the result is a row times the arrow. Then ask whether the result is a multiple of the arrow you started with.
+
+</Hint>
+
+<Solution>
+
+$(1,1)$ becomes $(4,4)$: an eigenvector with eigenvalue 4.
+
+$(1,0)$ becomes $(3,1)$: it was turned, so it is not one.
+
+$(1,-1)$ becomes $(2,-2)$: an eigenvector with eigenvalue 2.
+
+The formula agrees: $3 \pm \sqrt{0 + 1} = 4$ and $2$. They add up to 6, which is the sum of the diagonal.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A Cholesky factor by hand">
+
+Find $L$ for the covariance matrix with rows $(4, 2)$ and $(2, 10)$. What are the two standard deviations and the correlation? Turn the independent draws $Z = (1, -1)$ into one pair of correlated draws.
+
+<Hint>
+
+Start at the top left: $p^2 = 4$. Then $pq = 2$. Then $q^2 + s^2 = 10$.
+
+</Hint>
+
+<Solution>
+
+$p = 2$, $q = 1$ and $s = \sqrt{10 - 1} = 3$, so
+
+$$
+L = \begin{pmatrix} 2 & 0 \\ 1 & 3 \end{pmatrix}.
+$$
+
+The standard deviations are 2 and $\sqrt{10} = 3.162$. The correlation is $2/(2 \times 3.162) = 0.316$.
+
+The draws are $X_1 = 2 \times 1 = 2$ and $X_2 = 1 \times 1 + 3 \times (-1) = -2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `correlated_pair(z1, z2, rho)`. It takes two rows of independent draws and gives back two rows with a spread of 1 and correlation `rho`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.pair} />
+
+<Hint>
+
+The first row can stay as it is. For the second, use the last derivation in the maths part with $\sigma_1 = \sigma_2 = 1$. `return x1, x2` gives back two rows at once.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.pair.solution} />
+
+The square root is what keeps the spread at 1: $\rho^2 + (1 - \rho^2) = 1$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The third correlation">
+
+A and B have a correlation of 0.8, and A and C have 0.6. What values can the correlation of B and C take? Answer without a computer, and then explain it to somebody who has never heard of a matrix.
+
+<Hint>
+
+Turn correlations into angles. Or use the formula: product plus or minus a square root. $1 - 0.8^2$ and $1 - 0.6^2$ are friendly numbers.
+
+</Hint>
+
+<Solution>
+
+$0.8 \times 0.6 = 0.48$, and $\sqrt{(1 - 0.64)(1 - 0.36)} = 0.6 \times 0.8 = 0.48$. So the correlation lies between $0.48 - 0.48 = 0$ and $0.48 + 0.48 = 0.96$.
+
+It cannot be 1, although both follow A. It cannot be negative either.
+
+In plain words: B gets part of its movement from A and part from elsewhere, and so does C. The parts from elsewhere can agree fully, giving 0.96, or oppose each other fully, giving 0. A strong answer adds how to test a larger table: all its eigenvalues must be zero or more.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Can everybody disagree?">
+
+There are $n$ shares, and every pair has the same correlation $\rho$. Find all eigenvalues of the table. What is the lowest $\rho$ that is possible for $n = 3$, for $n = 10$, and for very many shares?
+
+<Hint>
+
+Try the arrow $(1, 1, \dots, 1)$. Then try any arrow whose entries add up to 0, such as $(1, -1, 0, \dots, 0)$.
+
+</Hint>
+
+<Solution>
+
+Each row holds one 1 and $n-1$ times $\rho$. So $(1, \dots, 1)$ is kept, with
+
+$$
+\lambda_1 = 1 + (n-1)\rho.
+$$
+
+For an arrow whose entries add up to 0, row $i$ gives $w_i + \rho\,(0 - w_i) = (1-\rho)\,w_i$. So it is kept with eigenvalue $1 - \rho$. There are $n - 1$ such directions at right angles to each other and to the first, so we have found all $n$.
+
+Both must be zero or more, which gives $\rho \ge -1/(n-1)$. That is $-0.5$ for three shares and $-0.111$ for ten. For very many shares the limit goes to 0.
+
+Two people can always disagree. A crowd cannot disagree pairwise. This is why a large portfolio cannot get rid of risk through negative correlations with everybody, and why the first direction, "all together", grows with $n$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Own directions:** $Av = \lambda v$. A symmetric matrix has $n$ of them, at right angles.
+- **Risk of a mix:** $w^\top\Sigma\,w = \sum_i \lambda_i c_i^2$, a sum of separate stories.
+- **Possible or not:** a table is a covariance matrix only if no eigenvalue is negative.
+- **Simulation:** $\Sigma = LL^\top$ and $X = LZ$. For two: a share $\rho$ of the first one's luck and $\sqrt{1-\rho^2}$ of fresh luck.
+- **The trap:** the smallest eigenvalue of an estimated table is too small.
+
+This lesson builds on 0.6. Next, 0.8 follows quantities that change over time. Lesson 2.8 looks closely at covariance, 2.9 builds the normal distribution of many variables from $L$, and 3.8 uses own directions to shrink big tables. In 6.8 the same mixing links two random paths.
+
+<FinishLesson id="0.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

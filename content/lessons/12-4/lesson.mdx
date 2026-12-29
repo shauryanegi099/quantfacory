@@ -1,0 +1,623 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+On Friday evening your hedge is exact. On Monday the share opens at the price at which it closed, and the hedge is wrong. Nobody has traded. So what has moved?
+
+</Question>
+
+<Intuition title="Your hedge changes while the share stands still">
+
+<SceneBySlug slug="deltas-lean-to-the-middle" />
+
+A delta is a number for one moment: this share price, this volatility, this much time left. Lesson 12.1 asked what happens to it when the share moves. The answer was <Term id="gamma">gamma</Term>. But there are two more inputs, and the delta depends on them as well.
+
+Think of the delta as a degree of certainty. A call far below the share price will nearly certainly be used, and its delta is near 1. A call far above will nearly certainly not be used, and its delta is near 0.
+
+- **More volatility means more doubt.** Certain things become less certain. All deltas lean towards the middle.
+- **Less time means less doubt.** The deltas run away from the middle, to 0 and to 1.
+
+The first effect is called vanna, the second one charm. There is a third new word, volga: <Term id="vega">vega</Term> also changes when the volatility does. None of these is a new kind of risk. They are what is left over when you have hedged one thing at a time and two things happen at once.
+
+</Intuition>
+
+<RealWorld title="A phone on a six-hour hike">
+
+You use your phone as a map. You have measured how much of the battery it needs per hour. (The numbers are made up.)
+
+| Use per hour | Strong signal | Weak signal |
+|---|---:|---:|
+| Dim screen | 5% | 9% |
+| Bright screen | 8% | 16% |
+
+A bright screen costs 3 more. A weak signal costs 4 more. You expect a sunny day in a valley, so both. You plan with $5 + 3 + 4 = 12\%$ an hour, which makes 72% for six hours. You think that you will arrive with 28% left.
+
+But the table says 16% for both together. After six hours 96% are gone, and you arrive with 4%.
+
+**The missing 4% per hour belong to neither of the two.** They exist only when both happen. (Perhaps the phone gets warm.) You can read them from the four corners of the table:
+
+$$
+16 - 8 - 9 + 5 = 4 .
+$$
+
+You can also say it in two other ways. With a weak signal, a bright screen costs 7 and no longer 3. Or: with a bright screen, a weak signal costs 8 and no longer 4. In both sentences the extra is 4. **It is one number with two readings.** Keep this in mind for vanna.
+
+</RealWorld>
+
+<Maths title="The slopes of the slopes">
+
+$V(S, \sigma, t)$ is the Black-Scholes value of a European call or put without dividends, and $\tau = T - t > 0$ is the time left.
+
+<Statement kind="Definition" name="Vanna, volga and charm">
+
+$$
+\begin{aligned}
+\text{Vanna} &= \frac{\partial\Delta}{\partial\sigma} = \frac{\partial^2V}{\partial\sigma\,\partial S} , \\
+\text{Volga} &= \frac{\partial\mathcal V}{\partial\sigma} = \frac{\partial^2V}{\partial\sigma^2} , \\
+\text{Charm} &= \frac{\partial\Delta}{\partial t} = \frac{\partial^2V}{\partial t\,\partial S} .
+\end{aligned}
+$$
+
+</Statement>
+
+<Term id="vanna">Vanna</Term> and <Term id="volga">volga</Term> are per 1.00 of volatility. For one point divide vanna by 100 and volga by 10,000. <Term id="charm">Charm</Term> is per year, like theta. Some screens show other units, so ask before you use a number.
+
+### One number, two readings
+
+For $\tau > 0$ the value is smooth, and the order of two derivatives does not matter. So
+
+$$
+\frac{\partial\Delta}{\partial\sigma} = \frac{\partial\mathcal V}{\partial S} .
+$$
+
+If one point more volatility gives you 12 more shares to hold, then a share price that is higher by 1 gives you 12 more vega per point. Somebody who hedges the delta and somebody who watches the vega see the same number.
+
+### The formulas
+
+Recall $d_1 = \dfrac{\log(S/K) + r\tau}{\sigma\sqrt\tau} + \dfrac{\sigma\sqrt\tau}2$ and $d_2 = d_1 - \sigma\sqrt\tau$.
+
+<Derivation>
+
+<Step>
+
+**How $d_1$ moves with the volatility:** $\;\dfrac{\partial d_1}{\partial\sigma} = -\dfrac{d_2}\sigma$.
+
+<Why>
+
+The first part of $d_1$ is a constant divided by $\sigma$, so its derivative is minus itself over $\sigma$: $-(d_1 - \frac12\sigma\sqrt\tau)/\sigma$. The second part gives $+\frac12\sqrt\tau$. Together this is $-(d_1 - \sigma\sqrt\tau)/\sigma$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Vanna.** The delta of a call is $N(d_1)$, so
+
+$$
+\text{Vanna} = -\,\frac{\varphi(d_1)\,d_2}{\sigma} .
+$$
+
+<Why>
+
+Chain rule. The delta of a put is $N(d_1) - 1$ and has the same derivative.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Volga.** Vega is $S\varphi(d_1)\sqrt\tau$, so
+
+$$
+\text{Volga} = \mathcal V\,\frac{d_1\,d_2}{\sigma} .
+$$
+
+<Why>
+
+$\varphi'(x) = -x\,\varphi(x)$, and then step 1 again.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Charm.** Differentiate $N(d_1)$ in $\tau$ and turn the sign around, because $t$ grows when $\tau$ falls:
+
+$$
+\text{Charm} = \varphi(d_1)\Bigl(\frac{d_2}{2\tau} - \frac{r}{\sigma\sqrt\tau}\Bigr) .
+$$
+
+<Why>
+
+$\partial d_1/\partial\tau = \dfrac{r}{\sigma\sqrt\tau} - \dfrac{d_2}{2\tau}$. Check it with $d_1 = \log(S/K)/(\sigma\sqrt\tau) + (\dots)$ term by term.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The signs tell the story. $d_2$ is positive for strikes far below the share price and negative far above it.
+
+| Strike | $d_2$ | Vanna | Volga | Charm (without interest) |
+|---|---|---|---|---|
+| Far below $S$ | + | − | + | + |
+| Near $S$ | about 0 | small | small | small |
+| Far above $S$ | − | + | + | − |
+
+And one line connects the first with the last. Without interest, the delta depends on $\sigma$ and $\tau$ only through $\sigma\sqrt\tau$. So
+
+$$
+\text{Charm} = -\,\frac{\sigma}{2\tau}\;\text{Vanna} \qquad (r = 0) .
+$$
+
+**Time that passes does to a delta what a falling volatility does.**
+
+### The day, to second order
+
+Lesson 0.5 split the result of a day into a part for each input. Now with the next order:
+
+$$
+\begin{aligned}
+dV \approx{}& \Delta\,dS + \mathcal V\,d\sigma + \Theta\,dt \\
+&+ \tfrac12\Gamma\,dS^2 + \text{Vanna}\cdot dS\,d\sigma \\
+&+ \tfrac12\text{Volga}\cdot d\sigma^2 \\
+&+ \text{Charm}\cdot dS\,dt + \dots
+\end{aligned}
+$$
+
+This is Taylor's rule for several inputs. It says nothing about *why* the volatility moves. In the Black-Scholes model it does not move at all. We use the formula as a translation from quotes into money, as in lesson 12.3.
+
+### The hedge if the two move together
+
+<Statement kind="Theorem" name="Minimum-variance delta">
+
+Suppose that over a short time $d\sigma = b\,dS + e$, where the rest $e$ has no correlation with $dS$. To first order, the variance of the hedged result $dV - h\,dS$ is smallest for
+
+$$
+h = \Delta + b\,\mathcal V .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+Put it in: $dV - h\,dS = (\Delta + b\mathcal V - h)\,dS + \mathcal V\,e + \Theta\,dt$.
+
+<Why>
+
+First order only: $dV = \Delta\,dS + \mathcal V\,d\sigma + \Theta\,dt$. The last part is not random.
+
+</Why>
+
+</Step>
+
+<Step>
+
+The variance is $(\Delta + b\mathcal V - h)^2\operatorname{Var}(dS) + \mathcal V^2\operatorname{Var}(e)$. Choose $h$ so that the first square is zero.
+
+<Why>
+
+The two parts have no correlation, so there is no cross term. The second part does not contain $h$: no number of shares can remove it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is called the <Term id="minimum-variance-delta">minimum-variance delta</Term>. For the call of lesson 0.5, $b$ was $-0.002$ for each unit of the share, so $h = 0.637 - 0.002 \times 37.52 = 0.562$.
+
+</Maths>
+
+<Animation title="Three days without a trade">
+
+The other effect needs no news at all.
+
+<SceneBySlug slug="hedge-over-the-weekend" />
+
+On Friday the call with strike 102 needs 2,525 shares per 10,000, on Monday 1,816. The share has not moved. If you do nothing, you hold 709 shares too many on Monday. If the share then falls by 2, they cost you 1,418.
+
+Turn the volatility down in the exploring mode, and compare the start of the line with what the days do. It is the same movement.
+
+</Animation>
+
+<QuantUse title="The names for three old gaps">
+
+### The 29 of lesson 0.5
+
+There, 1,000 one-year calls lost 486 on a day on which the share rose by 1 and the volatility fell by 3 points. The three slopes said −514. Here is the missing 29:
+
+| Part | Formula | Amount |
+|---|---|---:|
+| Gamma | $\frac12 \times 0.01876 \times 1^2 \times 1{,}000$ | 9.4 |
+| Vanna | $-0.281 \times 1 \times (-0.03) \times 1{,}000$ | 8.4 |
+| Volga | $\frac12 \times 9.85 \times 0.03^2 \times 1{,}000$ | 4.4 |
+| With the day that passed | charm, and the vega that fades | 1.7 |
+| Third order | | 4.8 |
+| **Together** | | **28.7** |
+
+The largest part after gamma is vanna, although this call is at the strike, where vanna is small.
+
+### The hole of lesson 12.3
+
+Lesson 12.3 warned: if quotes rise when the share falls, a hedge that treats the two separately has a hole. Here is a position that consists of nothing but the hole. One month is left, the share is at 100, and all volatilities are at 20%.
+
+- Bought: 808 calls with strike 105. Sold: 1,000 puts with strike 95. Sold: 346 shares.
+- Dealers call a long call against a short put a <Term id="risk-reversal">risk reversal</Term>.
+
+| Delta | Gamma | Vega per point | Vanna per 1.00 | Volga per 1.00 |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 2,119 | −11,493 |
+
+<SceneBySlug slug="hole-between-two-greeks" />
+
+If the share falls by 3 and the volatility rises by 3 points, vanna says $2{,}119 \times (-3) \times 0.03 = -191$. Priced again, the cross part is −165, and with the other small parts the day costs 229.
+
+Notice the pattern: this position loses on a fall *and* on a rise, as soon as volatility and share move against each other. **It is short gamma after all, only that the gamma does not show in the report.** If such days are the rule, somebody must be paid for holding it. That payment is one reason why puts at low strikes are often quoted with a higher volatility than calls at high strikes (lesson 14.3).
+
+<InYourPapers>
+
+Between two of your dates the index has moved, and so have the quotes. If you follow one strike through time, what else changes besides the volatility? If you follow a fixed distance from the forward instead, what does that assume about how the quotes move? Is there any place in your plan where a delta or another Greek enters, for instance to choose strikes, and which volatility and which clock would go into it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A clean report, and a quiet weekend">
+
+<Compare title="Delta 0, gamma 0, vega 0">
+
+<Without>
+
+"All three are zero. The position needs no limit. We can do a hundred times the size and collect the difference between the two volatilities."
+
+</Without>
+
+<With>
+
+"Its vanna is 2,119. In the last year the volatility rose by about one point when the share fell by one. On a day with −3 we lose 229, and at a hundred times the size 22,900, without a single red number in the report. **We take a tenth of the size, and vanna gets a column.**"
+
+</With>
+
+</Compare>
+
+<Compare title="Friday, 17:00">
+
+<Without>
+
+"We are short 10,000 calls and hold 2,525 shares. That is the delta. We go home flat."
+
+</Without>
+
+<With>
+
+"On Monday the delta will be 1,816 if nothing happens. We cannot trade in between. **We sell 350 shares today** and stand near the middle, so that we are never wrong by more than about 360 if the share stays."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: slopes of slopes, from prices">
+
+<ModelStep step="modelling">
+
+<Look at="hole-between-two-greeks" step={0}>
+
+We are modelling how the hedge of an option book changes when volatility and time move. The decision: how many shares to hold when share and volatility move together, and which positions need a limit although their first Greeks are zero.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The Black-Scholes formula translates a quoted volatility into a price. All slopes are slopes of this translation.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All strikes change their volatility by the same number of points. A book with several strikes needs more than one $d\sigma$.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The tendency $b$ of the volatility to follow the share is the same next month as in the past.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Moves are small. Second order is good for a day, and not for a crash.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+4hk\cdot\text{Vanna} \approx{}& V(S{+}h,\sigma{+}k) \\
+&- V(S{+}h,\sigma{-}k) \\
+&- V(S{-}h,\sigma{+}k) \\
+&+ V(S{-}h,\sigma{-}k)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Call 105, one month |
+|---|---|---|---:|
+| $\Delta$ | Shares in the hedge | shares | 0.228 |
+| $\mathcal V$ | Vega | money per 1.00 | 8.73 |
+| Vanna | Change of delta with volatility | shares per 1.00 | 1.21 |
+| Volga | Change of vega with volatility | money per 1.00² | 26.0 |
+| Charm | Change of delta with time | shares per year | −1.72 |
+
+The four corners are the table with the phone, divided by the area of the rectangle.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{Vanna} = \htmlData{term=outer}{\frac{\partial}{\partial\sigma}}\,\htmlData{term=inner}{\Delta(S,\sigma)}`,
+    String.raw`\text{Volga} = \htmlData{term=bend}{\frac{\partial}{\partial\sigma}\,\mathcal V(S,\sigma)}`,
+  ]}
+  terms={[
+    { id: 'inner', label: 'A slope of the price: the delta' },
+    { id: 'outer', label: 'Its slope in the volatility' },
+    { id: 'bend', label: 'The slope of the vega' },
+  ]}
+  lines={[
+    { code: 'inner = lambda v: delta(S, v, T, K)', term: 'inner' },
+    { code: 'vanna = slope(inner, sigma, 0.002)', term: 'outer' },
+    { code: 'f = lambda v: vega(S, v, T, K)' },
+    { code: 'volga = slope(f, sigma, 0.002)', term: 'bend' },
+  ]}
+/>
+
+One small function `slope` does everything: a slope of prices gives the delta, and a slope of deltas gives vanna.
+
+<PythonCell cell={cells.names} />
+
+The two columns for vanna come from different prices: one asks for deltas at two volatilities, the other one for vegas at two share prices. They agree.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The day of lesson 0.5 again, now with all names. And two rules from the maths part.
+
+<PythonCell cell={cells.check} before={[cells.names]} />
+
+- **The gap of 28.7** is explained up to 4.8, the third order. For this large a fall in volatility that is what second order can do.
+- **Less time works like less volatility:** −0.503 against −0.505, without interest.
+- **Put and call** with the same strike have the same vanna, volga and charm. (Without dividends. Their difference is a share and a loan, and neither has any of the three.)
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.names]} />
+
+Read the table along its corners. The middle row and the middle column are harmless, and the corners are not. **A report that moves one input at a time shows only the middle cross.**
+
+The chart shows where the two live. Vanna is zero near the share price and largest about one typical move away on each side. Volga is close to zero at the share price and has a hill on each side. With more time both move outwards.
+
+A last look at lesson 12.3: for the one-year call with strike 130 and a volatility of 40% the straight line said 6.66, and the price was 8.29. With volga it says 9.47. That is too much, because volga itself fades as the volatility rises. For 30% the three numbers are 4.15, 4.67 (true) and 4.85.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How large is $b$? These two years of days are <strong>synthetic</strong>. In them the volatility falls by 0.8 points for each percent that the share rises, plus luck of its own of 0.8 points a day. We estimate $b$ in the first year and hedge a call in the second.
+
+<PythonCell cell={cells.fit} before={[cells.names]} />
+
+- The estimate is $-0.75 \pm 0.04$ points per percent. One year is enough for this number.
+- **The plain delta of 0.569 leaves a spread of 0.248 per day. With 0.148 shares less it is 0.151.** That is 39% less, without buying another option.
+- What is left is close to 0.157, the vega times the volatility's own luck. Shares cannot remove it. For that you need another option.
+
+In real quotes $b$ is not one number. It can differ between calm and wild times, so estimate it on days that look like the ones you will hedge.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the three slopes** as a way to explain a day and to see where a hedge will drift.
+
+**Do not trust them** for a large move, or in the last days, when charm grows like one over the time left.
+
+**What I would do differently because of this:** write the hedge of Monday next to the hedge of Friday, and test each "flat" position with the share and the volatility moved at the same time.
+
+<SaveModel id="12.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.4 Vanna, volga and charm" file="12-4-vanna-volga-charm" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Large moves, last days, and a habit that changes">
+
+<Look at="deltas-lean-to-the-middle" step={2}>
+
+**Large moves.** Vanna is a slope at one point. After ten points of volatility the true change of the delta and the dashed line are visibly apart. For a crash, price the book again.
+
+</Look>
+
+<Look at="hedge-over-the-weekend" step={1}>
+
+**The last days.** Charm contains $1/\tau$. On the last day a delta can go from 0.8 to 1 within hours while the share stands still. Then a number "per day" means little. Compute the delta for the next moment at which you can trade.
+
+</Look>
+
+**The habit changes.** The minimum-variance delta uses a past tendency. If the volatility one day rises *with* the share, you are worse off than with the plain delta. You notice it when the hedged result begins to follow the share again.
+
+**One volatility for all strikes.** The position above has two strikes. If the volatility of the put rises by 5 points and that of the call by 1, its result has another part, which belongs to neither vanna nor volga. A sum over strikes hides it (lesson 12.7).
+
+**The model behind the slopes.** Vanna comes from a formula in which the volatility never moves. Other models (lessons 14.7 and 14.8) give the delta another value in the first place. Whether that value already contains the tendency $b$ depends on what the model holds still when the share moves. Find that out before you add $b\,\mathcal V$, or you count it twice.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A quiet day with a new hedge">
+
+A hedged book has a vanna of 2,119 per 1.00. The volatility falls by 2 points and the share does not move. How many shares do you have to trade, and in which direction? And what has happened to the book's vega if instead the share rises by 1?
+
+<Hint>
+
+Vanna times the change of the volatility is the change of the delta. Then use the other reading.
+
+</Hint>
+
+<Solution>
+
+$2{,}119 \times (-0.02) = -42$. The delta of the options has fallen by 42. To be flat again you **buy 42 shares**.
+
+If the share rises by 1, the vega rises by 2,119 per 1.00, or 21 per point.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Explain a day">
+
+The risk reversal of this lesson (delta, gamma and vega 0, vanna 2,119, volga −11,493) has lost 98 on a day on which the share fell by 2 and the volatility rose by 2 points. Explain the day with vanna and volga. How much is left over? Which moves could have made the same position *earn* 85?
+
+<Hint>
+
+$\text{Vanna}\cdot dS\,d\sigma + \frac12\text{Volga}\cdot d\sigma^2$ with $dS = -2$ and $d\sigma = 0.02$.
+
+</Hint>
+
+<Solution>
+
+Vanna: $2{,}119 \times (-2) \times 0.02 = -84.8$. Volga: $\frac12 \times (-11{,}493) \times 0.0004 = -2.3$. Together −87. About 11 are left, which is third order: on the way down the position gets a gamma below zero.
+
+It would earn about 85 from vanna if both moved in the same direction: share −2 and volatility −2 points, or share +2 and volatility +2 points.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `vanna_volga(value, S, sigma, h, k)`, which finds both numbers for any pricing function from a handful of prices. Then use it on `value` from the lesson, or on a tree of your own.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Vanna needs the four corners of a rectangle with sides $2h$ and $2k$. Volga is a second difference in the volatility with step $k$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The steps must not be too small. With $h = k = 10^{-7}$ you divide rounding errors by $4 \times 10^{-14}$ (lesson 1.3).
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Everything is zero">
+
+"Your book has zero delta, zero gamma and zero vega. What can still hurt you tomorrow?"
+
+<Hint>
+
+Two things at once. Different strikes. Different expiries. Something that jumps. Time.
+
+</Hint>
+
+<Solution>
+
+"First, the share and the volatility can move together. My vanna may be large while the first three are zero. I would show a table with both moves, not one at a time.
+
+Second, a large move. Zero gamma holds at today's price. Five percent lower the book may have a lot of it.
+
+Third, zero vega is a sum. If it is long three months and short one month, or long one strike and short another, quotes that move by different amounts hurt me.
+
+Fourth, time. If strikes on both sides are near expiry, my delta tomorrow is not my delta today, even if nothing happens.
+
+And then the things that are in no Greek: a jump, a dividend that changes, and a hedge that I cannot trade."
+
+A strong answer names a number for at least one of them, for example: "vanna of 2,000 costs 60 if the share falls by 1 and the volatility rises by 3 points."
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Gamma that the report does not show">
+
+Suppose that on a day the volatility moves exactly along: $\sigma = \sigma_0 + b\,(S - S_0)$. Then the value of the book depends on $S$ alone. Show that its bend in $S$ at $S_0$ is
+
+$$
+\Gamma^* = \Gamma + 2b\cdot\text{Vanna} + b^2\cdot\text{Volga} .
+$$
+
+Compute it for the risk reversal with $b = -0.01$. How much rent per day should its owner ask for, if the share typically moves by 1 a day and interest is ignored?
+
+<Hint>
+
+Let $g(S) = V(S, \sigma_0 + b(S - S_0))$ and differentiate twice with the chain rule. For the rent use lesson 12.2: the average loss of a day is half the bend times the average square.
+
+</Hint>
+
+<Solution>
+
+$g' = V_S + b\,V_\sigma$. Once more: $g'' = V_{SS} + b\,V_{S\sigma} + b\,(V_{\sigma S} + b\,V_{\sigma\sigma})$. That is the claim.
+
+For the risk reversal: $0 + 2 \times (-0.01) \times 2{,}119 + 0.0001 \times (-11{,}493) = -42.4 - 1.1 = -43.5$.
+
+So the position with "gamma 0" behaves like one with a gamma of −43.5. A typical day with a move of 1 costs $\frac12 \times 43.5 \times 1 = 21.8$. The owner should ask for at least 22 a day. In a market where all strikes have the *same* volatility they get nothing for it, because rent is paid for gamma (lesson 12.2), and the gamma here is 0. So prices with one volatility for all strikes would be wrong if $b$ is not 0. In this way the tendency $b$ makes a skew.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Vanna:** the delta moves when the volatility does, and by the same number the vega moves when the share does. Negative below the share price, positive above.
+- **Volga:** the vega moves with the volatility. Near zero at the share price, positive on both sides.
+- **Charm:** the delta moves with time. Less time works like less volatility.
+- **Two moves at once** cost vanna times both. A book with delta, gamma and vega of zero can still lose on every active day.
+- **If the volatility follows the share with $b$,** hold $\Delta + b\mathcal V$ shares.
+- **Before a weekend** compute the delta of Monday, not only the one of Friday.
+
+This lesson closes the gaps of 0.5, 12.1 and 12.3. It builds on 12.3 (vega) and 0.5 (partial derivatives). Lesson 12.7 puts all of this into one book.
+
+<FinishLesson id="12.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

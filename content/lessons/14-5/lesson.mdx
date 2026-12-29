@@ -1,0 +1,581 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A row of option prices contains a chance of 6.9% that an index ends the month more than 6% down. How do you read this number out of the prices? And whose chance is it?
+
+</Question>
+
+<Intuition title="Two policies that differ by one line">
+
+Two insurance policies cover the same house. The first pays for all damage above 1,000. The second pays for all damage above 1,100. If the damage is large, the first pays exactly 100 more. If it is small, neither pays.
+
+So the difference between the two prices is the price of "100 if the damage is large". Divide by 100, and you have what the insurer charges for the *event*, as a chance.
+
+Call options are such policies on a rising price. Two neighbouring strikes give the chance of ending above. Three neighbouring strikes give two such chances, and their difference is the chance of ending in between. With a whole row of strikes you get the chances of all ranges: a distribution, read from a price list.
+
+<SceneBySlug slug="calls-build-a-distribution" />
+
+Nothing was assumed about how the index moves. The bars came from prices alone.
+
+</Intuition>
+
+<RealWorld title="Delay cover">
+
+A building site is due on a fixed day. Every day of delay costs the owner 1,000. An insurer in our example sells cover: "1,000 for every day of delay **beyond day** $K$". We ignore interest and the insurer's profit.
+
+| Beyond day | Price | Step to the next, per 1,000 | Change of the step |
+|---:|---:|---:|---:|
+| 0 | 1,460 | 0.60 | |
+| 1 | 860 | 0.40 | 0.20 |
+| 2 | 460 | 0.25 | 0.15 |
+| 3 | 210 | 0.15 | 0.10 |
+| 4 | 60 | 0.06 | 0.09 |
+| 5 | 0 | 0 | 0.06 |
+
+The third column is the chance of a delay of **more than** $K$ days: 0.60 for more than 0 days, 0.40 for more than one. The fourth is the chance of **exactly** $K$ days: 0.20 for one day, 0.15 for two. The insurer never published these numbers. They are in the price list.
+
+Now somebody types 540 where 460 should be. The price list still looks reasonable: 1,460, 860, 540, 210. The last column becomes 0.28, **−0.01**, 0.18. One wrong price has spoiled three chances, and one of them is negative.
+
+And a last point. An insurer who fears long delays charges more for them than they cost on average. Then the table still looks like a list of chances, but it is not how often delays happen. It is how the insurer *prices* them.
+
+</RealWorld>
+
+<Maths title="From prices to a density">
+
+One expiry $T$, European options, all strikes. $D$ is the discount factor, $F$ the forward, and $C(K)$, $P(K)$ are the prices of call and put.
+
+### Every call is a sum of small bets
+
+For a price $s$ at expiry
+
+$$
+\max(s - K, 0) = \int_K^\infty \mathbf 1\{s > x\}\,dx .
+$$
+
+The integral counts the levels above $K$ that the price has passed. So a call is a stack of bets "1 if the price ends above $x$", one for each level.
+
+<Statement kind="Theorem" name="Breeden-Litzenberger">
+
+Let $S_T \ge 0$ have a finite mean $F$ under the pricing probability $\mathbb Q$, let $D$ be known today, and let $C(K) = D\,\mathbb E^{\mathbb Q}[\max(S_T-K,0)]$ for all $K \ge 0$. Then $C$ is convex, and its slopes to the right and (for $K > 0$) to the left of $K$ are
+
+$$
+\begin{aligned}
+C'(K^+) &= -D\,\mathbb Q(S_T > K), \\
+C'(K^-) &= -D\,\mathbb Q(S_T \ge K) .
+\end{aligned}
+$$
+
+If $S_T$ has a density $q$ near $K$ that is continuous at $K$, then
+
+$$
+\boxed{\;C''(K) = P''(K) = D\,q(K)\;}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take the average of the stack.**
+
+$$
+C(K) = D\int_K^\infty \mathbb Q(S_T > x)\,dx
+$$
+
+<Why>
+
+Average and integral may change places because nothing in the integral is negative. The average of "1 if $S_T > x$" is the chance of $S_T > x$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Move the lower limit.** From $K$ to $K+h$ the price falls by $D\int_K^{K+h}\mathbb Q(S_T > x)\,dx$. Divide by $h$ and let $h \to 0$. That is the slope to the right.
+
+<Why>
+
+$\mathbb Q(S_T > x)$ tends to $\mathbb Q(S_T > K)$ when $x$ falls to $K$. From the left it tends to $\mathbb Q(S_T \ge K)$, which is larger if the single price $K$ has a chance of its own.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The slope rises with $K$,** from $-D$ towards 0. So $C$ is convex.
+
+<Why>
+
+The chance of ending above a strike cannot grow when the strike grows.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the slope of the slope.** With a density, $\mathbb Q(S_T > K) = \int_K^\infty q(x)\,dx$, and its derivative is $-q(K)$. The two minus signs cancel.
+
+<Why>
+
+This is the rule for the derivative of an integral in its lower limit (0.4). It needs $q$ to be continuous at $K$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Puts give the same.** By <Term id="put-call-parity">parity</Term> $P(K) = C(K) - D(F - K)$. The difference is a straight line in $K$, and a straight line has no second derivative.
+
+<Why>
+
+So you can use puts below the forward and calls above it, as 14.2 recommends. For the slope of a put, $P'(K^+) = D\,\mathbb Q(S_T \le K)$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If interest rates are random, the result still holds, but for the pricing probability that belongs to the bond that ends at $T$. For options with early exercise it does not hold.
+
+### The butterfly is the second derivative
+
+With strikes a distance $h$ apart, nature gives us no derivative. It gives us three prices. The <Term id="butterfly">butterfly</Term> of lesson 9.6 buys one call at $K-h$, sells two at $K$ and buys one at $K+h$. Its price is a <Term id="second-difference">second difference</Term>. Divided by $Dh^2$ it stands in for the density:
+
+$$
+\begin{aligned}
+B_h(K) &= C(K-h) + C(K+h) \\
+&\quad - 2C(K) \\[4pt]
+q_h(K) &= \frac{B_h(K)}{D\,h^2} \\
+&\approx q(K) + \frac{h^2}{12}\,q''(K)
+\end{aligned}
+$$
+
+$q_h$ is an average of $q$ between $K-h$ and $K+h$ that gives most weight to the middle. This is exact, and it can never be negative. **If it is negative, the three prices do not fit together,** and buying the butterfly brings money today and never costs any. The last part says how much the average misses if $q$ is smooth: hills come out too low, valleys too high.
+
+### What errors do
+
+Let each price have an independent error of size $\varepsilon$. The three errors enter with weights $1, -2, 1$, and $1 + 4 + 1 = 6$. So
+
+$$
+\text{error of } q_h = \frac{\sqrt 6\,\varepsilon}{D\,h^2} .
+$$
+
+Half the distance, **four times** the error.
+
+<SceneBySlug slug="small-errors-large-errors" />
+
+The error falls with $h^2$, and the bias rises with $h^2$. The total is smallest where both are equal. That gives $h = \bigl(12\sqrt 6\,\varepsilon/(D\,\lvert q''\rvert)\bigr)^{1/4}$. Because of the fourth root, a market with errors 16 times smaller allows strikes only twice as close.
+
+Chances of whole ranges are much safer than densities. Take the strike 23,500, 6% below the forward, with $h = 100$ and $\varepsilon = 0.5$:
+
+| Read from the prices | True | Typical error |
+|---|---:|---:|
+| Chance per 100 points around 23,500 | 0.74% | 1.23% |
+| Chance of ending below 23,500 | 6.9% | 0.36% |
+
+The first line is lost in noise. The second is known to a twentieth of its size, from the same prices. **Ask for the chance of a range, not for the density at a point.**
+
+### Where there are no strikes
+
+Below the lowest strike $K_1$ there is nothing to subtract. Two numbers are left: the slope at $K_1$, as well as the next strikes show it, gives the total chance of ending below, and $P(K_1)/D$ is the average shortfall. Two laws that agree in these two numbers and above $K_1$ give the same price at every strike from $K_1$ up. How the chance is spread below $K_1$ is not in the data. Whoever shows you that part of a curve has added it.
+
+### On a smile, $N(d_2)$ is not the chance
+
+In Black-Scholes the chance of ending above $K$ is $N(d_2)$. It is tempting to put in the volatility of each strike. But the slope of a price along a smile has two parts, because the volatility changes with the strike too:
+
+$$
+\begin{aligned}
+\mathbb Q(S_T > K) &= N(d_2) \\
+&\quad - F\sqrt T\,\varphi(d_1)\,\sigma'(K) .
+\end{aligned}
+$$
+
+In our market the strike 23,500 has an implied volatility of 17.6%. The shortcut $1 - N(d_2)$ says 11.5% for ending below. The second part takes away 4.6%. What remains is 6.9%, the chance in the prices. The steeper the smile, the worse the shortcut.
+
+</Maths>
+
+<Animation title="Two worlds, one price list">
+
+The density $q$ belongs to $\mathbb Q$. It is made of prices, and prices contain two things: how often something happens, and how much people want to avoid it. Lesson 10.2 separates the two. Here is a way to see them apart. Suppose that in the real world each outcome $s$ has the weight
+
+$$
+p(s) = c\; q(s)\left(\frac{s}{F}\right)^{\gamma} ,
+$$
+
+where $c$ makes the total 1. With $\gamma = 0$ nobody minds a bad month. The larger $\gamma$, the more people pay for cover against low prices, and the rarer these prices are compared with what the options say. This form is an assumption of ours. Other forms are possible.
+
+<SceneBySlug slug="whose-probability" />
+
+With $\gamma = 5$ the index ends 0.8% above its forward on average, every month. That is the reward for bearing the bad months that others pay to avoid. Every option price is the same in all these worlds. **No analysis of one day's prices can tell you $\gamma$.** You need months, many of them, or an assumption.
+
+</Animation>
+
+<QuantUse title="What it is good for">
+
+- **Pricing other payoffs.** Any payoff that depends only on the price at $T$ is worth $D\int f(s)\,q(s)\,ds$. The bet "100 if the index ends below $K$" is worth $100 \cdot P'(K)$, and two puts at neighbouring strikes nearly build it.
+- **Comparing days.** If the chance of a large fall in the prices goes from 3% to 7%, something has changed: the chance, the dislike of it, or both.
+- **Checking a price list.** Every negative butterfly is a wrong price, a stale price, or free money.
+- **Checking a model.** A fitted model has a law of its own. Where it puts its chance below the lowest strike is the model's opinion, because no price speaks there.
+
+And two things it is not good for without further work. It is not a forecast. And it is not a density "at 21,000" if the lowest strike is 23,000.
+
+<InYourPapers>
+
+If you speak of a chance, under which probability is it, and does the sentence say so? Which of your measures use a slope between strikes, and which use a bend? What is the lowest strike in each expiry, and what stands below it: prices, or your model? Two models that agree at all quoted strikes can disagree about a crash. Which of your statements would survive that, and how will the reader know?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Before you quote a chance from options">
+
+<Compare title="The price of a bet">
+
+<Without>
+
+"A client wants 100 if the index ends below 23,500. The volatility at that strike is 17.6%, so the chance is $1 - N(d_2) = 11.5\%$. We offer to *buy* such a bet from the market at 10. That is cheap."
+
+</Without>
+
+<With>
+
+"The puts at 23,400 and 23,600 cost 58.05 and 71.88. The difference of 13.83, for a payoff of up to 200, makes about 6.9 for each 100. We do not pay 10. We build it from the two puts for 6.9."
+
+</With>
+
+</Compare>
+
+<Compare title="The risk report">
+
+<Without>
+
+"Options say 6.9% for a loss of more than 6% this month. We set our loss limit so that it is broken in 6.9% of the months, and we sell the fund as one with 17 bad months in 20 years."
+
+</Without>
+
+<With>
+
+"6.9% is what cover costs. It is the right number for the budget of our hedge. For how often it will happen we need the real-world chance, and we estimate that from past months, with its error. We publish both numbers and name them."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a law in, prices out, and back again">
+
+<ModelStep step="modelling">
+
+We are modelling the law of an index at one expiry, as it is contained in option prices. The decision is which chances may be quoted, and from which strikes.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The options can be exercised only at expiry, and the discount factor is known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All prices belong to the same moment. If the index moves between two quotes, the difference contains the move.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The errors of neighbouring prices are independent. Quotes of one trading firm often move together, and then the differences are better than our formula says.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There is a strike at every level. There is a lowest and a highest one, and a distance between them.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+C(K) &= D\int \max(s-K,0)\,q(s)\,ds \\
+\mathbb Q(S_T{>}K) &\approx \frac{C(K-h) - C(K+h)}{2hD} \\
+q(K) &\approx \frac{B_h(K)}{h^2\,D}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward | index points | 25,000 |
+| $T$ | Time to expiry | years | 30/365 |
+| $D$ | Discount factor | none | 0.9947 |
+| $h$ | Distance between strikes | index points | 25 to 1,200 |
+| $\varepsilon$ | Size of a price error | index points | 0.02 to 0.5 |
+| $q$ | Density under $\mathbb Q$ | per index point | read from prices |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`-\frac{\htmlData{term=slope}{C(K+h) - C(K-h)}}{2h\,D}`,
+    String.raw`\frac{\htmlData{term=bend}{C(K-h) - 2C(K) + C(K+h)}}{h^2\,D}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'First difference: a chance' },
+    { id: 'bend', label: 'Second difference: a density' },
+  ]}
+  lines={[
+    { code: 'slope = C[2:] - C[:-2]', term: 'slope' },
+    { code: 'above = -slope / (2 * h * D)', term: 'slope' },
+    { code: 'bend = C[:-2] - 2*C[1:-1] + C[2:]', term: 'bend' },
+    { code: 'density = bend / (h**2 * D)', term: 'bend' },
+  ]}
+/>
+
+We choose a law, compute the prices as averages, forget the law, and read it back.
+
+<PythonCell cell={cells.recover} />
+
+Two columns from prices, two from the law that we put in. The largest difference in the chances is 0.05 points. It comes from the distance between the strikes, not from an error.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Chances cannot be negative, they add up to 1, and their mean must be the forward. Puts must tell the same story as calls.
+
+<PythonCell cell={cells.check} before={[cells.recover]} />
+
+The mean uses both ends. Below 21,050 we know the total chance, 0.33%, and the average shortfall, and that is enough.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+We look at one strike 6% below the forward and change the distance to its neighbours, for three sizes of price error.
+
+<PythonCell cell={cells.sensitivity} before={[cells.recover]} />
+
+- The left arms fall: noise. The right arm is the same for all three: bias.
+- **With errors of 0.5 and strikes 100 apart the error is larger than the density itself** (above the dashed line).
+- With errors of 0.02 the best distance is still over 200 points. Closer strikes are not more information about the density, if you use only three of them.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Three prices at a time waste the others. A better way uses all prices at once: look for chances on a grid that are never negative, add up to 1, have the right mean, explain the prices, and do not zigzag. The last wish is a <Term id="smoothness-penalty">smoothness penalty</Term>. The prices are <strong>synthetic</strong>, with errors of 0.5.
+
+<PythonCell cell={cells.fit} before={[cells.recover, cells.sensitivity]} />
+
+- With almost no penalty the fit misses the prices by 0.15. The errors have size 0.5, so it has **learned the errors**. You see it in the zigzag.
+- With a large penalty it misses by 1.58. It is too stiff for the prices.
+- All three agree on the chance below 23,500 within 0.7 points. Look at the last column: below 21,000 they say 0.00%, 0.05% and 0.76%, and the truth is 0.30%.
+- **What the data cannot say:** anything about the shape below the lowest strike, 23,000 (the vertical line). What you see there is chosen by the penalty and by where the grid ends.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** chances of ranges between quoted strikes, with an error that you have computed.
+
+**Do not trust** a density at a point from three neighbouring quotes, and nothing below the lowest strike except the total and the average.
+
+**What I would do differently because of this:** report "ends below $K$" for quoted $K$ only, name $\mathbb Q$ in the same line, and draw the part without strikes in another colour.
+
+<SaveModel id="14.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.5 Reading a probability distribution out of option prices" file="14-5-density-from-prices" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the curve you see is not in the prices">
+
+**The curve was smoothed first.** Many programs fit a smile, turn it into prices at a thousand strikes and differentiate. The density is then smooth because the smile was. You see the problem when it goes below zero between two quotes, or when another fit of the same quality gives another hill.
+
+<Look at="small-errors-large-errors" step={1}>
+
+**Strikes are too close for their errors.** The picture turns into a comb. You see it when neighbouring bars jump from high to negative. Use every second or fourth strike, or fit all of them together.
+
+</Look>
+
+**A single price has a chance of its own.** A company with an offer on the table may end the month at exactly the offered price. Then the price line has a kink, and there is no density at that point. You see it when the bar grows each time you halve the distance.
+
+**The options can be exercised early.** Then a put also contains the value of the choice when to exercise. You see it when puts and calls give two different densities.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Five puts">
+
+Puts on an index with the same expiry, no interest:
+
+| Strike | 90 | 95 | 100 | 105 | 110 |
+|---|---:|---:|---:|---:|---:|
+| Price | 0.50 | 1.10 | 2.40 | 4.70 | 8.00 |
+
+(a) What is the chance, in these prices, of ending below 95? Give two numbers between which it lies. (b) Roughly how likely is it to end between 97.5 and 102.5? (c) A new quote says 2.90 for the strike 100. What is wrong with it?
+
+<Hint>
+
+Slopes for (a), one second difference for (b). For (c) compute the second difference at 100 again.
+
+</Hint>
+
+<Solution>
+
+(a) Left slope $(1.10 - 0.50)/5 = 0.12$, right slope $(2.40 - 1.10)/5 = 0.26$. The chance lies between **12% and 26%**.
+
+(b) $1.10 - 2 \times 2.40 + 4.70 = 1.00$. Divide by $h = 5$: about **20%**. (It is a weighted average over 95 to 105, so "roughly".)
+
+(c) $1.10 - 5.80 + 4.70 = 0$. The prices say that the index can end nowhere strictly between 95 and 105. That is possible in theory and absurd here. At 2.91 the butterfly would even be negative, and somebody would be paid for taking it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Below the last strike">
+
+The lowest strike of an index option is 23,000. Its put costs 37.33, $D = 0.9947$, and the slope there says that the chance of ending below is 4.3%. (a) If the index ends below 23,000, where does it end on average? (b) What is the largest chance of ending at 20,000 or lower that fits this put?
+
+<Hint>
+
+(a) $P/D$ is the chance times the average shortfall. (b) Everybody who ends at 20,000 or lower has a shortfall of at least 3,000.
+
+</Hint>
+
+<Solution>
+
+(a) $37.33/0.9947 = 37.53$. Divide by 0.0433: an average shortfall of 866 points. So at about **22,130**.
+
+(b) If the chance is $w$, these cases alone cost $3{,}000\,w$ on average. That cannot be more than 37.53. So $w \le 37.53/3{,}000 = 1.25\%$.
+
+In the law behind our example the chance is 0.02%. The prices allow anything from 0 to 1.25%. A model that says 1% and one that says 0.02% can both fit every quote.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+A chance from two slopes needs no model and no smoothing. Write `chance_between(strikes, puts, D, i)`. It returns the lower and the upper limit for the chance of ending below a strike, and `nan` twice if the three prices do not fit together.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The slope to the left of the strike is at most the chance of ending below it, because the price line of puts is convex. The slope to the right is at least that chance.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The strikes need not be evenly spaced. From these three prices alone, the range cannot in general be made narrower. With quotes that contain errors, a small overlap ("low above high") is no scandal. Then compare it with the error of a slope before you throw the quote away.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Are crash puts too dear?">
+
+"Index options contain a 6.9% chance of a monthly fall of more than 6%. In the last 240 months it happened 10 times, which is 4.2%. Are these puts too dear? Would you sell them?"
+
+<Hint>
+
+Three questions: is the 6.9% read correctly, how exact is the 4.2%, and what does the difference pay for?
+
+</Hint>
+
+<Solution>
+
+"I would check three things.
+
+**The reading.** Is 6.9% the slope of the put prices, or is it $N(-d_2)$ at the volatility of that strike? On a steep smile the second is far too high.
+
+**The count.** Ten events in 240 months. If months are independent, the <Term id="standard-error">standard error</Term> is $\sqrt{0.042 \times 0.958/240} = 1.3$ points. So the real chance may well be 2% or 6.5%. And today is not an average month: the chance depends on the volatility now.
+
+**The meaning.** Even if the real chance is exactly 4.2%, the gap is no mistake. The puts pay in months in which most people lose money, and people pay extra for that. Selling them earns the difference on average and loses a lot at the worst moment.
+
+So 'dear' is the wrong word. They contain a premium. Whether I sell depends on how much of a loss I can bear in exactly those months, and not on 6.9 against 4.2."
+
+A strong answer names $\mathbb P$ and $\mathbb Q$ without being asked.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The day before the verdict">
+
+A share trades at 100. Tomorrow a court decides. The share will then be worth exactly 120 or exactly 85. No interest. (a) What chance of 120 is in the share price? (b) Give $C(K)$ for all strikes. Where are the kinks, and how large are they? (c) Compute the second difference around 120 with $h = 5$ and with $h = 2.5$. What happens to the "density", and what to the chance? (d) A colleague fits a smooth smile to calls at 80, 90, 100, 110, 120 and 130 and shows you a density with one hill at 100. What do you say?
+
+<Hint>
+
+The mean under $\mathbb Q$ is the forward, 100. Between 85 and 120 only one of the two outcomes pays.
+
+</Hint>
+
+<Solution>
+
+(a) $120p + 85(1-p) = 100$ gives $p = 15/35 = 42.9\%$.
+
+(b) $C(K) = 100 - K$ for $K \le 85$, $C(K) = 0.4286\,(120 - K)$ for $85 \le K \le 120$, and 0 above. The slope is $-1$, then $-0.4286$, then 0. The kink at 85 is 0.5714 and the kink at 120 is 0.4286: exactly the two chances. This is the first part of the theorem, with slopes from the left and from the right.
+
+(c) With $h = 5$: $C(115) - 2C(120) + C(125) = 2.143$. Divided by $h^2$ it is 0.0857, divided by $h$ it is 0.4286. With $h = 2.5$ the "density" is 0.1714, twice as large, and the chance is again 0.4286. The density grows without limit when $h$ falls. That is the sign of a chance that sits in one point.
+
+(d) "The prices give exactly **no** chance of ending near 100: the second difference there is 0. The calls at 90, 100 and 110 cost 12.86, 8.57 and 4.29, and these three lie on a straight line. A law with a hill at 100 bends there. So your curve misses at least one of the three prices. Show me the misses next to the density."
+
+And the 42.9%? It follows from the share price alone. If people pay extra for protection against the bad verdict, the real chance of 120 is higher.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Slope:** $-C'(K)/D$ is the chance of ending above $K$, and $P'(K)/D$ the chance of ending below or at $K$.
+- **Bend:** $C''(K)/D = P''(K)/D = q(K)$, the density. For European options, a discount factor known today, and a density that is continuous at $K$.
+- **It is a density under $\mathbb Q$.** It mixes how often something happens with what people pay to avoid it. One day's prices cannot separate the two.
+- **The butterfly** is the density averaged around $K$. A negative one is a wrong price or free money.
+- **Errors** in the prices grow by $\sqrt6/h^2$. Chances of ranges survive this, densities at a point often do not.
+- **Outside the strikes** only the total chance and the average shortfall are known.
+- **On a smile $N(d_2)$ is not the chance** of ending above $K$. The slope of the smile belongs to it.
+
+This lesson keeps the promises of 0.4 and 9.6. It builds on 9.6 (butterflies), 10.2 (why these chances are not a forecast) and 14.3 (smiles). Lesson 14.4 used one result of this lesson in advance: a smile fits together only if its density is negative nowhere.
+
+<FinishLesson id="14.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

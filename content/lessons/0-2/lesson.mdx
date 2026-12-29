@@ -1,0 +1,624 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+If one input moves a little, how much does the answer move, and can you know that before it happens?
+
+</Question>
+
+<Intuition title="Every quantity has a steepness">
+
+You are walking up a hill in thick fog. You cannot see the top or the valley. You can still feel, under your feet, how steep the ground is right here. That is enough to know what the next step will do to your height.
+
+A curve on a chart is like that hill. The input runs along the ground and the output is the height. The steepness at your feet is called the <Term id="derivative">derivative</Term>. It answers one question: if I move the input by a small amount, by how much does the output move?
+
+Two things are worth noticing already. The steepness is a property of the place, not of the hill: ten metres on, it may be different. And it is a promise about the next step only. Nobody would cross a mountain by measuring the slope once at the car park and drawing a straight line.
+
+Quants use the word *sensitivity* for the same thing, and there is hardly a number on a trading desk that is looked at more often.
+
+</Intuition>
+
+<RealWorld title="What one more km/h costs you">
+
+<SceneBySlug slug="braking-cars" />
+
+A car brakes hard and loses 7 metres per second of its speed every second. How far does it go before it stops?
+
+It takes $v/7$ seconds to stop from $v$ metres per second. On the way its average speed is $v/2$. So it covers $v/2 \times v/7 = v^2/14$ metres. With the speed in km/h, which is 3.6 times larger, the distance is
+
+$$
+d(v) = \frac{(v/3.6)^2}{14}.
+$$
+
+| Speed | Metres to stop | Metres for one more km/h |
+|---:|---:|---:|
+| 50 km/h | 13.8 | 0.55 |
+| 100 km/h | 55.1 | 1.10 |
+
+The last column is the one a driver should know. At 100, each extra km/h costs twice the metres that it costs at 50, although it is the same car and the same extra speed.
+
+And you can use it at once. From 100 to 101 the slope predicts 1.10 extra metres. The formula gives 1.11. Nobody needs the formula for that any more. The slope is enough, as long as the step is small.
+
+</RealWorld>
+
+<Maths title="Rise over run, for a run that shrinks away">
+
+Take a function $f$, a point $x$ and a small step $h$. The output changes by $f(x+h) - f(x)$, the *rise*. The input changes by $h$, the *run*. Rise divided by run is the average slope over that step.
+
+<Statement kind="Definition" name="The derivative">
+
+$$
+f'(x) = \lim_{h\to 0}\frac{f(x+h) - f(x)}{h}
+$$
+
+if this limit exists and is the same number for $h > 0$ and for $h < 0$. Then $f$ is called differentiable at $x$.
+
+</Statement>
+
+$f'(x)$ is read "f prime of x". Another way to write it is $\frac{df}{dx}$: the change of $f$ per change of $x$. The symbol $\lim_{h\to0}$ means "the number this settles on as $h$ gets closer and closer to 0". We never set $h$ to 0, because then we would divide by zero.
+
+Turn the definition around and you get the sentence that every risk report rests on:
+
+$$
+f(x+h) \approx f(x) + f'(x)\,h.
+$$
+
+New value is old value plus slope times move. The straight line on the right-hand side is the <Term id="tangent">tangent</Term>. The error is not only small. It is small *compared with* $h$: divide it by $h$ and it still goes to zero.
+
+### A first slope, from the definition
+
+Let $f(x) = x^2$. Put it in:
+
+$$
+\begin{aligned}
+\frac{(x+h)^2 - x^2}{h} &= \frac{2xh + h^2}{h} \\[2pt]
+&= 2x + h \;\longrightarrow\; 2x.
+\end{aligned}
+$$
+
+For the car, $d(v) = v^2/(3.6^2\times14)$. The constant stays in front, so $d'(v) = 2v/(3.6^2\times14)$. At $v = 100$ that is 1.10 metres per km/h, the number in the table.
+
+### The slope of $e^x$ is $e^x$
+
+<Derivation>
+
+<Step>
+
+**Take $e^x$ out of the fraction.**
+
+$$
+\frac{e^{x+h} - e^x}{h} = e^x\,\frac{e^h - 1}{h}
+$$
+
+<Why>
+
+$e^{x+h} = e^x e^h$. So only one question is left: where does $(e^h-1)/h$ go as $h$ shrinks?
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Trap that fraction between two others.** For $h > 0$,
+
+$$
+1 \;\le\; \frac{e^h - 1}{h} \;\le\; e^h.
+$$
+
+<Why>
+
+Lesson 0.1 showed $\frac{u}{1+u} \le \log(1+u) \le u$ for $u > 0$. Put $u = e^h - 1$, so that $\log(1+u) = h$. This gives $\frac{e^h-1}{e^h} \le h \le e^h - 1$. The right half says that the fraction is at least 1. The left half says that it is at most $e^h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $h$ go to 0.** The cap $e^h$ goes to 1 and the floor is 1. So the fraction goes to 1, and
+
+$$
+\frac{d}{dx}e^x = e^x.
+$$
+
+<Why>
+
+For $h < 0$ write $h = -k$. Then $\frac{e^{-k}-1}{-k} = e^{-k}\,\frac{e^k-1}{k}$, and both factors go to 1. So the two sides agree, as the definition demands.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the reason $e$ is everywhere. It is the only base for which growth at any moment equals the amount that is there.
+
+### Sensitivities in a chain multiply
+
+<Statement kind="Theorem" name="The chain rule">
+
+If $g$ is differentiable at $x$, and $f$ is differentiable at $g(x)$, then
+
+$$
+\frac{d}{dx}\,f(g(x)) = f'(g(x))\; g'(x).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Call the move of the inner function $k$**, so $k = g(x+h) - g(x)$, and write $u = g(x)$. The outer function moves by
+
+$$
+f(u+k) - f(u) = \bigl(f'(u) + \varepsilon(k)\bigr)\,k,
+$$
+
+where $\varepsilon(k)$, read "epsilon of k", goes to 0 as $k$ does.
+
+<Why>
+
+This is the definition of $f'(u)$ written without a fraction: $\varepsilon(k)$ is the gap between the average slope over the step $k$ and the slope itself. We set $\varepsilon(0) = 0$, so the line also holds when the inner function does not move at all.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $h$ and let $h$ go to 0.**
+
+$$
+\bigl(f'(u) + \varepsilon(k)\bigr)\,\frac{k}{h} \;\longrightarrow\; f'(u)\,g'(x)
+$$
+
+<Why>
+
+$k/h$ goes to $g'(x)$ by definition. That also forces $k$ itself to 0, so $\varepsilon(k)$ goes to 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the stock moves 1.5 for each point of the index, and the option moves 0.6 for each unit of the stock, then the option moves 0.9 for each point of the index. That is all the chain rule says.
+
+It also gives the slope of the logarithm. It has one, because its curve is the curve of $e^x$ with the axes swapped, and that curve is nowhere flat. Since $e^{\log x} = x$, both sides have the same slope: $e^{\log x}\,(\log x)' = 1$. So $(\log x)' = 1/x$ for $x > 0$.
+
+You now have almost everything this course needs. Each line holds wherever the slopes on its right side exist.
+
+| Function | Slope |
+|---|---|
+| a constant | $0$ |
+| $x^n$ | $n\,x^{n-1}$ |
+| $e^{x}$ | $e^{x}$ |
+| $\log x$, for $x>0$ | $1/x$ |
+| $a\,f(x) + b\,g(x)$ | $a\,f'(x) + b\,g'(x)$ |
+| $f(x)\,g(x)$ | $f'(x)\,g(x) + f(x)\,g'(x)$ |
+| $f(g(x))$ | $f'(g(x))\,g'(x)$ |
+
+</Maths>
+
+<Animation title="What a slope looks like through a lens">
+
+There is a picture behind the word *limit*. Put a small window around one point of a curve and enlarge what is inside. If the curve has a derivative there, the picture becomes a straight line.
+
+<SceneBySlug slug="zoom-until-straight" />
+
+So "differentiable" means "straight when you look closely enough". Most price curves in this course are. The two exceptions in this animation are not curiosities. The corner is what an option pays on its last day. The rough curve is how a price moves in time.
+
+</Animation>
+
+<QuantUse title="How many shares cover an option you sold?">
+
+**An option desk.** A client buys 1,000 <Term id="call">calls</Term> from you. Each one gives the right to buy a stock at 100, the <Term id="strike">strike</Term>, in a year. The stock is at 100 and the model price is 10.4506. If the stock rises, the client gains and you lose. You want to own just enough shares to make up for it.
+
+<SceneBySlug slug="slope-traced" />
+
+The slope of the option price with respect to the stock price has a name, <Term id="delta">delta</Term>. Here it is 0.6368. If the stock goes to 101, the slope predicts $10.4506 + 0.6368 = 11.0874$. The model gives 11.0967.
+
+So each option you sold loses you about 0.64 when the stock rises by 1, and you <Term id="hedge">hedge</Term> 1,000 of them with 637 shares.
+
+<Aside>
+
+Where the price 10.4506 comes from is the subject of modules 10 and 11. The other inputs are an interest rate of 5% and a <Term id="volatility">volatility</Term> of 20%. For this lesson you only need that a price curve exists and that you can measure its slope.
+
+</Aside>
+
+**A bond desk.** A <Term id="zero-coupon-bond">zero-coupon bond</Term> pays 100 once, in $T$ years. Its <Term id="yield">yield</Term> $y$ is the yearly rate that it earns. In lesson 0.1 money grew by the factor $e^{yT}$ in $T$ years. To go back from the 100 at the end to the price today, divide by this factor: $P = 100\,e^{-yT}$. The chain rule gives the slope:
+
+$$
+\frac{dP}{dy} = 100\,e^{-yT}\times(-T) = -T\,P.
+$$
+
+A 10-year bond at 4% costs 67.03, and its slope is −670.3 per 1.00 of yield. Rates move in <Term id="basis-point">basis points</Term>, which are 0.0001. So one basis point costs 0.067 for each bond. On 10 million invested, that is 10,000 per basis point. The same money in a 2-year bond loses 2,000.
+
+That one line is how a desk states its risk to rates: not "we own 10 million of bonds", but "we lose 10,000 per basis point".
+
+<InYourPapers>
+
+Paper 2 looks at options with only days to live. Play the third step of the animation above again. How does the slope change between 95 and 105 when a week is left, compared with a year? What does that do to anyone who has to hedge such an option, and in which strikes would you expect it to show?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Counting contracts, or measuring slopes">
+
+<Compare title="Covering 1,000 calls you sold">
+
+<Without>
+
+"They have the right to buy 1,000 shares from me. So I buy 1,000 shares now and I am covered."
+
+The stock falls to 95. The shares lose 5,000 and the calls you sold get cheaper by 2,940. You are down **2,060**. You were not covered. You had made a bet that the stock would rise.
+
+</Without>
+
+<With>
+
+"Each call moves 0.6368 per unit of the stock. So I buy 637 shares."
+
+The stock falls to 95. The shares lose 3,185 and the calls get cheaper by 2,940. You are down **245**. If the stock rises to 105 instead, you are down 222.
+
+</With>
+
+</Compare>
+
+A small loss is left on *both* sides. The slope of the option changed on the way, and the 637 shares did not. Lesson 0.3 puts a number on that.
+
+<Compare title="Which bond is the safe one?">
+
+<Without>
+
+"Both bonds are from the same government and both yield 4%. They are equally safe, so I split my money between them."
+
+</Without>
+
+<With>
+
+"The slope of the 10-year is five times larger for the same money. If yields rise by one point, it loses 9.5% and the 2-year loses 2.0%. I need this money in two years, so all of it goes into the 2-year."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: protect a long bond with a short one">
+
+<ModelStep step="modelling">
+
+<Look at="slope-traced" />
+
+We are modelling the price of a 10-year bond as its yield moves. You own such bonds and cannot sell them now. The decision is how many 2-year bonds to sell against them, so that a rise in rates does not hurt. (You need not own these. A desk can borrow bonds, sell them, and buy them back later.) Sell too few and you still lose. Sell too many and you have made a new bet the other way.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Moves are small. On most days a yield changes by a few basis points.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The 2-year and the 10-year yield move by the same amount. They usually move together, but not equally. Lesson 16.3 returns to this.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One yield discounts every payment of a bond. Lesson 16.1 gives each payment a rate of its own.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The slope stays the same after the hedge is set up. It changes with the yield and with every day that passes, so the hedge has to be renewed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+A bond that pays a coupon $c$ once a year is a bundle of zero-coupon bonds. Slopes add up, so
+
+$$
+\begin{aligned}
+P(y) &= \sum_{t=1}^{T} c\,e^{-yt} + 100\,e^{-yT} \\
+P'(y) &= -\sum_{t=1}^{T} t\,c\,e^{-yt} - T\cdot100\,e^{-yT}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $y$ | Yield, continuously compounded | per year | 0.04 |
+| $T$ | Maturity | years | 10, and 2 |
+| $c$ | Coupon, paid once a year | per 100 | 3 |
+| $P$ | Price | per 100 | 91.27 |
+| $P'$ | Slope of the price | price per 1.00 of yield | the answer |
+| $h$ | Step used to measure a slope | per year | 0.0001 |
+
+$\sum_{t=1}^{T}$ means "add over the years 1 to $T$".
+
+</ModelStep>
+
+<ModelStep step="code">
+
+There are two ways to a slope. One is the formula. The other is to do what the definition says: move the input a little and divide.
+
+<EquationCode
+  tex={[
+    String.raw`P(y) = \htmlData{term=coupons}{\sum_{t=1}^{T} c\,e^{-yt}} + \htmlData{term=last}{100\,e^{-yT}}`,
+    String.raw`P'(y) \approx \frac{\htmlData{term=rise}{P(y+h) - P(y-h)}}{\htmlData{term=run}{2h}}`,
+  ]}
+  terms={[
+    { id: 'coupons', label: 'All the coupons' },
+    { id: 'last', label: 'The final payment' },
+    { id: 'rise', label: 'Rise' },
+    { id: 'run', label: 'Run' },
+  ]}
+  lines={[
+    { code: 't = np.arange(1, years + 1)' },
+    { code: 'coupons = np.sum(coupon * np.exp(-y * t))', term: 'coupons' },
+    { code: 'last = 100 * np.exp(-y * years)', term: 'last' },
+    { code: 'P = coupons + last' },
+    { code: '' },
+    { code: 'rise = price(y + h) - price(y - h)', term: 'rise' },
+    { code: 'run = 2 * h', term: 'run' },
+    { code: 'slope = rise / run' },
+  ]}
+/>
+
+The step goes to *both* sides of $y$. That makes the measured slope far more exact than a step to one side, because the bend of the curve cancels out. Lesson 0.3 shows why.
+
+Look at three things in the code. `def` gives a name to a calculation, as in problem 3 of lesson 0.1, so that you can use it again. `np.arange(1, years + 1)` makes the row 1, 2, 3 up to `years`. And `slope(f, x)` takes a *function* as its first input, so the same three lines can measure the slope of anything.
+
+<PythonCell cell={cells.slope} />
+
+Both ways agree: about −795.6. One basis point costs 0.08 per bond, and it takes 4.12 of the 2-year bonds to balance one 10-year.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+First a bond whose slope we know by hand. Then a harder question: how far can the straight line be trusted?
+
+<PythonCell cell={cells.check} before={[cells.slope]} />
+
+For one basis point the line is right to three decimals. For 100 it is wrong by 0.37 on a loss of 7.59. And the error has a pattern. Ten times the move gives about a *hundred* times the error. That is worth remembering for the next lesson.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What makes one bond more sensitive than another? Move one input at a time.
+
+<PythonCell cell={cells.sensitivity} before={[cells.slope, cells.check]} />
+
+Maturity matters most, by a wide margin. A coupon spreads some of the payments out earlier, but it also makes the bond more expensive, so the loss per basis point rises with it. A higher yield makes every distant payment worth less today, and then there is less to lose.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+In practice you may have no formula you trust, only days on which both the yield and the price moved. The slope is then the steepness of a cloud of points. This cell makes <strong>synthetic</strong> days, so that we know the truth.
+
+<PythonCell cell={cells.fit} before={[cells.slope]} />
+
+Two things to read here.
+
+- The slope comes out within about 1% of the true one, and the truth lies inside the printed 95% range. A year of quotes is enough to measure how a bond reacts. Lesson 3.3 explains such ranges.
+- On normal days the misses are the noise in the quotes. On the five large days, in the chart on the right, they are all on the same side: the bond did *better* than the line, whether yields rose or fell. That is not noise. It is a bend in the curve that a straight line cannot follow.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the slope for a normal day.** For moves of a few basis points the line and the true price cannot be told apart.
+
+**Do not trust it for a shock.** After a full percentage point the slope itself has changed.
+
+**What I would do differently because of this:** state a position by what it loses per basis point and not by its size, and measure the slope again after every large move.
+
+<SaveModel id="0.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.2 Derivatives as sensitivity" file="0-2-derivatives" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where a slope misleads you, or does not exist">
+
+<Look at="braking-cars" step={3}>
+
+**The step is too large.** From 100 to 150 km/h the line promises 55 extra metres and the car needs 69. A slope describes the ground under your feet and not the next valley.
+
+</Look>
+
+<Look at="zoom-until-straight" step={1}>
+
+**There is a corner.** On its last day a call pays $\max(S - K, 0)$, where $S$ is the stock price and $K$ the strike. At $S = K$ the slope is 0 on one side and 1 on the other. Someone who has to hold "delta" shares near the strike in the last hour is told to own all of them or none of them, and the answer flips with every small move.
+
+</Look>
+
+<Look at="zoom-until-straight" step={2}>
+
+**It is rough at every scale.** You can ask for the slope of an option's price with respect to the *stock*, because that curve is smooth. You cannot ask for the slope of a random price path with respect to *time*. It has none. Lesson 6.3 shows why, and lesson 7.2 builds the calculus that works anyway.
+
+</Look>
+
+**The numbers are noisy.** Rise over run divides by a tiny number. If the prices are rounded to 0.05 and your step is worth 0.01, the slope is mostly rounding. A smaller step is not always better, and lesson 1.3 finds the best one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four slopes">
+
+Find the derivatives of $3x^2$, of $5e^{2x}$, of $\log(4x)$ and of $x\,e^{-x}$.
+
+<Hint>
+
+The second and the third are chains. The last one is a product.
+
+</Hint>
+
+<Solution>
+
+- $3x^2$ gives $6x$.
+- $5e^{2x}$ gives $5\,e^{2x}\times 2 = 10\,e^{2x}$. The slope of the inner function $2x$ is 2.
+- $\log(4x)$ gives $\frac{1}{4x}\times4 = \frac1x$. The 4 disappears, because $\log(4x) = \log4 + \log x$ and $\log 4$ is a constant. This is why a log return is the same whether the price is quoted in rupees or in paise.
+- $x\,e^{-x}$ gives $1\cdot e^{-x} + x\cdot(-e^{-x}) = (1-x)\,e^{-x}$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One more loaf">
+
+A bakery's daily cost for $q$ loaves is $C(q) = 200 + 0.5q + 0.002q^2$. It bakes 300. A café offers 1.75 for one extra loaf. The baker says: "My loaves cost me 1.77 each on average, so I would lose money." Is that right?
+
+<Hint>
+
+The question is what the *next* loaf costs.
+
+</Hint>
+
+<Solution>
+
+The average is $C(300)/300 = 530/300 = 1.77$, so the baker's number is correct. It answers the wrong question.
+
+The next loaf costs $C'(q) = 0.5 + 0.004q$, which is $0.5 + 1.2 = 1.70$ at 300. The 200 for rent is paid either way. So the café's 1.75 leaves a profit of about 0.05, and the baker should say yes.
+
+Near 325 loaves the slope is 1.80, and then the same offer should be refused.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `units_to_sell(f, g, x)`. It measures the slope of two functions at `x` and says how many units of `g` protect one unit of `f`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.units} />
+
+<Hint>
+
+You own $f - n\,g$. Its slope is $f'(x) - n\,g'(x)$. For which $n$ is that zero? Measure each slope with a small step to both sides.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.units.solution} />
+
+The slopes are divided and not the prices, because it is the *changes* that have to cancel.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Which is larger?">
+
+Without a calculator: is $e^{\pi}$ or $\pi^{e}$ larger?
+
+<Hint>
+
+Take logs of both. The question becomes a comparison of $\frac{\log x}{x}$ at two points. Where does that function have slope zero?
+
+</Hint>
+
+<Solution>
+
+$e^\pi > \pi^e$ is the same as $\pi > e\log\pi$, and dividing by $e\pi$ turns that into
+
+$$
+\frac{\log e}{e} > \frac{\log \pi}{\pi}.
+$$
+
+Let $f(x) = \frac{\log x}{x} = x^{-1}\log x$. The product rule gives
+
+$$
+f'(x) = \frac{1 - \log x}{x^2}.
+$$
+
+It is positive for $x < e$, zero at $e$ and negative after it. So $f$ is at its highest at $x = e$, and nowhere else. Therefore $f(e) > f(\pi)$, and $e^\pi$ is larger. (The values are 23.14 and 22.46.)
+
+A strong answer explains the plan first: logs to bring the powers down, then a derivative to find the top of one curve. The calculation is short once the plan is said.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A bond that never ends">
+
+A perpetual bond pays $c$ at the end of every year for ever. Its price is
+
+$$
+P = \frac{c}{e^{y}-1}.
+$$
+
+By what share of its price does it fall per 1.00 of yield? Compute this at $y = 4\%$, and compare it with a zero-coupon bond.
+
+<Hint>
+
+Write $P = c\,(e^y-1)^{-1}$ and use the chain rule. Then divide by $P$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+P' &= -c\,(e^y-1)^{-2}\,e^y \\[2pt]
+\frac{P'}{P} &= -\frac{e^y}{e^y-1} = -\frac{1}{1-e^{-y}}
+\end{aligned}
+$$
+
+At $y = 0.04$ this is $-25.5$. For a zero-coupon bond the same ratio is $-T$. So a bond that pays for ever reacts to rates like a single payment 25.5 years away, and not like one that is infinitely far off. The distant payments are worth so little today that they hardly count.
+
+Note what happens as $y$ goes to 0: the ratio grows without limit. When rates are low, long bonds become dangerous.
+
+(The price formula is a geometric series: $c\,(e^{-y} + e^{-2y} + \cdots) = c\,\frac{e^{-y}}{1-e^{-y}}$.)
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The derivative:** $f'(x)$ is rise over run for a run that shrinks to nothing. It is the slope of the curve right at $x$.
+- **The use:** $f(x+h) \approx f(x) + f'(x)\,h$, for small moves.
+- **The chain rule:** sensitivities multiply along a chain.
+- **Two slopes to know by heart:** $e^x$ for $e^x$, and $1/x$ for $\log x$.
+- **The trap:** the slope changes as you move, and at a corner there is none.
+
+Lesson 0.3 deals with the error the straight line leaves behind. Lesson 0.5 does the same for several inputs at once. Lesson 1.3 asks how small a step a computer can take, 12.1 is devoted to delta, and 16.3 to bonds.
+
+<FinishLesson id="0.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

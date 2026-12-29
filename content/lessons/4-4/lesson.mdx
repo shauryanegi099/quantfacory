@@ -1,0 +1,602 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A fire station gets two calls a day on average. This week, two calls came forty minutes apart. Were they connected, or is that what random calls look like?
+
+</Question>
+
+<Intuition title="Chance does not spread things out">
+
+<SceneBySlug slug="weeks-of-calls" />
+
+Two calls a day does not mean one call every twelve hours. The calls do not know of each other. Each one falls where it falls, and so some fall close together and leave long gaps elsewhere.
+
+Our feeling says otherwise. Ask a friend to draw random dots on a line, and the dots will be spread out too evenly. Real chance looks lumpy, and people see patterns in the lumps.
+
+This lesson turns the counting of lesson 2.5 into something that happens in time. You will count events as they come, sort them into kinds, and give each one a size. The last step is how a sudden jump in a price is modelled.
+
+</Intuition>
+
+<RealWorld title="One engine for two calls a day">
+
+The station has one engine, and a call keeps it busy for an hour. Two calls a day is a rate of $\tfrac1{12}$ an hour. The wait until the next call is exponential (lesson 2.6), so the chance of no call during $t$ hours is $e^{-t/12}$.
+
+| Question | Calculation | Answer |
+|---|---|---:|
+| No call in a shift of 8 hours | $e^{-8/12}$ | 51.3% |
+| No call for a whole day | $e^{-2}$ | 13.5% |
+| Next call within the hour, while the engine is out | $1 - e^{-1/12}$ | 8.0% |
+
+Eight percent sounds small. But there are 730 calls a year, so about $730 \times 0.08 = 58$ times the next call comes within the hour, and the engine is still out.
+
+Now the neighbouring town closes its station. Its one call a day comes here too, independent of ours. The two streams merge into one with 3 calls a day. The chance of a clash rises to $1 - e^{-3/24} = 11.8\%$, and there are 1,095 calls. That makes 129 clashes a year. **Half as many calls more, and more than twice the clashes.** The average load does not show this.
+
+</RealWorld>
+
+<Maths title="Counting, waiting, sorting and adding up">
+
+Let $N_t$ be the number of events up to time $t$. It is a <Term id="counting-process">counting process</Term>: flat most of the time, and one step up at each event.
+
+<Statement kind="Definition" name="Poisson process">
+
+$N_t$ is a <Term id="poisson-process">Poisson process</Term> with <Term id="rate">rate</Term> $\lambda > 0$ if
+
+1. $N_0 = 0$,
+2. counts in stretches of time that do not overlap are independent,
+3. the count in any stretch of length $s$ is Poisson with mean $\lambda s$:
+
+$$
+\mathbb P(N_{t+s} - N_t = k) = e^{-\lambda s}\frac{(\lambda s)^k}{k!}.
+$$
+
+</Statement>
+
+Condition 2 is called <Term id="independent-increments">independent increments</Term>. The random walk of lesson 4.1 has it too. From condition 3, $\mathbb E[N_t] = \operatorname{Var}(N_t) = \lambda t$.
+
+### The gaps
+
+<Statement kind="Theorem" name="Waiting times">
+
+The wait for the first event of a Poisson process and the gaps after it are independent, and each is exponential with mean $1/\lambda$. The other way round, independent exponential waits with mean $1/\lambda$, laid end to end from time 0, give a Poisson process.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The first event.** Let $T_1$ be the time until it comes.
+
+$$
+\mathbb P(T_1 > t) = \mathbb P(N_t = 0) = e^{-\lambda t}
+$$
+
+<Why>
+
+"No event yet at time $t$" and "the first event comes after $t$" are the same statement. Put $k = 0$ into condition 3.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The next one.** If the first came at time $s$, then the gap after it is longer than $t$ with probability
+
+$$
+\mathbb P(\text{no event from } s \text{ to } s+t) = e^{-\lambda t}.
+$$
+
+<Why>
+
+By condition 2, the stretch after $s$ is independent of everything up to $s$. The answer does not contain $s$, so the second gap does not depend on the first. The same step works for every later gap.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the idea behind the first sentence of the theorem. (A full proof has to take care of $s$, which is itself random.) The second one is checked in Python below. It gives a recipe for simulation: draw a wait, move on, draw the next.
+
+### Where the events fall
+
+<Statement kind="Theorem" name="Uniform times">
+
+If exactly $n$ events came between 0 and $T$, then their times are distributed like $n$ independent uniform draws from that stretch, put in order.
+
+</Statement>
+
+For one event the proof is short. The chance that it came before $s$ is
+
+$$
+\begin{aligned}
+&\frac{\mathbb P(\text{one before } s)\,\mathbb P(\text{none after})}{\mathbb P(\text{one in total})} \\
+&= \frac{\lambda s\,e^{-\lambda s}\cdot e^{-\lambda(T-s)}}{\lambda T\,e^{-\lambda T}} = \frac sT.
+\end{aligned}
+$$
+
+With more events and more stretches the argument is the same. Now we can answer the question about the forty minutes.
+
+<Derivation>
+
+<Step>
+
+**Cut out the gaps.** Suppose all $n$ events lie more than $d$ apart. Remove a piece of length $d$ after each of the first $n-1$ events. What remains is a stretch of length $T - (n-1)d$ with $n$ events in it, anywhere.
+
+<Why>
+
+Moving the second event back by $d$, the third by $2d$ and so on keeps them in order exactly when every gap was longer than $d$. A shift does not change how likely a pattern is, because all places are equally likely.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare the two stretches.**
+
+$$
+\begin{aligned}
+&\mathbb P(\text{all gaps} > d) \\
+&\quad= \Bigl(1 - \frac{(n-1)\,d}{T}\Bigr)^n
+\end{aligned}
+$$
+
+<Why>
+
+Each of the $n$ independent events must lie in the shorter stretch, which has the share $\frac{T-(n-1)d}{T}$ of the whole. This needs $(n-1)d \le T$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For 14 calls in 168 hours and $d = 1$ hour, this is $(1 - \frac{13}{168})^{14} = 32.4\%$. So two calls within an hour are found in 67.6% of such weeks. If the number of calls is random too, it is 65%. Within forty minutes it is still about half of all weeks. So the forty minutes prove nothing.
+
+### Merging and sorting
+
+<Statement kind="Theorem" name="Merging and thinning">
+
+**Merging.** Two independent Poisson processes with rates $\lambda_1$ and $\lambda_2$, taken together, are a Poisson process with rate $\lambda_1 + \lambda_2$.
+
+**Thinning.** Let every event be of kind 1 with probability $p$, independently of all else, and of kind 2 otherwise. Then the two kinds are Poisson processes with rates $p\lambda$ and $(1-p)\lambda$, and they are independent of each other.
+
+</Statement>
+
+Merging follows from lesson 2.5: independent Poisson counts add up to a Poisson count. For one stretch of time, <Term id="thinning">thinning</Term> was the last problem of that lesson. Stretches that do not overlap stay independent, because neither the events nor the coin tosses of one stretch know anything of the other.
+
+### Events with a size
+
+Now give the $i$-th event a size $J_i$: the cost of a call, a claim, or the jump of a price.
+
+<Statement kind="Theorem" name="Compound Poisson process">
+
+Let $J_1, J_2, \dots$ be independent, with the same distribution as $J$, independent of $N$, and with a finite variance. The total $X_t = J_1 + \dots + J_{N_t}$ has
+
+$$
+\begin{aligned}
+\mathbb E[X_t] &= \lambda t\;\mathbb E[J] \\
+\operatorname{Var}(X_t) &= \lambda t\;\mathbb E[J^2].
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Suppose you knew the number of events.**
+
+$$
+\begin{aligned}
+\mathbb E[X_t \mid N_t] &= N_t\,\mathbb E[J] \\
+\operatorname{Var}(X_t \mid N_t) &= N_t\operatorname{Var}(J)
+\end{aligned}
+$$
+
+<Why>
+
+Given $N_t$, this is a sum of a known number of independent draws.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over the number.** For the mean, $\mathbb E[X_t] = \mathbb E[N_t]\,\mathbb E[J] = \lambda t\,\mathbb E[J]$. For the variance there are two parts:
+
+$$
+\underbrace{\lambda t\operatorname{Var}(J)}_{\text{random sizes}} + \underbrace{\lambda t\,(\mathbb E[J])^2}_{\text{random number}} = \lambda t\,\mathbb E[J^2].
+$$
+
+<Why>
+
+These are the tower property and the law of total variance (lesson 2.10). The second part is $\operatorname{Var}(N_t\,\mathbb E[J])$, and $\operatorname{Var}(N_t) = \lambda t$. The sum of a variance and a squared mean is the mean square.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+$X_t$ is called a <Term id="compound-poisson">compound Poisson process</Term>. The usual mistake is to put $\operatorname{Var}(J)$ into the formula. Jumps that are all exactly $-4\%$ have no variance, and still they are a risk, because you do not know how many will come.
+
+**What you can expect in advance.** $\lambda t$ is the predictable part of $N_t$. The difference $N_t - \lambda t$ goes up by one at each event and slides down steadily in between, and its average change is zero, whatever has happened before. The part taken away is called the <Term id="compensator">compensator</Term>. Lesson 4.6 builds on this idea, and lesson 8.8 needs it for prices that jump.
+
+</Maths>
+
+<Animation title="Two streams out of one">
+
+One call in four is serious. Sort the calls into two streams and ask whether one of them can warn you about the other.
+
+<SceneBySlug slug="two-kinds-of-calls" />
+
+This is why a model may treat large price jumps as a process of their own, next to all the small moves. Whether a market behaves like this is a question for its data. If days with many small moves also have more large ones, there are busy days and quiet days, and a single fixed rate is wrong. The test costs you one chart.
+
+</Animation>
+
+<QuantUse title="Two jumps a year, seen from a week and from a decade">
+
+A made-up share has an ordinary volatility of 15% a year. On top of it, the price jumps twice a year on average. A log jump has mean $-4\%$ and standard deviation $3\%$.
+
+**A risk manager** adds the variances for a year. For the jumps, $\mathbb E[J^2] = 0.04^2 + 0.03^2 = 0.0025$, so
+
+$$
+0.15^2 + 2 \times 0.0025 = 0.0275,
+$$
+
+and the volatility is $\sqrt{0.0275} = 16.6\%$. The jumps raise it by less than two points. It looks harmless, although 18% of the variance now comes from about two days in the year.
+
+**An options trader** sells options with one week to live, and sees something else.
+
+<SceneBySlug slug="jumps-over-a-horizon" />
+
+In 96 of 100 weeks there is no jump at all, and only the ordinary moves count. In the others the price falls at one moment, by 4% on average, with no chance to trade on the way. The average over all weeks describes neither case. This is why jumps are looked for in options with a short life. Lesson 14.9 prices options in such a model.
+
+<InYourPapers>
+
+Before you estimate a jump rate, work out what your data could show. How many jumps would you expect in the life of one contract, and in your whole sample? If no jump happened in the sample, could option prices still contain one? And if they do, is the rate in the prices the rate at which jumps really come, or the rate at which sellers want to be paid?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Clumps that mean nothing, and an average that hides a lot">
+
+<Compare title="Two jumps in one month">
+
+<Without>
+
+"Five jumps in two years, and two of them within a month. Jumps come in groups. Raise the jump rate for next month and pay more for protection."
+
+</Without>
+
+<With>
+
+"Five random dates in 504 trading days lie within 21 days of each other somewhere with a chance of 60%. This record is what a steady rate looks like. Keep the rate, and do not pay extra."
+
+</With>
+
+</Compare>
+
+<Compare title="A cushion for one week">
+
+<Without>
+
+"The typical weekly move is 2.3%. Three of those are 6.9%, and a normal week passes that once in 14 years. Set aside 6.9%."
+
+</Without>
+
+<With>
+
+"With jumps, a loss beyond 6.9% comes in 0.88% of weeks, about once in two years, and it is about 9% on average. The cushion is too small, and stop orders do not help against a jump. Halve the position or buy puts."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a week in a share that can jump">
+
+<ModelStep step="modelling">
+
+<Look at="jumps-over-a-horizon" step={0} />
+
+We are modelling the log return of a share over one week. The decision is how much money to set aside for the position, and whether "three typical moves" is enough.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Within a few weeks, jumps come without warning. If the date were known, everybody would trade before it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The number of jumps, their sizes and the ordinary moves are independent of each other.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rate is steady, and a jump does not make the next one more likely. In a crisis, shocks follow shocks.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+N &\sim \text{Poisson}(\lambda T) \\
+R &= \sigma\sqrt T\,Z + \sum_{i=1}^{N} J_i \\
+J_i &\sim \text{normal}(m, s^2)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $R$ | Log return over the horizon | none | random |
+| $T$ | Horizon | years | 7/365 |
+| $\sigma$ | Ordinary volatility | per square root of a year | 0.15 |
+| $\lambda$ | Rate of jumps | per year | 2 |
+| $m$, $s$ | Mean and standard deviation of a log jump | none | −0.04, 0.03 |
+| $Z$ | Standard normal draw | none | random |
+
+There is no trend in the ordinary moves. Over a week it would be tiny.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`N \sim \htmlData{term=count}{\text{Poisson}(\lambda T)}`,
+    String.raw`R = \htmlData{term=calm}{\sigma\sqrt T\,Z} + \htmlData{term=jumps}{\sum_{i=1}^{N} J_i}`,
+  ]}
+  terms={[
+    { id: 'count', label: 'How many jumps' },
+    { id: 'jumps', label: 'Sum of the jumps' },
+    { id: 'calm', label: 'Ordinary moves' },
+  ]}
+  lines={[
+    { code: 'N = rng.poisson(lam * T, paths)', term: 'count' },
+    { code: 'V = rng.standard_normal(paths)' },
+    { code: 'jumps = N*m + np.sqrt(N)*s*V', term: 'jumps' },
+    { code: 'Z = rng.standard_normal(paths)' },
+    { code: 'ordinary = sigma*np.sqrt(T)*Z', term: 'calm' },
+    { code: 'R = ordinary + jumps' },
+  ]}
+/>
+
+There is no loop over the jumps. The sum of $N$ independent normal draws is normal with mean $Nm$ and variance $Ns^2$, so one draw per path is enough. Where $N = 0$, the line gives 0.
+
+<PythonCell cell={cells.cushion} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The formulas for a year, the close pairs at the fire station, and the claim that exponential gaps build a Poisson count.
+
+<PythonCell cell={cells.check} before={[cells.cushion]} />
+
+All three agree. In the third, nothing in the code mentions a Poisson distribution. It adds up waits, and average and variance both come out at 14.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How often does a week lose more than 5%? One input moves at a time.
+
+<PythonCell cell={cells.sensitivity} before={[cells.cushion]} />
+
+The ordinary volatility moves the answer most. But you can measure it well within a few months. **The jump rate comes next, and you cannot.** Even when the rate is 2, one year in seven has no jump.
+
+The second table is the lesson in five lines. Compared with a normal curve of the same spread, a loss beyond three standard deviations is six times as frequent over a week, and hardly more frequent over ten years.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> daily moves with 50 true jumps, which come in groups. We look for them as one would in practice: every move beyond 4 ordinary days counts as a jump. You can load your own prices instead.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.cushion, cells.sensitivity]} />
+
+- We find 25 jumps out of 50. The others were smaller than 4 ordinary days and hide among them. So the rate comes out as 2.5 a year, when it was 5.
+- The average jump comes out as −6.0%, when it was −4%. We only see the large ones, and an average of the large ones is too large. The narrow range of ±0.6% does not warn you.
+- Five gaps last 5 days or less, and a steady rate would give 1.2 ± 2.1. This is what the model fails to explain. Here the clumps *are* a sign, because there are more of them than chance gives.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split** into many quiet weeks and a few in which the whole loss comes at once. It holds for any rate that is not large.
+
+**Do not trust the rate or the average size** if you only counted the jumps you could see. Rare small jumps and ordinary moves cannot be told apart.
+
+**What I would do differently because of this:** I choose the size of a one-week position for the week with a jump, and not for the typical week. And before I say that events come in clumps, I compute how many clumps chance would give.
+
+<SaveModel id="4.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.4 The Poisson process" file="4-4-poisson-process" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Events that do know of each other">
+
+**The rate changes.** More calls come in the evening than at four in the morning, and more trades come at the open than at noon. If the pattern is known, $\lambda t$ is replaced by the area under the changing rate, and the count is still Poisson. If the rate itself is random, with busy and quiet days, counts vary more than a Poisson count (lesson 2.5).
+
+**Events cause events.** A storm brings ten calls, and an aftershock follows an earthquake. Each event raises the rate for a while. Such a process is called <Term id="self-exciting">self-exciting</Term>, and lesson 19.7 looks at how orders in a market follow each other.
+
+<Look at="weeks-of-calls" step={2}>
+
+**Events keep their distance.** Trains on one line cannot follow each other within a minute. Then counts vary *less* than Poisson, and close pairs are missing. It looks more random than random.
+
+</Look>
+
+**The date is known.** The day of an election or of a company's results stands in the calendar. Only the size of the jump is random. A Poisson process spreads this jump over all days, and gets both the quiet days and the day itself wrong.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The night bell">
+
+A pharmacy on night duty is called once every two hours on average, at random times. The night lasts 8 hours. What is the chance of a night without a call? Of no call in the first three hours? When does the first call come, on average?
+
+<Hint>
+
+The rate is 0.5 an hour. Use $e^{-\lambda t}$ with the right length of time.
+
+</Hint>
+
+<Solution>
+
+A night without a call: $e^{-0.5\times8} = e^{-4} = 1.8\%$. No call in three hours: $e^{-1.5} = 22.3\%$. The first call comes after 2 hours on average, and this is also the average wait from any other moment of the night. (It counts the rare waits that last beyond the morning.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The repair shop">
+
+A shop gets 10 broken phones a day on average, as a Poisson process. A repair costs 60 on average, with a standard deviation of 40. The costs are independent of each other and of the number of phones. What are the mean and the standard deviation of the cost of a day? What would you get if you forgot that the number of phones is random?
+
+<Hint>
+
+$\mathbb E[J^2]$ is the variance plus the square of the mean.
+
+</Hint>
+
+<Solution>
+
+The mean is $10 \times 60 = 600$. $\mathbb E[J^2] = 40^2 + 60^2 = 5{,}200$, so the variance is 52,000 and the standard deviation 228.
+
+With exactly 10 phones every day it would be $\sqrt{10 \times 1{,}600} = 126$. The random number of phones is responsible for more of the variance than the random cost: 36,000 against 16,000.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `arrival_times(rate, end, rng)`. It returns the times of all events of a Poisson process between 0 and `end`, in order.
+
+<PythonCell cell={cells.arrivals} />
+
+<Hint>
+
+`rng.exponential(scale)` gives an exponential wait. Its argument is the *average wait* and not the rate. Start at 0, add one wait after the other, and stop when you pass `end`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.arrivals.solution} />
+
+There is a second way without a loop: draw the number of events with `rng.poisson(rate * end)`, draw that many uniform times, and sort them. Both give the same process. That is the theorem about uniform times.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A message within the hour">
+
+The chance that you get at least one message in the next hour is 87.5%. Messages come as a Poisson process. What is the chance of at least one in the next 20 minutes? In the next 10?
+
+<Hint>
+
+Work with the chance of *no* message. How do three periods of 20 minutes combine into an hour?
+
+</Hint>
+
+<Solution>
+
+No message in an hour: 12.5%. An hour is three independent stretches of 20 minutes, so for one of them the chance $x$ of silence satisfies $x^3 = 0.125$, and $x = 0.5$. At least one message in 20 minutes: 50%.
+
+For 10 minutes, $\sqrt{0.5} = 0.707$, so 29%.
+
+A strong answer names the wrong one, too: $87.5\%/3 = 29\%$ is not the chance for 20 minutes, because chances of "at least one" do not add up. Silence multiplies. And it says what was assumed: a steady rate, and no conversations, in which one message brings the next.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How fast does the bell come back?">
+
+The *excess kurtosis* of $X$ measures how much fatter its tails are than those of a normal (lesson 2.7). It is $c_4/c_2^2$, where $c_k$ is the $k$-th derivative at $u = 0$ of $\log\mathbb E[e^{uX}]$. Show that a compound Poisson process has
+
+$$
+\text{excess kurtosis} = \frac{\mathbb E[J^4]}{\lambda t\,(\mathbb E[J^2])^2},
+$$
+
+if $\mathbb E[e^{uJ}]$ is finite for $u$ near 0. Compute it for the jump part of the share in this lesson, after a week, a year and ten years. For a normal $J$, $\mathbb E[J^4] = m^4 + 6m^2s^2 + 3s^4$.
+
+<Hint>
+
+Condition on $N_t$. The average of $M^{N_t}$ for a Poisson count is $e^{\lambda t(M-1)}$.
+
+</Hint>
+
+<Solution>
+
+Let $M(u) = \mathbb E[e^{uJ}]$. Given $N_t = n$, the jumps are independent, so $\mathbb E[e^{uX_t} \mid N_t = n] = M(u)^n$. Average over $n$:
+
+$$
+\sum_n e^{-\lambda t}\frac{(\lambda t)^n}{n!}M(u)^n = e^{\lambda t(M(u) - 1)}.
+$$
+
+The logarithm is $\lambda t(M(u) - 1)$. Its $k$-th derivative at 0 is $\lambda t\,\mathbb E[J^k]$, because the derivatives of $M$ at 0 are the moments (lesson 2.11). For $k = 2$ this is the variance again. The ratio $c_4/c_2^2$ is the formula.
+
+Here $\mathbb E[J^4] = 13.63 \times 10^{-6}$ and $\mathbb E[J^2] = 0.0025$. The excess kurtosis is 57 after a week, 1.1 after a year and 0.11 after ten years. A normal has 0.
+
+It falls like $1/t$. So a smile that comes from jumps is steep for short options and flattens for long ones. Lesson 14.9 shows it in prices.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Poisson process:** separate stretches are independent, and a stretch of length $s$ holds a Poisson count with mean $\lambda s$.
+- **Gaps:** independent and exponential. Nothing is ever due.
+- **Clumps:** given their number, events fall like uniform draws. Close pairs are normal, so count them before you explain them.
+- **Sorting:** a coin toss splits one process into two independent ones.
+- **Sizes:** the sum of jumps has mean $\lambda t\,\mathbb E[J]$ and variance $\lambda t\,\mathbb E[J^2]$.
+- **Horizon:** jumps are all or nothing over a week, and nearly a bell over ten years.
+
+This lesson builds on 2.5 (Poisson counts) and 2.6 (exponential waits). Next, 4.5 asks what is known at each moment. Lesson 4.6 takes the predictable part out of a process, 8.8 adds jumps to a continuous price, and 14.9 prices options with them.
+
+<FinishLesson id="4.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

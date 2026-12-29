@@ -1,0 +1,615 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You know the slope of a function, and you see every move of its input. Can you rebuild the function by adding up slope times move? On a smooth path, yes. What goes wrong on a random one?
+
+</Question>
+
+<Intuition title="The corners that nobody counts">
+
+<SceneBySlug slug="square-corners" />
+
+Take a square and make each side a little longer. The new area is made of two long strips along the sides and one small square in the corner.
+
+The strips are the slope at work. For a side $s$ the area is $s^2$, the slope is $2s$, and slope times change is exactly the two strips. The corner is what the slope leaves out. If the change is small, the corner is tiny beside the strips. That is why ordinary calculus forgets it.
+
+Now let the side wobble, out and back, again and again. The strips of one move are taken back by the next. They cancel. The corners do not. Each one is a square, so it is never negative, whichever way the side moved.
+
+**Small things that cancel can be large and still disappear. Tiny things that all have one sign add up.** That is the whole lesson. The rest is about when "tiny" wins and when "many" wins.
+
+</Intuition>
+
+<RealWorld title="A rink that melts and freezes">
+
+A square ice rink has sides of 20 metres. Every night the frost makes them 1 metre longer. Every day the sun takes the metre away again.
+
+The keeper does not want to measure the area each time. They learned at school that the area changes by $2 \times \text{side} \times \text{change}$. So they write that down twice a day, with the side as it was before the change.
+
+| | Side before | Change | Goes into the record | True change |
+|---|---:|---:|---:|---:|
+| Night | 20 | +1 | +40 | +41 |
+| Day | 21 | −1 | −42 | −41 |
+| **Together** | | | **−2** | **0** |
+
+After 30 days the record has lost 60 m². The keeper orders a cover for 340 m², and it does not fit. The rink still has 400.
+
+Each line of the record is wrong by one corner, $1 \times 1$ metre. At night the corner was forgotten. By day it was taken away twice, once with each strip. Both mistakes point the same way.
+
+"Then measure more often," says a friend. "With small changes the rule becomes exact." Is that so? It depends on how the side moves.
+
+| The side | Moves | Size of one move | All corners together |
+|---|---:|---:|---:|
+| grows steadily from 20 to 30 m | 10 | 1 m | 10 m² |
+| | 100 | 0.1 m | 1 m² |
+| | 1,000 | 0.01 m | 0.1 m² |
+| wobbles at random, about 7.7 m in all | 60 | 1 m | 60 m² |
+| | 600 | 0.316 m | 60 m² |
+| | 6,000 | 0.1 m | 60 m² |
+
+In steady growth, ten times as many moves are each ten times smaller. The corners shrink a hundredfold, there are ten times more of them, and the total falls.
+
+A random side is different. Its moves mostly undo each other. To get about 7.7 metres away from the start in 60 random steps, each step must be 1 metre, since $\sqrt{60} = 7.7$. With 6,000 steps it takes $7.7/\sqrt{6{,}000} = 0.1$ metres each, and not one hundredth of a metre. Size squared times number stays the same.
+
+The friend is right about steady growth and wrong about the wobble.
+
+</RealWorld>
+
+<Maths title="Where the ordinary chain rule needs a smooth path">
+
+### What school calculus says
+
+<Statement kind="Theorem" name="The ordinary chain rule">
+
+Let the path $x_t$ have a continuous derivative $x'_t$ on $[0,T]$, and let $f$ have a continuous derivative $f'$. Then
+
+$$
+f(x_T) - f(x_0) = \int_0^T f'(x_t)\,x'_t\,dt.
+$$
+
+</Statement>
+
+In words: the change of $f$ is slope times speed, added up over time. This is the <Term id="chain-rule">chain rule</Term>.
+
+Put a <Term id="brownian-motion">Brownian path</Term> $B_t$ in place of $x_t$ and the formula has no meaning. With probability 1, $B_t$ has no derivative at any time (lesson 6.3). There is no speed to multiply with.
+
+Do we need the speed? Slope times *move* would do, and a random path has moves. So cut the time from 0 to $T$ at the points $0 = t_0 < t_1 < \dots < t_n = T$, write $\Delta x_i = x_{t_{i+1}} - x_{t_i}$, and hope that
+
+$$
+f(x_T) - f(x_0) \;\approx\; \sum_{i=0}^{n-1} f'(x_{t_i})\,\Delta x_i
+$$
+
+gets exact as the pieces get finer. This is what the rink keeper did. Now we can say precisely when it works.
+
+### What is left over
+
+<Statement kind="Theorem" name="When slope times move is enough">
+
+Let $x_t$ be continuous on $[0,T]$, and let $f$ have two continuous derivatives. Take finer and finer pieces, so that the longest one shrinks to 0. **If the squared moves add up to something that tends to 0**,
+
+$$
+\sum_i (\Delta x_i)^2 \longrightarrow 0,
+$$
+
+then $\sum_i f'(x_{t_i})\,\Delta x_i \longrightarrow f(x_T) - f(x_0)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the whole change as a sum of small changes.**
+
+$$
+f(x_T) - f(x_0) = \sum_i \bigl[f(x_{t_{i+1}}) - f(x_{t_i})\bigr]
+$$
+
+<Why>
+
+Every value between the first and the last appears once with a plus and once with a minus.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use Taylor on each piece.** There is a point $c_i$ between $x_{t_i}$ and $x_{t_{i+1}}$ with
+
+$$
+\begin{aligned}
+f(x_{t_{i+1}}) - f(x_{t_i}) ={}& f'(x_{t_i})\,\Delta x_i \\
+&+ \tfrac12 f''(c_i)\,(\Delta x_i)^2.
+\end{aligned}
+$$
+
+<Why>
+
+This is Taylor's theorem from lesson 0.3 with the remainder written exactly. After the slope, the remainder is half the second derivative at some point in between, times the squared move. It needs two continuous derivatives.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Bound what the slope leaves out.** Let $M$ be the largest value of $|f''|$ on the range of the path. Then
+
+$$
+\begin{aligned}
+\Bigl|\,f(x_T) - f(x_0) &- \sum_i f'(x_{t_i})\,\Delta x_i\Bigr| \\
+&\le \frac M2 \sum_i (\Delta x_i)^2
+\end{aligned}
+$$
+
+<Why>
+
+A continuous path on $[0,T]$ stays between a lowest and a highest value, and a continuous $f''$ has a largest size between them. So $M$ is a finite number that does not depend on the pieces. If the squares add up to nothing, the right side goes to 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a path with a continuous derivative, the condition holds. Its speed is never larger than some number $C$. A move over a time $h$ is then at most $Ch$, its square at most $C^2h^2$, and $n = T/h$ of them make at most $C^2\,T\,h$. That goes to 0 with $h$.
+
+### And on a Brownian path?
+
+Lesson 6.4 showed that the squared moves of Brownian motion do not add up to nothing. They add up to the time that has passed. This is its <Term id="quadratic-variation">quadratic variation</Term>. So the condition fails, and we can see by how much. Take $f(x) = x^2$, where the algebra is exact.
+
+<Derivation>
+
+<Step>
+
+**One piece.** For any two numbers $a$ and $b$,
+
+$$
+b^2 - a^2 = 2a\,(b-a) + (b-a)^2.
+$$
+
+<Why>
+
+Multiply out the right side: $2ab - 2a^2 + b^2 - 2ab + a^2$. These are the two strips and the corner.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All pieces.** With $a = B_{t_i}$, $b = B_{t_{i+1}}$ and $B_0 = 0$,
+
+$$
+B_T^2 = \sum_i 2B_{t_i}\,\Delta B_i \;+\; \sum_i (\Delta B_i)^2 .
+$$
+
+<Why>
+
+Add the line above over all pieces. On the left everything between start and end cancels. Nothing has been approximated.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let the pieces shrink.**
+
+$$
+\sum_i 2B_{t_i}\,\Delta B_i \;\longrightarrow\; B_T^2 - T
+$$
+
+<Why>
+
+The last sum tends to $T$ in <Term id="mean-square">mean square</Term>, by lesson 6.4: for $n$ equal pieces it has mean $T$ and standard deviation $T\sqrt{2/n}$. The left side of the line before does not depend on the pieces, so the first sum must tend to the rest.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Ordinary calculus promises $B_T^2$. The sum gives $B_T^2 - T$. **In the limit, the slope misses exactly the time that has passed**, whether the path went up or down.
+
+### Why only the second term makes trouble
+
+Would the third term of the Taylor series make trouble too? Compare the powers. A Brownian move over a time $h$ has the size $\sqrt h$. There are $T/h$ pieces.
+
+| Sum of | Size of one | Times $T/h$ pieces | With $T = 1$ and 10,000 pieces |
+|---|---:|---:|---:|
+| $\lvert\Delta B\rvert$ | $0.80\,h^{1/2}$ | $0.80\,T/\sqrt h$, grows | 80 |
+| $(\Delta B)^2$ | $h$ | $T$, stays | 1 |
+| $\lvert\Delta B\rvert^3$ | $1.60\,h^{3/2}$ | $1.60\,T\sqrt h$, vanishes | 0.016 |
+| $h\,\lvert\Delta B\rvert$ | $0.80\,h^{3/2}$ | $0.80\,T\sqrt h$, vanishes | 0.008 |
+| $h^2$ | $h^2$ | $T\,h$, vanishes | 0.0001 |
+
+The entries are averages. (The average size of a standard normal is $\sqrt{2/\pi} = 0.80$, and the average of its cubed size is twice that.)
+
+The square is the only power that neither explodes nor vanishes. On a smooth path, a move has the size $h$ and already the squares vanish. On a Brownian path **you have to go one term further, and only one**. This sentence is the plan for the whole module.
+
+</Maths>
+
+<Animation title="One recipe, two kinds of path">
+
+The recipe is the same on both sides: start at the right value and keep adding slope times move. Only the path differs.
+
+<SceneBySlug slug="smooth-or-rough" />
+
+Look at the last chart. Its scales are logarithmic, so a straight falling line means that each doubling of the pieces takes away the same share of the error. The smooth curve loses half of it each time. The Brownian path loses nothing.
+
+</Animation>
+
+<QuantUse title="Selling the square of a price">
+
+A bank sells a contract that pays the square of a share price after one year. Contracts on squared moves exist, and lesson 14.10 takes one apart. This one is a made-up, simpler cousin.
+
+The price is $S_0 = 100$ today. Suppose it moves like $S_t = 100 + 20B_t$, so the typical distance after a year is 20. Leave out interest.
+
+The trader knows the slope of $S^2$. It is $2S$. So they sell the contract for $100^2 = 10{,}000$ and hold $2S$ shares, adjusted all the time: 200 shares at a price of 100, 210 at 105. The hope is that the shares earn whatever the contract gains.
+
+<SceneBySlug slug="seller-of-squares" />
+
+Multiply out one move, and the hope is gone:
+
+$$
+\underbrace{S_{\text{new}}^2 - S_{\text{old}}^2}_{\text{owed}} \;-\; \underbrace{2S_{\text{old}}\,\Delta S}_{\text{earned by the shares}} = (\Delta S)^2.
+$$
+
+The trader loses the square of every move, up or down. Over the year these squares add up to $20^2 \times 1 = 400$. With daily trading the result is $-400$ give or take $400\sqrt{2/252} = 36$.
+
+So the contract does not cost 10,000. It costs **10,400**: the square of today's price, and the squares that will be collected on the way. The trader needs no opinion on where the price will go. They only need to know how much it will move.
+
+The same thing happens to everyone who sold an option and holds shares against its slope. There the square is multiplied by half the <Term id="gamma">gamma</Term>, as in lesson 0.3. Lesson 7.4 gives the general rule, and lesson 11.2 turns it into the Black-Scholes equation.
+
+<InYourPapers>
+
+Paper 2 compares two ideas about prices: they move continuously, or they jump. Go back to the table of powers. It was made for moves of size $\sqrt h$. Suppose that one move of the year is a fall of 5% that takes no time at all, however finely you cut. Which rows of the table change? And would the third term still be safe to drop for an option a few days before it expires?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Is the loss a mistake or a cost?">
+
+<Compare title="The price of the square">
+
+<Without>
+
+"The contract follows the square, the shares follow its slope, and the slope is what matters for small moves. We sell 1,000 contracts at 10,000 each and hedge. The risk is gone."
+
+</Without>
+
+<With>
+
+"Slope times move leaves out the squares, and they add up to 400 a year on every contract. At 10,000 we lose about 400,000, in a rising market as much as in a falling one. We ask 10,400."
+
+</With>
+
+</Compare>
+
+<Compare title="What to do about last year's loss">
+
+<Without>
+
+"We lost 400 per contract because we adjusted the shares only once a week. The hedge was too coarse. This year we trade every hour, and the loss will go away."
+
+</Without>
+
+<With>
+
+"Weekly trading gives $-400$ give or take 78. Trading 1,000 times gives $-400$ give or take 18. More trades make the loss certain and not smaller. Do not pay for faster trading. Put 400 into the price."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what must a squared price cost?">
+
+<ModelStep step="modelling">
+
+<Look at="seller-of-squares" step={1} />
+
+We are modelling the result of a trader who has sold the square of a price and holds shares against its slope. The decision is what to charge for the contract.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The trader can adjust the shares every day.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading costs nothing, and money earns no interest.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price moves like $100 + 20B_t$. Moves have the same typical size in money at every price level. Lesson 8.2 has a better model.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The size of the moves never changes, and the price never jumps.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_t &= S_0 + \nu B_t \\
+\text{result} &= S_0^2 + \sum_i 2S_{t_i}\,\Delta S_i - S_T^2 \\
+&= -\sum_i (\Delta S_i)^2 \;\approx\; -\nu^2 T
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_t$ | Price at time $t$ | money | 100 at the start |
+| $\nu$ | Spread of the price after one year, read "nu" | money per root of a year | 20 |
+| $T$ | Length of the contract | years | 1 |
+| $2S_{t_i}$ | Shares held before move $i$ | shares | about 200 |
+| $\Delta S_i$ | Move number $i$ | money | about 1.26 a day |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{have} = \htmlData{term=paid}{S_0^2} + \sum_i \htmlData{term=slope}{2S_{t_i}}\,\htmlData{term=move}{\Delta S_i}`,
+    String.raw`\text{result} = \text{have} - \htmlData{term=owed}{S_T^2}`,
+  ]}
+  terms={[
+    { id: 'paid', label: 'Paid at the start' },
+    { id: 'slope', label: 'Slope before the move' },
+    { id: 'move', label: 'The move' },
+    { id: 'owed', label: 'Paid out at the end' },
+  ]}
+  lines={[
+    { code: 'shares = 2 * S[:, :-1]', term: 'slope' },
+    { code: 'move = np.diff(S, axis=1)', term: 'move' },
+    { code: 'gain = (shares * move).sum(axis=1)' },
+    { code: '' },
+    { code: 'have = S0**2 + gain', term: 'paid' },
+    { code: 'owed = S[:, -1]**2', term: 'owed' },
+    { code: 'result = have - owed' },
+  ]}
+/>
+
+`S` is a table with one path in each row. `S[:, :-1]` takes every column but the last: the price *before* each move. `np.diff` with `axis=1` subtracts neighbours along each row.
+
+<PythonCell cell={cells.seller} />
+
+Look at the last line. Among 5,000 simulated years there is not a single good one. The best result is a loss of 288.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.seller]} />
+
+The loss is the sum of the squared moves on every single path, to all digits printed. That is algebra. What is *not* algebra is that this sum is nearly the same number everywhere. The third check runs the same code on a price that swings smoothly. There the leftover melts away: twenty times as many steps, one twentieth of the loss.
+
+(A side effect worth noticing. The average paid out, 10,370, is off by 30, because it varies wildly from path to path. The average result is off by 0.2. Subtracting the gain of the shares removed nearly all of the luck. Lesson 15.2 builds a method on that.)
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.seller]} />
+
+**The spread of a year matters most**, because it is squared: twice the spread costs four times as much. The number of years comes next, in proportion. The number of trades does not change the average loss at all. It changes only how certain the loss is.
+
+The chart shows the table of powers from the maths section. One line climbs, one falls, and the squares lie flat.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now turn it around. The seller's loss is a measuring device. Add up the squared moves of a price, and you can read off its spread. The prices are <strong>synthetic</strong>, so that we know the truth. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.seller]} />
+
+- One number for all days gives a spread of 21.5 with a narrow range. And it describes no single day: the true spread was 16 for 15 months and then 28.
+- The chart on the right shows it. If the spread never changed, the losses would climb along the dashed line. They run below it for more than a year, then turn upwards and catch up at the end.
+- The two halves disagree by far more than their ranges allow. So the *average* cost of the contract can be measured well, and its *next* cost can still be off by a lot. Lesson 3.11 models such changes.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the sign and the mechanism.** Whoever holds the slope of a curve that bends upwards, and owes the curve, pays the squares.
+
+**Do not trust the 400 as a forecast.** It is only as good as the guess of the spread, and that enters squared.
+
+**What I would do differently because of this:** when a hedged position loses a little every day, ask for the bend and the squared moves before asking who made a mistake.
+
+<SaveModel id="7.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.1 Why ordinary calculus fails on Brownian paths" file="7-1-leftover" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the two rules change places">
+
+<Look at="smooth-or-rough" step={1}>
+
+**The path is smooth after all.** Then the ordinary rule is right, and an extra term would be the mistake. Time itself is a smooth path. So is the value of a savings account at a fixed rate, and so is the average of a price up to now. Lesson 7.5 mixes smooth and rough inputs in one function.
+
+</Look>
+
+**The price jumps.** Let the price fall from 100 to 80 in one moment. The slope accounts for $2 \times 100 \times (-20) = -4{,}000$, and the square changed by $6{,}400 - 10{,}000 = -3{,}600$. The missing 400 is a whole year of squares, in one second. And now the third power counts too, because this move does not shrink when you cut finer. Lesson 8.8 writes the rule for that case.
+
+**You look too closely.** Measured from trade to trade, a real price jumps back and forth between the prices of buyers and sellers. The squares of these small bounces add up as well, and they say nothing about where the price is going. Real prices look more like Brownian motion over hours than over fractions of a second. Lesson 14.1 comes back to this.
+
+<Look at="square-corners" step={0}>
+
+**The slope is taken at another moment.** Give the rink keeper a second chance: let them use the side *after* each change. The night then adds 42, the day takes away 40, and the record ends 60 too *high*. With the average of both sides it is exactly right. So the answer depends on *when* the slope is read. On a smooth path this makes no difference in the limit. Here it decides everything, and lesson 7.2 is about the right choice for money.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The rink on three uneven days">
+
+The side goes from 20 to 22, then to 19, then to 21 metres. What does the keeper's record say about the change of the area? What is the true change? Check that the difference is the sum of the corners.
+
+<Hint>
+
+Three lines, each $2 \times \text{side before} \times \text{change}$. The corners are the squares of the changes.
+
+</Hint>
+
+<Solution>
+
+The record: $2\times20\times2 = 80$, then $2\times22\times(-3) = -132$, then $2\times19\times2 = 76$. Together $+24$.
+
+The truth: $21^2 - 20^2 = 41$.
+
+The difference is 17, and the corners are $4 + 9 + 4 = 17$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The cube of a Brownian path">
+
+Multiply out $(a + d)^3 - a^3$ with $a = B_{t_i}$ and $d = \Delta B_i$. You get three kinds of terms. Which of them survive when the pieces shrink? For $T = 1$ and 10,000 pieces, how large is the last kind?
+
+<Hint>
+
+$(a+d)^3 = a^3 + 3a^2d + 3ad^2 + d^3$. Use the table of powers. For the sum of $d^3$ with its signs, use $\mathbb E[d^6] = 15h^3$.
+
+</Hint>
+
+<Solution>
+
+- $3B_{t_i}^2\,\Delta B_i$: slope times move. It survives, and it is random.
+- $3B_{t_i}\,(\Delta B_i)^2$: half the second derivative, $\frac12 \times 6B$, times the square. Squares survive. This sum behaves like $3B_{t_i}\,h$ added up, so it tends to $3\int_0^T B_t\,dt$.
+- $(\Delta B_i)^3$: vanishes. Without the signs, the cubes add up to about $1.60 \times \sqrt{0.0001} = 0.016$. With the signs, the sum has mean 0 and standard deviation $\sqrt{10{,}000 \times 15 \times 0.0001^3} = 0.0004$.
+
+So $B_T^3$ is the sum of the first two kinds in the limit. Lesson 7.4 proves the step in the second line, where the square is replaced by the time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `leftover(x, f, slope)`: the change of $f$ along the path `x`, minus the sum of slope times move. Take the slope before each move. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.leftover} />
+
+<Hint>
+
+`np.diff(x)` gives the moves. `slope(x[:-1])` gives the slope at every point but the last.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.leftover.solution} />
+
+For the rink of problem 1 it prints 17. For a straight line it gives 0 on every path: without a bend there is nothing to lose.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The average slope is exact, so what is the fuss about?">
+
+A colleague says: "Use the average of the slope before and the slope after each move. For the square, that sum gives the change exactly, on any path. So ordinary calculus works on Brownian motion, and the extra term is an accident of your method." What is right about this, and what would you answer?
+
+<Hint>
+
+Check the claim for the square first. Then think of the trader who holds $2S$ shares. When do they know the average slope?
+
+</Hint>
+
+<Solution>
+
+The claim is right. $\frac12(2a + 2b)(b - a) = b^2 - a^2$, with no corner left. For other functions with three continuous derivatives the average slope is not exact on one piece, but what it misses is of third order, and that vanishes.
+
+But nobody can *hold* the average slope. It uses the price after the move. A trader chooses the shares first, and then the price moves. The sum with the slope before the move is the one that describes money, and there the squares appear.
+
+A strong answer ends with the general point. On rough paths there is not one integral but several, one for each rule about when the slope is read. Itô's choice, "before", fits gains from trading and has an average of 0 under a mild condition. The colleague's choice is called Stratonovich, keeps the ordinary chain rule, and is used in physics. Lessons 7.2 and 7.6 compare them.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How rough is too rough?">
+
+Suppose a path satisfies $|x_t - x_s| \le C\,|t-s|^a$ for all times $s, t$ in $[0,T]$, with fixed numbers $C$ and $a > 0$. For which $a$ does the ordinary rule hold for every $f$ with two continuous derivatives? What does your answer say about Brownian motion?
+
+<Hint>
+
+Cut $[0,T]$ into $n$ equal pieces and bound $\sum(\Delta x_i)^2$.
+
+</Hint>
+
+<Solution>
+
+With pieces of length $h = T/n$,
+
+$$
+\sum_i (\Delta x_i)^2 \le n\,C^2 h^{2a} = C^2\,T\,h^{2a-1}.
+$$
+
+For $a > \frac12$ this goes to 0, and the theorem of this lesson applies. A path may be too rough to have a slope and still obey the ordinary rule.
+
+For $a = \frac12$ the bound is $C^2T$ and proves nothing. Brownian motion stands right at the border. With probability 1 it satisfies such a bound for every $a < \frac12$, with a $C$ that depends on the path, but not for $a = \frac12$. (Lesson 6.3 looks at how rough it is.) It could not satisfy one for any $a > \frac12$, because its squares would then add up to 0 and not to $T$.
+
+So the extra term is not a matter of "random or not". It is a matter of roughness, and $\frac12$ is the border.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The leftover:** true change minus slope times move is about $\frac12\sum f''\,(\Delta x)^2$.
+- **Smooth paths:** moves of size $h$. The squares vanish and the ordinary chain rule holds.
+- **Brownian paths:** moves of size $\sqrt h$. The squares add up to the time, so $\sum 2B\,\Delta B \to B_T^2 - T$.
+- **One more term, and only one:** sizes add up without limit, squares add up to $T$, cubes vanish.
+- **In money:** who holds the slope and owes the curve pays the squares, and trading faster only makes that certain.
+
+This lesson builds on 0.3 (Taylor), 6.3 (no slope anywhere) and 6.4 (the squares add up to the time). Next, 7.2 gives the sum $\sum 2B\,\Delta B$ a name and a limit, and says when the slope must be read. Lesson 7.4 finds the leftover for every smooth function.
+
+<FinishLesson id="7.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

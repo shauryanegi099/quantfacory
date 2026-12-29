@@ -1,0 +1,594 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Empty a jar of coins on the table. Do you add them up one by one as they lie there, or do you sort them first?
+
+</Question>
+
+<Intuition title="Sort first, then count">
+
+<SceneBySlug slug="sort-the-coins" />
+
+Most people sort. With sorted coins you need only two things for each kind: its value, and how many there are. Where a coin lay on the table does not matter.
+
+At school you learned the other way. The area under a curve was cut into thin upright strips, from left to right, in the order in which the points lie on the axis. This is the **Riemann integral**.
+
+The <Term id="lebesgue-integral">Lebesgue integral</Term> is the way of the sorted coins. It cuts the *other* axis, the axis of the values, and asks: on how large a set does the function reach this height? For that it needs a way to say "how large", and lesson 5.2 gave us one: a measure.
+
+For nice curves both ways give the same number. The second way also works when there is no axis to walk along, for example when the outcomes are "all possible futures of a price". That is why probability uses it.
+
+</Intuition>
+
+<RealWorld title="Two engines for one town">
+
+A small town makes its own electricity. On a typical day its demand looks like this (made-up numbers):
+
+| Demand | Hours of the day |
+|---:|---:|
+| 2 MW | 10 |
+| 3 MW | 8 |
+| 5 MW | 4 |
+| 8 MW | 2 |
+
+There are two kinds of engine. A **steady plant** costs 600 a day for each MW of size, and 10 for each MWh it makes. A **peak engine** costs only 150 a day for each MW, but 70 for each MWh. How much of each should the town have?
+
+The total, 80 MWh, does not help. Neither does the average demand of 3.3 MW. Cut the day into layers instead:
+
+| Layer of demand | Hours in use | Energy |
+|---|---:|---:|
+| from 0 to 2 MW | 24 | 48 MWh |
+| from 2 to 3 MW | 14 | 14 MWh |
+| from 3 to 5 MW | 6 | 12 MWh |
+| from 5 to 8 MW | 2 | 6 MWh |
+
+The energies add up to 80 again. But now each row is a decision of its own. The steady plant costs 450 more per MW and saves 60 on each MWh, so it pays off for layers in use for more than $450/60 = 7.5$ hours. The first two layers are, the other two are not. So **3 MW steady and 5 MW peak**, for 4,430 a day. With the steady plant alone it would be 5,600, and with peak engines alone 6,800.
+
+*When* in the day the demand is high never mattered. For each level, only the number of hours above it did.
+
+</RealWorld>
+
+<Maths title="From questions to averages">
+
+We have $(\Omega, \mathcal F, \mathbb P)$ from lesson 5.2. A random variable gives each outcome $\omega$ a number $X(\omega)$. Two things must be made exact: which $X$ are allowed, and what their average is.
+
+### Which quantities are settled
+
+<Statement kind="Definition" name="Measurable">
+
+Let $\mathcal G$ be a sigma-algebra on $\Omega$. A function $X$ from $\Omega$ to the numbers is <Term id="measurable">measurable</Term> with respect to $\mathcal G$ if, for every number $x$, the set $\{X \le x\}$ belongs to $\mathcal G$.
+
+</Statement>
+
+Read $\mathcal G$ as the questions that your information can answer (lesson 5.1). Then the definition says: **you can answer "is $X$ at most $x$?" for every $x$**. In other words, your information settles the value of $X$.
+
+If the information is a message, this becomes very concrete.
+
+<Statement kind="Theorem" name="Settled means constant on each message">
+
+Suppose the information splits $\Omega$ into finitely many groups, one for each message. Then $X$ is measurable exactly when it is constant on every group.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**If $X$ is constant on every group, it is measurable.**
+
+<Why>
+
+Then $\{X \le x\}$ consists of whole groups, namely those whose value is at most $x$. Every union of groups is an event.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $X$ takes two values $a < b$ inside one group, it is not.**
+
+<Why>
+
+The set $\{X \le a\}$ holds one part of that group and leaves out another part. But every event of $\mathcal G$ holds a group as a whole or not at all, because the message cannot tell its members apart.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So "measurable" means "a function of the message". This holds in general: for any random variable $Y$, a quantity $X$ is measurable with respect to the information in $Y$ exactly when $X = h(Y)$ for some Borel function $h$. We use this on trust.
+
+When people say only "measurable", they mean with respect to the whole list $\mathcal F$. That is a weak demand. Sums, products and limits of measurable functions are measurable again, and so is the largest of a list of them. So whatever you can compute step by step passes.
+
+### The average, in four steps
+
+<Statement kind="Definition" name="Expected value as a Lebesgue integral">
+
+1. For the <Term id="indicator">indicator</Term> of an event, $\mathbb E[\mathbf 1_A] = \mathbb P(A)$.
+2. For a <Term id="simple-function">simple function</Term>, with finitely many values, $a_i$ on the event $A_i$ and no overlaps, $\mathbb E[X] = \sum_i a_i\,\mathbb P(A_i)$.
+3. For $X \ge 0$, take simple functions $X_n$ that climb to $X$ from below. Then $\mathbb E[X] = \lim_n \mathbb E[X_n]$. The limit may be infinite.
+4. For any other $X$, let $X^+ = \max(X, 0)$ and $X^- = \max(-X, 0)$. Then $\mathbb E[X] = \mathbb E[X^+] - \mathbb E[X^-]$, if not both are infinite.
+
+</Statement>
+
+Step 2 is the heap of sorted coins. Step 3 needs simple functions that climb to $X$, and here they are: **round down**, to halves, then to quarters, then to eighths.
+
+$$
+X_n = \min\Bigl(\frac{\lfloor 2^n X\rfloor}{2^n},\; n\Bigr)
+$$
+
+The brackets $\lfloor\;\rfloor$ mean "round down to a whole number". The cap at $n$ keeps the number of values finite. Where $X = 2.718$, we get $X_3 = 2.625$ and $X_4 = 2.6875$, and so on upwards. Any other climbing sequence leads to the same limit. Lesson 5.4 contains the theorem behind that (monotone convergence).
+
+You will see three ways to write the same thing:
+
+$$
+\mathbb E[X] = \int_\Omega X\,d\mathbb P = \int_\Omega X(\omega)\,\mathbb P(d\omega).
+$$
+
+A quantity is called <Term id="integrable">integrable</Term> if $\mathbb E|X| < \infty$. This is the same as saying that both parts in step 4 are finite. For integrable quantities all the rules hold that you would expect:
+
+- $\mathbb E[aX + bY] = a\,\mathbb E[X] + b\,\mathbb E[Y]$.
+- If $X \le Y$, then $\mathbb E[X] \le \mathbb E[Y]$.
+- If $X = Y$ almost surely, then $\mathbb E[X] = \mathbb E[Y]$. Null sets are invisible to averages.
+- $|\mathbb E[X]| \le \mathbb E|X|$.
+
+### The average in layers
+
+<Statement kind="Theorem" name="Layers">
+
+For every random variable $X \ge 0$,
+
+$$
+\mathbb E[X] = \int_0^\infty \mathbb P(X > x)\,dx.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write each value as a pile of thin layers.**
+
+$$
+X(\omega) = \int_0^\infty \mathbf 1\{X(\omega) > x\}\,dx
+$$
+
+<Why>
+
+The indicator is 1 for all levels $x$ below $X(\omega)$ and 0 above. So the integral is the length of the stretch from 0 to $X(\omega)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average both sides, and swap the two averages.**
+
+$$
+\mathbb E[X] = \int_0^\infty \mathbb E\bigl[\mathbf 1\{X > x\}\bigr]\,dx
+$$
+
+<Why>
+
+First over levels and then over outcomes, or the other way round: for quantities that are never negative the order makes no difference. This is Tonelli's theorem, which we use on trust. It is adding up a table by rows or by columns.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average of an indicator is a probability**, and the formula is there.
+
+<Why>
+
+This is step 1 of the definition.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If $X$ takes only the values 0, 1, 2, …, all layers have thickness 1 and the integral becomes the sum $\mathbb P(X > 0) + \mathbb P(X > 1) + \cdots$.
+
+### One formula for lumps and densities
+
+In module 2 you had a sum for discrete random variables and an integral for continuous ones. They are the same integral. For every Borel function $g$ for which the average exists,
+
+$$
+\mathbb E[g(X)] = \int g(x)\,dF(x).
+$$
+
+The right side averages $g$ over the number line, with the measure that belongs to the distribution function $F$ (lesson 5.2). Where $F$ jumps, it adds value times jump. Where $F$ has a density $f$, it adds $g(x)f(x)\,dx$.
+
+A day without rain has a chance of 60%, and on the other days the amount is exponential with a mean of 8 mm. Then the average is $0.6 \cdot 0 + 0.4 \cdot 8 = 3.2$ mm. In layers there are no two cases to look at: $\int_0^\infty 0.4\,e^{-x/8}\,dx = 3.2$.
+
+### Old integral, new integral
+
+<Statement kind="Theorem" name="When strips work">
+
+A bounded function on $[a,b]$ has a Riemann integral exactly when the points at which it is not continuous form a set of length 0. In that case the Lebesgue integral gives the same number.
+
+</Statement>
+
+We use this on trust as well. It means that nothing you learned about areas is lost. The next animation shows a function on the other side of the line.
+
+</Maths>
+
+<Animation title="The same area, cut both ways">
+
+<SceneBySlug slug="strips-or-layers" />
+
+Strips need neighbours to be alike: inside most thin strips the function must not change much. Layers do not care about neighbours. They ask, for each level, how long the set is on which the function is above it. Scattered pieces are fine, and so is dust.
+
+You may never meet the third function in practice. What you will meet are averages over outcomes that have no left and right, such as whole price paths.
+
+</Animation>
+
+<QuantUse title="Options, sold by the layer">
+
+**On an options desk** a call is a stack of layers. For a price $S_T$ and a strike $K$,
+
+$$
+\max(S_T - K, 0) = \int_K^\infty \mathbf 1\{S_T > s\}\,ds.
+$$
+
+Average under the risk-neutral probability $\mathbb Q$ and discount:
+
+$$
+C = e^{-rT}\int_K^\infty \mathbb Q(S_T > s)\,ds.
+$$
+
+<SceneBySlug slug="call-in-layers" />
+
+A client who believes in a moderate rise does not need all the layers. The layers from 100 to 120 cost 7.20 of the 10.45, which is 69%. This product is a <Term id="call-spread">call spread</Term>. Since it is a stack of layers, its price is the difference of two calls, whatever model stands behind them.
+
+**In reinsurance and credit** whole businesses are built this way. One company carries the losses up to 10, the next one those from 10 to 50, a third one all above that. The average loss in the layer from $a$ to $b$ is $\int_a^b \mathbb P(L > x)\,dx$. A layer far out is reached seldom, and everything about its price depends on the tail.
+
+**In a backtest** the word to remember is *measurable*. A trading rule for the morning must be measurable with respect to what is known in the morning. If your code computes a position from the closing price, the position is a function of something else.
+
+<InYourPapers>
+
+Take each quantity on the right side of your regression. Which information settles its value, and at what moment does that information exist? When you compare prices of options with neighbouring strikes, which layer are you looking at, and what must be true about the two quotes before their difference means anything?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The average hides the layers">
+
+<Compare title="Engines for the town">
+
+<Without>
+
+"The steady plant makes electricity for 10 and the peak engine for 70. So the steady plant is seven times cheaper. Build all 8 MW of it." Cost: 5,600 a day.
+
+</Without>
+
+<With>
+
+"The top 5 MW are in use for 6 hours a day or less. For them, size costs more than fuel. Build 3 MW steady and 5 MW peak." Cost: 4,430 a day.
+
+</With>
+
+</Compare>
+
+<Compare title="Covering the losses above 10">
+
+<Without>
+
+"Loan book A loses 4 every year. Loan book B loses nothing in nine years out of ten and 40 in the tenth. Both lose 4 on average, so we cover the losses above 10 for a fee of 1 a year, for either book."
+
+</Without>
+
+<With>
+
+"The layer above 10 is never reached by book A. Book B reaches it with a chance of 10% and then costs us 30, so 3 on average. We take A for a fee of 1 and refuse B."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does each layer of a call cost?">
+
+<ModelStep step="modelling">
+
+<Look at="call-in-layers" step={1} />
+
+We are modelling the price of a share in one year, and the cost of the layers of an option on it. The decision: a client wants to be paid for a rise from 110 to 130 and for nothing beyond. What do we charge?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The option pays only at the end, and only the final price counts.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Whoever sells the layer will be able to pay.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One volatility, 20%, describes the chance to end above every level. Real quotes show different ones for low and high strikes.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Choose a thickness $w$ and levels $s_0 = K,\; s_1 = K + w,\; s_2 = K + 2w$ and so on. A layer from $s_i$ to $s_{i+1}$ pays $w$ if the price ends above its top. It pays nothing if the price ends below its bottom. So its cost lies between two numbers. Added up over all layers:
+
+$$
+\begin{aligned}
+C &\ge e^{-rT}\sum_i w\,\mathbb Q(S_T > s_{i+1}) \\
+C &\le e^{-rT}\sum_i w\,\mathbb Q(S_T > s_i)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_T$ | Price in one year | money | simulated under $\mathbb Q$ |
+| $K$ | Strike, the lowest level | money | 100 |
+| $s_i$ | Bottom of layer $i$ | money | $K + iw$ |
+| $w$ | Thickness of a layer | money | 2 |
+| $r$, $T$ | Rate, time | per year, years | 0.05, 1 |
+| $\sigma$ | Volatility | per year | 0.20 |
+
+The code stops at a highest level, 400. Then the lower sum is the discounted average of a simple function: the payoff, rounded down.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=disc}{e^{-rT}} \sum_i \htmlData{term=thick}{w}\;\htmlData{term=chance}{\mathbb Q(S_T > s_i)}`,
+  ]}
+  terms={[
+    { id: 'chance', label: 'Chance to end above a level' },
+    { id: 'thick', label: 'Levels, a step of w apart' },
+    { id: 'disc', label: 'Discount' },
+  ]}
+  lines={[
+    { code: 'levels = np.arange(low, high + width / 2, width)', term: 'thick' },
+    { code: 'chance = np.array([np.mean(prices > s) for s in levels])', term: 'chance' },
+    { code: 'discount = np.exp(-r * T)', term: 'disc' },
+    { code: 'below = discount * width * chance[1:].sum()' },
+    { code: 'above = discount * width * chance[:-1].sum()' },
+  ]}
+/>
+
+`np.mean(prices > s)` is the average of an indicator, which is a probability. The two last lines differ in one place only: the top or the bottom of each layer.
+
+<PythonCell cell={cells.layers} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.layers]} />
+
+The gap halves when the layers get half as thick, and the average of the payoffs stays inside. This is step 3 of the definition, done by a computer.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.layers, cells.check]} />
+
+The volatility matters most: from 15% to 30% the whole call goes from 8.59 to 14.23. The first chart shows where this comes from. The layer from 100 to 110 hardly changes, and the layers above 130 grow to several times their size. So a client who gives up the high layers also gives up most of the dependence on volatility.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now we get a list of option prices from a <strong>synthetic</strong> market. Its secret recipe is not a single bell curve. A hurried analyst measures one volatility from a year of past returns and uses it for every layer. We compare layer by layer.
+
+<PythonCell cell={cells.fit} before={[cells.layers, cells.check, cells.sensitivity]} />
+
+Neighbouring quotes give the cost of each layer without any model. For the whole call at 100 the model comes out right, 10.31 against 10.32. But it charges too much for the layers from 110 to 160 and too little for those below. For the client's layers it says 4.34, and the quotes say 4.12.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the cutting.** It is an identity. It holds for every model and for every list of prices.
+
+**Do not trust one volatility for all layers.** It was nearly right for the sum of all layers above 100, and wrong for most of the single ones.
+
+**What I would do differently because of this:** quote 4.12 plus a margin, from the two option prices at 110 and 130, and use a model only for layers that nobody quotes.
+
+<SaveModel id="5.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.3 Measurable functions and the Lebesgue integral" file="5-3-lebesgue-integral" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Averages that do not exist">
+
+**Infinity minus infinity.** Divide one bell-curve number by another, independent one. The result is as often positive as negative, and it is tempting to say that its average is 0. But the chance to be above $x$ shrinks only like $\frac{1}{\pi x}$, and the layers of the positive part add up to infinity. So do those of the negative part. There is no average, and the average of simulated values jumps for ever.
+
+**An infinite price.** Suppose you replace the bell curve for the log return by a distribution whose tails shrink like a power, because real returns have <Term id="heavy-tail">heavy tails</Term>. Then the average of the *price*, $\mathbb E[e^X]$, is infinite, and so is every call. The model looks more realistic and cannot price anything. Ask whether an average is finite before you simulate it.
+
+**The order of adding.** The sum $1 - \frac12 + \frac13 - \frac14 + \cdots$ comes out as $\ln 2$ if you add from left to right, and can come out as something else if you take the terms in another order. The Lebesgue integral refuses such cases, since the sizes $1 + \frac12 + \frac13 + \cdots$ add up to infinity. This is a protection: a set of outcomes has no order, so an average must not depend on one.
+
+<Look at="call-in-layers" step={2}>
+
+**Layers for negative values.** The formula $\int_0^\infty \mathbb P(X > x)\,dx$ needs $X \ge 0$. A payoff is never negative, but a profit can be. Split it into $X^+$ and $X^-$ first (problem 5).
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A prize, twice">
+
+A prize is 0 with chance 50%, 10 with chance 30% and 50 with chance 20%. Compute its average (a) by value and (b) in layers. (c) A sponsor pays only the part of the prize above 10. What does that cost on average?
+
+<Hint>
+
+There are two layers: from 0 to 10, and from 10 to 50. How likely is the prize to be above the bottom of each?
+
+</Hint>
+
+<Solution>
+
+(a) $10 \cdot 0.3 + 50 \cdot 0.2 = 13$.
+
+(b) From 0 to 10: thickness 10, reached with chance 50%, so 5. From 10 to 50: thickness 40, reached with chance 20%, so 8. Together 13.
+
+(c) That is the second layer: 8. The layers give you this answer for free.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. What do two days settle?">
+
+A price starts at 100 and moves up or down by 1 on each of three days. You have seen the first two days. Which of these are measurable with respect to your information? (a) The price after day 2. (b) The number of ups in the first two days. (c) The highest price up to the end of day 3. (d) The number 7. Is there a case in which you *know* (c) although it is not measurable?
+
+<Hint>
+
+There are four messages: up-up, up-down, down-up, down-down. Each stands for two outcomes. Is the quantity the same on both?
+
+</Hint>
+
+<Solution>
+
+(a) and (b) are functions of the message, so yes. (d) is constant everywhere, so yes, with any information at all.
+
+(c) is not. After up-up the price is 102, and the highest price will be 103 or 102, depending on day 3.
+
+After down-down the price is 98, and the highest price stays 100, the start. After up-down it stays 101. So sometimes you know (c). Measurable means that the value is settled **for every message**.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `mean_by_layers(values, probs)`. It gets the values of a random variable that is never negative, in any order, and their probabilities. It gives back the average, computed in layers. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.byLayers} />
+
+<Hint>
+
+Sort the values. The layers run from 0 to the lowest value, then from each value to the next. `np.diff(values, prepend=0.0)` gives their thickness. The chance to reach a layer is the sum of the probabilities from that value upwards.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.byLayers.solution} />
+
+`np.argsort` gives the order that sorts the values, and the same order is used for the probabilities. `np.cumsum(probs[::-1])[::-1]` adds up from the back.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. How many draws until the sum passes 1?">
+
+Draw random numbers between 0 and 1, all equally likely. (a) What is the average of the smallest of three? (b) Keep drawing and adding until the sum passes 1. How many draws do you need on average?
+
+<Hint>
+
+Use layers in both parts. In (b), "more than $n$ draws" means that the first $n$ numbers have a sum of at most 1. For two numbers draw a square and shade the part where that is true.
+
+</Hint>
+
+<Solution>
+
+(a) The smallest is above $x$ when all three are: chance $(1-x)^3$. The layers add up to $\int_0^1 (1-x)^3\,dx = \frac14$.
+
+(b) Let $N$ be the number of draws. In layers, $\mathbb E[N] = \mathbb P(N > 0) + \mathbb P(N > 1) + \cdots$. Now $N > n$ means $U_1 + \cdots + U_n \le 1$. For $n = 2$ that is a triangle, half of the square. In general the chance is $\frac{1}{n!}$: the running sums $U_1,\; U_1 + U_2,\; \dots$ are then $n$ numbers between 0 and 1 in rising order, and of all $n!$ orders of $n$ random numbers one is rising. So
+
+$$
+\begin{aligned}
+\mathbb E[N] &= 1 + 1 + \frac{1}{2!} + \frac{1}{3!} + \cdots \\
+&= e \approx 2.718.
+\end{aligned}
+$$
+
+A strong answer starts with layers, because "more than $n$" is easier than "exactly $n$" here. It checks a small case, such as $\mathbb P(N > 2) = \frac12$. It also explains why running sums and sorted numbers may be compared: going from the numbers to their running sums does not change volumes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Better at every level">
+
+(a) For any integrable $X$, also with negative values, show that
+
+$$
+\begin{aligned}
+\mathbb E[X] &= \int_0^\infty \mathbb P(X > x)\,dx \\
+&\quad - \int_{-\infty}^0 \mathbb P(X \le x)\,dx.
+\end{aligned}
+$$
+
+(b) Investment $X$ is *better at every level* than $Y$ if $\mathbb P(X > x) \ge \mathbb P(Y > x)$ for all $x$. Show that then $\mathbb E[X] \ge \mathbb E[Y]$, and that $X$ also gives the higher average for every payoff $g$ that never falls, if the averages exist. (c) Is an investment with a higher average always better at every level?
+
+<Hint>
+
+In (a), use the theorem on $X^+$ and on $X^-$. In (b), if $g$ never falls, then $\{g(X) > y\}$ is the event that $X$ lies beyond some point.
+
+</Hint>
+
+<Solution>
+
+(a) $X^+ > x$ means $X > x$ for $x \ge 0$, which gives the first part. For the second, $\mathbb E[X^-] = \int_0^\infty \mathbb P(-X > y)\,dy = \int_0^\infty \mathbb P(X < -y)\,dy$. Put $x = -y$ to get $\int_{-\infty}^0 \mathbb P(X < x)\,dx$. Writing $\le$ for $<$ changes this only at points where $X$ has a lump. There are at most countably many of those, so they have length 0.
+
+(b) Compare the two formulas for $X$ and $Y$. The first integral is at least as large for $X$, and in the second one $\mathbb P(X \le x) = 1 - \mathbb P(X > x)$ is at most as large. For a payoff $g$ that never falls, the set $\{x : g(x) > y\}$ is a half-line, either $(c, \infty)$ or $[c, \infty)$, or everything, or nothing. So $\mathbb P(g(X) > y) \ge \mathbb P(g(Y) > y)$ for all $y$. For the half-line with its end point, take the limit of $\mathbb P(X > c - \frac1n)$, by the rule for shrinking events. Then use the first part of (b) for $g(X)$ and $g(Y)$.
+
+(c) No. Let $X$ be 0 or 10 with equal chances, and $Y$ always 4. The averages are 5 and 4. But $\mathbb P(X > 2) = \frac12$ and $\mathbb P(Y > 2) = 1$. Someone who must have 3 tomorrow prefers $Y$. Better at every level is a much stronger statement than better on average, and few pairs of investments can be ordered this way.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Measurable** means that your information settles the value: every question "is it at most $x$?" can be answered.
+- **The Lebesgue integral** cuts the axis of the values. It needs only the size of the set on which each height is reached.
+- **It is built in steps:** indicators, staircases, limits from below, and then the positive part minus the negative part.
+- **In layers:** $\mathbb E[X] = \int_0^\infty \mathbb P(X > x)\,dx$ for $X \ge 0$. A call is such a stack of layers.
+- **Not every quantity has an average.** Check that $\mathbb E|X|$ is finite.
+
+This lesson builds on 5.2 (measures) and 0.4 (areas). In 5.4 you will see when a limit may be taken inside an average. In 5.5 "settled by the information" and "average" come together in the best guess, and in 5.6 the weights in the average change.
+
+<FinishLesson id="5.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

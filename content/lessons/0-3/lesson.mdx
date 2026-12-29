@@ -1,0 +1,611 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A straight line predicts small moves well. What does it leave out, and when is that small piece the only thing that matters?
+
+</Question>
+
+<Intuition title="Forecast from what you can feel now">
+
+<SceneBySlug slug="bus-forecast" />
+
+Close your eyes on a moving bus. You can still tell a lot. You know roughly how fast it goes. You feel in your back whether it is speeding up. If you pay attention, you even notice when the push fades.
+
+Each of these is a better forecast than the one before. Speed alone tells you about the next second. Speed and acceleration together cover the next few. Everything you use is measured *now*, at one place. Nothing comes from the future.
+
+That is the whole idea of this lesson. Take a curve, stand at one point, and measure its value, its slope and its bend there. From these numbers you rebuild the curve around you, piece by piece.
+
+</Intuition>
+
+<RealWorld title="Fifty metres, or sixty-five?">
+
+The bus does 10 metres per second, and its speed grows by 1.2 metres per second every second. Where is it after 5 seconds?
+
+**First guess.** $10 \times 5 = 50$ metres. This is the straight line from lesson 0.2.
+
+**Second guess.** After 5 seconds the bus is $1.2 \times 5 = 6$ metres per second faster. But it was not 6 faster the whole time. The extra speed grew from 0 to 6, so on average it was 3. That adds $3 \times 5 = 15$ metres, which makes 65.
+
+Look at how the 15 came about:
+
+$$
+\tfrac12 \times 1.2 \times 5^2 = 15.
+$$
+
+The square is there because more time does two things. The extra speed grows, and it acts for longer. The $\frac12$ is there because the extra speed starts at nothing, and half of its final value is its average. You will meet this $\frac12$ in every module of the course, and it always means the same.
+
+**Third guess.** In truth the push fades as the bus gets faster. The 1.2 falls, at first by 0.12 every second. This gives a third term, $-0.12 \times 5^3/6 = -2.5$, and a forecast of 62.5. The maths below shows where the 6 comes from. The bus in the animation ends at 62.8.
+
+| Uses | Forecast for 5 s | Forecast for 40 s |
+|---|---:|---:|
+| Speed | 50 | 400 |
+| and acceleration | 65 | 1,360 |
+| and how that changes | 62.5 | 80 |
+| **The real bus** | **62.8** | **762** |
+
+The last column is a warning. The best forecast nearby is the worst one far away.
+
+</RealWorld>
+
+<Maths title="Value, slope, bend">
+
+The slope of a function $f$ is $f'$. The slope of the slope is written $f''$, read "f double prime", and called the <Term id="second-derivative">second derivative</Term>. For the bus, $f$ is the distance, $f'$ the speed and $f''$ the acceleration. For a curve on paper, $f''$ is the bend: positive when it curves upwards, negative when it curves downwards.
+
+### Building the second-order estimate
+
+<Derivation>
+
+<Step>
+
+**Look for a simple curve that agrees with $f$ at the point $x$.** Try
+
+$$
+p(h) = a + b\,h + c\,h^2,
+$$
+
+where $h$ is the distance from $x$.
+
+<Why>
+
+A straight line has two numbers to choose, which is enough for value and slope. To match the bend as well we need a third number, and the simplest curve with three is a parabola.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Match value, slope and bend at $h = 0$.**
+
+$$
+\begin{aligned}
+p(0) &= a &&= f(x) \\
+p'(0) &= b &&= f'(x) \\
+p''(0) &= 2c &&= f''(x)
+\end{aligned}
+$$
+
+<Why>
+
+$p'(h) = b + 2ch$ and $p''(h) = 2c$, by the power rule. At $h=0$ only the constant parts are left. The 2 in the last line is where the $\frac12$ comes from.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read off the result.**
+
+$$
+f(x+h) \approx f(x) + f'(x)\,h + \tfrac12 f''(x)\,h^2
+$$
+
+<Why>
+
+Put $a$, $b$ and $c = \frac12 f''(x)$ back into $p$. Nothing here says how good the estimate is. That is the next statement.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Going on in the same way, the term with $h^k$ gets $f^{(k)}(x)$, the $k$-th derivative, divided by $k! = 1\times2\times\cdots\times k$. The number $k!$ is read "k <Term id="factorial">factorial</Term>". For $k = 0$ the term is $f(x)$ itself, and $0!$ is 1.
+
+<Statement kind="Theorem" name="Taylor's theorem">
+
+Let $f$ have $n+1$ continuous derivatives between $x$ and $x+h$, and let $M$ be a number that $|f^{(n+1)}|$ never exceeds there. Then
+
+$$
+f(x+h) = \sum_{k=0}^{n} \frac{f^{(k)}(x)}{k!}\,h^k + R_n
+$$
+
+with
+
+$$
+|R_n| \le \frac{M\,|h|^{n+1}}{(n+1)!}.
+$$
+
+</Statement>
+
+$R_n$ is the *remainder*, the part that is left over. The bound says how fast it shrinks. With slope only, half the move leaves a quarter of the error. With slope and bend, half the move leaves an eighth.
+
+Here is why it holds for $n = 2$ and $h > 0$. The same steps work for any $n$.
+
+<Derivation>
+
+<Step>
+
+**Look at the error itself**, $g(h) = f(x+h) - p(h)$. At $h=0$ its value, its slope and its bend are all zero, and $|g'''| \le M$.
+
+<Why>
+
+We matched those three things. And $p$ is a parabola, so its third derivative is 0 and $g''' = f'''$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Go up one floor at a time.**
+
+$$
+\begin{aligned}
+|g'''| \le M \;&\Rightarrow\; |g''(h)| \le M h \\
+&\Rightarrow\; |g'(h)| \le \tfrac{M h^2}{2} \\
+&\Rightarrow\; |g(h)| \le \tfrac{M h^3}{6}
+\end{aligned}
+$$
+
+<Why>
+
+Two runners start together at 0. If one is never faster than the other, that runner is never ahead. Here $g''$ starts at 0 with a slope of at most $M$, and $Mh$ starts at 0 with a slope of exactly $M$. So $g''$ stays below $Mh$, and by the same argument above $-Mh$. The next floor compares $g'$ with $Mh^2/2$, whose slope is $Mh$. The last one compares $g$ with $Mh^3/6$, whose slope is $Mh^2/2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the remainder goes to zero as $n$ grows, the function equals the endless sum, its <Term id="taylor-series">Taylor series</Term>. That is a condition and not a promise. You will see it fail in a moment.
+
+### Two series to know by heart
+
+Every derivative of $e^x$ is $e^x$, which is 1 at $x = 0$. The remainder goes to zero for every $x$, because $(n+1)!$ outgrows $|x|^{n+1}$. So, for every $x$,
+
+$$
+e^x = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \cdots
+$$
+
+For $f(R) = \log(1+R)$ the derivatives at 0 are $1, -1, 2, -6$ and so on. Divide by the factorials:
+
+$$
+\log(1+R) = R - \frac{R^2}{2} + \frac{R^3}{3} - \cdots
+$$
+
+for $-1 < R \le 1$. This settles a debt from lesson 0.1. The gap between a simple return $R$ and its log return is about $R^2/2$, because that is the bend of the logarithm. At $R = 10\%$ the gap is 0.00469, against $R^2/2 = 0.005$. The third term explains nearly all of the difference.
+
+</Maths>
+
+<Animation title="Watch the terms bend into place">
+
+Each new term reaches a little further along the curve. Whether it can go on for ever depends on the curve.
+
+<SceneBySlug slug="terms-add-up" />
+
+The exponential can be rebuilt everywhere from what it does at 0. The logarithm can be rebuilt only up to a distance of 1, because it falls to minus infinity at $-1$. In finance the first two or three terms do nearly all the work, and you look at the size of the move before you trust them.
+
+</Animation>
+
+<QuantUse title="A hedged book is not a safe book">
+
+In lesson 0.2 you sold 1,000 calls with a <Term id="delta">delta</Term> of 0.6368 and held 637 shares. The position still lost a little, both when the stock fell and when it rose. Now you can say how much.
+
+The second derivative of an option price with respect to the stock is called <Term id="gamma">gamma</Term>, written $\Gamma$. For this option it is 0.01876. The change of one option when the stock moves by $dS$ is
+
+$$
+\Delta V \approx \underbrace{\Delta\,dS}_{\text{hedged away}} + \underbrace{\tfrac12\,\Gamma\,dS^2}_{\text{left over}}.
+$$
+
+Take care with the two deltas: $\Delta V$ means "the change of $V$", and the $\Delta$ in front of $dS$ is the slope 0.6368. The shares cancel the first part. For the seller of 1,000 options the second part is a loss of $\frac12 \times 18.76 \times dS^2$.
+
+| The stock moves by | Estimated result | True result |
+|---:|---:|---:|
+| −20 | −3,752 | −4,145 |
+| −10 | −938 | −1,009 |
+| −5 | −235 | −244 |
+| +5 | −235 | −223 |
+| +10 | −938 | −844 |
+| +20 | −3,752 | −2,982 |
+
+(The table uses exactly 636.83 shares. With the 637 of lesson 0.2, the losses at −5 and +5 are 245 and 222.)
+
+Three things to see. The loss comes from *both* directions. Twice the move costs four times as much. And the estimate is good at 5, fair at 10 and rough at 20.
+
+### Why this term does not average out
+
+<SceneBySlug slug="squares-left-over" />
+
+You may hope that small daily moves make the second term harmless. For a smooth input that is true. Cut a climb of 1 into $n$ steps of $1/n$. The squares add up to $n \times 1/n^2 = 1/n$, and that vanishes.
+
+Prices do not climb smoothly. A random path that ends about 1 away from its start needs steps of about $1/\sqrt n$, because ups and downs cancel along the way. Its squares add up to $n \times 1/n = 1$, however large $n$ is.
+
+So over a year the second term adds up to something fixed. A stock at 100 with 20% <Term id="volatility">volatility</Term> has squared moves that add up to about $100^2 \times 0.2^2 = 400$ in a year. If the gamma stayed at 0.01876, the owner of one hedged option would collect
+
+$$
+\tfrac12 \times 0.01876 \times 400 = 3.75,
+$$
+
+which is more than a third of the 10.45 the option costs. This is a large part of what an option buyer pays for.
+
+<Aside>
+
+Take the size $1/\sqrt n$ on trust for now. Lesson 4.1 derives it for coin flips, 6.4 proves that the squares settle on the elapsed time, and 7.4 turns this leftover into Itô's lemma. Lesson 12.2 shows what the option owner pays for it: a little value lost every day.
+
+</Aside>
+
+<InYourPapers>
+
+Your Paper 1 measures three things about a smile: its level, its skew and its curvature. Compare them with value, slope and bend at one point of a curve. Which term of a Taylor series is each one? Over what distance from the forward price would you trust three terms, and how could you tell from the data that a fourth is missing?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What the second term changes">
+
+<Compare title="Setting a loss limit">
+
+<Without>
+
+"We sold 1,000 options and hedged the delta. A move of 10 in the stock costs us nothing. A loss limit of 500 is generous."
+
+</Without>
+
+<With>
+
+"The slope is hedged and the bend is not. A move of 10 costs about 938, and a move of 20 about 3,750. Either the limit goes up, or we buy back enough options to cut the gamma by more than half."
+
+</With>
+
+</Compare>
+
+<Compare title="Choosing between two funds">
+
+<Without>
+
+"Fund A returned 9% a year on average and fund B 7%. Buy A."
+
+</Without>
+
+<With>
+
+"Money grows by the average *log* return, which is about the average return minus half the average squared return. A swings by 30% a year, so it grows by about $9 - \frac12\times 9 = 4.5\%$. B swings by 10% and grows by about $7 - \frac12\times1 = 6.5\%$. Buy B."
+
+</With>
+
+</Compare>
+
+The second case uses $\log(1+R) \approx R - R^2/2$ and then averages both sides. The average of $R^2$ is close to the squared volatility when the average return is small beside it: $0.30^2 = 9\%$ and $0.10^2 = 1\%$.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how large is the loss that the hedge leaves?">
+
+<ModelStep step="modelling">
+
+<Look at="terms-add-up" step={3} />
+
+We are modelling the result of a desk that sold 1,000 one-year calls and holds delta shares against them. The decision is the size of its loss limit. Too small, and an ordinary day stops the desk. Too large, and the limit protects nobody.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The option price is a smooth curve in the stock price. A year before expiry it is.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Moves are small enough for two terms. On most days they are. The days that matter for a limit are the others.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The hedge is not changed while the stock moves. A real desk trades on the way if it can.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatility stays the same when the stock falls by 10%. In practice it usually rises. Lesson 0.5 adds that input.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Delta &\approx \frac{V(S+h) - V(S-h)}{2h} \\[4pt]
+\Gamma &\approx \frac{V(S+h) - 2V(S) + V(S-h)}{h^2} \\[4pt]
+\text{result} &\approx -1000 \times \tfrac12\,\Gamma\,dS^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V(S)$ | Option price when the stock is at $S$ | currency | 10.45 at 100 |
+| $h$ | Step used to measure slope and bend | currency | 0.5 |
+| $\Delta$ | Delta, the slope | none | 0.637 |
+| $\Gamma$ | Gamma, the bend | per unit of currency | 0.0188 |
+| $dS$ | Move of the stock | currency | −10 |
+
+Both measuring rules come from Taylor. Write out $V(S+h)$ and $V(S-h)$ to second order. *Subtract* them, and the bends cancel and the slope is left. *Add* them, and the slopes cancel and the bend is left. That is why lesson 0.2 stepped to both sides.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\Gamma \approx \frac{\htmlData{term=ends}{V(S+h) + V(S-h)} - \htmlData{term=middle}{2V(S)}}{\htmlData{term=step}{h^2}}`,
+    String.raw`\text{result} \approx \htmlData{term=first}{0} - 1000\times\htmlData{term=second}{\tfrac12\,\Gamma\,dS^2}`,
+  ]}
+  terms={[
+    { id: 'ends', label: 'Prices on both sides' },
+    { id: 'middle', label: 'Price in the middle' },
+    { id: 'step', label: 'Step, squared' },
+    { id: 'first', label: 'Slope: hedged' },
+    { id: 'second', label: 'Bend: left over' },
+  ]}
+  lines={[
+    { code: 'ends = f(x + h) + f(x - h)', term: 'ends' },
+    { code: 'middle = 2 * f(x)', term: 'middle' },
+    { code: 'gamma = (ends - middle) / h**2', term: 'step' },
+    { code: '' },
+    { code: 'by_slope = shares * dS - 1000 * delta * dS', term: 'first' },
+    { code: 'left_over = 1000 * gamma * dS**2 / 2', term: 'second' },
+    { code: 'result = by_slope - left_over' },
+  ]}
+/>
+
+The function `option` in this cell gets its price by averaging. It lists 20,001 possible outcomes, works out what the option pays in each, and adds these up with their probabilities. `np.trapezoid` does the adding. Lesson 0.4 explains it. Here you only need a price curve to measure.
+
+<PythonCell cell={cells.terms} />
+
+The slope alone promises no loss. With the bend, the estimate is −938. The truth is −1,009.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+There are two checks. The first compares with known values. The second is stronger: Taylor's theorem says how the *errors* must grow, so we test that.
+
+<PythonCell cell={cells.check} before={[cells.terms]} />
+
+Read the two ratio columns. When the move doubles, the error of the slope grows about 4 times, and the error with the bend included about 8 times. (The first value, 10.1, is too high. The cell measures delta with a step of 0.5 and is off by 0.00002, which shows only at the smallest move.) A wrong gamma would show up here at once, because then the second column would grow by 4 as well.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The desk wants to know what makes this loss dangerous. The base case is a move of 5, one year to expiry and 20% volatility.
+
+<PythonCell cell={cells.sensitivity} before={[cells.terms, cells.check]} />
+
+The size of the move matters most, because it is squared. The second chart holds the surprise: with the stock at the strike, an option with **little time left** bends most, and the same move costs several times as much. The last chart adds that the bend is largest a little below the strike, near 90. It fades on both sides, and at 130 the loss is down to 43.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the other way round. You have a year of daily results from one hedged option that you *own*, and you want to read its bend out of them. The days are <strong>synthetic</strong>. Three of them are jumps.
+
+<PythonCell cell={cells.fit} before={[cells.terms]} />
+
+- The bend comes out of the data with a narrow range that contains the truth.
+- The constant is negative: about 0.027 a day. (The model that made the data loses 0.025.) This is the price of owning the bend, and it is there on every quiet day. Lesson 12.2 is about this trade.
+- The three jumps do not fit. A square treats +14 and −14 alike, and the option does not: its bend is stronger a little below 100 than above it. So the fit is too high after the rise and too low after the falls. That is the third term at work.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust slope and bend for moves of a few percent.** The error is known, and it shrinks eight times when the move halves.
+
+**Do not trust them for a crash.** For a move of 20 the estimate is off by hundreds. Price the option again at the new stock price instead.
+
+**What I would do differently because of this:** state a limit as a table of moves and losses, with full repricing for the large ones, and never write "hedged" without saying which term is hedged.
+
+<SaveModel id="0.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.3 Taylor series" file="0-3-taylor" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways a good local estimate goes wrong">
+
+<Look at="terms-add-up" step={2}>
+
+**The series has a limit of its own.** Beyond a distance of 1, more terms make $\log(1+x)$ worse and not better. The bound in the theorem warns you. For $x > 0$ the next derivative is as large as $M = n!$, so the bound is $x^{n+1}/(n+1)$, and beyond 1 that grows without limit.
+
+</Look>
+
+<Look at="bus-forecast" step={3}>
+
+**The move is too large.** At 40 seconds the best local forecast sends the bus into reverse. A model fitted to calm days does the same when it is asked about a crash.
+
+</Look>
+
+**There is a corner.** On its last day an option pays $\max(S-K,0)$. At the strike there is no slope, and so no bend and no Taylor series. Just before that day, gamma near the strike grows without limit.
+
+**The price jumps.** Suppose a stock opens 15% lower than it closed, with no trade in between. Then $dS$ is not small, and no amount of hedging on the way was possible. The second term does not describe that loss. The full repricing does.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A square root in your head">
+
+Estimate $\sqrt{104}$ to three decimals, without a calculator.
+
+<Hint>
+
+$\sqrt{104} = 10\sqrt{1.04}$. For $f(x) = (1+x)^{1/2}$ you have $f'(0) = \frac12$ and $f''(0) = -\frac14$.
+
+</Hint>
+
+<Solution>
+
+$$
+\sqrt{1+x} \approx 1 + \frac x2 - \frac{x^2}{8}
+$$
+
+With $x = 0.04$: $1 + 0.02 - 0.0002 = 1.0198$. So $\sqrt{104} \approx 10.198$. The exact value is 10.19804. The next term is $x^3/16 = 0.000004$, which tells you that three decimals are safe.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The bond that did better than its slope">
+
+In lesson 0.2 a bond lost less than its slope predicted on days when yields rose a lot, and gained more on days when they fell a lot. Explain it. Use a 10-year <Term id="zero-coupon-bond">zero-coupon bond</Term> at a yield of 4%, price 67.03, and a move of one percentage point up.
+
+<Hint>
+
+$P = 100\,e^{-yT}$, so $P' = -T\,P$. What is $P''$?
+
+</Hint>
+
+<Solution>
+
+Differentiate again: $P'' = T^2 P = 100 \times 67.03 = 6{,}703$. The bend is positive.
+
+- First term: $-10 \times 67.03 \times 0.01 = -6.703$.
+- Second term: $\frac12 \times 6{,}703 \times 0.01^2 = +0.335$.
+- Together: $-6.368$. The true change is $-6.379$.
+
+If yields fall by one point, the first term is $+6.703$ and the second is $+0.335$ again. The estimate is 7.038 and the true gain is 7.05. The square helps the owner both ways. This upward bend is called <Term id="convexity">convexity</Term>, and lesson 16.3 shows that the market charges for it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `log_series(R, terms)`, which adds up $R - R^2/2 + R^3/3 - \cdots$ with the given number of terms. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.series} />
+
+<Hint>
+
+Start with `total = 0.0`. Then use a loop: `for k in range(1, terms + 1):`. Python repeats the lines that are indented below it, once for each $k$. There you add one term to `total`. The sign is $(-1)^{k+1}$, which is $+1$ for $k=1$ and $-1$ for $k=2$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.series.solution} />
+
+`range(1, terms + 1)` stops *before* its second number, so the `+ 1` is needed to include the last term.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Steady or uneven?">
+
+You own a <Term id="delta-hedged">delta-hedged</Term> option and adjust the hedge every evening. You may choose the stock's behaviour for the next 250 days: it moves by 1 every day, or it moves by 2 on every second day and stands still on the others. Which do you want?
+
+<Hint>
+
+The total distance travelled is the same. What does your result depend on?
+
+</Hint>
+
+<Solution>
+
+You earn $\frac12\,\Gamma\,dS^2$ each day, so you want the larger sum of *squares*.
+
+- Every day 1: the squares add up to 250.
+- Every second day 2: the squares add up to $125 \times 4 = 500$.
+
+The uneven year pays twice as much. If gamma stayed at 0.01876, that would be about 4.69 per option against 2.35.
+
+A strong answer adds two things. Direction does not matter at all, only size. And gamma does not stay the same: it is largest near the strike, so *where* the stock is on its large days matters too. Lesson 12.6 follows that up.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How far is monthly interest from continuous?">
+
+Lesson 0.1 showed that $(1 + r/n)^n$ tends to $e^r$. Show that for large $n$ the gap is about
+
+$$
+e^r - \Bigl(1+\frac rn\Bigr)^n \approx \frac{e^r r^2}{2n}.
+$$
+
+Test it on the loan of 1,000 at 18% with monthly interest.
+
+<Hint>
+
+Take the logarithm of $(1+r/n)^n$ and expand it to second order in $r/n$. Then go back with the exponential, and expand that to first order in the small piece.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+n\log\Bigl(1+\frac rn\Bigr) &\approx n\Bigl(\frac rn - \frac{r^2}{2n^2}\Bigr) \\
+&= r - \frac{r^2}{2n}
+\end{aligned}
+$$
+
+Raise $e$ to it: $e^{r}\,e^{-r^2/(2n)} \approx e^r\bigl(1 - \frac{r^2}{2n}\bigr)$, using $e^{-x}\approx 1-x$ for small $x$. The gap is $e^r r^2/(2n)$.
+
+For the loan: $1{,}000 \times 1.1972 \times 0.0324/24 = 1.62$. The true gap is $1{,}197.22 - 1{,}195.62 = 1.60$. The formula also says that twice as many payments halve the gap, which is why daily interest is so close to the limit.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The estimate:** $f(x+h) \approx f(x) + f'(x)\,h + \frac12 f''(x)\,h^2$. Value, slope, bend.
+- **The error:** 4 times larger for twice the move with the slope alone, 8 times with the bend.
+- **Two series:** $e^x = 1 + x + \frac{x^2}{2} + \cdots$ and $\log(1+R) = R - \frac{R^2}{2} + \cdots$
+- **A hedged option** still has $\frac12\,\Gamma\,dS^2$ left, with the same sign in both directions.
+- **Why it matters later:** squares of smooth steps vanish, squares of random steps add up to a fixed amount.
+
+This lesson builds on 0.1 and 0.2. Lesson 0.5 does the same with several inputs, 1.3 uses the error terms to pick the best step size, 7.4 builds Itô's lemma on the last point, and 12.1 and 12.2 are about gamma and what it costs.
+
+<FinishLesson id="0.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

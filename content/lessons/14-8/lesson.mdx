@@ -1,0 +1,689 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Nine option prices, and somebody writes them down as four numbers. The next day the price has moved, a customer asks for a strike far away from all nine, and the four numbers answer at once. Which of the answers can you believe?
+
+</Question>
+
+<Intuition title="Four knobs, and two of them do the same">
+
+<SceneBySlug slug="four-numbers-one-smile" />
+
+A smile has a few features that you can see from across the room: how high it is, how much it tilts, how strongly it bends. SABR is a model of a price that gives each of them a reason.
+
+- **α** is the size of the moves today. It sets the height.
+- **ν** says how random this size is. It bends the smile.
+- **ρ** says whether the size grows when the price falls. It tilts the smile.
+- **β** says how the size depends on the price itself. With β = 1 a price of 80 moves by fewer points than a price of 100. With β = 0 it moves by just as many. That tilts the smile, too.
+
+So there are four knobs for three features. **Tilt can come from ρ or from β, and today's smile does not say which.** This matters on the day after, when the price has moved and you want to know what the smile does.
+
+And there is a second surprise. The model has a famous short formula. The formula is not the model. Far away from the price it says things that no model could say.
+
+</Intuition>
+
+<RealWorld title="Minus four pairs of size 43">
+
+A shoe shop has counted what its customers wear. 28% take size 38 or smaller, 50% take 39 or smaller, 66% take 40 or smaller. The owner wants a rule for all sizes, and puts a curve through the three points. With $x$ for the size less 39, the share up to this size is
+
+$$
+\text{share in \%} = 50 + 19x - 3x^2 .
+$$
+
+Check it: $x = -1$ gives 28, $x = 0$ gives 50, $x = 1$ gives 66. **It fits all three counts exactly.** Now the owner orders 200 pairs. The share of one size is the difference between two neighbours:
+
+| Size | 39 | 40 | 41 | 42 | 43 | 44 |
+|---|---:|---:|---:|---:|---:|---:|
+| Share up to it | 50 | 66 | 76 | 80 | 78 | 70 |
+| Share of this size | 22 | 16 | 10 | 4 | −2 | −8 |
+| Pairs out of 200 | 44 | 32 | 20 | 8 | **−4** | **−16** |
+
+Near size 39 the rule is a good helper. At size 43 it tells the shop to buy minus four pairs.
+
+The mistake is easy to see in the last line and hard to see in the second one, where 78 looks like a normal number. It breaks a rule that the owner never wrote down: a share *up to* a size can only rise. With option prices the same thing happens. The volatility at a low strike looks normal. Only the differences between the prices show that the curve sells a chance below zero.
+
+</RealWorld>
+
+<Maths title="From a distance to a volatility">
+
+### The model
+
+<Statement kind="Definition" name="SABR">
+
+$F_t$ is a forward price for one expiry, in the measure in which it is a <Term id="martingale">martingale</Term>. (If interest is known in advance, this is $\mathbb Q$.)
+
+$$
+\begin{aligned}
+dF_t &= \alpha_t\,F_t^{\,\beta}\,dW_t , \\
+d\alpha_t &= \nu\,\alpha_t\,dZ_t , \qquad dW_t\,dZ_t = \rho\,dt .
+\end{aligned}
+$$
+
+We take $0 \le \beta \le 1$, $\alpha_0 = \alpha > 0$, $\nu \ge 0$ and $-1 < \rho < 1$. For $\beta = 1$ we also ask for $\rho \le 0$. For $0 < \beta < 1$ the price can reach zero, and then it stays there: it is <Term id="absorbing-at-zero">absorbed at zero</Term>. For $\beta = 0$ nothing stops it at zero, and it can become negative.
+
+</Statement>
+
+<Term id="sabr">SABR</Term> is short for "stochastic alpha, beta, rho". The size $\alpha_t$ is a <Term id="geometric-brownian-motion">geometric Brownian motion</Term> without drift (lesson 8.2). Compare it with Heston in lesson 14.7: here nothing pulls the size back to a normal level.
+
+What is the usual volatility, in percent of the price? One small move is $\alpha_t F_t^\beta\,dW$, and relative to the price that is $\alpha_tF_t^{\beta-1}\,dW$. So the volatility at the forward is about
+
+$$
+s = \alpha\,F^{\beta-1} .
+$$
+
+This curve in $F$, with $\alpha$ held still, is the <Term id="backbone">backbone</Term>. With β = 0, 20 points a year are 20% of 100 and 22.2% of 90. With β = 1 it is a flat line.
+
+### Where the smile comes from
+
+How do we get a volatility for each strike? The idea is to measure **how far away the strike is, in units of the model's own moves**.
+
+<Derivation>
+
+<Step>
+
+**A distance.** Let $K > F$, and let
+
+$$
+Y_t = \frac1{\alpha_t}\int_{F_t}^{K}\frac{du}{u^\beta} .
+$$
+
+<Why>
+
+At the price $u$ the price moves with the size $\alpha u^\beta$. Dividing by it counts the way from $F$ to $K$ in units of one typical move. The option ends at its strike when $Y = 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This distance has a random size of its own.** By Itô's lemma
+
+$$
+dY_t = -\,dW_t - \nu\,Y_t\,dZ_t + (\dots)\,dt ,
+$$
+
+and its variance per unit of time is $1 + 2\rho\nu Y + \nu^2Y^2$.
+
+<Why>
+
+The first term comes from $F$, which moves towards $K$. The second one comes from $1/\alpha$, which moves by $-\nu/\alpha\,dZ$ for each unit of $dZ$. Variances of two correlated parts: the first, twice the product times $\rho$, the second (lesson 7.5).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Stretch the ruler until every move has size 1.** Put $z = \nu Y_0$ and
+
+$$
+\begin{aligned}
+x(z) &= \int_0^z\frac{du}{\sqrt{1 + 2\rho u + u^2}} \\
+&= \log\frac{\sqrt{1 + 2\rho z + z^2} + z + \rho}{1 + \rho} .
+\end{aligned}
+$$
+
+Then $X_t = x(\nu Y_t)/\nu$ moves with variance 1 per unit of time.
+
+<Why>
+
+The derivative of $x(\nu Y)/\nu$ with respect to $Y$ is one over the square root of the variance in step 2. To check the logarithm, differentiate it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare with a constant volatility.** There the distance is $\log(K/F)/\sigma$, and it moves with variance 1, too. Two models agree on the far side of a very short time if the distances agree:
+
+$$
+\begin{aligned}
+\frac{\log(K/F)}{\sigma} &= \frac{x(z)}{\nu} , \\
+\sigma(K) &= \frac{\nu\,\log(K/F)}{x(z)} .
+\end{aligned}
+$$
+
+<Why>
+
+In a short time $T$ the chance to get a distance $X$ away falls like $e^{-X^2/2T}$. The drift, which we left out, changes the factor in front but not this exponent. This step is an argument and not a proof. That the result is right for $T \to 0$ is taken from [Choi and Wu](https://arxiv.org/abs/1911.13123), who quote Berestycki and others (2004) and Obłój (2007) for it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $K < F$ all signs turn around, and the same formula holds.
+
+### The formula that everybody uses
+
+<Statement kind="Approximation" name="Hagan's formula">
+
+With $k = \log(K/F)$, $b = 1 - \beta$ and $M = (FK)^{b/2}$,
+
+$$
+\begin{aligned}
+\sigma(K) \approx{}& \frac{\alpha}{M\,\bigl(1 + \frac{b^2}{24}k^2 + \frac{b^4}{1920}k^4\bigr)}\cdot\frac{z}{x(z)} \\
+&\times\Bigl\{1 + \Bigl(\frac{b^2\alpha^2}{24M^2} + \frac{\rho\beta\nu\alpha}{4M} \\
+&\qquad + \frac{2 - 3\rho^2}{24}\,\nu^2\Bigr)T\Bigr\} ,
+\end{aligned}
+$$
+
+where $z = \frac\nu\alpha M k$, and $z/x(z) = 1$ at $k = 0$. It is an expansion for **a short time to expiry and strikes near the forward**.
+
+</Statement>
+
+This is <Term id="hagan-formula">Hagan's formula</Term>, from Hagan, Kumar, Lesniewski and Woodward (2002), as Choi and Wu write it down in their equation (9). The first line is our result. The integral is written as $Mk\,(1 + \frac{b^2}{24}k^2 + \dots)$, and inside $z$ only its first term is kept. The second line is a correction for the time. We have not derived it, so the Python part tests it against the model.
+
+### What a smile can tell you
+
+Expand the first line for small $k$. With $\lambda = \nu/s$,
+
+$$
+\begin{aligned}
+\sigma(k) &\approx s\,\bigl(1 + m\,k + c\,k^2\bigr) , \\
+m &= \tfrac12\bigl(\rho\lambda - (1-\beta)\bigr) , \\
+c &= \tfrac1{12}\bigl((1-\beta)^2 + (2 - 3\rho^2)\lambda^2\bigr) .
+\end{aligned}
+$$
+
+**Three numbers can be seen, and four are unknown.** As long as the smile bends enough ($3c + m^2 + m(1-\beta) > 0$), each β has a pair ρ and ν with the same smile near the forward. Here are two such sets for a price of 100:
+
+| | α | β | ρ | ν | $s$ | $m$ | $c$ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Blue | 19.7 | 0 | 0 | 0.40 | 20% | −0.5 | 0.77 |
+| Orange | 0.199 | 1 | −0.41 | 0.49 | 20% | −0.5 | 0.76 |
+
+### What the volatility does on average
+
+<Statement kind="Approximation" name="Twice the slope">
+
+In SABR, to first order in small moves and for a short time to expiry,
+
+$$
+\mathbb E\Bigl[\frac{ds}{s}\,\Big|\,dF\Bigr] = 2m\,\frac{dF}{F} ,
+$$
+
+where $m$ is the relative slope of the smile at the forward. **β does not appear.**
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The level moves for two reasons.** From $s = \alpha F^{\beta-1}$, up to terms in $dt$,
+
+$$
+\frac{ds}{s} = \frac{d\alpha}{\alpha} - (1-\beta)\,\frac{dF}{F} .
+$$
+
+<Why>
+
+The rule for products (lesson 7.5). The second part is the backbone.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If we know the move of $F$, we know a part of the move of α.** On average
+
+$$
+\frac{d\alpha}{\alpha} = \nu\rho\,dW , \qquad dW = \frac{dF}{\alpha F^\beta} = \frac1s\,\frac{dF}{F} .
+$$
+
+<Why>
+
+$dZ$ is $\rho\,dW$ plus a part that has nothing to do with $W$ and averages to 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up.**
+
+$$
+\Bigl(\frac{\rho\nu}s - (1-\beta)\Bigr)\frac{dF}{F} = 2m\,\frac{dF}{F}
+$$
+
+<Why>
+
+$\rho\nu/s = \rho\lambda$. The bracket is twice the $m$ from above.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now take an option with a *fixed* strike near the forward. When $F$ rises by 1%, its $k$ falls by 0.01, so it slides along the smile by $-m\,s$ times 1%, while the level moves by $2m\,s$ times 1%. Together that is $m\,s$. **At a fixed strike the volatility moves by one slope.** We need this for the hedge.
+
+</Maths>
+
+<Animation title="The day after">
+
+<SceneBySlug slug="same-smile-other-habits" />
+
+Try both ways with the forward at 110. With α fixed, the two models hold opposite views about the option with the strike 100: in one its volatility falls, in the other it rises. With α moving along they agree again.
+
+</Animation>
+
+<QuantUse title="A hedge, and a rate near zero">
+
+### The hedge of a one-year call
+
+The forward is 100, and the strike is 100. No interest. The volatility is 20%, and the smile falls by 0.10 for each unit of $k$, so $m = -0.5$.
+
+- With a volatility that never moves, the call changes by 0.54 when the forward moves by 1.
+- Its <Term id="vega">vega</Term> is 39.7 for a volatility of 1.00.
+
+What does "the forward moves by 1, all else equal" mean in SABR? If "all else" is α, the answer depends on β:
+
+| | α stays | α moves along on average |
+|---|---:|---:|
+| Blue, β = 0 | 0.500 | 0.500 |
+| Orange, β = 1 | 0.580 | 0.501 |
+
+Two models with the same prices, and hedges of 0.50 and 0.58. The last column repairs it. You can compute it without any SABR: at a fixed strike the volatility moves by one slope, which is $-0.10/100$ per point, so
+
+$$
+0.54 + 39.7 \times \frac{-0.10}{100} = 0.50 .
+$$
+
+This is the <Term id="minimum-variance-delta">minimum-variance delta</Term> $\Delta + b\,\mathcal V$ of lesson 12.4, with $b = -0.10/100$.
+
+### A rate near zero
+
+Take an interest rate that stands at 3% today, for a loan that starts in ten years. All numbers are in percentage points: $F = 3$, $\alpha = 0.433$, $\beta = 0.5$, $\rho = -0.3$, $\nu = 0.35$. So the volatility $s$ is 25% of the rate, or 0.75 points a year.
+
+A contract on a principal of 100 million for one year is worth 1 million for each percentage point. A client asks for a <Term id="butterfly">butterfly</Term> around 0.5%: long a put at 0.25%, short two at 0.5%, long one at 0.75%. At expiry it pays between 0 and 250,000. It never costs its owner anything.
+
+Hagan's formula gives volatilities of 68.5%, 56.4% and 49.3%. They look normal. In prices:
+
+$$
+\begin{aligned}
+80{,}114 - 2 \times 140{,}907 + 199{,}395& \\
+= -2{,}305& .
+\end{aligned}
+$$
+
+**A negative price for a contract that can only pay.** This is <Term id="butterfly-arbitrage">butterfly arbitrage</Term>, and by lesson 14.5 it means a negative chance to end near 0.5%.
+
+<SceneBySlug slug="fewer-than-nobody" />
+
+Is the model to blame? No. The simulated futures of the *model* are paths, and one can count them: the butterfly is worth about 5,000, and about 14% of the paths have been absorbed at zero. The *formula* knows nothing of zero. It is an expansion for strikes near 3% and a short time, and it was used at 0.5% and ten years.
+
+Choi and Wu say the same about approximations of this kind: they allow arbitrage at low strikes because nothing in them stops the price at zero, and market makers therefore keep track of the lowest strike at which the formula can still be used. A paper by [Gulisashvili, Horvath and Jacquier](https://arxiv.org/abs/1502.03254) is about the lump at zero.
+
+<InYourPapers>
+
+Will you ever need a curve through the quotes of one day, or only the quotes? If a curve: how many quotes does a day and an expiry have in your files, and how many free numbers can they carry? If you should compare two dates with different index levels, what do you want to hold fixed, the strike or the distance to the forward, and what does each choice assume about how volatility moves? And how would you find out that a fitted curve says something impossible at a strike where nobody traded?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two calls to the desk">
+
+<Compare title="10,000 calls sold">
+
+<Without>
+
+"Our SABR with β = 1 fits all quotes. It says 0.58 per call. We buy 5,800 for the hedge. The colleague with β = 0 says 5,000, but β is a matter of taste, and ours is the house number."
+
+</Without>
+
+<With>
+
+"Both fits are for a world in which the price moves and α does not. The correlation of our own fit says that α moves. With its average move both sets say 0.50. **We buy 5,000.** In the record of the last year I check whether the volatility at the forward really moved by −1% for each +1%."
+
+</With>
+
+</Compare>
+
+Those 800 pieces are not a detail. If the forward falls by 5 and the smile does what it does on average, they lose 4,000.
+
+<Compare title="A price list down to 0.25%">
+
+<Without>
+
+"The formula gives a volatility for every strike, and none of them looks strange. I send the client the whole list, from 0.25% to 3%."
+
+</Without>
+
+<With>
+
+"I took butterflies from the list. The one around 0.5% costs −2,305. The client could buy it from us, be paid for it, and never owe anything. **We quote from 0.75% upwards**, and lower strikes from the simulation."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the formula, the model, and the difference">
+
+<ModelStep step="modelling">
+
+<Look at="four-numbers-one-smile" step={2}>
+
+We are modelling the smile of one expiry and its move from today to tomorrow. The decision: how many shares hedge an option, and down to which strike a fitted smile may be quoted.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The forward price is a fair game in the pricing measure.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price moves without jumps until expiry. Lesson 14.9 is about prices that do jump.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The four numbers stay the same until expiry. In practice they are fitted again every day, and each expiry has its own.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The size of the moves wanders without anything that pulls it back. For ten years this is a strong claim.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The formula is the model. It is close for strikes near the forward and a short time, and only there.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\sigma(K) &= \frac{\alpha\,(1 + hT)}{M\,(1 + \dots)}\cdot\frac{z}{x(z)} \\
+\text{price}(K) &= \mathbb E\bigl[(F e^{\sigma\sqrt T Z - \sigma^2T/2} - K)^+\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward price | money | 100 |
+| $\alpha$ | Size of the moves today | money$^{1-\beta}$ per √year | 19.7 or 0.199 |
+| $\beta$ | How the size depends on the price | none | 0 or 1 |
+| $\rho$ | Correlation of price and size | none | 0 or −0.41 |
+| $\nu$ | Volatility of the size | per √year | 0.40 or 0.49 |
+| $h$ | Bracket in front of $T$ | per year | 0.015 or 0.005 |
+
+The second line turns a *given* volatility into a price, as an average over a grid of outcomes $Z$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\sigma = \htmlData{term=front}{\frac{\alpha}{M\,(\dots)}}\cdot\htmlData{term=ratio}{\frac{z}{x(z)}}\cdot\htmlData{term=time}{(1 + hT)}`,
+    String.raw`\htmlData{term=z}{z = \frac{\nu}{\alpha}\,M\,k}`,
+  ]}
+  terms={[
+    { id: 'z', label: 'Distance, times the randomness of the size' },
+    { id: 'front', label: 'Volatility from α and β' },
+    { id: 'ratio', label: 'Bend and tilt from ν and ρ' },
+    { id: 'time', label: 'Correction for the time' },
+  ]}
+  lines={[
+    { code: 'z = nu / alpha * m * k', term: 'z' },
+    { code: 'ratio = np.where(small, 1, z / x)', term: 'ratio' },
+    { code: 'front = alpha / (m * (1 + ...))', term: 'front' },
+    { code: 'vol = front * ratio * (1 + slow * T)', term: 'time' },
+  ]}
+/>
+
+At the forward $z$ and $x$ are both 0, and the computer would divide 0 by 0. The line with `small` puts in the limit 1.
+
+<PythonCell cell={cells.smile} />
+
+From 80 to 120 the two sets agree to 0.1 points of volatility and to 0.03 in price. No list of quotes with ordinary errors could tell them apart.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We have not derived the second line of the formula. So we ask the model itself: 100,000 futures in 60 small steps.
+
+<PythonCell cell={cells.check} before={[cells.smile]} />
+
+- **For one year** the formula and the paths agree within the errors, at all three strikes.
+- **The hedge:** 0.500 and 0.580 with α fixed, 0.500 and 0.501 with α moving along.
+
+This test covers one year and strikes from 80 to 120. It says nothing about ten years and low strikes.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.smile, cells.check]} />
+
+- **Time and distance multiply.** For one or two years every butterfly is fine. After ten years the lowest one is negative, and after twenty the lowest three.
+- **The formula's chance falls as the line rises:** 31.4% below 0.1%, and 23.5% below 0.5%. These are the shoes of size 43.
+- **At 3%** the two columns are close, 52% and 54%. If you test a formula only where the quotes are, it passes.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> market, made with β = 0.5: nine quotes for three months with an error of 0.1 points, and a year of days. From a parabola through the quotes we read level, slope and bend, and turn them into ρ and ν for three choices of β.
+
+<PythonCell cell={cells.fit} before={[cells.smile]} />
+
+- **All three fit equally well**, with a miss of 0.08 or 0.09 points. That is the size of the error in the quotes. The smile does not know β.
+- **The level moved by −0.80% ± 0.12% for each 1% of the forward.** Twice the slope of the smile is −0.97. The two agree within one and a half errors, and this test holds for *every* β. So it does not find β either.
+- **What is left is small.** The luck of the level that has nothing to do with the forward is 0.36, 0.39 or 0.41 for the three choices, and the days say $0.40 \pm 0.02$. This speaks a little against β = 0 and cannot decide between the other two, after a whole year of perfect data.
+
+What to do with a number that data cannot give: fix it, say so, and make sure that no decision hangs on it. The hedge above is one that does not.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust SABR** as four words for one smile, near the forward and for short times, and trust "one slope at a fixed strike" as a first guess for the hedge.
+
+**Do not trust its formula** at a strike far below the forward, for long times, or anywhere without a look at the butterflies.
+
+**What I would do differently because of this:** print the lowest safe strike next to every fit, and never argue about β before I have asked which decision depends on it.
+
+<SaveModel id="14.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.8 SABR" file="14-8-sabr" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Far down, far away in time, and very close to expiry">
+
+<Look at="fewer-than-nobody" step={2}>
+
+**Low strikes and long times.** The hole starts at zero and grows with the time. You see it when a price of a put, seen as a function of the strike, stops bending upwards.
+
+</Look>
+
+**The level too.** For $\nu^2T$ near 1 the formula is off even at the forward. In the example with ten years it charges about 0.98 for the put at 3%, and the simulated model says 0.89.
+
+**The last days.** For $T \to 0$ the slope of SABR's smile stays where it is. A smile that gets steeper and steeper near expiry needs something else: jumps (lesson 14.9), or a rougher volatility (lesson 14.11).
+
+**One expiry at a time.** Four numbers for each expiry are fitted separately. Nothing stops two neighbours from <Term id="calendar-arbitrage">calendar arbitrage</Term>. Test the surface as in lesson 14.4.
+
+**The slope has other causes.** "Twice the slope" holds if the tilt comes from β and ρ. If part of it comes from the fear of a crash, the volatility can follow the price less than the smile says. Only the record of the moves can tell.
+
+**Rates below zero.** With $\beta > 0$ the model ends at zero. If a rate can be negative, the model is wrong from the start, and no fit will show it as long as the quotes lie high above.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The backbone">
+
+A price stands at 100 with a volatility of 20%. It falls to 80, and α does not change. What is the volatility at the forward for β = 1, for β = 0.5 and for β = 0?
+
+<Hint>
+
+$s = \alpha F^{\beta-1}$. You do not need α, only the ratio $(80/100)^{\beta-1}$.
+
+</Hint>
+
+<Solution>
+
+β = 1: 20%. β = 0.5: $20\% \times 0.8^{-0.5} = 22.4\%$. β = 0: $20\% / 0.8 = 25\%$.
+
+If your screen shows 25% after such a fall, that does not prove β = 0. With β = 1 and a negative ρ, 25% is an ordinary outcome, too.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Read the smile">
+
+A smile near the forward of 100 is $\sigma(k) = 0.20 - 0.10\,k + 0.15\,k^2$. Find ρ and ν for β = 1. Then for β = 0.
+
+<Hint>
+
+$s = 0.20$, $m = -0.5$, $c = 0.75$. First $\rho\lambda = 2m + (1-\beta)$. Then $2\lambda^2 = 12c - (1-\beta)^2 + 3(\rho\lambda)^2$. At the end $\nu = \lambda s$.
+
+</Hint>
+
+<Solution>
+
+**β = 1:** $\rho\lambda = -1$. $2\lambda^2 = 9 + 3 = 12$, so $\lambda = 2.449$. Then $\nu = 0.49$ and $\rho = -1/2.449 = -0.41$.
+
+**β = 0:** $\rho\lambda = 0$, so $\rho = 0$. $2\lambda^2 = 9 - 1 = 8$, so $\lambda = 2$ and $\nu = 0.40$.
+
+These are the orange and the blue set of the lesson, apart from the small correction for the time. The same three numbers, two stories.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `safe_from(strikes, vols, F, T)`. It gets one volatility for each strike and returns the lowest strike from which on all butterflies are fine. This is the number to print next to every fitted smile.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Three steps: a price for each strike as an average over a grid (use puts), the second differences of the prices, and then the *last* negative one. The answer is the strike after it.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Looking for the first good strike is not enough. Between two good ones there can be a bad one, for example if one single quote is wrong.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Which β?">
+
+"We use SABR with β = 0.5. A new colleague wants β = 1, because then the model has no trouble at zero. What changes, and how would you decide?"
+
+<Hint>
+
+What changes in today's prices? What changes tomorrow? What changes far down?
+
+</Hint>
+
+<Solution>
+
+"Near the forward, nearly nothing changes in today's prices. ρ and ν move and the fit is as good as before.
+
+Tomorrow it depends on how we use the model. If we shift the forward and keep α, the hedges differ: in the example of this lesson by 8 pieces per 100 calls between β = 0 and β = 1. If we move α along with its correlation to the price, they agree to first order. I would do that, and then this argument is gone.
+
+Far down it matters a lot. β = 0.5 gives the price a chance to end at zero, β = 1 gives none. For a digital at 0.25% in ten years these are different prices, and no quote near 3% can tell us which one is right. If we trade such contracts, we need quotes for low strikes or a limit on the position.
+
+So I would ask which contracts we have. If all of them are near the forward, I keep the β that we have, because a change makes old and new numbers hard to compare."
+
+A strong answer also says that the formula has trouble at low strikes for β = 1 too, if ν and the time are large, so the butterflies must be tested anyway.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The formula must break, for every time">
+
+Lee's bound (lesson 14.4) says that $\sigma(K)^2\,T$ may not grow faster than $2\lvert k\rvert$ as $K \to 0$. Take Hagan's formula with $\rho = 0$, $\nu = 0$ and $0 < \beta < 1$. Show that it breaks this bound for every $T > 0$. Then find out whether this is a fault of the model.
+
+<Hint>
+
+With $\nu = 0$ the ratio $z/x(z)$ is 1. Write $M = (FK)^{b/2} = F^{b}e^{bk/2}$ and let $k \to -\infty$. For the second question: what is $\sigma(K)$ for $\nu = 0$ from the *derivation*, before $Mk$ replaced the integral?
+
+</Hint>
+
+<Solution>
+
+The first factor is $\alpha / (M \cdot \text{polynomial in } k)$, and $1/M = F^{-b}e^{b\lvert k\rvert/2}$ grows exponentially. The bracket with $T$ is larger than 1. So $\sigma^2T$ grows at least like $e^{b\lvert k\rvert}$ divided by a power of $\lvert k\rvert$, and passes $2\lvert k\rvert$ sooner or later, however small $T$ is. So no law can have these prices for all strikes.
+
+Before the replacement, the distance from $F$ down to $K$ is $\frac1\alpha\int_K^F u^{-\beta}du = \frac{F^b - K^b}{\alpha b}$. This stays finite for $K \to 0$. So
+
+$$
+\sigma(K) \to \frac{\alpha b\,\lvert k\rvert}{F^b} ,
+$$
+
+which grows only in proportion to $\lvert k\rvert$. But $\sigma^2T$ then grows like $k^2$, and that is still too fast.
+
+So a better first line does not help. The fault is the *short time*: for a fixed $T$ and $K \to 0$, the price has a real chance to have reached zero, and an expansion around $T = 0$ cannot see that. The model itself has true paths and a law, and its prices keep the bound.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **SABR:** $dF = \alpha F^\beta dW$ and $d\alpha = \nu\alpha\,dZ$ with correlation ρ. α sets the height of the smile, ν the bend, and both ρ and β the tilt.
+- **The volatility at a strike** is $\log(K/F)$ divided by the distance to the strike, in units of the model's own moves. This holds for a very short time.
+- **Hagan's formula** adds a correction for the time. It is an approximation, not the model.
+- **Three numbers are seen, four are unknown.** One smile fits every β.
+- **On average** the volatility at the forward moves by twice the slope, and the one at a fixed strike by one slope, whatever β is.
+- **At low strikes and long times** the formula gives negative butterflies. Test them, and quote only above the lowest safe strike.
+
+This lesson builds on 14.3 (the smile in log distance), 14.4 (butterflies) and 8.2 (the size as a geometric Brownian motion). Lesson 14.11 lets the size move in a rougher way.
+
+<FinishLesson id="14.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

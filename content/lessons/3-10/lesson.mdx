@@ -1,0 +1,588 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two share prices moved together for a whole year. Today there is a gap between them. Will it close?
+
+</Question>
+
+<Intuition title="Do not trust two wanderers">
+
+<SceneBySlug slug="two-strangers" />
+
+A price wanders. It has no level to come back to. Two things that wander will often go the same way for months, by pure luck. Then a regression between them looks wonderful, and it means nothing. (We picked the first pair of the animation because it looks so convincing. The typical t ratio is about 7, and that is far too large as well.)
+
+So "they moved together" is weak evidence. The better question is about the *gap*. Does something pull it back when it gets wide? If yes, you can expect it to close. If no, the gap is one more wanderer, and today's gap says nothing about tomorrow's.
+
+This lesson shows how to ask that question of data. It has two traps. The usual table for the test is wrong. And if you search through many pairs, you will find some that look perfect in any case.
+
+</Intuition>
+
+<RealWorld title="Two boats and a rope">
+
+Three rowing boats drift on a large lake. Wind and waves push them about. Boats A and B are tied together with a rope of ten metres. Boat C is loose. Each hour somebody notes how far each boat is from the jetty, in metres to the east.
+
+| Hour | A | B | C | A − B | A − C |
+|---|---:|---:|---:|---:|---:|
+| 0 | 0 | 5 | 5 | −5 | −5 |
+| 1 | 40 | 33 | −20 | 7 | 60 |
+| 2 | 25 | 31 | 10 | −6 | 15 |
+| 3 | 90 | 82 | −35 | 8 | 125 |
+| 4 | 130 | 134 | −60 | −4 | 190 |
+| 5 | 110 | 104 | −20 | 6 | 130 |
+
+The numbers are made up. Nobody can say where A will be tomorrow, and the same goes for B. But the distance between them stays within ten metres. If it is 8 now, it has little room left to grow. Between A and C there is no rope, and the 130 metres are no reason to expect them back together.
+
+From the jetty you cannot see the rope. All you have is the table. If you watch many loose boats for only a few hours, two of them will happen to stay close, and you will believe in a rope that is not there.
+
+</RealWorld>
+
+<Maths title="Walks, pulls and ropes">
+
+### A walk has no level
+
+Take the AR(1) of lesson 3.9, $X_t = \varphi X_{t-1} + \varepsilon_t$, with independent shocks of average 0 and variance $s^2$. For $|\varphi|<1$ it is <Term id="stationary">stationary</Term>, and a shock fades. For $\varphi = 1$ it is a <Term id="random-walk">random walk</Term>:
+
+$$
+X_{t+n} = X_t + \varepsilon_{t+1} + \cdots + \varepsilon_{t+n} .
+$$
+
+The best forecast is today's value for any horizon, and the spread around it is $s\sqrt n$, which grows for ever. This case is called a <Term id="unit-root">unit root</Term>. The changes $X_t - X_{t-1}$ are stationary. A series whose changes are stationary, while its level is not, is called <Term id="integrated-series">integrated</Term>, or I(1). Log prices are close to that.
+
+### Why a regression of two walks looks convincing
+
+<Statement kind="Theorem" name="Spurious regression">
+
+Let $X$ and $Y$ be two independent random walks. The shocks of each are independent draws from one distribution, with average 0 and a finite variance above zero. Regress $Y$ on $X$ with a constant, over $n$ days. As $n$ grows,
+
+- the slope does not go to 0, and $R^2$ does not go to 0. Both stay random.
+- the usual t ratio of the slope, divided by $\sqrt n$, stays random too. So the t ratio itself grows without limit, about like $\sqrt n$.
+
+</Statement>
+
+We use this without a proof and check it by simulation. Here is the reason. Suppose the true slope is 0. Then the residual is $Y$ itself, up to a constant, and $Y$ is a random walk. The usual error bar assumes residuals that are not linked from day to day. These are linked as strongly as can be, so 250 days are worth only a handful.
+
+This is called a <Term id="spurious-regression">spurious regression</Term>. A <Term id="newey-west">Newey-West</Term> error (lesson 3.6) does not rescue it. That repair is for errors whose memory fades, and here it never does. We tried it on simulated walks, with the usual small number of neighbouring days. It still saw a link in more than half of the unrelated pairs, and more often the more days there were. The cure is to regress **changes on changes**, or to test the gap.
+
+### Is there a pull?
+
+Subtract $X_{t-1}$ from both sides of the AR(1), and allow a constant:
+
+$$
+\begin{aligned}
+X_t - X_{t-1} &= c + \gamma X_{t-1} + \varepsilon_t, \\
+\gamma &= \varphi - 1 .
+\end{aligned}
+$$
+
+For a random walk $\gamma = 0$: yesterday's level says nothing about today's change. With a pull, $\gamma<0$: a high level is followed by falls. The <Term id="dickey-fuller">Dickey-Fuller test</Term> estimates $\gamma$ by <Term id="least-squares">least squares</Term>, divides it by its usual standard error, and calls this ratio $\tau$. A strongly negative $\tau$ speaks for a pull.
+
+You would now compare $\tau$ with the normal limit $-1.65$. That is the trap. The easiest place to see it is the case without a constant.
+
+<Derivation>
+
+<Step>
+
+**Write down the estimate for a random walk that starts at 0.**
+
+$$
+\hat\gamma = \frac{\sum X_{t-1}\,\varepsilon_t}{\sum X_{t-1}^2} .
+$$
+
+<Why>
+
+This is least squares without a constant. The change to be explained is $\varepsilon_t$ itself, because the true $\gamma$ is 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The top is an exact expression.**
+
+$$
+\sum_{t=1}^n X_{t-1}\varepsilon_t = \tfrac12\Bigl(X_n^2 - \sum_{t=1}^n \varepsilon_t^2\Bigr).
+$$
+
+<Why>
+
+Square $X_t = X_{t-1} + \varepsilon_t$ to get $X_t^2 - X_{t-1}^2 = 2X_{t-1}\varepsilon_t + \varepsilon_t^2$. Add up over all days. The left side collapses to $X_n^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the estimate is negative exactly if $X_n^2 < \sum\varepsilon_t^2$.** For large $n$ this has the probability $P(|Z|<1) = 68.3\%$, for a standard normal $Z$.
+
+<Why>
+
+Divide both sides by $ns^2$. By the central limit theorem $X_n/(s\sqrt n)$ is close to a standard normal. By the law of large numbers the right side goes to 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+There is no pull at all, and yet the estimate is negative in two cases out of three. With more days the estimate does come closer to 0. But its error never takes the shape of a bell curve around 0, however long the data.
+
+With a constant in the regression it is worse. The constant lets the line choose the average of the data as its level, and every path swings around its own average. Then the estimate is negative in about 96% of cases, and $\tau$ is $-1.53$ on average.
+
+<SceneBySlug slug="a-table-of-its-own" />
+
+So the test has its own table, and which one depends on what stands in the regression. These are the 5% limits for normal shocks and 250 days. They change little with the length of the data.
+
+| Regression | If there is a pull, it is towards | If not, the series is | 5% limit |
+|---|---|---|---:|
+| no constant | the level 0 | a walk without drift | −1.94 |
+| constant | some fixed level | a walk without drift | −2.87 |
+| constant and trend | a straight line in time | a walk, with or without drift | −3.43 |
+
+Take the row that fits the series. If a series swings around a rising line and you leave the trend out, the test takes the line for wandering and seldom finds the pull.
+
+The shocks must not be linked from day to day. If the *changes* have a memory, add the changes of the last few days to the regression. This is the *augmented* test. If enough past days are added, it has the same table in long samples. One or two are often enough. Noise in the prices, as in the Python section, needs more.
+
+### A rope between two walks
+
+<Statement kind="Definition" name="Cointegration">
+
+Let $X$ and $Y$ each have a unit root. They are **cointegrated** if there is a number $\beta$ for which
+
+$$
+u_t = Y_t - \beta X_t
+$$
+
+is stationary.
+
+</Statement>
+
+<Term id="cointegration">Cointegration</Term> is the rope. Both series wander, and they wander together. An example that you can build yourself: take one random walk $X$, and let $Y_t = a + \beta X_t + u_t$, where $u$ is an AR(1) with $|\varphi|<1$.
+
+It is not the same as correlation. Two shares can have a correlation of 0.9 between their daily changes and still drift apart for ever, because each small difference stays.
+
+The <Term id="two-step-test">two-step test</Term> of Engle and Granger is what you would do by hand.
+
+1. Regress $Y$ on $X$ with a constant. Keep the residuals $\hat u_t$, the gap.
+2. Run the Dickey-Fuller regression on $\hat u_t$.
+
+The limit is stricter again, about $-3.36$ for 250 days. (That is for two series without drift, a constant in step 1 and none in step 2.) Step 1 searched for the slope with the smallest gap. Even for two strangers it finds one that looks calm.
+
+Is step 1 not a regression of walks on walks, which we just called worthless? If there is a rope, it works very well. The gap stays small while $X$ moves further and further, so the slope is pinned down with an error that shrinks like $1/n$, and not like $1/\sqrt n$. If there is no rope, the slope means nothing, and step 2 is there to notice.
+
+### How the gap closes
+
+Take the pair that you built, with $u_t = \varphi u_{t-1} + \varepsilon_t$, and subtract yesterday's equation from today's:
+
+$$
+\begin{aligned}
+Y_t - Y_{t-1} = {}& \beta\,(X_t - X_{t-1}) \\
+&+ (\varphi - 1)\,u_{t-1} + \varepsilon_t .
+\end{aligned}
+$$
+
+This is called **error correction**. The change of $Y$ follows the change of $X$, and it also takes back a part of yesterday's gap. With $\varphi = 0.9$ that is a tenth of it each day. Here only $Y$ reacts to the gap. In other pairs $X$ does, or both. But one of them must, or nothing would close it. A regression of changes on changes leaves this part out.
+
+### Searching many pairs
+
+Among $k$ series there are $k(k-1)/2$ pairs. If none of them is linked, a correct 5% test finds on average
+
+$$
+0.05 \times \frac{k(k-1)}{2}
+$$
+
+links. For 20 series that is 9.5. This holds although the pairs share series and are not independent, since averages add up in any case. The *spread* of the number does depend on that. The finds come in groups, because one calm series makes many calm pairs. In our simulated markets one in ten gives 3 finds or fewer, and one in ten gives 19 or more.
+
+</Maths>
+
+<Animation title="190 honest tests, one dishonest search">
+
+Each square is one pair, tested with the correct table. All 20 shares are unrelated.
+
+<SceneBySlug slug="many-pairs" />
+
+In Explore, press for new random paths a few times. Watch how often the best pair of the first year is still a pair in the second.
+
+</Animation>
+
+<QuantUse title="Is this gap worth a trade?">
+
+A trader has the log prices of two shares for 250 days. The slope is 0.8, and the ratio of the gap is $-2.9$. How rare is that, if there is no rope?
+
+| Table | Pure luck gives this or less in |
+|---|---:|
+| Normal | 0.2% of cases |
+| Dickey-Fuller, one series | 5% of cases |
+| Two steps, slope fitted | 14% of cases |
+
+It is the same number three times, and only the last line is about this case. It turns "nearly certain" into "one pair in seven looks like that". If the pair is the find of a search through 190 pairs, about 27 unrelated ones would look as good.
+
+**What it means in money.** The gap is 3% wide. The trader sells 10 million of the first share and buys 8 million of the second. If the rope is real, with $\varphi = 0.9$, the gap keeps $0.9^{10} = 35\%$ after ten days. The expected gain is $10\text{ million} \times 3\% \times 0.65 = 195{,}000$.
+
+If there is no rope, the expected gain is 0. With daily shocks of 1% to the gap, ten days still give a spread of 316,000, in both directions.
+
+Now take a pair that did pass the limit of $-3.36$, in a search through 190 pairs, 3 of them real. The test finds a real pair in 88% of cases and a false one in 5%. So of all finds the share
+
+$$
+\frac{3 \times 0.88}{3 \times 0.88 + 187 \times 0.05} = 22\%
+$$
+
+is real. The expected gain falls to 43,000. Trading costs of 0.05% on 18 million, in and out, take 18,000 of that.
+
+**Everyone who works with levels** has the same problem. Prices, open interest, the size of a market: such series grow and wander. A regression of one on another needs either changes, or a test of the gap.
+
+<InYourPapers>
+
+Which of your series come back to a level, and which only wander or grow over the years? If you compare a time before with a time after, what would the difference look like for a series that wanders and has no reaction at all? Is any of your regressions one level on another? And how many combinations did you look at before you chose the one you report?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What you say changes">
+
+<Compare title="A report on two series">
+
+<Without>
+
+"Over 250 days the first series explains 66% of the second. The t ratio is 22, so the link is beyond doubt."
+
+</Without>
+
+<With>
+
+"Both series wander. In changes, the t ratio is 0.0 and nothing is left. With unrelated walks, 85 of 100 such regressions look significant. We found no link."
+
+</With>
+
+</Compare>
+
+<Compare title="The best pair of the year">
+
+<Without>
+
+"We tested 190 pairs, with the correct table. The best has a ratio of −4.7, far beyond the limit of −3.36. We trade it."
+
+</Without>
+
+<With>
+
+"Among 190 unrelated pairs, about ten pass the limit. We kept the last year aside and tested the best pair there. The spread of its gap became 8 times as large. We do not trade it. We want a reason for a link first, such as two classes of shares of one company."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is there a rope?">
+
+<ModelStep step="modelling">
+
+<Look at="many-pairs" step={0} />
+
+We are modelling the gap between two prices that both wander. The decision is whether to expect it to close, and so whether to trade it. A second decision comes before that: which pairs to look at in the first place.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each log price is close to a random walk. For daily data of a share that is hard to reject.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The slope and the pull stay the same for the whole time. Companies change what they do.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The shocks have the same spread every day. Lesson 3.11 shows that they do not. In our simulations, wild times that come and go move the limits a little. A wild start and a calm end can bring several times as many false finds.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The pair was chosen before anyone looked at the data. After a search this is never true.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+Y_t &= a + \beta X_t + u_t \\
+u_t - u_{t-1} &= \gamma\,u_{t-1} + \varepsilon_t \\
+\tau &= \frac{\hat\gamma}{\operatorname{se}(\hat\gamma)}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X_t, Y_t$ | Log prices | % | data |
+| $\beta$ | Slope between them | none | fitted |
+| $u_t$ | Gap | % | residual |
+| $\gamma$ | Pull, $\varphi - 1$ | per day | fitted |
+| $\tau$ | Ratio of the test | none | limit −3.36 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat u_t = \htmlData{term=gap}{Y_t - \hat a - \hat\beta X_t}`,
+    String.raw`\hat\gamma = \htmlData{term=pull}{\frac{\sum \hat u_{t-1}\,(\hat u_t - \hat u_{t-1})}{\sum \hat u_{t-1}^2}}`,
+    String.raw`\tau = \htmlData{term=ratio}{\hat\gamma/\operatorname{se}(\hat\gamma)}`,
+  ]}
+  terms={[
+    { id: 'gap', label: 'Step 1: the gap' },
+    { id: 'pull', label: 'Step 2: the pull' },
+    { id: 'ratio', label: 'The ratio' },
+  ]}
+  lines={[
+    { code: 'gap = y - slope * x', term: 'gap' },
+    { code: 'change, before = np.diff(gap), gap[:-1]' },
+    { code: 'pull = (before * change).sum() / (before**2).sum()', term: 'pull' },
+    { code: 'ratio = pull / np.sqrt(noise / (before**2).sum())', term: 'ratio' },
+  ]}
+/>
+
+The code makes its own table. It draws 20,000 pairs of unrelated walks, runs the same two steps on each, and looks where your ratio falls among them. A <Term id="p-value">p-value</Term> is nothing more than that.
+
+<PythonCell cell={cells.recursion} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.recursion]} />
+
+- **Spurious links are real.** In levels the typical t ratio doubles from 7 to 14 when the days go from 250 to 1,000. In changes the test keeps its promise.
+- **The identity** holds in every simulated world, and the estimate is negative as often as the theory says, within the simulation error.
+- **The limits** are $-2.88$ and $-3.36$ here. The usual limit would call 46% of random walks returning.
+- **The slope of a real pair** gets 3.5 times more precise with four times the data. The usual rule would give a factor of 2.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.recursion, cells.check]} />
+
+**The half-life decides.** With one year of data, a gap with a half-life of 5 days is nearly always found. At 25 days the test finds little more than luck does.
+
+**More days help,** for a real link. The false finds stay at 5%, whatever the length.
+
+**Noise in the prices creates false links.** This is the row to remember. Closing prices jump between bid and ask, or are a few minutes old. Such an error is gone the next day, and the test takes that for a pull. With noise as large as a daily move, half of all unrelated pairs are called linked. The augmented test, with several past changes, brings that back to about 5%, and finds fewer of the real links.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Twenty <strong>synthetic</strong> shares that all follow one market. Pairs 1-2, 3-4 and 5-6 are really linked, and the link of 5-6 breaks after the search ends. We search two years and then look at a third.
+
+<PythonCell cell={cells.fit} before={[cells.recursion, cells.check, cells.sensitivity]} />
+
+- **At 5% the search finds 14 pairs.** Three are real and 11 are false. From 187 unrelated pairs a correct test expects about 9. Here it is more on average, because shares 1, 3 and 5 carry a fading gap of their own, and the test takes that for a pull, like the noise above. Four of the false ones contain share 5: the finds come in groups. The number changes a lot with the seed.
+- **Bonferroni** keeps the three real pairs and nothing else. It is not always that clean. Change the seed of `maker` and see.
+- **The next year** tells more than any table. The gaps of 1-2 and 3-4 stay at 1.3 and 1.1 times their old distance from zero. Of the 11 false pairs, eight move out to more than twice theirs. (Four of the eight contain share 5, whose business changed.)
+- **No test saw the break.** Pair 5-6 passed the strictest limit, and its link was real. Then the company changed, and the gap went to 4.1 times its old size. The past cannot rule that out.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a rejection** if you named the pair before you looked, and if you used the right table.
+
+**Do not trust the best of a search,** and do not read "not rejected" as "random walk".
+
+**What I would do differently because of this:** write down the list of pairs and the reason for each one first. Then keep the last part of the data closed until the end.
+
+<SaveModel id="3.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.10 Unit roots and cointegration" file="3-10-unit-roots" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Ropes that tear, and ropes that were never there">
+
+**The link ends.** A takeover, a new product or a new law can cut the rope in a day. The gap then widens, and a rule that says "the wider, the better the trade" buys more all the way. Decide in advance at which gap you stop believing.
+
+**A jump in the level looks like a walk.** Take a series with a strong pull whose level moves once, from 10 to 20. The test sees a value that went away and did not come back, and usually does not reject. Look at a plot before you look at the ratio.
+
+**The order matters.** $Y$ on $X$ and $X$ on $Y$ give two different gaps and two ratios. If you try both and report the better one, you have searched again.
+
+**A slope that moves.** The true $\beta$ may change slowly. One fitted number then gives a gap that drifts, although the pair is close every day.
+
+**Real, and too slow.** A gap with a half-life of a year can be real. You would need decades to show it, and more patience than most lenders have to live from it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One ratio">
+
+You regress the daily change of an interest-rate gap on its level of the day before, with a constant, over 250 days. The pull is $-0.040$ with a standard error of 0.015. What is the ratio? What do the usual limit and the correct one say? If the pull is real, what is the half-life of a gap?
+
+<Hint>
+
+One given series, and no slope was fitted. $\varphi = 1 + \gamma$.
+
+</Hint>
+
+<Solution>
+
+$\tau = -0.040/0.015 = -2.67$. The usual limit $-1.65$ calls it a clear pull. The correct limit is $-2.87$, and the random walk is not rejected at 5%.
+
+With $\varphi = 0.96$ the half-life is $\ln 2/(-\ln 0.96) = 17$ days.
+
+This does not show that the gap is a random walk. With such a slow pull the test would miss it in most years.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many are real?">
+
+You search all pairs of 30 shares with a correct 5% test. Five pairs are really linked, and the test finds each of them with probability 0.9. How many pairs are there? How many finds do you expect, and what share of them is real? What level does Bonferroni ask for?
+
+<Hint>
+
+Count the pairs first. Then treat the real and the unrelated ones separately, as in lesson 3.3.
+
+</Hint>
+
+<Solution>
+
+$30 \times 29/2 = 435$ pairs, 430 of them unrelated.
+
+Expected finds: $5 \times 0.9 = 4.5$ real ones and $0.05 \times 430 = 21.5$ false ones, 26 in all. About 17% are real.
+
+Bonferroni: $0.05/435 = 0.000115$ for each pair. That keeps out nearly all false finds, and also those real pairs whose pull is slow.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Make your own table">
+
+Write `luck_share(ratio, days, worlds, rng)`. It simulates pairs of unrelated random walks and gives back the share of them whose ratio is as low as yours, or lower. The function `gap_ratios` does the two steps for you, one column for each world.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+A table of shocks has one row for each day and one column for each world. `cumsum(axis=0)` turns shocks into walks. The average of a list of true and false values is the share that is true.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+A ratio of $-2$ is nothing special: 53% of unrelated pairs reach it. At $-3.36$ it is 5%, which is the limit from the text.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. R² of 0.9">
+
+"Over the last five years, the price of share A explains 90% of share B. So I can hedge B with A." What do you ask, and what do you compute?
+
+<Hint>
+
+Is the 90% about levels or about changes? What does a hedge have to do each day?
+
+</Hint>
+
+<Solution>
+
+**First question: levels or changes?** Two shares in a rising market both go up, and that alone gives a high $R^2$ in levels. It would also be high for two unrelated companies.
+
+**For a hedge over days,** regress the returns of B on those of A. The slope is the <Term id="hedge-ratio">hedge ratio</Term>, and $1 - R^2$ of this regression is the share of variance that is left.
+
+**For a hedge over years,** the question is whether the gap stays bounded. Fit the slope, then test the gap with the two-step limit. A high correlation of returns is not enough, since small differences add up.
+
+**Then ask how the pair was found.** If A was the best of 500 candidates, the 90% has little meaning, and only new data can help.
+
+A strong answer names a reason for the link outside the data, and says what would break it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Only one rope">
+
+Let $X$ be a random walk with $X_0 = 0$ and shocks of variance $s^2 > 0$.
+
+(a) $Y$ is another random walk from 0, independent of $X$, with shocks of variance $v^2>0$. Show that $X$ and $Y$ are not cointegrated.
+
+(b) $X$ and $Y$ are cointegrated with the number $\beta$. Show that $\beta$ is the only such number.
+
+<Hint>
+
+A stationary series has the same variance on every day. What does the variance of $X_t$ do? For (b), assume two numbers and subtract the two gaps.
+
+</Hint>
+
+<Solution>
+
+**(a)** For any $\beta$, by independence,
+
+$$
+\operatorname{Var}(Y_t - \beta X_t) = t\,(v^2 + \beta^2 s^2) .
+$$
+
+This grows with $t$ for every $\beta$, because $v^2 > 0$. So no combination is stationary.
+
+**(b)** Suppose that $u_t = Y_t - \beta X_t$ and $w_t = Y_t - bX_t$ are both stationary, with $b \neq \beta$. Then $u_t - w_t = (b-\beta)X_t$. For any two random variables, $\operatorname{Var}(u-w) \le 2\operatorname{Var}(u) + 2\operatorname{Var}(w)$. So
+
+$$
+(b-\beta)^2\, t\, s^2 \le 2\operatorname{Var}(u_t) + 2\operatorname{Var}(w_t) .
+$$
+
+The right side is the same on every day. The left side grows without limit. That is a contradiction, so $b = \beta$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Walks look linked.** Regress one on another and the usual test sees a link in 85 of 100 cases. Compare changes, or test the gap.
+- **Dickey-Fuller:** today's change on yesterday's level. The ratio needs its own table: $-2.87$ for one series, $-3.36$ for the gap of a fitted pair.
+- **Cointegration:** both series wander, and one combination of them does not.
+- **Not rejected** does not mean "random walk". A slow pull is invisible in one year.
+- **A search finds pairs in any case:** 9.5 among 20 unrelated shares. New data and a reason from outside decide.
+
+This lesson builds on 3.9 (memory) and on 3.3 (many tests). Lesson 3.11 gives the shocks a changing spread. Lesson 3.14 lets the slope move, and lesson 19.5 turns a tested gap into a trading rule with a stop.
+
+<FinishLesson id="3.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

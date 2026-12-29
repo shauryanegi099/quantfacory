@@ -1,0 +1,543 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Momentum works, but only on calm days. A regression with ten signals cannot say "only". A tree can. On ten years of returns, which one makes the better forecasts?
+
+</Question>
+
+<Intuition title="Only if it is warm">
+
+A car park at the beach holds 20 cars on a cool day, weekend or not. On a warm weekday it holds 60, and on a warm weekend 180. How would you teach this to a machine?
+
+A regression adds things up: so much for warmth, so much for the weekend. But the weekend counts only if it is warm. Such an "only if" is called an <Term id="interaction">interaction</Term>.
+
+<SceneBySlug slug="car-park-questions" />
+
+A <Term id="decision-tree">decision tree</Term> asks one question after the other. "Is it warmer than 22 degrees?" If not, forecast 20 and stop. If yes, ask again: "Is it a weekend?" The second question is asked only in the warm group. That is the "only if".
+
+The questions are not given. The machine tries every column and every cut, and takes the one that helps most. This is the strength of trees, and with weak signals it is also their weakness. **Somebody who tries everything always finds something.**
+
+</Intuition>
+
+<RealWorld title="Eight days, by hand">
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Temperature | 14 | 16 | 18 | 20 | 24 | 26 | 28 | 30 |
+| Weekend | yes | no | no | yes | yes | no | yes | no |
+| Cars | 20 | 20 | 20 | 20 | 180 | 60 | 180 | 60 |
+
+The average is 70 cars. The squared distances from it add up to 34,400. That is all there is to explain.
+
+**First question.** Cut between 20 and 24 degrees. The cool group has the average 20, the warm group 120. A cut brings the product of the two group sizes, over their sum, times the squared gap of the averages:
+
+$$
+\frac{4 \times 4}{8}\,(120 - 20)^2 = 20{,}000 .
+$$
+
+Cutting by the weekend would bring $\frac{4\times4}{8}(100-40)^2 = 7{,}200$. So the temperature goes first.
+
+**Second question.** In the cool group everything is 20. In the warm group the weekend brings $\frac{2\times2}{4}(180-60)^2 = 14{,}400$. Together $20{,}000 + 14{,}400 = 34{,}400$. Nothing is left.
+
+A regression with one number for warm and one for the weekend explains only $20{,}000 + 7{,}200 = 27{,}200$, and forecasts −10 cars for a cool weekday.
+
+</RealWorld>
+
+<Maths title="One tree, a crowd, and a chain">
+
+### What a question brings
+
+<Statement kind="Theorem" name="Gain of a cut">
+
+Cut a group of $n$ results into two parts with $n_L \ge 1$ and $n_R \ge 1$ members and the averages $\bar y_L$, $\bar y_R$. If each part forecasts its own average instead of the common one, the sum of squared misses falls by
+
+$$
+\Delta = \frac{n_L\,n_R}{n}\,(\bar y_L - \bar y_R)^2 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Within one part**, $\sum_L (y_i - \bar y)^2 = \sum_L (y_i - \bar y_L)^2 + n_L(\bar y_L - \bar y)^2$. The same holds on the right.
+
+<Why>
+
+The mixed term is zero, since the distances from the own average add up to zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the fall is** $n_L(\bar y_L - \bar y)^2 + n_R(\bar y_R - \bar y)^2$. Put in $\bar y = (n_L\bar y_L + n_R\bar y_R)/n$, and the claim follows.
+
+<Why>
+
+$\bar y_L - \bar y = \frac{n_R}{n}(\bar y_L - \bar y_R)$, and on the right the same with $n_L$ and the other sign. Add the two squares with their weights.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A tree is grown greedily: in each group, take the question with the largest $\Delta$, and go on until a limit is reached. The limits are the number of questions in a row (the **depth**) and the smallest group allowed.
+
+The gain is never negative, so there is always a next question. How much does the luckiest one bring if there is nothing to find? Take ten years of pure noise and 20 useless columns. The best first cut "explains" 0.50% of the variance on average. That is as much as the 20 true signals of lesson 20.1 explain together, from **one** question.
+
+### A crowd of trees
+
+A deep tree follows the noise. Its bias is small and its variance is large (lesson 20.1). So grow many trees and average them. If they came from separate data, the variance would vanish. But there is only one data set. <Term id="bagging">Bagging</Term> gives each tree its own <Term id="bootstrap">bootstrap</Term> sample of the rows.
+
+<Statement kind="Theorem" name="Variance of a crowd">
+
+Let $T_1, \dots, T_B$ be forecasts for the same input, each with variance $\sigma_T^2 > 0$, and every pair with the same correlation $\rho \ge 0$. Then
+
+$$
+\operatorname{Var}\Bigl(\frac1B\sum_b T_b\Bigr) = \rho\,\sigma_T^2 + \frac{1-\rho}{B}\,\sigma_T^2 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add up the covariances.** There are $B$ variances $\sigma_T^2$ and $B(B-1)$ covariances $\rho\,\sigma_T^2$. Divide by $B^2$.
+
+<Why>
+
+This is the variance of a sum. It is the same calculation as for a portfolio of equally linked shares.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+More trees remove the second part only. The first part stays, and it depends on how alike the trees are. The bias does not change, since all trees are grown in the same way.
+
+A <Term id="random-forest">random forest</Term> works on $\rho$. Each question may use only a few columns, drawn at random. Single trees get worse, and the crowd gets better. Breiman (2001), who introduced forests, shows that the error of a forest is at most the error of a tree times the correlation between the misses of two trees (for trees that are right on average).
+
+There is a free gift. A bootstrap sample of $n$ rows leaves out each row with probability $(1 - 1/n)^n \approx 36.8\%$. So each row can be forecast by the trees that never saw it. This is the <Term id="out-of-bag">out-of-bag score</Term>. It needs rows that are not linked with each other. Lesson 20.4 shows what happens otherwise.
+
+### A chain of trees
+
+<Term id="boosting">Boosting</Term> goes the other way. It starts with the average and adds small trees one by one. Each one is fitted to what is left, the residuals $r = y - F$:
+
+$$
+F \leftarrow F + \nu\,h, \qquad h \text{ fitted to } r .
+$$
+
+The number $\nu$ is the <Term id="learning-rate">learning rate</Term>. This is gradient descent (lesson 1.7), with forecasts in place of parameters: half the sum of squared misses falls fastest if every $F_i$ moves in the direction of $y_i - F_i$.
+
+<Statement kind="Theorem" name="Every round looks like progress">
+
+Let $h$ forecast in each group the average of $r$, and let $0 < \nu < 2$. Then
+
+$$
+\lVert r - \nu h\rVert^2 = \lVert r\rVert^2 - \nu(2-\nu)\,\lVert h\rVert^2 .
+$$
+
+So on the training data the squared misses fall in every round in which $h \ne 0$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Expand the square**: $\lVert r\rVert^2 - 2\nu\,r^\top h + \nu^2\lVert h\rVert^2$, and use $r^\top h = \lVert h\rVert^2$.
+
+<Why>
+
+In each group $h$ is constant and equal to the average of $r$ there. So the sum of $r\,h$ over the group is its size times that average squared, the same as the sum of $h^2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The theorem has a dark side. The training data can never tell you to stop.
+
+</Maths>
+
+<Animation title="What a crowd can and cannot do">
+
+A tree that is grown to the end on one column copies the nearest day that it has seen. That makes the correlation of two trees computable, and problem 5 does it.
+
+<SceneBySlug slug="crowd-of-trees" />
+
+With bootstrap samples two such trees have a correlation of 0.46. Endless trees remove 54% of the variance and no more. Ten trees already get you to 52% of the variance of one tree, a hundred to 47%.
+
+So do not ask for more trees. Ask for more different ones.
+
+</Animation>
+
+<QuantUse title="Ten years of returns, and boosting">
+
+Now the same machine meets returns. Suppose 20 columns, one question per round, a learning rate of 0.1.
+
+<SceneBySlug slug="boosting-rounds" />
+
+On pure noise, 100 rounds explain 2% of ten years of daily returns. By the rule of lesson 19.1 this looks like a yearly ratio of $\sqrt{0.02 \times 252} = 2.2$. **The number of rounds is the size of the model.** If three of the 20 columns truly explain 0.5% together, about 15 rounds are best on average, and they keep only 0.07% on new days. In single samples the best number moves a lot: in eight of ten it lies between 4 and 27.
+
+When do trees pay in finance? Three conditions help.
+
+1. **Many rows.** One market has 252 days a year. Gu, Kelly and Xiu (2020) use nearly 30,000 US stocks over 60 years. There, boosted trees and forests explain 0.34% and 0.33% of monthly returns on years kept aside, against 0.11% for the elastic net.
+2. **A real interaction**, such as a signal that works only on calm days or only for small companies.
+3. **Shallow trees.** In the same study, the forests that the data preferred were mostly shallow, with one to five layers on average.
+
+And there is a rival to beat. If you already believe that momentum works only on calm days, you can build that one column by hand and fit one slope. The Python below compares.
+
+<InYourPapers>
+
+Neither paper trains a tree. The idea of an "only if" may still be useful when you read your own results. Is there a group of days or strikes in which the effect that you measure should be stronger, by your own theory? Did you name that group before you looked? How many other groups could you have picked, and what would the luckiest of them show if there were nothing?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two outputs, read twice">
+
+<Compare title="The first question of the tree">
+
+<Without>
+
+"The tree's first question is about column 7, one of our ten new data sets. The flag for announcement days is not even asked. So column 7 matters most. We pay for column 7 and drop the flag."
+
+</Without>
+
+<With>
+
+"Column 7 has 16 levels, so it can be cut in 15 places. The flag can be cut in one. Together the ten new columns had 150 chances to be lucky. We simulated 500 days with a flag that truly explains 1% and ten useless columns: the first question went to a useless one in 66% of the samples. We keep the flag, and column 7 has to prove itself on new days."
+
+</With>
+
+</Compare>
+
+<Compare title="A wild day that was never seen (made-up numbers)">
+
+<Without>
+
+"Our forest forecasts tomorrow's typical move from a volatility index. The index jumped to 60. The forest says 2.0%. The position limit stays."
+
+</Without>
+
+<With>
+
+"In the training data the index never passed 35. The highest group, 28 to 35, had a typical move of 2.0%, and the forest repeats that for 40, 60 or 90. In our data the move was about the index divided by 16. That gives 3.75%. Nobody knows whether the rule holds that far out, but a flat line is hardly right. We cut the limit in half."
+
+</With>
+
+</Compare>
+
+A tree forecasts averages of what it has seen. It **cannot** go beyond the largest of them. A forest cannot either, and boosting is flat outside the range that it has seen. A straight line goes on, for better or worse.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when does a tree beat a line?">
+
+<ModelStep step="modelling">
+
+<Look at="car-park-questions" step={2} />
+
+We are modelling returns that follow a signal only under a condition. The decision is whether to let trees find the condition, or to build it by hand, or to ignore it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Effects may depend on conditions, as the weekend does at the beach.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The rows are independent draws of the same world. Days are linked, and the world changes.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Greedy questions find the structure. Each question must already help alone.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There are enough rows to try every column and every cut. For daily returns of one market there are not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Delta &= \frac{n_L\,n_R}{n}\,(\bar y_L - \bar y_R)^2 \\
+F_{m} &= F_{m-1} + \nu\,h_m
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Delta$ | What a question brings | squared units of $y$ | computed |
+| $n_L,\ n_R$ | Rows on each side of the cut | none | computed |
+| $h_m$ | Tree of round $m$, fitted to $y - F_{m-1}$ | units of $y$ | computed |
+| $\nu$ | Learning rate | none | 0.1 |
+| $F_m$ | Forecast after $m$ rounds | units of $y$ | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\Delta = \htmlData{term=sizes}{\frac{n_L\,n_R}{n}}\,\bigl(\htmlData{term=low}{\bar y_L} - \htmlData{term=high}{\bar y_R}\bigr)^2`,
+  ]}
+  terms={[
+    { id: 'sizes', label: 'Sizes of the two groups' },
+    { id: 'low', label: 'Average below the cut' },
+    { id: 'high', label: 'Average above the cut' },
+  ]}
+  lines={[
+    { code: 'low_n = count.cumsum()', term: 'sizes' },
+    { code: 'high_n = n - low_n', term: 'sizes' },
+    { code: 'low_sum = total.cumsum()', term: 'low' },
+    { code: 'low = low_sum / low_n', term: 'low' },
+    { code: 'rest = r.sum() - low_sum', term: 'high' },
+    { code: 'high = rest / high_n', term: 'high' },
+    { code: 'share = low_n * high_n / n', term: 'sizes' },
+    { code: 'brings = share * (low - high)**2' },
+  ]}
+/>
+
+Running sums give all cuts of a column at once. The function below does this for all columns together.
+
+<PythonCell cell={cells.tree} />
+
+The tree finds the two questions of the hand calculation, with the same gains.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Now scikit-learn grows the same trees. It cuts halfway between two values and we cut at the lower one, which is the same for the days of the fit.
+
+<PythonCell cell={cells.check} before={[cells.tree]} />
+
+- **One tree and 50 rounds of boosting** agree with the library up to rounding.
+- **A bootstrap sample leaves out** 36.7% of 250 rows, as the formula says.
+- **A crowd of full trees** has the variance of the theorem, within its error. From 10 to 100 trees little happens.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.tree, cells.check]} />
+
+**The learning rate and the number of rounds belong together.** The smaller the rate, the more rounds are needed: 10 at a rate of 0.3, 33 at 0.1, and at 0.03 the forecast still improves after 80. With the rate 1 the first tree is already the best forecast, because the car park has two clear questions, and every further round adds noise. With small rates the bottom of the curve is wide, so a wrong number of rounds costs less.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The <strong>synthetic</strong> returns below follow momentum on calm days and nothing else. In all, 0.5% of their variance can be explained. We compare five methods with ten years of one market, and with ten times as many rows.
+
+<PythonCell cell={cells.fit} before={[cells.tree]} />
+
+- **On one market's ten years no search pays.** The best method is the one that was told the condition: 0.46% ± 0.02%. The regression sees only half of the effect and pays for nine useless slopes. A single tree is a disaster, with −1.29% ± 0.14%. The crowd (each tree on a random quarter of the rows) and the boosting are calmer, and still do not beat zero.
+- **With ten times as many rows the order changes.** Now the trees find the condition by themselves. They reach 0.33% to 0.37%, each with an error of 0.02% or 0.03%, and the regression stays at 0.21% ± 0.01%, since half of the effect is all that it can see. Five worlds are too few to rank the three tree methods among each other.
+- **The column built by hand stays on top** in both cases, with 0.50% at the end. Knowing where to look is worth more here than ten times the data.
+- What the model leaves out: these extra rows are unlinked. Ten markets on the same day move together, so their rows count for less.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust trees to find an "only if"** when there are many rows and the effect is large enough to be seen.
+
+**Do not trust what a tree finds on one market's history.** The search over all columns and cuts is a search for luck.
+
+**What I would do differently because of this:** before I grow a tree, I write down the interaction that I expect and test it as a single column. The tree then has to beat that column on new days.
+
+<SaveModel id="20.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.3 Trees, random forests and boosting" file="20-3-trees" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where trees fail">
+
+**Two questions that help only together.** Suppose a signal works on calm days and works the other way round on wild days. Both kinds of day are equally frequent, whatever the signal says, and on both the signal is zero on average. Then neither question helps alone: above and below any cut of the signal the average return is the same, and so it is on calm and wild days. The greedy search sees nothing at the first step. It gets further only by luck. A column "signal times calm-or-wild", built by hand, shows it at once.
+
+**A perfect fit that means nothing.** Forests of full trees look brilliant on their own days, also on pure noise. Problem 4 shows why. Quote the out-of-bag score, and never the score on the own days.
+
+<Look at="boosting-rounds" step={3}>
+
+**Rounds chosen on the test days.** If you try 1 to 120 rounds and report the best one on the new days, these days have become training data. Use separate days to choose, as lesson 20.4 describes, and expect the choice to be noisy.
+
+</Look>
+
+**The past is an average, and the world moves.** Every end group of a tree is an average over old days. If the link between signal and return changes, a deep tree has remembered the old link in great detail.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. What does the cut bring?">
+
+Ten days have a sum of squared distances from their average of 15,000. A cut puts 4 days with the average 50 on one side and 6 days with the average 100 on the other. How much does it bring, and what share does it explain on these days?
+
+<Hint>
+
+Product of the sizes, over their sum, times the squared gap.
+
+</Hint>
+
+<Solution>
+
+$\frac{4 \times 6}{10}(100 - 50)^2 = 2.4 \times 2{,}500 = 6{,}000$. That is 40% of 15,000.
+
+It says nothing yet about new days. The cut may have been the luckiest of many.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Better trees or more different trees?">
+
+Forest A: a single tree has an error with a spread of 10, and two trees have a correlation of 0.3. Forest B: single trees are worse, with a spread of 12, but their correlation is 0.1. The trees are right on average. Compare the spread of the average of 10 trees and of 200 trees.
+
+<Hint>
+
+$\sigma_T^2\,\bigl(\rho + (1-\rho)/B\bigr)$, then the square root.
+
+</Hint>
+
+<Solution>
+
+Forest A: $100 \times (0.3 + 0.07) = 37$ for 10 trees, spread 6.1. For 200 trees $100 \times 0.3035 = 30.35$, spread 5.5.
+
+Forest B: $144 \times (0.1 + 0.09) = 27.4$, spread 5.2. For 200 trees $144 \times 0.1045 = 15.0$, spread 3.9.
+
+B wins, although each of its trees is worse. The extra 190 trees help B more, because there is more left to average away.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `boost(x, y, rounds, rate)`. The function `stump` is given and finds the best single question. The hidden check knows the usual mistakes: fitting to $y$ again and again, a forgotten learning rate, and a start at zero.
+
+<PythonCell cell={cells.boost} />
+
+<Hint>
+
+Keep an array `forecast` that starts at the average of $y$. In each round call `stump(x, y - forecast)`. Then `np.where(x <= cut, low, high)` is the answer of the stump for each day.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.boost.solution} />
+
+If you fit each stump to $y$ and not to the rest, every round asks the same question again, and the forecast grows without end.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The forest with 82%">
+
+"Our random forest explains 82% of the variance of daily returns on the training data. The out-of-bag score is −2%. The gap shows a little overfitting, but the 82% prove that there is a pattern." What do you answer?
+
+<Hint>
+
+What would a forest of full trees show on pure noise, on the days that it was grown on?
+
+</Hint>
+
+<Solution>
+
+Each full tree copies the result of every day that is in its sample, and that is 63% of all days. So on average the forecast for a training day is 63% that day's own result, and its neighbours give the rest. On pure noise such forests show 80% or more on their own days. So 82% is what nothing looks like.
+
+The out-of-bag score is the honest number, if days are not linked. It says that the forest is worse than the plain average.
+
+A strong answer goes on: use shallow trees with large groups, count how many rows there are for how many columns, and compare with a regression and with zero. If the labels overlap, for example returns over the next 20 days, even the out-of-bag score is too good, because the left-out days have neighbours in the sample.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The floor of the crowd">
+
+A tree is grown to the end on one column, and copies the result of the nearest day in its sample. Each day is in the sample with probability $q$, independently of the others. The noise of the days is uncorrelated with equal variance. Look at one new input and ignore differences between the true averages of nearby days.
+
+Show that two trees have the correlation $\rho = q/(2-q)$. What is the floor for bootstrap samples? What speaks against a very small $q$?
+
+<Hint>
+
+Number the days by their distance from the input. A tree copies day $k$ if it has seen it and has seen none of the closer ones.
+
+</Hint>
+
+<Solution>
+
+A tree copies the $k$-th nearest day with probability $w_k = q(1-q)^{k-1}$. Given the data, two trees choose independently. They copy the same noise with probability
+
+$$
+\sum_k w_k^2 = \frac{q^2}{1 - (1-q)^2} = \frac{q}{2-q},
+$$
+
+if there are many days. If they copy different days, their noise is uncorrelated. So the covariance is $\sigma^2q/(2-q)$ and the variance of each is $\sigma^2$.
+
+In a bootstrap sample a day is present with $q = 1 - 1/e = 63.2\%$ (for many days). This gives $\rho = 0.462$.
+
+A small $q$ makes the trees nearly unrelated. But then the nearest day seen is on average $1/q$ places away. If the true average changes over that distance, all trees are wrong in the same direction. That is bias, and no crowd averages it away.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A tree** asks yes-or-no questions one after the other. Its strength is the "only if". Each cut brings $\frac{n_Ln_R}{n}(\bar y_L-\bar y_R)^2$ on the training data, also on noise.
+- **A forest** averages many trees that have been made different. The variance falls to $\rho\,\sigma_T^2$ and not to zero.
+- **Boosting** adds small trees, each on what is left. The number of rounds is the size of the model, and the training data never say stop.
+- **On weak signals** a search over all columns and cuts mostly finds luck. More rows help, and an interaction that you name in advance helps more.
+- **A tree never forecasts beyond** the averages it has seen.
+
+This lesson builds on 20.1 (bias and variance) and 19.3 (the best of many tries). Lesson 20.4 shows how to choose depth and rounds without fooling yourself.
+
+<FinishLesson id="20.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

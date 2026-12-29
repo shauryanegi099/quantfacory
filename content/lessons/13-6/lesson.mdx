@@ -1,0 +1,602 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Some options depend on two prices at once: on their sum, on their difference, or on a foreign price that is paid out in your own money. Which new number decides, and in which direction?
+
+</Question>
+
+<Intuition title="Two prices make a cloud">
+
+With one share, the future is a point on a line. With two shares it is a point in a plane. Their volatilities say how wide the cloud of points is. The <Term id="correlation">correlation</Term> says how it is tilted.
+
+<SceneBySlug slug="turn-the-cloud" />
+
+An option on a mix of prices is a <Term id="basket-option">basket option</Term>. It never costs more than separate options, because a fall of one share may eat up the rise of the other. And its price rises with the correlation. The right to swap one share for the other pays on the *distance* between them. Its price falls with the same number.
+
+So a person who knows both volatilities exactly still does not know on which side the danger is.
+
+</Intuition>
+
+<RealWorld title="The fixed rate in the travel shop">
+
+A travel shop promises its customers foreign money at a fixed rate: 1.00 for one unit, all summer. In a made-up world two summers are possible, each with chance ½.
+
+| Summer | True rate | Units that customers want | Cost of the promise |
+|---|---:|---:|---:|
+| Foreign money is cheap | 0.90 | 900 | −90 |
+| Foreign money is dear | 1.10 | 1,100 | +110 |
+
+The average rate is 1.00, and the average amount is 1,000. So the promise seems to be free. But the shop loses 10 on average. When foreign money is dear, more customers come for the fixed rate.
+
+The loss is not in one of the averages. It is in the way in which amount and rate move **together**. The shop must ask for 1.01 to break even. Keep this small number in mind: we will meet it again, with a share in the place of the customers.
+
+</RealWorld>
+
+<Maths title="Sums, differences, and a price from abroad">
+
+Two shares without dividends follow the usual model under the pricing probability $\mathbb Q$, with constant volatilities $\sigma_1$, $\sigma_2$ and rate $r$. The Brownian motions behind them have the constant correlation $\rho$ (lesson 6.8). At time $T$
+
+$$
+S_i = S_i(0)\,e^{(r - \frac12\sigma_i^2)T + \sigma_i\sqrt T\,Z_i} ,
+$$
+
+where $Z_1$ and $Z_2$ are standard normal with correlation $\rho$. $D = e^{-rT}$.
+
+### A basket costs less than its parts
+
+For weights $w_1, w_2 \ge 0$ that add up to 1, and one strike $K$,
+
+$$
+\begin{aligned}
+&\max(w_1S_1 + w_2S_2 - K, 0) \\
+&\quad \le w_1\max(S_1 - K, 0) \\
+&\qquad + w_2\max(S_2 - K, 0) .
+\end{aligned}
+$$
+
+The function $\max(x - K, 0)$ is convex, so its value at a mix is at most the mix of its values. This holds for each future, and so for the prices, in **every** model without arbitrage. In the example it says $11.11 \le 12.34$.
+
+### Which way does the correlation count?
+
+<Statement kind="Theorem" name="The sign of the correlation">
+
+Let $f(Z_1, Z_2)$ be a payoff with continuous second derivatives that, like $f$ itself, grow at most like $e^{c(\lvert Z_1\rvert + \lvert Z_2\rvert)}$. Then for $-1 < \rho < 1$
+
+$$
+\frac{\partial}{\partial\rho}\,\mathbb E[f(Z_1,Z_2)] = \mathbb E\Bigl[\frac{\partial^2 f}{\partial Z_1\partial Z_2}\Bigr] .
+$$
+
+So the price of $\max(aS_1 + bS_2 - K, 0)$ rises with $\rho$ if $ab > 0$, and falls if $ab < 0$. The one exception: if $aS_1 + bS_2 - K$ has the same sign in all futures, the price does not depend on $\rho$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the link.** $Z_2 = \rho Z_1 + \sqrt{1-\rho^2}\,W$ with $W$ independent of $Z_1$. Take the derivative with respect to $\rho$:
+
+$$
+\mathbb E\Bigl[f_2\cdot\Bigl(Z_1 - \frac{\rho}{\sqrt{1-\rho^2}}\,W\Bigr)\Bigr] .
+$$
+
+<Why>
+
+$f_2$ is the derivative with respect to $Z_2$. This is the chain rule. The growth condition allows us to take the derivative inside the average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Trade a factor for a derivative.** For a standard normal $Z$, $\mathbb E[Z\,g(Z)] = \mathbb E[g'(Z)]$. So
+
+$$
+\begin{aligned}
+\mathbb E[f_2 Z_1] &= \mathbb E[f_{12} + \rho f_{22}] , \\
+\mathbb E[f_2 W] &= \sqrt{1-\rho^2}\;\mathbb E[f_{22}] .
+\end{aligned}
+$$
+
+<Why>
+
+This is integration by parts with $\varphi'(z) = -z\varphi(z)$. $Z_1$ enters $f_2$ twice, directly and through $Z_2$ with the factor $\rho$. In the difference the terms with $f_{22}$ cancel, and $f_{12}$ remains.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at the payoff.** Let $f = g(aS_1 + bS_2)$ with $g$ convex. Then $f_{12} = ab\,\sigma_1\sigma_2T\,S_1S_2\,g''$, which has the sign of $ab$.
+
+<Why>
+
+$\partial S_i/\partial Z_i = \sigma_i\sqrt T\,S_i > 0$, and $g'' \ge 0$. The payoff $\max(x - K, 0)$ has a corner. Round it off a little, use the result, and let the corner become sharp again.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Differences
+
+The right to receive share 2 for share 1 pays $\max(S_2 - S_1, 0)$. Count in units of share 1, and only the ratio matters. Its volatility is
+
+$$
+\sigma = \sqrt{\sigma_1^2 + \sigma_2^2 - 2\rho\,\sigma_1\sigma_2} ,
+$$
+
+and the price is <Term id="margrabe-formula">Margrabe's formula</Term> (lesson 11.7):
+
+$$
+\begin{aligned}
+V &= S_2\,N(d_1) - S_1\,N(d_2) , \\
+d_{1,2} &= \frac{\log(S_2/S_1) \pm \frac12\sigma^2T}{\sigma\sqrt T} .
+\end{aligned}
+$$
+
+In the example $\sigma = 26.5\%$ and $V = 10.5243$. The interest rate does not appear.
+
+A <Term id="spread-option">spread option</Term> pays $\max(S_2 - S_1 - K, 0)$. For $K \ne 0$ this trick fails. The amount $K$ is a third asset, money, and one ratio is no longer enough. Nor is there a formula for a basket, since the sum of two numbers with normal logs has no normal log. Both are averages over a plane, and a computer adds them up without trouble.
+
+### A price from abroad
+
+Now a foreign share with price $S$ in foreign money, and the exchange rate $X$, the home price of one unit of foreign money. The rates $r$ at home and $r_f$ abroad are constant. A <Term id="quanto">quanto</Term> pays a function of $S_T$ in **home** money, one for one, whatever $X_T$ is.
+
+What is the growth of $S$ under $\mathbb Q$, the pricing measure at home?
+
+<Statement kind="Theorem" name="Growth of a foreign share at home">
+
+Let $S$ and $X$ have constant volatilities $\sigma_S$ and $\sigma_X$ and the constant correlation $\rho$. The share pays no dividends. If there is no arbitrage, then under $\mathbb Q$
+
+$$
+\frac{dS}{S} = \bigl(r_f - \rho\,\sigma_S\sigma_X\bigr)\,dt + \sigma_S\,dB^S .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find what trades at home.** $S$ does not: nobody sells it for $S$ home coins. Two other things do. One is foreign money in a foreign bank, worth $Xe^{r_ft}$. The other is the foreign share, worth $XS$.
+
+<Why>
+
+Under $\mathbb Q$ the price in home money of everything that trades and pays nothing on the way grows at $r$. We may use this only for such prices.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The bank account gives the growth of $X$.** It must be $r - r_f$.
+
+<Why>
+
+$Xe^{r_ft}$ grows at the growth of $X$ plus $r_f$, and the sum must be $r$. This is lesson 11.6.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The share gives the growth $\mu$ of $S$.** The product $XS$ grows at
+
+$$
+(r - r_f) + \mu + \rho\,\sigma_S\sigma_X .
+$$
+
+Set this equal to $r$. Then $\mu = r_f - \rho\,\sigma_S\sigma_X$.
+
+<Why>
+
+The last term is the product rule of lesson 7.5. When two prices move at random, the products of their moves add up to $\rho\,\sigma_S\sigma_X$ per year.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $r = 5\%$, $r_f = 3\%$, $\sigma_S = 20\%$, $\sigma_X = 10\%$ and $\rho = -0.5$, the growth is $3\% + 1\% = 4\%$. So the fair fixed price at home for one foreign share price, $S = 100$ today, is
+
+$$
+\begin{aligned}
+S\,e^{(r_f - \rho\sigma_S\sigma_X)T} &= 100\,e^{0.04} \\
+&= 104.08 ,
+\end{aligned}
+$$
+
+and not the foreign forward price $100\,e^{0.03} = 103.05$. An option at the fixed rate is priced like an ordinary one with this growth. Its call with strike 100 costs 9.83. Without the correction you would say 9.23.
+
+</Maths>
+
+<Animation title="The same dots, counted at home">
+
+There is a second way to the same number. An investor abroad has pricing weights too, and for that investor $S$ grows at $r_f$. Somebody at home counts each future with another weight,
+
+$$
+L = \frac{X_0}{X_T}\,e^{(r-r_f)T} ,
+$$
+
+so that a future with dear foreign money weighs less. This is the <Term id="change-of-numeraire">change of numéraire</Term> of lesson 11.7, and Girsanov's theorem (lesson 7.8) turns it into a change of growth.
+
+<SceneBySlug slug="count-each-future-at-home" />
+
+The dots stay where they are. The average moves, because the exchange rate and the share are linked.
+
+</Animation>
+
+<QuantUse title="Where the correction is earned">
+
+A desk owes its client $S_T$ in home money. It hedges with foreign shares, bought with a loan in foreign money. So it has no foreign money left over, and changes only the daily gains.
+
+Suppose the share gains $dS$ on one day. The gain is made abroad and changed in the evening, at the rate $X + dX$. Per home coin that the desk owes, this gives
+
+$$
+dS\Bigl(1 + \frac{dX}{X}\Bigr) = dS + S\,\frac{dS}{S}\frac{dX}{X} .
+$$
+
+The first part is what the desk owes. The second part is left over.
+
+<SceneBySlug slug="leak-at-the-counter" />
+
+With $\rho = -0.5$ the desk loses 1% of $S$ in a year, day by day. That is why it must ask for 104.08 and not for 103.05. The customers of the travel shop did the same thing to the shop, in one step in place of 252.
+
+For baskets and spreads the desk hedges each share with its own delta. No share hedges the correlation. What is left is <Term id="correlation-risk">correlation risk</Term>, and the first thing to know about it is its sign.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A wrong sign, and a free lunch abroad">
+
+You expect the correlation of the two shares to rise from 0.5 to 0.7. The volatilities will stay. You have about 31,500 to spend.
+
+<Compare title="Which option do you buy?">
+
+<Without>
+
+"More connection is more risk, and options gain from risk. The right to exchange costs 10.52, so I **buy 3,000 of them**."
+
+</Without>
+
+<With>
+
+"The right to exchange has weights with opposite signs. If I am right it falls to 8.54, and I lose 5,940. **Buy the call on the average**, 2,840 of them at 11.11. They rise to 11.61, a gain of 1,420."
+
+</With>
+
+</Compare>
+
+A client wants to fix today a price in home money for a foreign share price in a year, one for one. The client bids 103.80, for 10,000 shares.
+
+<Compare title="Do we sell at 103.80?">
+
+<Without>
+
+"The exchange rate is fixed, so I can forget it. The forward price abroad is 103.05. **Sell**, that earns 7,500."
+
+</Without>
+
+<With>
+
+"The rate is fixed for the client and not for my hedge. With $\rho = -0.5$ the fair price is 104.08. **Do not sell at 103.80**, that would lose 2,800 on average."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a grid over two futures">
+
+<ModelStep step="modelling">
+
+<Look at="turn-the-cloud" step={1}>
+
+We are modelling the prices of two assets on one day in a year. The decision is what to charge for a contract on both, and which mistake in the correlation would hurt.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The rates are constant for a year. For contracts of this length the interest is a small part of the price.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Each log price ends on a normal law, with one volatility for all strikes. Each share has a <Term id="smile">smile</Term> of its own that says otherwise.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One correlation describes calm days and bad days alike.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\begin{pmatrix} Z_1 \\ Z_2 \end{pmatrix} &= L\begin{pmatrix} u_1 \\ u_2 \end{pmatrix} , \\
+V &= D\sum_{u_1,u_2} q(u_1)\,q(u_2)\,\text{payoff} .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $u_1$, $u_2$ | Independent outcomes | none | −6 to 6 |
+| $L$ | Cholesky factor of the correlations | none | rows (1, 0), (0.5, 0.87) |
+| $q$ | Chance of an outcome | none | a bell |
+| $\sigma_1$, $\sigma_2$ | Volatilities | per root of a year | 0.20, 0.30 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`Z = \htmlData{term=link}{L\,u}`,
+    String.raw`V = D\sum \htmlData{term=chance}{q(u_1)q(u_2)}\;\htmlData{term=pay}{P}`,
+    String.raw`\htmlData{term=pay}{P = \max\bigl(\tfrac{S_1+S_2}{2} - K, 0\bigr)}`,
+  ]}
+  terms={[
+    { id: 'link', label: 'Two linked numbers from two free ones' },
+    { id: 'chance', label: 'Chance of a pair' },
+    { id: 'pay', label: 'What the pair pays' },
+  ]}
+  lines={[
+    { code: 'L = np.linalg.cholesky(corr)', term: 'link' },
+    { code: 'linked = np.einsum("ij,jkl", L, z)', term: 'link' },
+    { code: 'chance = np.outer(bell, bell)', term: 'chance' },
+    { code: 'pay = np.maximum((a+b)/2 - K, 0)', term: 'pay' },
+    { code: 'D * np.sum(chance * pay)', term: 'chance' },
+  ]}
+/>
+
+`np.einsum` multiplies the small matrix `L` with every pair of the grid at once.
+
+<PythonCell cell={cells.two} />
+
+The first column of prices rises with the correlation, the two others fall. Now the foreign share, from both sides of the border.
+
+<PythonCell cell={cells.quanto} before={[cells.two]} />
+
+The two ways agree: growth of 4% at home, or growth of 3% abroad with weights. The third line forgets the weights and is one too low. The last two lines are the reason for the whole correction. Only with it do the assets that trade at home keep their price of today.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.two]} />
+
+The grid gives 10.5243 for the right to exchange. A call on the better and a call on the worse of the two shares cost together exactly two ordinary calls, because on each path the better and the worse are the two shares. Simulated paths agree with the grid.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.two, cells.quanto]} />
+
+- **The correlation** matters most for the right to exchange. A change of 0.1 moves it by 0.94, or 9%. For the call on the average it is 0.25, or 2%.
+- **The volatilities** push both contracts in the same direction here, the correlation does not.
+- **The quanto** needs all three numbers. With a volatility of 5% for the exchange rate the correction is half as large, with 20% twice as large.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two years of <strong>synthetic</strong> daily moves. On most days the link is loose. On about one day in 20 both shares fall together.
+
+<PythonCell cell={cells.fit} before={[cells.two]} />
+
+- The correlation is measured as 0.43 ± 0.07. For the right to exchange that alone leaves the price open between 10.44 and 11.64.
+- **What one correlation does not explain** is the last line. Both shares have a bad day at once on 1.0% of all days. The model with one correlation of 0.43 expects 0.3%. Without the falls the correlation is only 0.34, so the number 0.43 describes neither the calm days nor the bad ones.
+
+Also remember which correlation this is. It comes from the past, under $\mathbb P$. New weights leave every path as it is (lesson 7.8), and the products of the two moves, added up, can be read off a path. So with constant volatilities and a constant correlation $\rho$ is the same number under $\mathbb Q$. If they change by chance, $\mathbb Q$ gives other weights to the paths with a high correlation. Then its average for next year may differ from the one under $\mathbb P$.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the inequality between the basket and its parts, the sign of the correlation, and the growth of a foreign share at a fixed rate.
+
+**Do not trust** a price that lives from joint falls, such as a put on a basket far below today's price.
+
+**What I would do differently because of this:** I write the sign of the correlation risk next to every contract on two prices, before I write the price.
+
+<SaveModel id="13.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.6 Several assets: baskets, spreads and quantos" file="13-6-several-assets" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where one number is not enough">
+
+**The link changes on bad days.** This is the most expensive mistake with baskets. A basket looks safe because one share makes up for the other. On the day when both fall, it does not.
+
+**A smile for each share.** The theorem on the sign needs constant volatilities. With smiles you can still price each share alone, but the way in which the two laws are joined is a free choice. Options on single shares say nothing about it.
+
+<Look at="leak-at-the-counter" step={1}>
+
+**A correlation that is set to zero for convenience.** Then the quanto correction vanishes. It is small in percent, but it comes back every day and always on the same side.
+
+</Look>
+
+**The formula for $K = 0$ used for a small $K$.** Put $S_1 + K$ in the place of $S_1$ in Margrabe's formula, and you have a guess and not a price. Money has no volatility, so the ratio has another one. A grid is just as quick.
+
+**Dividends.** A share that pays a dividend yield $q$ grows at $r_f - q - \rho\,\sigma_S\sigma_X$ in the quanto, and Margrabe's formula needs both yields.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Plus or minus?">
+
+The correlation of two assets rises, and nothing else changes. Does each contract become dearer or cheaper? (a) A put on the average of two shares. (b) The right to sell power at the price of power less the price of the gas that is needed for it. (c) A call on the better of two shares, together with a call on the worse, same strike.
+
+<Hint>
+
+Look at the signs of the two prices inside the payoff.
+
+</Hint>
+
+<Solution>
+
+(a) Dearer. The payoff is $\max(K - \frac12S_1 - \frac12S_2, 0)$. Both weights are negative, so their product is positive.
+
+(b) Cheaper. The payoff is $\max(S_{\text{power}} - S_{\text{gas}}, 0)$. The weights have opposite signs.
+
+(c) Neither. Together they pay the same as one call on each share, and that does not depend on the correlation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A swap by hand">
+
+Two shares stand at 50 and pay no dividends. Their volatilities are 25% and 15%, the correlation is 0.6. (a) What is the volatility of the ratio? (b) What does the right to exchange one share for the other in a year cost? For equal prices Margrabe's formula is $S\,\bigl(2N(\tfrac12\sigma\sqrt T) - 1\bigr)$, and $N(0.1) = 0.5398$. (c) The first volatility falls from 25% to 15%. Is the right now free, since the shares are equally volatile?
+
+<Hint>
+
+$0.25^2 + 0.15^2 - 2\times0.6\times0.25\times0.15$
+
+</Hint>
+
+<Solution>
+
+(a) $0.0625 + 0.0225 - 0.045 = 0.04$, so 20%.
+
+(b) $50 \times (2 \times 0.5398 - 1) = 3.98$.
+
+(c) No. The volatility of the ratio is $\sqrt{0.0225 + 0.0225 - 0.027} = 13.4\%$. Equal volatilities are not enough. The right is free only if the two shares always move by the same percentage, and for that the correlation must be 1 as well.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `best_and_worst(A, B, K, D)`. It prices a call on the higher and a call on the lower of two prices from simulated outcomes. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`np.maximum(A, B)` compares two arrays entry by entry.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Their sum is a check that is always at hand. If it differs from two ordinary calls on the same paths, something is wrong.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Why does the exchange rate matter?">
+
+"Your contract pays a foreign index in home money at a fixed rate. The client never sees an exchange rate. Why do you ask me for the correlation between the index and the currency?"
+
+<Hint>
+
+The client does not see the rate. Who does?
+
+</Hint>
+
+<Solution>
+
+Because I have to hedge, and my hedge lives abroad. I hold the foreign index and change my gains at the rate of the day.
+
+If index and foreign currency tend to rise together, I change gains at a high rate and losses at a low one, so I earn a little each day. If they move against each other, I lose a little each day. Over a year this adds up to $\rho\,\sigma_S\sigma_X$, almost without luck. The client's price must contain it.
+
+An example: $r_f = 1\%$, $\sigma_S = 25\%$, $\sigma_X = 12\%$, $\rho = 0.4$. The growth is $1\% - 1.2\% = -0.2\%$, so the fixed forward price lies just below today's index.
+
+A strong answer names the direction of the quote. If somebody gives $X$ as foreign money per home coin, the correlation changes its sign. And it says that the correlation comes from past data, so I keep a reserve for it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The same correction through the weights">
+
+Under the pricing weights $\mathbb Q^f$ of an investor abroad, $dS/S = r_f\,dt + \sigma_S\,dB^{f}$. The home price of foreign money has the volatility $\sigma_X$ and the correlation $\rho$ with $S$. Use the weights $L_T = \dfrac{X_0}{X_T}e^{(r-r_f)T}$ and Girsanov's theorem to find the growth of $S$ under $\mathbb Q$.
+
+<Hint>
+
+$L$ has no trend under $\mathbb Q^f$. Which volatility does $1/X$ have, and which correlation with $S$?
+
+</Hint>
+
+<Solution>
+
+For the investor abroad, home money in the home bank is an asset with the price $e^{rt}/X_t$ in foreign money. Discounted with $r_f$ it has no trend under $\mathbb Q^f$. Up to the factor $X_0$ that is $L_t$. So $L$ is a positive martingale with $L_0 = 1$. (With constant volatilities there is no doubt that it is a true one, since Novikov's condition holds.)
+
+The random part of $dL/L$ is the one of $1/X$, that is $-\sigma_X\,dB^{X,f}$, where $B^{X,f}$ has correlation $\rho$ with $B^f$.
+
+Girsanov's theorem says: under the new weights a Brownian motion gets as extra drift its covariance with $dL/L$. For $B^f$ this is
+
+$$
+dB^f\,\frac{dL}{L} = -\rho\,\sigma_X\,dt .
+$$
+
+So $B^f_t = B^S_t - \rho\,\sigma_Xt$ with a Brownian motion $B^S$ under $\mathbb Q$, and
+
+$$
+\frac{dS}{S} = (r_f - \rho\,\sigma_S\sigma_X)\,dt + \sigma_S\,dB^S .
+$$
+
+It is the same growth as before. The first proof asked what trades at home. This one asked how the futures are counted.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A basket costs at most as much as its parts,** in every model: 11.11 against 12.34.
+- **The sign of the correlation:** a payoff on a sum gains from it, a payoff on a difference loses.
+- **Exchange** has a formula, Margrabe's, with the volatility of the ratio. **Spreads with a strike and baskets** have none. Use a grid.
+- **Only what trades at home grows at $r$.** From this follows the growth $r_f - \rho\,\sigma_S\sigma_X$ of a foreign share at a fixed rate.
+- **The correction is a real cash flow.** The hedge earns or loses it day by day at the exchange counter.
+- **One correlation is a poor description of bad days.** Joint falls are more frequent than it says.
+
+This lesson builds on 11.7 (counting in another asset), 7.5 (the product of two moves) and 6.8 (linked Brownian motions).
+
+<FinishLesson id="13.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

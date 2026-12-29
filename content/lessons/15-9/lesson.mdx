@@ -1,0 +1,585 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You fit a model to this morning's quotes and find a mean reversion of 2. In the afternoon the quotes have moved by a hair, and the fit says 4. Has the market changed its mind, or has your fit lost its footing?
+
+</Question>
+
+<Intuition title="Many answers that are equally good">
+
+Picture a landscape. Each place in it is a set of parameters, and the height is how badly the model misses the quotes. Fitting means walking to the lowest point.
+
+If the landscape is a bowl, the lowest point is easy to find, and a small shake hardly moves it. But often it is a long valley with an almost level floor. Every place along the floor fits nearly as well as every other. A small shake tips the floor a little, and the lowest point runs from one end of the valley to the other.
+
+The fitted prices do not notice. All along the floor they are almost the same. So the model's *prices* are steady and its *parameters* are not. Whoever reads a story into each move of the parameters is reading the shake.
+
+</Intuition>
+
+<RealWorld title="What does the plumber charge for coming?">
+
+A plumber charges a fee for coming and a price per hour. You do not know either. You have three old bills, and the times on them are rounded, so each is off by about 5.
+
+| Job | Bill | List A: 60 + 40 an hour | List B: 90 + 30 an hour |
+|---|---:|---:|---:|
+| 2.5 hours | 163 | 160 | 165 |
+| 3 hours | 179 | 180 | 180 |
+| 3.5 hours | 198 | 200 | 195 |
+| 8 hours | ? | 380 | 330 |
+| 15 minutes | ? | 70 | 97.50 |
+
+Both lists fit the three bills within their errors. They agree on a job of three hours, and they are 50 apart on a job of eight. A line through the bills gives a fee of 75 and 35 an hour, and tomorrow's rounding would give something else.
+
+**A higher fee can be paid for by a cheaper hour.** All jobs were about three hours long, so the bills never saw the two apart. A better calculator does not help. One bill for a short visit does.
+
+<SceneBySlug slug="line-on-a-pivot" />
+
+</RealWorld>
+
+<Maths title="Stiff and soft directions">
+
+<Term id="calibration">Calibration</Term> means choosing parameters $p$ so that the model's values $m_i(p)$ come close to the quotes $y_i$. With $s_i$ the typical error of quote $i$, minimise
+
+$$
+S(p) = \sum_i\Bigl(\frac{m_i(p) - y_i}{s_i}\Bigr)^2 .
+$$
+
+The <Term id="calibration-weights">weights</Term> $1/s_i^2$ measure each miss in units of its own error (lesson 1.7).
+
+### How far the fit moves
+
+Suppose the model is right, with true parameters $p^*$, and $y_i = m_i(p^*) + s_i\varepsilon_i$. The $\varepsilon_i$ are independent with mean 0 and variance 1 under the real-world probability $\mathbb P$. Near $p^*$ the model is almost linear. Collect its slopes, in units of the errors, in a matrix, and call $A$ the curvature matrix:
+
+$$
+J_{ik} = \frac{1}{s_i}\frac{\partial m_i}{\partial p_k}, \qquad A = J^{\mathsf T}J .
+$$
+
+$A$ is symmetric. It has perpendicular unit eigenvectors $v_j$ with eigenvalues $\lambda_j$ (lesson 0.7), and we need $\lambda_j > 0$.
+
+<Statement kind="Theorem" name="Same shake, different walks">
+
+In the linear model the fit misses the truth by
+
+$$
+\hat p - p^* = \sum_j \frac{z_j}{\sqrt{\lambda_j}}\,v_j ,
+$$
+
+where the $z_j$ are uncorrelated with mean 0 and variance 1. The fitted quotes, in units of their errors, are moved by $\sum_j z_j u_j$ with perpendicular unit vectors $u_j$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The lowest point.** With $\delta = p - p^*$ the sum is $\lvert J\delta - \varepsilon\rvert^2$, and it is smallest where
+
+$$
+A\,\hat\delta = J^{\mathsf T}\varepsilon .
+$$
+
+<Why>
+
+Set the slope in $\delta$ to zero. Since all $\lambda_j > 0$, there is exactly one solution.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One coordinate at a time.** Multiply by $v_j$ from the left:
+
+$$
+\begin{aligned}
+v_j\cdot\hat\delta &= \frac{v_j\cdot J^{\mathsf T}\varepsilon}{\lambda_j} = \frac{u_j\cdot\varepsilon}{\sqrt{\lambda_j}}, \\
+u_j &= \frac{Jv_j}{\sqrt{\lambda_j}} .
+\end{aligned}
+$$
+
+<Why>
+
+$v_j\cdot A\hat\delta = \lambda_j\,v_j\cdot\hat\delta$, because $A$ is symmetric and $v_j$ is its eigenvector.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The $u_j$ are perpendicular unit vectors.** So $z_j = u_j\cdot\varepsilon$ has variance 1, and different $z_j$ are uncorrelated.
+
+<Why>
+
+$u_i\cdot u_j = v_i\cdot Av_j/\sqrt{\lambda_i\lambda_j}$, which is 1 for $i = j$ and 0 otherwise.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The fitted quotes** move by $J\hat\delta = \sum_j z_j\,Jv_j/\sqrt{\lambda_j} = \sum_j z_ju_j$. $\blacksquare$
+
+<Why>
+
+The factor $1/\sqrt{\lambda_j}$ in the parameters meets the factor $\sqrt{\lambda_j}$ in the slopes. They cancel.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**Read the two parts together.** Along each direction the fitted quotes move by one unit, whatever $\lambda_j$ is. The parameters move by $1/\sqrt{\lambda_j}$. A small eigenvalue belongs to a <Term id="soft-direction">soft direction</Term>: the floor of a <Term id="flat-valley">flat valley</Term>.
+
+### The valley of a variance with a pull
+
+In lesson 14.7 a variance starts at $v_0$ and is pulled with strength $\kappa$ to its long run $\theta$. Its average until $T$, times $T$, is the total variance
+
+$$
+\begin{aligned}
+w(T) &= \theta T + (v_0 - \theta)\frac{1 - e^{-\kappa T}}{\kappa} \\
+&= v_0T + \kappa(\theta - v_0) \\
+&\quad\times\Bigl(\frac{T^2}{2} - \frac{\kappa T^3}{6} + \dots\Bigr) .
+\end{aligned}
+$$
+
+The first quotes fix $v_0$. The next see the **product** $\kappa(\theta - v_0)$: a weak pull to a far long run looks like a strong pull to a near one. Only the term with $T^3$ separates the two, and it is small when $\kappa T$ is small. That is the valley.
+
+### Holding the fit
+
+<Term id="regularisation">Regularisation</Term> adds a cost for parameters far from a reference, such as yesterday's:
+
+$$
+S(p) + \mu\,\lvert p - p^{\text{ref}}\rvert^2 .
+$$
+
+<Statement kind="Proposition" name="How strong the hold should be">
+
+Let $r_j$ be the distance from the truth to the reference along $v_j$. In the linear model the mean squared error along $v_j$ is
+
+$$
+\frac{\lambda_j + \mu^2r_j^2}{(\lambda_j+\mu)^2} .
+$$
+
+It is smallest for $\mu = 1/r_j^2$, and then it is $1/(\lambda_j + 1/r_j^2)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The new lowest point** is $v_j\cdot\hat\delta = \dfrac{\sqrt{\lambda_j}\,z_j + \mu r_j}{\lambda_j + \mu}$.
+
+<Why>
+
+The equation is now $(A + \mu)\hat\delta = J^{\mathsf T}\varepsilon + \mu\,(p^{\text{ref}} - p^*)$. The eigenvectors stay the same. Square, and take the average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The derivative in $\mu$** is zero where $\mu r_j^2(\lambda_j+\mu) = \lambda_j + \mu^2r_j^2$, which is $\mu r_j^2 = 1$.
+
+<Why>
+
+This is the rule for a quotient, divided by common factors. Below $1/r_j^2$ the derivative is negative, above it is positive.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The best $\mu$ does not depend on $\lambda_j$. **Stiff directions hardly feel it,** because there $\lambda_j$ is much larger than $\mu$. Soft directions keep the reference. The result also has a second reading: the information in the quotes and in the reference add up, as in lesson 3.4.
+
+</Maths>
+
+<Animation title="The same fits, seen twice">
+
+Six quotes, three parameters, 150 mornings on which nothing changes but the errors.
+
+<SceneBySlug slug="valley-of-good-fits" />
+
+At six months the fits agree to within half a point. Their pulls lie between 0.6 and 4. **The one quote at five years helps most,** because it adds what was missing.
+
+</Animation>
+
+<QuantUse title="Living with a valley">
+
+**Prices of other contracts.** A model is fitted to plain options in order to price something that is not quoted. If the contract is close to a combination of the quotes, all good fits give it nearly the same price. If not, the fits disagree, and the width of their answers belongs in the price (problem 5).
+
+**What to fit every day.** The level of the variance changes every day. The pull and the long run describe how variance behaves in general, and in the model they are constant. So it makes sense to refit the first daily, and the others rarely or to many days together.
+
+**Weights.** Options far from the forward cost little. With equal weights on prices they hardly count. With equal weights on volatilities a doubtful quote counts as much as a good one. Dividing each miss by the width between bid and ask lets every quote say how well it is known.
+
+**A memory.** A penalty on the change from yesterday keeps the parameters from jumping with every shake, and with them the hedges that are computed from the model.
+
+<SceneBySlug slug="fit-with-a-memory" />
+
+<InYourPapers>
+
+If a curve in your figure comes from a fitted model: which quotes, which weights, which start? If a second set of parameters fits those quotes as well, does it draw the same curve at the places where you make the comparison? Would one line or a band be the honest picture? And which of your parameters are fitted, which are fixed in advance, and who fixed them?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="News, or a shake?">
+
+<Compare title="The pull has doubled">
+
+<Without>
+
+"Yesterday the fitted pull was 2, today it is 4. The market now expects volatility to settle twice as fast. **We trade on it:** we sell what gains from slow settling."
+
+</Without>
+
+<With>
+
+"With our quotes the pull has a typical error of 1.0, and a difference of two days one of 1.4. The volatility for six months has moved by less than its error of 0.13 points. **Nothing has happened, and we do not trade.**"
+
+</With>
+
+</Compare>
+
+<Compare title="A three-year contract">
+
+<Without>
+
+"Our model fits all quotes up to a year and says 23% for three years. A client offers 21%. **Too low, we decline.**"
+
+</Without>
+
+<With>
+
+"Fits that are just as good say anything from 20% to 23%. 21% is in the middle of what we cannot rule out. **We ask for a quote at two years or more before we answer.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a fit, and how far to trust it">
+
+<ModelStep step="modelling">
+
+<Look at="valley-of-good-fits" step={0}>
+
+We are fitting a volatility for each expiry with three numbers: the variance today, the pull and the long run. The decision: which of the fitted numbers may be reported, traded on, or used for contracts that are not quoted.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The model can take the shape of the quotes. We test this in step 7, and there it fails.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The errors of the quotes are independent. If neighbouring quotes share their errors, many quotes tell us less than we think.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The size of the errors is known, here 0.2 volatility points. A bid-ask width gives an idea of it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The model is linear in its parameters. It is so only for small errors. With ours the valley is visibly bent.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&\min_{v_0,\kappa,\theta}\ \sum_{i=1}^6\Bigl(\frac{w(T_i) - y_i}{s_i}\Bigr)^2, \\
+&w(T) = \theta T + (v_0-\theta)\frac{1-e^{-\kappa T}}{\kappa}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | True value |
+|---|---|---|---:|
+| $v_0$ | Variance today | per year | $0.15^2$ |
+| $\kappa$ | Pull | per year | 2 |
+| $\theta$ | Long-run variance | per year | $0.22^2$ |
+| $T_i$ | Expiries | years | 1 to 12 months |
+| $y_i$ | Quoted total variance | none | |
+| $s_i$ | Typical error of $y_i$ | none | 0.2 points |
+
+An error of 0.2 points in a volatility $\sigma$ is an error of $2\sigma T \times 0.002$ in $\sigma^2T$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`w(T) = \htmlData{term=far}{\theta T} + \htmlData{term=near}{(v_0-\theta)\tfrac{1-e^{-\kappa T}}{\kappa}}`,
+    String.raw`\htmlData{term=min}{\min_p}\textstyle\sum_i\Bigl(\htmlData{term=miss}{\tfrac{w(T_i)-y_i}{s_i}}\Bigr)^2`,
+  ]}
+  terms={[
+    { id: 'far', label: 'As if the long run held from the start' },
+    { id: 'near', label: 'What today adds or takes away' },
+    { id: 'miss', label: 'A miss in units of its error' },
+    { id: 'min', label: 'Search for the lowest point' },
+  ]}
+  lines={[
+    { code: 'g = (1 - np.exp(-pull*T)) / pull' },
+    { code: 'w = far * T', term: 'far' },
+    { code: 'w = w + (now - far) * g', term: 'near' },
+    { code: 'miss = (w - y) / s', term: 'miss' },
+    { code: 'best = least_squares(misses, start)', term: 'min' },
+  ]}
+/>
+
+<PythonCell cell={cells.curve} />
+
+Four mornings, the same truth, and no miss above 0.4 points. The pulls are 2.45, 0.05, 1.66 and 0.62. In the second fit the search ran to the edge of the allowed range: a pull of almost nothing towards a long run of 77%. Four mornings like these are not typical: only about 2 fits in 100 give a pull below 0.2. **A parameter at its limit is a warning, and the program does not print one.**
+
+<PythonCell cell={cells.wander} before={[cells.curve]} />
+
+The dots follow the line of the best long run for each pull. In the middle nine tenths of the fits the pull changes by a factor of six, and the volatility for six months by 0.4 points.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.curve, cells.wander]} />
+
+- **Without errors the fit gives back what we put in,** from five starting points. Do this before any real quote. If it fails here, do not go on.
+- **The spread of the pull** is the one that the curvature matrix predicts.
+- **Along the three directions** the errors differ by a factor of 36, as predicted. (For this line we made the errors a hundred times smaller. With errors of 0.2 points the valley bends away from its straight direction.)
+- **The six fitted quotes** have a squared movement of about 3 in total: one unit for each direction.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve, cells.wander, cells.check]} />
+
+- **Where the quotes lie matters most.** One quote at five years cuts the error to a quarter. Twice as many quotes in the same year cut it by a fifth.
+- **Weights matter.** Equal weights on total variance make the pull much worse, since the long expiries, whose errors are largest, then count most.
+- **Outside knowledge helps,** about the long run or from yesterday. But it must be true. The penalty hides what it does not know.
+
+The same happens with all five numbers of Heston's model. Here we fix the pull at a wrong value and let the other four adjust to the prices of the true set, without any errors. The prices come from the waves of lesson 15.8.
+
+<PythonCell cell={cells.heston} />
+
+**With one expiry the five numbers can hardly be told apart.** Pulls of 0.5, 2 and 4 give nine prices that agree to 0.0011, where the forward price is 100. The volatilities today are 12%, 15% and 19%, so a single quote at one month would decide. With three expiries the variance today is fixed. A stronger pull now goes with a larger luck $\xi$, the pair that lesson 14.7 spoke of. With a year of expiries the largest gap has grown to 0.07.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> record of sixty days, made by a world that our model does not know: its variance has a fast part and a slow part. We fit each day alone, and then all days together with one pull and one long run.
+
+<PythonCell cell={cells.fit} before={[cells.curve]} />
+
+- **Day by day** the pull runs from one end of the allowed range to the other. Each of these fits looks fine by itself.
+- **All days together** give one pull, 1.22. But the squared misses are 1.49 for each free quote, where 1 is expected.
+- **The average miss shows why.** At one month and at a year the model lies too low, in between too high, by up to five typical errors. That is only 0.13 points, less than the error of a single quote. A single day could hardly show it.
+
+The model has one speed and the world has two. The daily pull was not only shaken by errors. It also bent to cover a shape that the model does not have.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the fitted prices** near the quotes, and the parameters along stiff directions, such as the variance today.
+
+**Do not trust a single parameter along the valley,** a change in it from one day to the next, or a price far from every quote.
+
+**What I would do differently because of this:** report each parameter with its typical error, price every unquoted contract with several good fits, and look at average misses over many days before I believe the model.
+
+<SaveModel id="15.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.9 Calibration, and why it is unstable" file="15-9-calibration" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the fit misleads">
+
+<Look at="valley-of-good-fits" step={2}>
+
+**Outside the quotes.** Good fits agree where there are quotes and fan out elsewhere. This holds for expiries, for strikes, and for contracts that depend on the path.
+
+</Look>
+
+**More than one lowest point.** Our five starts ended in the same place. A landscape can have several valleys, and then a search may end in the one where it started. Start from many places, and keep all sets that fit about equally well.
+
+**The wrong model.** Parameters then move to cover its faults. A pull that changes with the level of the variance, or misses that keep their sign, are signs of it.
+
+**One bad quote.** An old price that nobody has updated can be off by ten errors, and squares give it a hundred times the weight of an ordinary miss. Look at the largest misses before you look at the parameters.
+
+<Look at="fit-with-a-memory" step={2}>
+
+**Too much memory.** A strong penalty makes a calm line that is wrong for weeks. Calm is not the same as right. Watch the misses of the quotes: they grow when the fit is held back.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two sets, one product">
+
+Two fits have $v_0 = 0.0225$. In the first $\kappa = 1$ and $\theta - v_0 = 0.05$, in the second $\kappa = 4$ and $\theta - v_0 = 0.0125$. (a) What do they have in common? (b) Work out the volatility for one month in both. (c) And for one year? Which quote would you ask for?
+
+<Hint>
+
+The volatility is $\sqrt{w(T)/T}$ with $w(T) = \theta T - (\theta - v_0)(1-e^{-\kappa T})/\kappa$.
+
+</Hint>
+
+<Solution>
+
+(a) The product $\kappa(\theta - v_0) = 0.05$.
+
+(b) $w(\frac1{12}) = 0.0020439$ and $0.0020308$, so 15.66% and 15.61%. The gap of 0.05 points is far below an error of 0.2.
+
+(c) $w(1) = 0.0725 - 0.05 \times 0.6321 = 0.0409$ and $0.035 - 0.0125 \times 0.2454 = 0.0319$: 20.2% and 17.9%. A quote at one year with an error of 0.2 points separates them at once.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A stiff and a soft direction">
+
+A curvature matrix has the eigenvalues 100 and 0.25. (a) How far is the fit typically off along each direction? (b) How far do the fitted quotes move along each? (c) All errors are halved. What changes? (d) Yesterday's parameters are typically 0.5 away from today's truth along each direction. Which $\mu$ do you take, and what are the errors now?
+
+<Hint>
+
+If all $s_i$ are halved, $J$ doubles and $A$ becomes four times as large.
+
+</Hint>
+
+<Solution>
+
+(a) $1/\sqrt{100} = 0.1$ and $1/\sqrt{0.25} = 2$.
+
+(b) By one unit of their errors along each.
+
+(c) The eigenvalues are 400 and 1, so the misses are 0.05 and 1. The ratio of 20 stays: better quotes do not change the shape of the valley.
+
+(d) $\mu = 1/0.5^2 = 4$. The errors are $1/\sqrt{104} = 0.098$ and $1/\sqrt{4.25} = 0.49$. The stiff direction has hardly noticed, and the soft one relies on yesterday.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `remember(J, y, reference, mu)`: a linear fit with a penalty on the distance from a reference, with its own weight for each number. Test it on three bills of the plumber: 165, 180 and 195, for jobs of 2.5, 3 and 3.5 hours.
+
+<PythonCell cell={cells.penalty} />
+
+<Hint>
+
+Set the slope of the sum to zero. On the left side stands $J^{\mathsf T}J$ plus the weights on the diagonal. What stands on the right?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.penalty.solution} />
+
+Without a penalty the fee is 90. If a friend tells you "about 60, give or take 10", it is 65.37, and the price of an hour rises from 30 to 38.06. The friend spoke only about the fee. The bills did the rest, because they know the sum of the two.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. From 2 to 5 overnight">
+
+"The mean reversion in your fitted model went from 2 to 5 overnight. The options desk asks what has happened. What do you do?"
+
+<Hint>
+
+First ask whether anything has happened. Which numbers would show it?
+
+</Hint>
+
+<Solution>
+
+I first look at what the model says about things that are quoted. If the fitted volatilities have moved by less than the bid-ask width, the market has not moved, and the parameter has slid along a valley. I would show it: put yesterday's mean reversion back in, refit the rest, and compare the misses. If they are as small as before, today's quotes do not prefer 5 to 2.
+
+If the misses are much larger with the old value, I look for the quote that insists. It may be real news in one expiry, or one old price.
+
+Then I say what it means for the desk. Hedges and prices that depend on this parameter alone need a width. To stop it from happening every week, I would fit this parameter to many days together, or add a penalty whose size comes from how much it really moves. And I would add a longer expiry to the fit, if there is one with a decent quote.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. What an unstable fit can still price">
+
+In the linear model a contract has the value $a\cdot p$, up to a constant, for some vector $a$. (a) Show that its value from the fit has the variance $a\cdot A^{-1}a$. (b) Suppose $a = J^{\mathsf T}c$: the contract is a combination of the quotes, with $c_i$ the weights times the errors $s_i$. Show that the variance is at most $\lvert c\rvert^2$, however soft the soft directions are. (c) Use this for the plumber's jobs of 3 and of 8 hours, with bills off by 5.
+
+<Hint>
+
+For (b) use the $u_j$ of the theorem. For (c) write the bill of the new job as a combination of the three old jobs. The weights must add up to 1, and the hours must come out right.
+
+</Hint>
+
+<Solution>
+
+(a) $a\cdot(\hat p - p^*) = \sum_j z_j\,(a\cdot v_j)/\sqrt{\lambda_j}$, and the variance is $\sum_j (a\cdot v_j)^2/\lambda_j = a\cdot A^{-1}a$.
+
+(b) $a\cdot v_j = c\cdot Jv_j = \sqrt{\lambda_j}\;c\cdot u_j$. So the variance is $\sum_j(c\cdot u_j)^2$. The $u_j$ are perpendicular unit vectors, so this is the squared length of a projection of $c$, and at most $\lvert c\rvert^2$. The eigenvalues have cancelled.
+
+(c) Three hours: a third of each bill, and $5\sqrt{3/9} = 2.9$. Eight hours: the weights are $\frac13 - 5$, $\frac13$ and $\frac13 + 5$. Their size is 7.1, and the miss is typically $5 \times 7.1 = 35.5$.
+
+The job of eight hours is also a combination of the three bills. **But it needs large weights with opposite signs, and they multiply the errors.** So the question for any contract is: how large are the weights of the quotes that would build it?
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Good prices do not mean known parameters.** Along a flat valley many sets fit equally well.
+- **Small errors in the quotes move the fitted quotes by one unit along each direction,** and the parameters by $1/\sqrt{\lambda_j}$. This holds as far as the model is almost linear.
+- **Short expiries see the product** of pull and distance to the long run, and not the two alone.
+- **A quote in the right place** does more than many quotes in the old places.
+- **A penalty** of $1/r^2$ makes the fit calm and late. It adds what you believe and not what the market says.
+- **First fit quotes that you made yourself.** Then look at refits, at parameters on their limits, and at average misses.
+
+This lesson builds on 1.8 (finding a lowest point), 14.7 (Heston's model) and 15.8 (its prices). Lesson 20.2 has penalties of this kind in regression, 14.4 fits a curve without a model behind it, and 15.10 finds the slopes that a fit needs.
+
+<FinishLesson id="15.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

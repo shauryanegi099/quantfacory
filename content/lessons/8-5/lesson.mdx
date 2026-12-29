@@ -1,0 +1,649 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One random path cannot be predicted. Can you predict a thousand of them together, without drawing a single one?
+
+</Question>
+
+<Intuition title="The heap is easier than the marble">
+
+<SceneBySlug slug="cloud-becomes-density" />
+
+No one can say where a certain marble will be after 12 seconds. The *heap* is another matter. Its shape changes smoothly, and the next moment of the shape follows from the present one. So there is an equation for it, and the equation has no luck in it.
+
+There are two questions one can ask, and they look in opposite directions.
+
+- **Forward:** the marbles start here. Where will they be?
+- **Backward:** I care about one thing at the end, for example "is it on the right side?". How likely is that from here, and from there, and from everywhere else?
+
+Each question has its own equation. Both are built from one rule, and the lesson is about how they fit together.
+
+</Intuition>
+
+<RealWorld title="A promenade with an ice cream stand">
+
+A promenade has three stretches: West, the Stand in the middle, and East. A watcher notes what people do in one minute. (Made-up numbers.)
+
+| From | to West | to the Stand | to East |
+|---|---:|---:|---:|
+| West | 70% | 30% | 0% |
+| Stand | 10% | 80% | 10% |
+| East | 0% | 30% | 70% |
+
+**Forward.** A bus lets 100 people out in the West. Where are they on average? After one minute 70 are in the West and 30 at the Stand. For the next minute, collect what arrives at each stretch:
+
+$$
+\begin{aligned}
+\text{West: } & 0.7 \times 70 + 0.1 \times 30 = 52 \\
+\text{Stand: } & 0.3 \times 70 + 0.8 \times 30 = 45 \\
+\text{East: } & 0.1 \times 30 = 3
+\end{aligned}
+$$
+
+**Backward.** The ice cream seller asks something else: how likely is it that a person is at the Stand two minutes from now? One minute before the end, the chance is 30% from the West, 80% from the Stand and 30% from the East. One more minute before that, average over the *next step*:
+
+$$
+\begin{aligned}
+\text{West: } & 0.7 \times 0.3 + 0.3 \times 0.8 = 0.45 \\
+\text{Stand: } & 0.1 \times 0.3 + 0.8 \times 0.8 \\
+& + 0.1 \times 0.3 = 0.70 \\
+\text{East: } & 0.45
+\end{aligned}
+$$
+
+Both ways say 45 of the 100. The first calculation used the *columns* of the table, what arrives. The second used the *rows*, where one can go. The first gave every end for one start. The second gave one end for every start.
+
+**In the long run** the crowd stops changing at 20, 60, 20. Then $0.3 \times 20 = 6$ people a minute walk from the West to the Stand, and $0.1 \times 60 = 6$ walk back.
+
+</RealWorld>
+
+<Maths title="One rule, two equations">
+
+The path follows the equation of lesson 8.1, with a push $a$ and a luck $b$ that depend on the place and not on the time:
+
+$$
+dX_t = a(X_t)\,dt + b(X_t)\,dB_t .
+$$
+
+Both functions satisfy the conditions of lesson 8.1 (Lipschitz and linear growth).
+
+<Statement kind="Theorem" name="The generator">
+
+Let $f$ have two continuous derivatives and be zero outside a bounded interval, and let $X$ start at $x$. Then the expected rate of change of $f(X)$ is
+
+$$
+\begin{aligned}
+Lf(x) &= \lim_{h\downarrow0}\tfrac1h\,\mathbb E[f(X_h)-f(x)] \\
+&= a(x)f'(x) + \tfrac12 b^2(x)f''(x),
+\end{aligned}
+$$
+
+and for every $t$
+
+$$
+\mathbb E[f(X_t)] = f(x) + \mathbb E\int_0^t Lf(X_s)\,ds .
+$$
+
+</Statement>
+
+$L$ is called the <Term id="generator">generator</Term>. It takes a function and gives back a function. The proof is one line of lesson 7.5: by <Term id="ito-lemma">Itô's lemma</Term>, $df(X) = Lf(X)\,dt + b(X)f'(X)\,dB$. The integral against $dB$ has mean zero here, because $b f'$ is bounded.
+
+The formula is also used for functions like $x^2$ that do not stop. Then one has to check that the integral against $dB$ still has mean zero. It does in the examples below.
+
+**An example.** For the gap $dX = -\kappa X\,dt + \sigma\,dB$ of lesson 8.3 and $f(x) = x^2$:
+
+$$
+Lf(x) = -2\kappa x^2 + \sigma^2 .
+$$
+
+A small gap has a square that grows on average, and a large one has a square that shrinks. The two balance at $x^2 = \sigma^2/(2\kappa)$, the long-run variance.
+
+### Backward: the variable is the start
+
+<Statement kind="Theorem" name="Kolmogorov backward equation">
+
+Let $u(t,x) = \mathbb E[g(X_t)\mid X_0 = x]$. Suppose that $a$, $b$ and $g$ have continuous and bounded derivatives up to the second order. Then
+
+$$
+\begin{aligned}
+u_t &= a\,u_x + \tfrac12 b^2\,u_{xx} = Lu, \\
+u(0,x) &= g(x).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split off the first small step.**
+
+$$
+u(t+h,x) = \mathbb E\bigl[u(t,X_h)\mid X_0=x\bigr]
+$$
+
+<Why>
+
+After the time $h$ the path is at $X_h$, and from there it has a time $t$ left. What happened before does not matter (the Markov property, lesson 6.5). This is the seller's calculation: average over the next step.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract $u(t,x)$, divide by $h$, let $h$ go to 0.**
+
+$$
+\begin{aligned}
+&\frac{u(t+h,x)-u(t,x)}{h} \\
+&\quad= \frac{\mathbb E[u(t,X_h)\mid X_0=x]-u(t,x)}{h}
+\end{aligned}
+$$
+
+<Why>
+
+The left side becomes $u_t$. The right side is the definition of the generator, applied to the function $u(t,\cdot)$. The conditions on $a$, $b$ and $g$ are there to make sure that $u$ has the derivatives that this needs, and that its slope is bounded. So the integral against $dB$ has mean zero, although $u$ does not stop outside an interval.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="backward-equation">Kolmogorov backward equation</Term>. A question like "above the level or not" has a jump, so it does not satisfy the condition on $g$. Where the luck is not zero the jump is smoothed out at once, and the equation holds for every $t > 0$, as the heat equation of lesson 0.8 did.
+
+### Forward: the variable is the end
+
+Now fix the start and let $p(t,y)$ be the density of $X_t$ at the place $y$.
+
+<Statement kind="Theorem" name="Kolmogorov forward equation">
+
+Suppose that $X_t$ has a density $p(t,y)$ with continuous derivatives $p_t$, $p_y$, $p_{yy}$ for $t>0$, and that $a$ has one and $b$ two continuous derivatives. Then
+
+$$
+p_t = -(a\,p)_y + \tfrac12\,(b^2p)_{yy} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Watch the average of any test function.** Let $f$ be smooth and zero outside a bounded interval. By the theorem on the generator,
+
+$$
+\int f\,p_t\,dy = \frac{d}{dt}\,\mathbb E[f(X_t)] = \int (Lf)\,p\,dy .
+$$
+
+<Why>
+
+$\mathbb E[f(X_t)]$ is $\int f(y)\,p(t,y)\,dy$, and only $p$ depends on the time.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Move the derivatives from $f$ to $p$.**
+
+$$
+\begin{aligned}
+\int a f'\,p\,dy &= -\int f\,(a\,p)_y\,dy \\
+\int \tfrac12 b^2 f''\,p\,dy &= +\int f\,\tfrac12(b^2p)_{yy}\,dy
+\end{aligned}
+$$
+
+<Why>
+
+Integration by parts. Each one changes the sign, so one derivative brings a minus and two bring a plus. The boundary terms contain $f$ or $f'$ at the ends of the interval, and there both are zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare.** The two sides agree for *every* such $f$, so the functions that multiply $f$ are equal.
+
+<Why>
+
+If they differed near some place, a test function that is positive only there would show it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="forward-equation">Kolmogorov forward equation</Term>, also called the Fokker-Planck equation. The rule on its right side is written $L^*$ and is called the <Term id="adjoint">adjoint</Term> of $L$:
+
+$$
+\int (Lf)\,p\,dy = \int f\,(L^*p)\,dy .
+$$
+
+On the promenade the rows of the table played the part of $L$, and its columns the part of $L^*$. For a <Term id="matrix">matrix</Term> the adjoint is the <Term id="transpose">transpose</Term>.
+
+| | Backward | Forward |
+|---|---|---|
+| Variable | the start $x$ | the end $y$ |
+| Held fixed | the question $g$ | the start |
+| Right side | $a\,u_x + \frac12b^2u_{xx}$ | $-(a\,p)_y + \frac12(b^2p)_{yy}$ |
+| First moment in time | $u = g$ | all chance on one point |
+| $a$ and $b$ stand | outside the derivatives | inside the derivatives |
+
+If prices can also jump, as in lesson 8.8, the generator gets one more term, $\lambda\,\mathbb E[f(x+J)-f(x)]$, and for a jump $J$ that does not depend on the place the forward equation gets $\lambda\,(\mathbb E[p(t,y-J)] - p(t,y))$, what jumps in minus what jumps out.
+
+</Maths>
+
+<Animation title="Two equations, one number">
+
+Here is the price gap of lesson 8.3, once with each equation.
+
+<SceneBySlug slug="same-chance-two-ways" />
+
+At the start the two pictures are as different as they can be: a spike on the left, a step on the right. At the end both have lost the memory of where they began.
+
+### What flows through a point
+
+The forward equation can be written as a balance:
+
+$$
+p_t = -J_y, \qquad J = a\,p - \tfrac12\,(b^2p)_y .
+$$
+
+$J(t,y)$ is the <Term id="probability-flow">probability flow</Term>, what passes the place $y$ per unit of time from left to right. The chance between two places changes only by what flows in at one end and out at the other. This is how the watcher on the promenade would count.
+
+When the heap no longer changes, $J$ is the same everywhere. And if nothing can leave at the ends, $J$ is zero.
+
+<Statement kind="Proposition" name="Stationary density without flow">
+
+Suppose that $b > 0$ inside the interval where $X$ lives, that nothing is lost at the ends, and that the constant $C$ can be chosen so that
+
+$$
+p(y) = \frac{C}{b^2(y)}\,\exp\Bigl(\int^y \frac{2a(z)}{b^2(z)}\,dz\Bigr)
+$$
+
+has total 1. Then $p$ solves the forward equation with $p_t = 0$ and $J = 0$: it is the density of a <Term id="stationary-distribution">stationary distribution</Term>.
+
+</Statement>
+
+**Why:** $J = 0$ says $(b^2p)' = 2ap$. For $q = b^2p$ this is $q' = (2a/b^2)\,q$, and its solution is an exponential.
+
+- **Lesson 8.3:** $a = \kappa(\theta-y)$, $b = \sigma$. The exponent is $-\kappa(y-\theta)^2/\sigma^2$, a normal density with variance $\sigma^2/(2\kappa)$.
+- **Lesson 8.4:** $a = \kappa(\theta-y)$, $b = \xi\sqrt y$. The exponent is $(2\kappa\theta/\xi^2)\ln y - 2\kappa y/\xi^2$, so
+
+$$
+p(y) = C\,y^{\,2\kappa\theta/\xi^2-1}\,e^{-2\kappa y/\xi^2} .
+$$
+
+This is the <Term id="gamma-distribution">gamma</Term> density of lesson 8.4. What about the end at zero? If $2\kappa\theta \ge \xi^2$ (the Feller condition), the path never reaches zero, and nothing can be lost there. If the condition fails, the path does reach zero. The process of lesson 8.4 then turns back at once and loses nothing, so $J = 0$ still holds and the gamma density is still right. But that is a fact about the *process*, and the equation inside the interval does not contain it.
+
+One gap remains: the square root has an unbounded slope at zero, so the two theorems above do not cover this process. The same equations hold for it between 0 and infinity, with a proof of its own. The Python below compares them with exact draws.
+
+### Why the luck stands inside the derivative
+
+<SceneBySlug slug="calm-half-fills-up" />
+
+With $a = 0$ the formula leaves $p = C/b^2$. Nobody is pushed, every step is fair, and still the crowd gathers where the steps are small. A quick place is left soon, and a slow one is not. (The hall has a sudden change of $b$ in the middle. Think of a very steep smooth one.)
+
+</Animation>
+
+<QuantUse title="Which way round is cheaper?">
+
+Take a <Term id="variance">variance</Term> that follows lesson 8.4 with $\kappa = 2$, $\theta = 0.04$ and $\xi = 0.4$. It stands at 0.09 today, a volatility of 30%. All chances here are real-world ones, P.
+
+**One forward run** gives the whole density three months from now, and with it the chance to be above every level:
+
+| Level | 0.04 | 0.08 | 0.12 | 0.16 | 0.20 |
+|---|---:|---:|---:|---:|---:|
+| Chance to be above | 72% | 35% | 13% | 4.2% | 1.2% |
+
+**One backward run** gives the chance to be above 0.12 from every start: 0.6% from 0.018, 2.8% from 0.042, 13% from 0.09, 36% from 0.15.
+
+For option prices the same choice comes up under the pricing measure Q. A price is $e^{-rT}\,\mathbb E^{Q}[g(X_T)]$. One option at every stock price: backward. Lesson 11.2 has that equation, with one more term for the interest. Many strikes at today's stock price: forward, with one integral over the density for each strike. A desk that compares its model with 200 quoted strikes 50 times a day needs 50 forward runs, or 10,000 backward ones. Lesson 14.6 is built on this.
+
+<InYourPapers>
+
+Suppose a model gives a density for the index at expiry, and you want its price for every strike of one evening. Which of the two equations would you run, and how many times? Under which measure is that density? And if the model has jumps, which of the two sides of the equation tells you where the chance that leaves one place arrives?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The shape comes from the equation">
+
+A desk may hold a position if the variance is above 0.12 (a volatility of 35%) at most 2.5% of the time in the long run. Mean and standard deviation of the variance are known from lesson 8.4: with the numbers above, both are 0.04.
+
+<Compare title="How often is the limit broken?">
+
+<Without>
+
+"0.12 is two standard deviations above the mean. For a bell that is 2.3% of the time. We are inside the rule, so we hold the position."
+
+</Without>
+
+<With>
+
+"The forward equation gives the shape. Here $2\kappa\theta/\xi^2 = 1$, so $p(y) = 25\,e^{-25y}$, an exponential density. It is above 0.12 for $e^{-3} = 5.0\%$ of the time, twice what the rule allows. We cut the position."
+
+</With>
+
+</Compare>
+
+The bell also puts 16% of the time on negative variances, which cannot happen. Two numbers never fix a shape. The push and the luck do.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: both equations from one matrix">
+
+<ModelStep step="modelling">
+
+<Look at="same-chance-two-ways" step={3} />
+
+We are modelling the variance of a share three months ahead. The decision is whether a limit on it is likely to be broken, and with one run rather than one run per level.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Where the variance goes next depends on where it is now and not on how it got there. For daily numbers this is a fair start, and lesson 14.11 doubts it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The luck grows like the square root of the variance. The last step tests this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The variance moves without jumps. On some days it does jump.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+dV = \kappa(\theta-V)\,dt + \xi\sqrt V\,dB
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V$ | Variance of the share | per year | 0.09 today |
+| $\kappa$ | Speed of return | per year | 2 |
+| $\theta$ | Usual level | per year | 0.04 |
+| $\xi$ | Size of the luck | per year | 0.4 |
+
+Cut the axis into cells of width $\Delta$. From a cell at $v$ the chance moves to the next cell up at the rate $\frac{b^2}{2\Delta^2} + \frac{a}{2\Delta}$ and down at the rate $\frac{b^2}{2\Delta^2} - \frac{a}{2\Delta}$. These rates have the right push and the right luck. They make a matrix $G$, the generator on the grid.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p \leftarrow p + \htmlData{term=fwd}{G^{\top}p}\,dt`,
+    String.raw`u \leftarrow u + \htmlData{term=bwd}{G\,u}\,dt`,
+    String.raw`\htmlData{term=zero}{\textstyle\sum_j G_{ij} = 0}`,
+  ]}
+  terms={[
+    { id: 'fwd', label: 'Forward: what arrives' },
+    { id: 'bwd', label: 'Backward: where one can go' },
+    { id: 'zero', label: 'Nothing gets lost' },
+  ]}
+  lines={[
+    { code: 'G = G - np.diag(G.sum(axis=1))', term: 'zero' },
+    { code: 'p = p + dt * (G.T @ p)', term: 'fwd' },
+    { code: 'u = u + dt * (G @ u)', term: 'bwd' },
+  ]}
+/>
+
+The whole difference between the two equations is `.T`.
+
+<PythonCell cell={cells.twoWays} />
+
+The 13.3% appears in both lists: once as a sum over ends, once as the value at one start.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.twoWays]} />
+
+The grid agrees with 200,000 exact draws at every level. The long-run density of the grid agrees with the exponential one to within 0.1 percentage points.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.twoWays]} />
+
+**For the next quarter, the start matters most.** Between a start of 0.02 and one of 0.12, the chance goes from 0.7% to 24%. After two years the start has nearly been forgotten, and the same change moves it only from 4.9% to 5.5%. Then the speed of return and the size of the luck decide. (Where the Feller condition fails, at a speed of 1 or a luck of 0.55, the grid is less exact near zero, and the numbers after two years are up to half a point too high.)
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Which luck function does a record show? The data are <strong>synthetic</strong>: twelve years of daily variances, whose true luck grows like $V$ and not like $\sqrt V$. A desk does not know that and fits both laws, with the mean and the standard deviation of the record.
+
+<PythonCell cell={cells.fit} />
+
+- **The squared moves** grow like $V$ to the power 1.95. The square root law needs a power of 1, and luck like $V$ needs 2.
+- **The long run** says the same. Square root luck would put 3.0% of the days below 0.01, and the record has 0.1%.
+- **The speed** cannot be seen in this picture. Both $a$ and $b^2$ carry the factor $\kappa$ here, and it cancels in $2a/b^2$. A long-run shape ties push and luck together by one equation, $(b^2p)' = 2ap$. It does not tell how fast the path runs.
+- **What stays open:** the high end. The record is above 0.12 on 0.7% of the days, between the two laws. Of 400 other records from the same truth, the middle 90% give 0% to 3.7%. Twelve years are too short to judge a rare event.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the machinery.** Given push and luck, the two equations are exact, and the grid gives them to a tenth of a percentage point here.
+
+**Do not trust the far end of a long-run law** that was fitted with two numbers. The luck function decides it, and that function has to be measured.
+
+**What I would do differently because of this:** before a big calculation, ask whether there are many starts or many ends, and choose the direction that needs one run.
+
+<SaveModel id="8.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.5 Generators and the Kolmogorov equations" file="8-5-kolmogorov-equations" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the equation alone is not enough">
+
+**The ends.** Take the variance of lesson 8.4 with $\xi = 0.6$, start at 0.04. The Feller condition fails, and within one year 75% of the paths touch zero. Suppose a company fails when some quantity of this kind touches zero, so its path is taken out. Then only 25% of the chance is left after a year. If the path turns back, all of it is left. Between 0 and infinity both cases have the *same* equation. What differs is the condition at the end, and one has to choose it from the problem.
+
+**No long run.**
+
+<Look at="calm-half-fills-up" step={3}>
+
+In a hall with walls the crowd comes to rest. Without walls, a Brownian motion spreads for ever. The formula gives $p = C$, a constant on the whole line, and no $C$ makes its total 1.
+
+</Look>
+
+**No density.** If the luck is zero, all chance stays on one moving point, and there is no density at all. The forward equation as written here needs one.
+
+**Functions with a kink.** The generator needs two derivatives. For $f(x) = |x|$ the formula gives 0 for a Brownian motion at every $x \ne 0$, and yet $\mathbb E|B_t| = \sqrt{2t/\pi}$ grows. All of the growth comes from the kink (lesson 7.4 had the same case).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.5" />
+
+<Problem level="Easy" title="1. The generator of a share price">
+
+A share follows $dS = \mu S\,dt + \sigma S\,dB$ with $\mu = 8\%$ and $\sigma = 40\%$. Find $Lf$ for $f(s) = \ln s$ and for $f(s) = s^2$. What does the first one say?
+
+<Hint>
+
+$a(s) = \mu s$ and $b^2(s) = \sigma^2s^2$.
+
+</Hint>
+
+<Solution>
+
+For the logarithm, $f' = 1/s$ and $f'' = -1/s^2$, so $Lf = \mu - \frac12\sigma^2 = 0.08 - 0.08 = 0$. The logarithm of this price does not grow on average, at any price. This is the wild fund of lesson 8.2, whose typical result after ten years is where it began.
+
+For the square, $Lf = 2\mu s^2 + \sigma^2s^2 = 0.32\,s^2$. The expected square grows at 32% a year.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Easy" title="2. Two more minutes on the promenade">
+
+Another bus lets 100 people out at the Stand. Where are they after two minutes, on average? Check one of the three numbers with the backward calculation from the lesson.
+
+<Hint>
+
+Start with 0, 100, 0 and collect what arrives, twice.
+
+</Hint>
+
+<Solution>
+
+After one minute 10, 80, 10. After two minutes: West $0.7 \times 10 + 0.1 \times 80 = 15$, Stand $0.3 \times 10 + 0.8 \times 80 + 0.3 \times 10 = 70$, East 15.
+
+The backward calculation gave a chance of 0.70 for a start at the Stand. That is 70 of 100.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. A function for the long run">
+
+Write the function for the stationary density with any push and any luck. It should give the average of 775 for the deer of lesson 8.1.
+
+<PythonCell cell={cells.longRun} />
+
+<Hint>
+
+First build $2a/b^2$ on the grid and add it up with trapezoids. Subtract the largest value of the exponent before taking the exponential, so that nothing overflows. Divide by $b^2$, and then by the area.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.longRun.solution} />
+
+The two typical mistakes are to forget the factor $1/b^2$ in front, which does no harm for constant luck, and to forget the 2.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. The deer again">
+
+<Look at="notebook" />
+
+The deer follow $dX = rX(1-X/K)\,dt + \sigma X\,dB$ with $r = 0.2$, $K = 1000$ and $\sigma = 0.3$. Find the stationary density and its mean on paper. For which $\sigma$ is there none?
+
+<Hint>
+
+$2a/b^2 = \frac{2r}{\sigma^2}\bigl(\frac1x - \frac1K\bigr)$. The mean of a gamma density $x^{\alpha-1}e^{-\beta x}$ is $\alpha/\beta$.
+
+</Hint>
+
+<Solution>
+
+The exponent is $\frac{2r}{\sigma^2}(\ln x - x/K)$, so
+
+$$
+p(x) = C\,x^{\,2r/\sigma^2-2}\,e^{-2rx/(\sigma^2K)} .
+$$
+
+This is a gamma density with $\alpha = 2r/\sigma^2 - 1 = 3.44$ and $\beta = 2r/(\sigma^2K) = 0.00444$. The mean is
+
+$$
+\frac\alpha\beta = K\Bigl(1-\frac{\sigma^2}{2r}\Bigr) = 1000 \times 0.775 = 775 .
+$$
+
+For the total to be finite near zero, $\alpha$ must be positive: $\sigma^2 < 2r$, here $\sigma < 0.63$. With more luck than that, the herd shrinks towards zero in the long run.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. A drift down and a floor">
+
+A Brownian motion with drift $-m$ and volatility $\sigma$ is reflected at 0, so it never goes below. What is its distribution in the long run? What happens if the drift is zero, or upward?
+
+<Hint>
+
+Nothing passes the floor, so the flow is zero: $-m\,p - \frac12\sigma^2p' = 0$.
+
+</Hint>
+
+<Solution>
+
+$p' = -(2m/\sigma^2)\,p$, so $p(y) = \frac{2m}{\sigma^2}\,e^{-2my/\sigma^2}$: an <Term id="exponential-distribution">exponential distribution</Term> with mean $\sigma^2/(2m)$. For $m = 0.5$ and $\sigma = 1$ the mean is 1.
+
+For $m = 0$ the solution is a constant, and for an upward drift it grows with $y$. Neither can have total 1 on a half-line, so there is no stationary distribution. The path keeps spreading or runs away.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Fair, and still at home">
+
+Let $dX = \sqrt{1+X^2}\,dB$. There is no push at all. Find the stationary density. What are its mean and variance? How does this fit with the fact that $\mathbb E[X_t^2]$ grows for ever?
+
+<Hint>
+
+$p = C/b^2$, and $\int_{-\infty}^{\infty} dy/(1+y^2) = \pi$. For the last question, apply the generator to $x^2$.
+
+</Hint>
+
+<Solution>
+
+The luck function has a slope between −1 and 1, so the conditions of lesson 8.1 hold. The density is
+
+$$
+p(y) = \frac{1}{\pi\,(1+y^2)},
+$$
+
+the Cauchy density of lesson 2.13, which has no mean and no variance.
+
+The generator gives $L(x^2) = 1 + x^2$. So the second moment satisfies $m' = 1 + m$, and from the start 0 it is $m(t) = e^t - 1$: finite at every time, and growing without end. There is no contradiction. The density comes close to the Cauchy density, and its far ends fill up more and more.
+
+The path is a fair game, and yet it has a long run. Far from zero the steps are huge, so it leaves those places quickly. Near zero they are small, and there it stays longest.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- The generator $Lf = af' + \frac12b^2f''$ is the expected rate of change of $f(X)$ at the place where the path is.
+- Backward equation $u_t = Lu$: one question, every start. Forward equation $p_t = -(ap)_y + \frac12(b^2p)_{yy}$: one start, every end.
+- The forward rule is the adjoint of the generator. On a grid it is the transposed matrix.
+- Without flow at the ends, the long-run density is $\frac{C}{b^2}\exp\int\frac{2a}{b^2}$, if its total can be made 1. It gives the normal law of lesson 8.3 and the gamma law of lesson 8.4.
+- Paths gather where the push leads them and where the luck is small.
+
+**Next:** lesson 8.6 adds interest, and the backward equation becomes a price. Lesson 14.6 uses the forward equation to read a volatility for every price and date from the market.
+
+<FinishLesson id="8.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

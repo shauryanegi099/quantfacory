@@ -1,0 +1,481 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share costs 100, and everybody agrees that it will stand near 112 in a year. You want to fix today the price at which you will buy it in a year. What is fair?
+
+</Question>
+
+<Intuition title="Whoever sells later can buy now">
+
+Most people say 112, or a little less. Look at it from the other side. Somebody promises to sell you the share in a year. How can they keep that promise without any risk? They buy the share **today**, put it away, and hand it over in a year.
+
+What does this cost them? Today's price, and a year of interest on it. What the share does in between is no concern of theirs. They have it already.
+
+<SceneBySlug slug="cash-and-carry" />
+
+So the price for later is the price for now plus the cost of waiting. Nobody has to know the future to work it out.
+
+</Intuition>
+
+<RealWorld title="Coffee for the winter">
+
+A roaster needs coffee beans in six months. Today a kilo costs 8.00. A merchant offers: "I guarantee you 8.60 a kilo in six months. Prices are going up, everybody says so." Is this a good offer?
+
+The roaster can also buy today, with a loan at 6% a year, and rent a dry room for 0.10 a kilo, paid at the end:
+
+$$
+8.00\,e^{0.06\times 0.5} + 0.10 = 8.24 + 0.10 = 8.34
+$$
+
+That is 0.26 a kilo cheaper than the guarantee, and just as certain. The roaster declines. If the merchant had said 8.20, the roaster should have signed at once.
+
+**And if prices really go up?** Then the roaster is glad in both cases, because both fix the price today. The rise is a reason to secure the beans. It is not a reason to pay 8.60 for it.
+
+</RealWorld>
+
+<Maths title="The cost of carry">
+
+A <Term id="forward-contract">forward contract</Term> is a binding agreement to trade on a later date $T$ at a price fixed today. Nobody pays anything at the start. The fixed price that is fair on those terms is the <Term id="forward">forward price</Term> $F$. The price for buying now, $S$, is called the <Term id="spot">spot price</Term>.
+
+<Statement kind="Theorem" name="Cost of carry">
+
+Suppose an asset can be bought, held and sold short without costs, and anybody can lend and borrow at the continuous rate $r$. The asset pays income at the steady rate $q$, so that one unit with its income reinvested becomes $e^{qT}$ units. Nobody defaults. Then
+
+$$
+F = S\,e^{(r-q)T}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Suppose $F$ is higher.** Sell one unit forward. Borrow $S e^{-qT}$ and buy $e^{-qT}$ units.
+
+<Why>
+
+With the income reinvested (lesson 9.3), the units grow to exactly one. At $T$ you deliver it, receive $F$ and repay $Se^{-qT}\times e^{rT}$. What remains is $F - Se^{(r-q)T} > 0$, wherever the price is. This is called <Term id="cash-and-carry">cash and carry</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose $F$ is lower.** Buy one unit forward. Sell $e^{-qT}$ units short and lend the money.
+
+<Why>
+
+You owe the lender the units and all the income on them, together one unit at $T$. Your loan has grown to $Se^{(r-q)T}$. Pay $F$ of it, receive one unit, and give it back. What remains is $Se^{(r-q)T} - F > 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So only one price is left.**
+
+<Why>
+
+Either gain needs no money and has no risk. That is an <Term id="arbitrage">arbitrage</Term>, and everybody would take it until the price has moved.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Interest minus income is the <Term id="cost-of-carry">cost of carry</Term>. The letter $q$ covers several cases: the dividend yield of a share or an index, the foreign interest rate for a currency, and a negative number for goods that cost money to store.
+
+**When the dividends are known one by one**, $D_i$ at time $t_i \le T$, buy one share and use its dividends to repay part of the loan. That part is worth $\sum_i D_ie^{-rt_i}$ today, so
+
+$$
+F = \Bigl(S - \sum_i D_i e^{-r t_i}\Bigr) e^{rT}.
+$$
+
+**Where did the 112 go?** It cancelled, because the seller holds the asset. People may well expect 112. That is the reward for carrying the risk of the share for a year. Whoever buys forward at 105.13 carries the same risk and can expect the same reward.
+
+**What is an old contract worth?** You agreed to buy at $K$. Today the forward price for the same date is $F$, and $\tau$ years are left. Sell forward at $F$. On the last day you buy at $K$ and sell at $F$, so $F-K$ is certain, and it is worth
+
+$$
+V = (F-K)\,e^{-r\tau}
+$$
+
+today. A new contract has $K = F$ and is worth zero.
+
+### Futures: the same promise, paid daily
+
+A forward has a weakness. If the price moves a lot, one side owes the other a large amount on the last day, and may not pay. A <Term id="futures-contract">future</Term> keeps that debt small.
+
+| | Forward | Future |
+|---|---|---|
+| Traded | between two parties | on an exchange |
+| Terms | whatever they agree | the same for everybody |
+| Other side | the partner | the clearing house (lesson 9.1) |
+| Gains and losses | on the last day | every evening |
+
+Let $G_i$ be the price of the future at the end of day $i$. Every evening the buyer receives $G_i - G_{i-1}$, or pays it if it is negative. This is <Term id="daily-settlement">daily settlement</Term>. Over $n$ days almost everything cancels:
+
+$$
+\begin{aligned}
+&(G_1 - G_0) + (G_2 - G_1) + \dots \\
+&\qquad + (G_n - G_{n-1}) = G_n - G_0
+\end{aligned}
+$$
+
+On the last day the future is settled against the asset itself, so $G_n = S_T$. The buyer has gained $S_T - G_0$, the same as with a forward at the price $G_0$, apart from interest on the daily payments. If the interest rate is constant, the fair prices are equal as well, and Problem 5 shows why.
+
+With a future on an index, usually nothing is handed over. The last payment is made against an official final level, which takes the place of $S_T$, and the contract is gone. That is cash settlement, as in lesson 9.3.
+
+</Maths>
+
+<Animation title="Right at the end, and out on day 20">
+
+A future needs a deposit, not the full price. That makes it cheap to hold, and it makes small moves large.
+
+<SceneBySlug slug="daily-settlement" />
+
+The demand for more money is a <Term id="margin-call">margin call</Term>. It comes after losses, which is when money is hardest to find.
+
+</Animation>
+
+<QuantUse title="Two desks and one gap">
+
+**The arbitrage desk.** An index stands at 2,000, the rate is 6.5% and the dividend yield 1.3%. A one-month future should cost $2{,}000\,e^{0.052/12} = 2{,}008.69$. It trades at 2,016, which is 7.31 points or 37 basis points too high. Suppose that buying all the shares costs 15 basis points and selling the future 5. Then 17 basis points are left, and the desk does it. A gap of 10 would not be worth the trouble. So a real future can sit anywhere in a **band** around the fair price, about as wide as the costs, without giving anybody a reason to trade against it.
+
+**The options desk.** The difference between a future and its index is called the <Term id="futures-basis">basis</Term>.
+
+<SceneBySlug slug="closing-gap" />
+
+Take an option on the index that can be used only on its last day, and a future that ends on the same day. If both are settled against the same official level, the option pays exactly what an option on the future would pay, because at that moment both are the same number. In the animation the index starts at 2,000 and the three-month future at 1,972.25. An option that pays the amount above 2,000 looks as if it starts exactly on the line. Seen from the future, it is 27.75 points short. The future already contains the interest and the dividends up to that day, so option desks often measure strikes from there.
+
+<InYourPapers>
+
+For which of your expiries is there a future that ends on the same day? What do you know about the forward price of the others? Interest and dividends are both inside $F$: do you need them separately, or only $F$ and the discount factor? If the future and the index are recorded at slightly different times, how large is the error compared with the gap itself, for a contract with one week to go?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two sentences that sound right">
+
+<Compare title="The bank's rate for next year">
+
+<Without>
+
+"The foreign currency costs 50 today, and the bank offers it at 52.56 for next year. So the market expects it to gain 5%. We should buy now."
+
+</Without>
+
+<With>
+
+"Our rate is 8% and theirs is 3%. $50\,e^{0.05} = 52.56$ is the difference in interest and nothing else. If we buy now, we give up 8% and earn 3%, and end up at the same place. There is no forecast in this number."
+
+</With>
+
+</Compare>
+
+<Compare title="A sure recovery">
+
+<Without>
+
+"I am certain that the index will be higher in three months. I put my 10,000 into one future on 100,000. If it falls first, I wait."
+
+</Without>
+
+<With>
+
+"If it falls by more than 2.5% first, more than a quarter of my deposit is gone. In the example above that means a call, and if I cannot pay I am out. So I either keep money aside for the calls or take a smaller position. The question is not only where the index ends, but how far it can fall before that."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price it, then lock it in">
+
+<ModelStep step="modelling">
+
+We are modelling the price at which two people should agree today on a trade in the future. The decision is whether to accept a quoted price, and what to do if it is wrong.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The asset can be bought now and held until $T$. This is true for shares, indices and currencies.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+It can be sold short at no cost, and money can be borrowed at the rate at which it can be lent.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Income arrives steadily at one rate. Lesson 9.3 showed how uneven dividends are.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+F &= S\,e^{(r-q)T} \\
+\text{gain} &= F_{\text{quoted}} - F
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$ | Price now | currency | 100 |
+| $r$ | Interest rate, continuously compounded | per year | 0.05 |
+| $q$ | Income of the asset | per year | 0 |
+| $T$ | Time until delivery | years | 1 |
+| $F$ | Fair price for delivery at $T$ | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`F = S\,\htmlData{term=grow}{e^{\htmlData{term=carry}{(r-q)T}}}`,
+    String.raw`\text{gain} = \htmlData{term=gain}{F_{\text{quoted}} - F}`,
+  ]}
+  terms={[
+    { id: 'carry', label: 'Interest less income' },
+    { id: 'grow', label: 'Growth until T' },
+    { id: 'gain', label: 'Sure gain' },
+  ]}
+  lines={[
+    { code: 'carry = (r - q) * T', term: 'carry' },
+    { code: 'factor = np.exp(carry)', term: 'grow' },
+    { code: 'fair = S * factor' },
+    { code: 'gain = quoted - fair', term: 'gain' },
+  ]}
+/>
+
+A line such as `plan = "a" if gain > 0 else "b"` chooses between two values.
+
+<PythonCell cell={cells.price} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+The first check is the argument itself. Somebody who only promises to sell at 112 breaks even on average, with a typical error of 22.6. Somebody who also buys the share gets 6.87 in every one of the 200,000 years. No sane seller stops at the first plan when the second is open to them.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+**Time matters most**, because it multiplies everything: 2 points for one week, 107 for a year. After that comes the difference between the rate and the dividend yield. When they are equal the gap vanishes, and when dividends are larger the future is cheaper than the index.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now backwards. From eight <strong>synthetic</strong> futures we read off the carry $r - q$, first one number for all of them.
+
+<PythonCell cell={cells.fit} before={[cells.price]} />
+
+- One carry for all gives 3.96% ± 0.55%. For a whole year the truth is 6.5% less 2.4%, which is 4.1%. **The average is about right.**
+- Single futures are missed by up to 12.4 points, when the prices are only off by about 1. The misses jump from +11 to −12 points across the two months in which the large dividends fall. That is the assumption we called false.
+- The one-week future alone gives 2.0% ± 5.1% a year. One point of error is nothing in the price, and everything in the rate, since it is divided by a week. **For short dates use the future itself and not a rate worked out from it.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the forward price** wherever the asset can be bought, held and sold short at low cost.
+
+**Do not trust it as a forecast**, and do not trust a single carry when large dividends lie on the way.
+
+**What I would do differently because of this:** when somebody quotes me a price for later, I first work out what it costs to do it myself. And before I use a future, I ask how much it could move against me in a week, and whether I could pay.
+
+<SaveModel id="9.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.4 Forwards and futures: cost of carry" file="9-4-forwards-and-futures" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where nobody can buy now and wait">
+
+**Things that do not keep.** Fresh strawberries for next month cannot be bought today and stored. The upper half of the argument falls away, and the forward price may be far above $Se^{rT}$. Then it does carry information about what people expect.
+
+**Things that cannot be borrowed.** If short selling is forbidden or expensive, the lower half falls away, and a future can stay too cheap for a long time. Everybody sees the gap, and only those who already own the asset can collect it, by selling it and buying the future.
+
+**Dividends that are not known yet.** For a date two years away, $q$ is a guess. The desk that sells the future is then betting on dividends, whether it wants to or not.
+
+**The loan is not certain.** Cash and carry has no risk only if the money can be kept until the last day. A desk that has sold futures and holds shares must pay the daily losses on the futures in cash when the index rises, while the gain on its shares is only on paper.
+
+<Look at="daily-settlement" step={2}>
+
+The sum may be safe, and the way there may still be impossible to finance.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Half a year ahead">
+
+A share costs 50 and the rate is 4%. What is the forward price for delivery in six months if the share pays nothing? And if it pays 1.00 in three months?
+
+<Hint>
+
+The dividend can sit in savings for the remaining three months.
+
+</Hint>
+
+<Solution>
+
+Without a dividend: $50\,e^{0.02} = 51.01$.
+
+With it: $(50 - e^{-0.01})\,e^{0.02} = 51.01 - 1.01 = 50.00$. The dividend pays for the interest almost exactly.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Find the free money">
+
+One unit of a foreign currency costs 80. The rate is 7% at home and 3% abroad. A bank quotes 82 for delivery in a year. Is that too high or too low? Write down every trade today and in a year, and the gain for one unit.
+
+<Hint>
+
+Here $q$ is the foreign rate. When the forward is too cheap you buy it, and sell the currency today. Where do you get it from?
+
+</Hint>
+
+<Solution>
+
+Fair is $80\,e^{0.07-0.03} = 83.26$, so 82 is too low.
+
+**Today:** agree to buy one unit at 82 in a year. Borrow $e^{-0.03} = 0.9704$ units abroad and sell them for 77.64. Put that into savings at home at 7%.
+
+**In a year:** the savings have grown to $77.64\,e^{0.07} = 83.26$. Pay 82 and receive one unit. That repays the foreign loan, which has grown to exactly one unit. You keep 1.26.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `margin_account(prices, size, deposit, minimum)`, which follows the account of a buyer day by day. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.margin} />
+
+<Hint>
+
+`np.diff(prices)` gives the daily changes. Go through them with a loop, and keep two numbers: what is in the account, and what has been paid in.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.margin.solution} />
+
+The future falls by 40 points in all, so the buyer has lost $50\times40 = 2{,}000$. That is 13,000 in the account less 15,000 paid in.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. An old promise">
+
+Six months ago you agreed to buy a share at 100, with one year to go. The share stands at 108 now, pays no dividends, and the rate is 5%. What is your contract worth today? Why is it not 8?
+
+<Hint>
+
+Sell forward today for the same date. What do you have on that date?
+
+</Hint>
+
+<Solution>
+
+The new forward price is $108\,e^{0.025} = 110.73$. Selling forward at that price locks in 10.73 in six months, worth $10.73\,e^{-0.025} = 10.47$ today.
+
+The same number comes out directly: $108 - 100\,e^{-0.025} = 10.47$. You will own something worth 108 now, and you pay 100 only in six months, which is worth 97.53 today.
+
+8 would be right if you had to pay the 100 now. The other 2.47 is the interest you save. A strong answer adds that the value does not depend on where anybody expects the share to go.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why daily payments do not change the price">
+
+Let the interest rate $r$ be constant. Show that a future and a forward with the same last day $T$ have the same price at the start. Then say in which direction the prices differ if interest rates tend to be high on the days on which the asset rises.
+
+<Hint>
+
+Let the days end at times $t_1 < \dots < t_n = T$. On day $i$ hold $e^{rt_i}$ futures, and put every gain or loss into savings until $T$.
+
+</Hint>
+
+<Solution>
+
+The gain of day $i$ is $e^{rt_i}(G_i - G_{i-1})$. In savings until $T$ it grows by $e^{r(T-t_i)}$ and becomes $e^{rT}(G_i - G_{i-1})$. The time $t_i$ has cancelled. Over all days this adds up to
+
+$$
+e^{rT}(G_n - G_0) = e^{rT}(S_T - G_0).
+$$
+
+Also put $G_0$ into savings at the start. It grows to $e^{rT}G_0$, and together you have $e^{rT}S_T$.
+
+With forwards: put $F_0$ into savings and hold $e^{rT}$ forwards. At $T$ that gives $e^{rT}F_0 + e^{rT}(S_T - F_0) = e^{rT}S_T$.
+
+Both plans end with the same amount for certain. So they must cost the same today, and $G_0 = F_0$. (The number of futures on day $i$ must be known before the day begins. It is, because $r$ is constant.)
+
+If rates are high when the asset rises, the buyer of a future receives gains when savings pay well, and pays losses when borrowing is cheap. That is an advantage over the forward, so the future costs a little **more**. If they move against each other, it costs a little less. For contracts of a few months the difference is usually small.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Forward price:** $F = Se^{(r-q)T}$, today's price plus interest less income.
+- **The reason:** the seller can buy now and hold. A wrong price is free money in one direction or the other.
+- **No forecast:** the expected price cancels.
+- **Futures** pay gains and losses every evening. The sum is the same, but you must be able to pay on the way.
+- **At the final settlement** a future and its index are the same number. Before that, dividends still to come are already in the future.
+
+This lesson builds on 9.2 and 9.3. Next, 9.5 turns the duty to buy into a right. Lesson 9.7 links options to the forward price, 9.8 strings many forwards together into a swap, and 11.6 prices options directly on the future.
+
+<FinishLesson id="9.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

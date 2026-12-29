@@ -1,0 +1,598 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Hospital A heals 88% of its patients, hospital B only 79.5%. You live in a town with many hard cases. Which one is better for your town?
+
+</Question>
+
+<Intuition title="Count the same patients differently">
+
+<SceneBySlug slug="weights-on-patients" />
+
+You do not need new patients to answer for your town. Take the old ones and let each count more or less. In hospital A there are too few hard cases for your town, so each hard case counts 3. There are too many simple ones, so each counts 0.5.
+
+This is the whole idea of the lesson. **A second set of probabilities on the same outcomes is a weight on each outcome.** The outcomes stay, the results stay, the importance moves.
+
+In mathematics the weight has a long name, <Term id="radon-nikodym">Radon-Nikodym derivative</Term>. Whenever it frightens you, think of the 0.5 and the 3.
+
+</Intuition>
+
+<RealWorld title="Two hospitals, one town">
+
+These are the made-up figures behind the animation:
+
+| | Hospital A | Hospital B |
+|---|---:|---:|
+| Share of simple cases | 80% | 30% |
+| Share of hard cases | 20% | 70% |
+| Healed, simple cases | 95% | 90% |
+| Healed, hard cases | 60% | 75% |
+| **Healed, reported** | **88%** | **79.5%** |
+
+In your town 40% of the cases are simple and 60% are hard. The weight of a case is *share in your town* divided by *share in the hospital*.
+
+- Hospital A: $0.4/0.8 = 0.5$ and $0.6/0.2 = 3$. The weighted rate is $0.8 \cdot 0.5 \cdot 95\% + 0.2 \cdot 3 \cdot 60\% = 74\%$.
+- Hospital B: $0.4/0.3 = 1.33$ and $0.6/0.7 = 0.86$. The weighted rate is $0.4 \cdot 90\% + 0.6 \cdot 75\% = 81\%$.
+
+So the town sends its patients to B, the hospital with the worse report. (This assumes that a hard case from your town is like a hard case in the table. Weights correct the mix and nothing else.)
+
+Two details matter later. The weights of A **average 1** over A's own patients: $0.8 \cdot 0.5 + 0.2 \cdot 3 = 1$. And if hospital A had never treated a hard case, **no weight could help**. You cannot learn about hard cases from none.
+
+</RealWorld>
+
+<Maths title="One model, two probabilities">
+
+The outcomes $\Omega$ and the events $\mathcal F$ stay the same in this lesson. There are two probabilities on them, $\mathbb P$ and $\mathbb Q$. We write $\mathbb E_{\mathbb P}$ and $\mathbb E_{\mathbb Q}$ for the two kinds of average.
+
+### From weights to a probability
+
+With finitely many outcomes, let $L(\omega) = \mathbb Q(\omega)/\mathbb P(\omega)$. Then
+
+$$
+\begin{aligned}
+\mathbb E_{\mathbb Q}[X] &= \sum_\omega X(\omega)\,\mathbb Q(\omega) \\
+&= \sum_\omega X(\omega)\,L(\omega)\,\mathbb P(\omega) = \mathbb E_{\mathbb P}[LX].
+\end{aligned}
+$$
+
+This works in general, and you can also start from the weights.
+
+<Statement kind="Theorem" name="Weights make a probability">
+
+Let $L \ge 0$ be a random variable with $\mathbb E_{\mathbb P}[L] = 1$. Then
+
+$$
+\mathbb Q(A) = \mathbb E_{\mathbb P}[L\,\mathbf 1_A]
+$$
+
+is a probability on the same events. For every $X \ge 0$, and for every $X$ with $\mathbb E_{\mathbb P}[L|X|] < \infty$,
+
+$$
+\mathbb E_{\mathbb Q}[X] = \mathbb E_{\mathbb P}[L\,X].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**$\mathbb Q$ is a probability.** $\mathbb Q(\Omega) = \mathbb E_{\mathbb P}[L] = 1$, and the sizes of events without overlap add up.
+
+<Why>
+
+For events $A_1, A_2, \dots$ without overlap, the indicator of their union is the sum of their indicators. Multiply by $L$ and average. For terms that are never negative, the average of an infinite sum is the sum of the averages (monotone convergence, lesson 5.4).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The formula holds for indicators and for simple functions.**
+
+<Why>
+
+For $X = \mathbf 1_A$ it is the definition of $\mathbb Q$. Simple functions are weighted sums of indicators, and both sides respect sums.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So it holds for every $X \ge 0$, and then for the others.**
+
+<Why>
+
+Climb to $X$ with staircases, as in lesson 5.3. For general $X$ use $X^+$ and $X^-$. The condition makes both parts finite.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+$L$ is called the Radon-Nikodym derivative of $\mathbb Q$ with respect to $\mathbb P$, written $L = \frac{d\mathbb Q}{d\mathbb P}$. The notation is a reminder: "new probability per unit of old probability".
+
+### When do weights exist?
+
+<Statement kind="Definition" name="Absolutely continuous, equivalent">
+
+$\mathbb Q$ is <Term id="absolutely-continuous">absolutely continuous</Term> with respect to $\mathbb P$, written $\mathbb Q \ll \mathbb P$, if $\mathbb P(A) = 0$ always implies $\mathbb Q(A) = 0$. If it also holds the other way round, the two are <Term id="equivalent-measures">equivalent</Term>.
+
+</Statement>
+
+<Statement kind="Theorem" name="Radon-Nikodym">
+
+Let $\mathbb P$ and $\mathbb Q$ be probabilities on the same events. There is an $L \ge 0$ with $\mathbb Q(A) = \mathbb E_{\mathbb P}[L\mathbf 1_A]$ for every event $A$ **exactly when** $\mathbb Q \ll \mathbb P$. This $L$ is unique, $\mathbb P$-almost surely.
+
+</Statement>
+
+One direction is quick. If $\mathbb P(A) = 0$, then $L\mathbf 1_A$ is 0 almost surely, so its average is 0. For the other direction with finitely many outcomes, take $L = \mathbb Q/\mathbb P$ wherever $\mathbb P > 0$. Where $\mathbb P = 0$, $\mathbb Q$ is 0 as well, and any number will do. For the general case we trust the theorem.
+
+If the two are equivalent, then $L > 0$ almost surely, and $\frac{1}{L}$ is the weight for the way back.
+
+<Aside>
+
+The theorem holds for all measures of finite size. That gives the promise of lesson 5.5: for an integrable $X \ge 0$, the rule $\nu(A) = \mathbb E[X\mathbf 1_A]$ is a measure on the events of $\mathcal G$, and it is 0 wherever $\mathbb P$ is. Its weight with respect to $\mathbb P$ on $\mathcal G$ is settled by $\mathcal G$ and has the right averages. So it is $\mathbb E[X \mid \mathcal G]$. For an $X$ that can be negative, do this for $X^+$ and $X^-$ and subtract.
+
+</Aside>
+
+### Moving the centre of a bell
+
+This is the example that finance lives on.
+
+<Statement kind="Theorem" name="Shift of a normal">
+
+Let $Z$ be standard normal under $\mathbb P$, and let $\theta$ be any number. Take the weight
+
+$$
+L = e^{\theta Z - \theta^2/2}.
+$$
+
+Then $\mathbb E_{\mathbb P}[L] = 1$, and under $\mathbb Q$ the variable $Z$ is normal with mean $\theta$ and variance 1.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Weight the density.** Under $\mathbb Q$ the density of $Z$ is
+
+$$
+\frac{1}{\sqrt{2\pi}}\,e^{-z^2/2}\;e^{\theta z - \theta^2/2}.
+$$
+
+<Why>
+
+$\mathbb Q(Z \le b) = \mathbb E_{\mathbb P}[L\,\mathbf 1\{Z \le b\}]$ is the integral of weight times old density up to $b$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.**
+
+$$
+-\tfrac{z^2}{2} + \theta z - \tfrac{\theta^2}{2} = -\tfrac{(z-\theta)^2}{2}
+$$
+
+<Why>
+
+Multiply out $(z - \theta)^2 = z^2 - 2\theta z + \theta^2$ and halve it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the new density is a standard bell around $\theta$.** Its area is 1, which also shows $\mathbb E_{\mathbb P}[L] = 1$.
+
+<Why>
+
+It is the old bell with $z - \theta$ in place of $z$. Moving a curve sideways does not change its area or its width.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The part $e^{\theta Z}$ does the work, and $e^{-\theta^2/2}$ makes the average 1. In lesson 7.8 the same step is taken at every moment of a Brownian path $B$. With the weight $e^{-\theta B_T - \theta^2T/2}$ a drift of $\theta$ disappears. That is **Girsanov's theorem**, and you have just proved its version for a single step.
+
+### Best guesses under the new weights
+
+A conditional expectation changes too. Weight, average over what is still possible, and divide by the average weight there:
+
+$$
+\mathbb E_{\mathbb Q}[X \mid \mathcal G] = \frac{\mathbb E_{\mathbb P}[LX \mid \mathcal G]}{\mathbb E_{\mathbb P}[L \mid \mathcal G]}.
+$$
+
+To check it, call the right side $Y$ and take any event $A$ of $\mathcal G$. What is known comes in and out, so
+
+$$
+\begin{aligned}
+\mathbb E_{\mathbb Q}[Y\mathbf 1_A] &= \mathbb E_{\mathbb P}\bigl[\mathbb E_{\mathbb P}[L \mid \mathcal G]\,Y\mathbf 1_A\bigr] \\
+&= \mathbb E_{\mathbb P}\bigl[\mathbb E_{\mathbb P}[LX \mid \mathcal G]\,\mathbf 1_A\bigr] \\
+&= \mathbb E_{\mathbb P}[LX\mathbf 1_A] = \mathbb E_{\mathbb Q}[X\mathbf 1_A].
+\end{aligned}
+$$
+
+These are the two rules that define a conditional expectation (lesson 5.5), for $X$ that is integrable under $\mathbb Q$. The denominator can be 0, but only on an event of probability 0 under $\mathbb Q$. Any value will do there.
+
+</Maths>
+
+<Animation title="Weights that move a bell">
+
+<SceneBySlug slug="tilt-the-bell" />
+
+The dots at the bottom never move. Yet with their weights they describe a world with another average. The width stays the same: weights of the form $e^{\theta z}$ change the centre and leave the spread alone.
+
+There is a price for it. Weighted draws are worth fewer than fresh ones. The usual measure is the <Term id="effective-draws">effective number of draws</Term>, $\bigl(\sum w\bigr)^2/\sum w^2$. For a shift by $\theta$ it is about $n\,e^{-\theta^2}$.
+
+</Animation>
+
+<QuantUse title="Prices, and rare events">
+
+**Someone who prices options** uses two probabilities all day. $\mathbb P$ says how often things happen. $\mathbb Q$ is chosen so that averages come out as prices.
+
+Take the smallest possible market (interest rate zero). A share costs 100 and will be 120 or 90. In the real world "up" has a chance of 60%. Under $\mathbb Q$ the share itself must average its price of 100, and that fixes the chance of "up" at $\frac13$: $\frac13 \cdot 120 + \frac23 \cdot 90 = 100$.
+
+| | up | down | average |
+|---|---:|---:|---:|
+| Chance under $\mathbb P$ | 60% | 40% | |
+| Chance under $\mathbb Q$ | 33.3% | 66.7% | |
+| Weight $L$ | 0.556 | 1.667 | 1 under $\mathbb P$ |
+| Call with strike 100 | 20 | 0 | 12 under $\mathbb P$, **6.67** under $\mathbb Q$ |
+
+The market price is 6.67, because the payoff can be copied: buy $\frac23$ of a share and borrow 60. That gives $80 - 60 = 20$ or $60 - 60 = 0$, and costs $66.67 - 60 = 6.67$ today. Lessons 10.1 and 10.2 build on this.
+
+For a share with a bell-shaped log return the weight is a shift. If the share is expected to grow at 9% a year, with a riskless rate of 5% and a volatility of 20%, the shift for one year is $-\frac{0.09 - 0.05}{0.20} = -0.2$. A bad year ($z = -2$) then counts 1.46, and a good one ($z = 2$) counts 0.66. **Money in bad times is dear.** That is what the weights say. They are not a forecast.
+
+**Someone who measures risk** uses weights for another purpose. Rare events are hard to simulate because they are rare. So they simulate a world in which the event is common, and weight each future back. This is <Term id="importance-sampling">importance sampling</Term>.
+
+<SceneBySlug slug="simulate-the-crash" />
+
+<InYourPapers>
+
+Some of your numbers are counted in history, and some are read off option prices. Which of them live under $\mathbb P$ and which under $\mathbb Q$? If a chance from prices differs from a share of days in the past, what could explain the gap besides a wrong price? And is there an event of interest that your sample does not contain at all?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Average under which probability?">
+
+<Compare title="Which hospital?">
+
+<Without>
+
+"A heals 88% and B 79.5%. The figures are clear. Sign the contract with A."
+
+</Without>
+
+<With>
+
+"These rates are averages over different patients. With the weights for our town, A has 74% and B has 81%. Sign with B."
+
+</With>
+
+</Compare>
+
+<Compare title="A call for 10">
+
+<Without>
+
+"The call pays 20 with a chance of 60%, so it is worth 12 on average. Somebody sells it for 10. Buy."
+
+</Without>
+
+<With>
+
+"12 is its average under $\mathbb P$. A price is an average under $\mathbb Q$, and that is 6.67. For this money I can build the same payoff myself. Do not pay 10. Sell calls at 10 to anyone who wants them, and hedge."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does cover against a crash cost?">
+
+<ModelStep step="modelling">
+
+<Look at="simulate-the-crash" step={1} />
+
+We are modelling the value of a portfolio of 1 million in one month, and the price of a cover that pays whatever it has fallen below 85% of today's value. The decision: somebody offers this cover for 45. Is that a fair price?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The weights undo the shift. This is exact mathematics, for any shift.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility for the month is 20% a year, and we know it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The log return is a bell curve far out in the tail. Real crashes are more frequent than that.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Under $\mathbb Q$ the price is $S_T(z) = S_0\,e^{(r-\sigma^2/2)T + \sigma\sqrt T z}$ with a standard normal $z$. We draw $z$ from a bell around $\theta$ instead. The weight back to the bell around 0 has the opposite sign from before:
+
+$$
+\begin{aligned}
+C &= e^{-rT}\,\mathbb E_{\mathbb Q}\bigl[(K - S_T)^+\bigr] \\
+&= e^{-rT}\,\mathbb E_\theta\Bigl[e^{-\theta z + \theta^2/2}\,(K - S_T(z))^+\Bigr].
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$, $K$ | Portfolio today, edge of the cover | in percent of today | 100, 85 |
+| $T$ | Time | years | 1/12 |
+| $\sigma$, $r$ | Volatility, rate | per year | 0.20, 0.05 |
+| $\theta$ | Shift of the bell | none | −3 |
+| $\mathbb E_\theta$ | Average when $z$ is drawn around $\theta$ | | |
+
+Why the sign? The way from 0 to $\theta$ has the weight $e^{\theta z - \theta^2/2}$. The way back has one over that.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} z &= \htmlData{term=draw}{\theta + \varepsilon} \\ C &= \mathbb E_\theta\bigl[\htmlData{term=back}{e^{-\theta z + \theta^2/2}}\;\htmlData{term=pay}{\text{cover}(z)}\bigr] \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'draw', label: 'Draw around the crash' },
+    { id: 'back', label: 'Weight back' },
+    { id: 'pay', label: 'What the cover pays' },
+  ]}
+  lines={[
+    { code: 'z = shift + rng.standard_normal(n)', term: 'draw' },
+    { code: 'weight = np.exp(-shift * z + shift**2 / 2)', term: 'back' },
+    { code: 'value = weight * cover(z)', term: 'pay' },
+  ]}
+/>
+
+With `shift = 0` all weights are 1, and the function is a plain simulation.
+
+<PythonCell cell={cells.cover} />
+
+The plain simulation says "33, plus or minus 9". With that you cannot judge an offer of 45. The shifted one says "30.1, plus or minus 0.4", with the same number of futures.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.cover]} />
+
+The weights average 1, and the cover averages its exact price. Look at the third line as well. The share itself comes out as 106 with a standard error of about 17. A shift that is excellent for the crash is poor for everything else. **Importance is always importance for one question.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.cover, cells.check]} />
+
+For the *error* the shift matters. Near −3 it is best. That is where the price ends close to 85. Too little leaves few hits, and too much leaves a few large weights. A shift to the wrong side is far worse than none.
+
+For the *price* the volatility matters, and very much: 30 at a volatility of 20%, and 236 at 25%. The second half of the cell gets all four prices from one set of simulated futures, by changing the weights only.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can we skip the bell curve and use history? Here are 240 <strong>synthetic</strong> months. They are drawn with a mean of 0.9% a month, more than the riskless 0.42%, so they are a sample under $\mathbb P$ and not under $\mathbb Q$. We look for weights of the form $e^{-\lambda R}$ under which the average return is the riskless one.
+
+<PythonCell cell={cells.fit} before={[cells.cover, cells.check, cells.sensitivity]} />
+
+- The worst month counts 1.79 and the best 0.42. The weights have the shape that you know from the animation.
+- For a cover below 95 the weights raise the price from 1,274 to 2,067. Bad months are in the sample, and they now count more.
+- For the cover below 85 every weighting says 0. No month in these 20 years was that bad. The secret recipe produces one about every 46 years, but a sample cannot give weight to what it does not contain.
+
+There are many weights that make the average return riskless. The form $e^{-\lambda R}$ is one choice. Why there can be more than one $\mathbb Q$, and what that means for prices, is a subject of lesson 10.4.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the method.** It finds the average of the model, however rare the event is, and it tells you its error.
+
+**Do not trust the model that far out.** The offer of 45 looks 50% too dear at a volatility of 20%. At 21% the fair price is already 50.
+
+**What I would do differently because of this:** stop adding futures to get a third digit, and spend the time on the volatility and the tail. Nobody can show that the offer of 45 is too expensive.
+
+<SaveModel id="5.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.6 Change of measure and the Radon-Nikodym derivative" file="5-6-change-of-measure" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When weights cannot help">
+
+**Zero stays zero.** If $\mathbb P(A) = 0$, no weight brings $A$ back. A history without a crash, a model without negative rates, a tree with two branches: whatever they leave out is out under every reweighting. Before you reweight, ask what is missing.
+
+<Look at="tilt-the-bell" step={1}>
+
+**A few draws carry everything.** After a shift by 2, a thousand draws are worth about 18. The estimate is still right on average, but in most samples it is off, and the sample does not warn you: the draws that should carry the largest weights are the ones that did not come up.
+
+</Look>
+
+**The error itself may be infinite.** Suppose you want averages over a standard bell and draw from a *narrower* one, with variance $s^2$. The weights grow in the tails, and for $s^2 \le \frac12$ the average of their squares is infinite. The computer prints a standard error all the same, and it is far too small. As a rule, draw from something with tails at least as heavy as those of the target.
+
+**You can change the drift, but not the volatility.** Over a month in one step you can weight any bell into any other, as the sensitivity cell did. If you watch a price at every moment, its path shows the volatility exactly (lesson 6.4). Two volatilities then live on different paths. The probabilities rule each other out, and no weights exist. Problem 5 shows how this happens as the steps get finer.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A loaded die from a fair one">
+
+You have many throws of a fair die. You want to know about a loaded die that shows 6 half of the time and each other number 10% of the time. (a) Which weight does each throw get? (b) Check that the weights average 1. (c) Compute the average of the loaded die as a weighted average of the fair one.
+
+<Hint>
+
+New probability divided by old. The fair die gives each number the probability $\frac16$.
+
+</Hint>
+
+<Solution>
+
+(a) A 6 gets $0.5/\frac16 = 3$. Any other number gets $0.1/\frac16 = 0.6$.
+
+(b) $\frac16(5 \cdot 0.6 + 3) = 1$.
+
+(c) $\frac16\bigl(0.6 \cdot (1+2+3+4+5) + 3 \cdot 6\bigr) = \frac16(9 + 18) = 4.5$. Directly: $0.1 \cdot 15 + 0.5 \cdot 6 = 4.5$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Weights of good and bad years">
+
+A share is expected to grow at 11% a year. The riskless rate is 5% and the volatility 15%. Its log return in one year is $(0.11 - 0.5 \cdot 0.15^2) + 0.15\,Z$ with $Z$ standard normal under $\mathbb P$. Under $\mathbb Q$ the 11% must become 5%. (a) Which shift of $Z$ does that? (b) What are the weights of years with $z = -1$ and $z = 1$? (c) You have 1,000 years simulated under $\mathbb P$. How many draws are they worth under $\mathbb Q$?
+
+<Hint>
+
+If $Z$ has mean $\theta$, the log return changes by $0.15\,\theta$ on average. Solve for the $\theta$ that takes away 6%.
+
+</Hint>
+
+<Solution>
+
+(a) $0.15\,\theta = -0.06$, so $\theta = -0.4$. The number $\frac{0.11 - 0.05}{0.15} = 0.4$ is the extra return per unit of risk.
+
+(b) $L = e^{-0.4z - 0.08}$. For $z = -1$ it is $e^{0.32} = 1.38$, and for $z = 1$ it is $e^{-0.48} = 0.62$.
+
+(c) About $1000\,e^{-0.16} = 852$. A shift that is small compared with the width costs little.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `new_average(x, p, q)`. It gets the values and both probabilities of finitely many outcomes, and gives back $\mathbb E_{\mathbb Q}[X]$ as a weighted average under $\mathbb P$. If no weights can do it, it raises a `ValueError`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.newAverage} />
+
+<Hint>
+
+First look for outcomes with `p == 0` and `q > 0`. Then keep only outcomes with `p > 0`, so that you never divide by zero. Sum `p * weight * x`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.newAverage.solution} />
+
+The `p` cancels, and `np.sum(q * x)` would give the same. The point is the test at the top. In a simulation nobody shows you `q` and `p` side by side, and the missing outcomes stay invisible.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Four standard deviations">
+
+You want to estimate $\mathbb P(Z > 4)$ for a standard normal $Z$ by simulation, with a standard error of 10% of the result. The answer is about $3.17 \cdot 10^{-5}$. (a) How many plain draws do you need? (b) How would you do it with a few hundred draws?
+
+<Hint>
+
+For an event of small probability $p$, the relative error of the counted share is about $1/\sqrt{np}$. For (b), where should the bell stand so that the event is common?
+
+</Hint>
+
+<Solution>
+
+(a) $\frac{1}{\sqrt{np}} = 0.1$ gives $np = 100$, so you must see the event a hundred times. That takes $100/(3.17\cdot10^{-5}) = 3.16$ million draws.
+
+(b) Draw from a bell around 4. Half of the draws are now above 4. Give each the weight $e^{-4z + 8}$ and average weight times indicator. The average of the squared terms is $e^{16}\,\mathbb P(Z > 8)$. That leads to about 451 draws for the same error.
+
+A strong answer says where the bell goes, writes the weight with the right sign, and checks it: at $z = 4$ the weight is $e^{-8}$, a small number, as it must be. It also names the danger. If the bell is moved too far, or made too narrow, a few weights take over.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why the volatility cannot be reweighted">
+
+A path has $n$ independent steps. Under $\mathbb P$ each step is standard normal. Under $\mathbb Q$ each step is normal with mean 0 and standard deviation $s \ne 1$. Let $L_n$ be the weight of a whole path. (a) Show that $\mathbb E_{\mathbb P}[\sqrt{L_n}] = \rho^n$ with $\rho = \sqrt{\frac{2s}{1+s^2}} < 1$. (b) Conclude that for large $n$ nearly all paths of $\mathbb P$ get a weight near 0, although the average weight is 1. (c) Do the same for a drift: each of the $n$ steps is shifted by $\theta\sqrt{T/n}$. What is different?
+
+<Hint>
+
+The weight of a path is the product of the weights of its steps. For a shift $h$ of one step, $\sqrt L = e^{hZ/2 - h^2/4}$. For (b), if a quantity that is never negative has a tiny average, it can seldom be large.
+
+</Hint>
+
+<Solution>
+
+(a) One step has the weight $L = \frac1s\,e^{z^2/2 - z^2/(2s^2)}$. So
+
+$$
+\mathbb E_{\mathbb P}[\sqrt L] = \frac{1}{\sqrt s}\int \frac{1}{\sqrt{2\pi}}\,e^{-\frac{z^2}{4}\left(1 + \frac{1}{s^2}\right)}dz.
+$$
+
+The integral is $\sqrt{\frac{2}{1 + 1/s^2}} = \sqrt{\frac{2s^2}{1+s^2}}$. Together $\rho = \sqrt{\frac{2s}{1+s^2}}$. It is below 1 because $(1-s)^2 > 0$. The steps are independent, so the averages multiply.
+
+(b) By Markov's inequality $\mathbb P(L_n > \varepsilon) \le \rho^n/\sqrt\varepsilon$, which tends to 0. All the weight sits on ever fewer paths, those that look like $s$ and not like 1. For $s = 1.1$ we have $\rho = 0.9977$. After 252 steps $\rho^n$ is 0.56, and after 2,520 steps it is 0.0033.
+
+(c) For one step $\mathbb E_{\mathbb P}[\sqrt L] = e^{h^2/8 - h^2/4} = e^{-h^2/8}$. With $h^2 = \theta^2T/n$ the product over $n$ steps is $e^{-\theta^2T/8}$, **whatever $n$ is**. A drift can be reweighted even in the limit of continuous time.
+
+This is why pricing theory changes the drift from $\mathbb P$ to $\mathbb Q$ and keeps the volatility.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A change of measure is a weight on each outcome:** $\mathbb E_{\mathbb Q}[X] = \mathbb E_{\mathbb P}[LX]$ with $L \ge 0$ and an average weight of 1.
+- **It is possible exactly when** $\mathbb Q$ gives zero wherever $\mathbb P$ does (Radon-Nikodym).
+- **$e^{\theta Z - \theta^2/2}$ moves a bell** to the centre $\theta$ and keeps its width.
+- **$\mathbb P$ is for frequencies, $\mathbb Q$ is for prices.** The weights say how dear money is in each outcome.
+- **Importance sampling:** simulate where it matters and weight back. Watch for a few draws that carry everything.
+
+This lesson builds on 5.3 (averages) and answers a question left open in 5.5. You will need it in 7.8 (Girsanov), in 10.2 (risk-neutral probabilities) and in 15.2 (importance sampling with more tricks).
+
+<FinishLesson id="5.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

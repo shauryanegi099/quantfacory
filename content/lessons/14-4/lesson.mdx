@@ -1,0 +1,657 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Eight option quotes, and two curves that pass within 0.2 points of all of them. On one of the two curves anybody can make money for free. How do you find out which one?
+
+</Question>
+
+<Intuition title="A curve says more than its points">
+
+Option quotes are points. Whoever needs a volatility between two strikes, or beyond the last one, draws a curve through them. The curve then makes promises at thousands of strikes that nobody has quoted.
+
+Some of these promises do not fit together. A price list on which the middle size costs more than the average of the small and the large one invites everybody to buy the two and share. A list on which two years cost less than one year sells no one-year contracts. For options such invitations have names, and people who look for them all day.
+
+So a curve must do two things: pass the points, and keep its promises. The first is easy.
+
+<SceneBySlug slug="every-curve-fits" />
+
+All curves in the picture belong to one family with five adjustable numbers. The quotes could not choose between them. The rule against free money threw out three in four.
+
+How many curves there are depends on where a program looks. These 171 come from one search grid. A search over more places finds more curves, and some of them say close to 100% at −30%. On every grid we tried, the harmless ones stayed between 44% and 53%.
+
+</Intuition>
+
+<RealWorld title="A price list for phone contracts">
+
+A phone company in our example sells contracts with 10, 20 or 30 GB of data a month. These are the **total** prices over the whole contract:
+
+| Contract | 10 GB | 20 GB | 30 GB |
+|---|---:|---:|---:|
+| 12 months | 120 | 190 | 240 |
+| 24 months | 200 | 215 | 232 |
+
+Two entries are mistakes.
+
+**Across the sizes.** For 12 months, 10 and 30 GB cost 360 together. Two friends who need 20 GB each would pay 380. They buy the small and the large contract, share the data, and save 20. The middle price must not be above the average of its neighbours.
+
+**Across the time.** 30 GB cost 240 for 12 months and 232 for 24. Whoever needs one year takes the two-year contract and forgets it in a drawer.
+
+Now look at 10 GB. The fee per *month* falls from 10.00 to 8.33. That is no mistake, because the total rises. **Compare totals, not rates.** For options, volatility is the rate, and total implied variance is the total.
+
+</RealWorld>
+
+<Maths title="When a surface keeps its promises">
+
+Write $k = \log(K/F_T)$ for the <Term id="log-moneyness">log-moneyness</Term> and $w(k) = \sigma^2 T$ for the <Term id="total-implied-variance">total implied variance</Term> of one expiry. A row of these curves, one for each expiry, is a <Term id="volatility-surface">volatility surface</Term>. In these units Black's price of a call is $D F_T$ times
+
+$$
+\begin{aligned}
+c(k, w) &= N(d_+) - e^k N(d_-), \\
+d_\pm &= -\frac{k}{\sqrt w} \pm \frac{\sqrt w}{2} .
+\end{aligned}
+$$
+
+These are the $d_1$ and $d_2$ of lesson 11.6 in other letters.
+
+### One expiry: the test line
+
+A butterfly never pays less than 0, so its price must not be below 0 (9.6). Let its three strikes move together. Its price, divided by the square of their distance, tends to $D$ times the probability density of the price at expiry. The next lesson, 14.5, takes this step slowly. Here we need the result: prices at one expiry fit together if the density in them is negative nowhere. For a curve $w(k)$ this can be written down.
+
+<Statement kind="Theorem" name="No butterfly arbitrage">
+
+Let $w(k) > 0$ have two continuous derivatives. The prices $D F_T\,c(k, w(k))$ are discounted averages of payoffs under one law with mean $F_T$ **if and only if**
+
+$$
+\begin{aligned}
+g(k) = {}&\Bigl(1 - \frac{k\,w'}{2w}\Bigr)^2 - \frac{(w')^2}{4}\Bigl(\frac1w + \frac14\Bigr) \\
+&+ \frac{w''}{2} \;\ge\; 0 \quad\text{for all } k,
+\end{aligned}
+$$
+
+and $d_+ \to -\infty$ for $k \to \infty$. The density of $\log(S_T/F_T)$ is then
+
+$$
+p(k) = \frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_-^2/2} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The chance of ending above the strike.** The slope of $c(k, w(k))$ in $k$ has two parts, because $w$ moves with $k$. Divided by $-e^k$ it gives
+
+$$
+\mathbb Q(S_T > K) = N(d_-) - \varphi(d_-)\,\frac{w'}{2\sqrt w} .
+$$
+
+<Why>
+
+Two calls with strikes one point apart, one bought and one sold, pay 1 if the price ends above both. So the slope in $K$ is $-D$ times this chance. For the two parts: $\partial c/\partial k = -e^kN(d_-)$ at fixed $w$, and $\partial c/\partial w = e^k\varphi(d_-)/(2\sqrt w)$ at fixed $k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its slope, with a minus sign, is the density.** Differentiate once more and collect the terms:
+
+$$
+\begin{aligned}
+p &= \frac{\varphi(d_-)}{\sqrt w}\Bigl[\Bigl(1 - \tfrac{k w'}{2w} + \tfrac{w'}{4}\Bigr) \\
+&\quad\times\Bigl(1 - \tfrac{k w'}{2w} - \tfrac{w'}{4}\Bigr) - \tfrac{(w')^2}{4w} + \tfrac{w''}{2}\Bigr] .
+\end{aligned}
+$$
+
+<Why>
+
+$\varphi'(x) = -x\varphi(x)$, and $-\sqrt w\,d_-' = 1 - \frac{kw'}{2w} + \frac{w'}{4}$. The second bracket is $1 + \frac{d_- w'}{2\sqrt w}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply the two brackets.** They are $x + y$ and $x - y$, so they give $x^2 - y^2$. The square bracket is $g(k)$.
+
+<Why>
+
+$\varphi$ and $\sqrt w$ are positive. So the sign of the density is the sign of $g$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The condition at infinity** says that a call with a huge strike costs nothing. Without it a part of the mean is missing, and the law does not have the mean $F_T$.
+
+<Why>
+
+$c \to 0$ needs $N(d_+) \to 0$. This part is about the far right only. On the far left $d_+ \to \infty$ whatever $w$ does, so $c \to 1$ by itself. (With an arm as steep as 2, a part of the law could sit at a price of exactly 0. The arms in this lesson are far flatter.)
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read $g$ as an account. It starts with a square, which cannot be negative. The **slope** of the curve costs, the more so the smaller $w$ is, so most of all for short expiries. The **bend** pays. A steep curve is allowed where it bends, and dangerous where it is steep and straight.
+
+### A curve with five numbers
+
+A popular curve for one expiry is <Term id="svi">SVI</Term>:
+
+$$
+\begin{aligned}
+w(k) &= a + b\,\bigl(\rho\,(k-m) + r\bigr), \\
+r &= \sqrt{(k-m)^2 + s^2}
+\end{aligned}
+$$
+
+with $b \ge 0$, $\lvert\rho\rvert < 1$, $s > 0$. (Papers write $\sigma$ for $s$. It is not a volatility, so we use another letter.)
+
+| Number | What it does | Reads as |
+|---|---|---|
+| $a$ | lifts or lowers the curve | height |
+| $b$ | opens it, both arms get steeper | opening |
+| $\rho$ | tilts it: $-1$ is a steep left arm | tilt |
+| $m$ | moves it to the side | place |
+| $s$ | rounds the corner | roundness |
+
+Three facts follow from the formula. The lowest point is $a + b\,s\sqrt{1-\rho^2}$, at $k = m - \rho s/\sqrt{1-\rho^2}$, and it must be above 0. The arms become straight lines with slopes $-b(1-\rho)$ on the left and $b(1+\rho)$ on the right. And for $b > 0$ the curve bends upwards everywhere.
+
+<SceneBySlug slug="five-numbers-test-line" />
+
+Which sets of five numbers are harmless? [Gatheral and Jacquier](https://arxiv.org/abs/1204.0646) saw no way to a general condition on them, and gave a smaller family of curves with conditions that are enough. [Martini and Mingone](https://arxiv.org/abs/2005.03340) later described the harmless SVI curves completely, with ranges for rescaled numbers. We take the direct way here: compute $g$ on a fine and wide grid and look at its lowest point.
+
+### How steep can the arms be?
+
+<Statement kind="Theorem" name="Lee's bound">
+
+If prices come from a law with a finite mean, then
+
+$$
+\begin{aligned}
+\limsup_{k\to\infty}\;w(k)/k &\le 2 , \\
+\limsup_{k\to-\infty}\;w(k)/\lvert k\rvert &\le 2 .
+\end{aligned}
+$$
+
+</Statement>
+
+So for SVI $b(1 + \lvert\rho\rvert) \le 2$ is **necessary**. It is quoted often, and often as if it were enough. It is not. Here are the two curves from the beginning, for 30 days:
+
+| | Calm | Harmful |
+|---|---:|---:|
+| $a$ | −0.0004 | −0.0033 |
+| $b$ | 0.040 | 0.065 |
+| $\rho$ | −0.80 | −0.75 |
+| $m$ | −0.04 | −0.07 |
+| $s$ | 0.06 | 0.10 |
+| $b(1+\lvert\rho\rvert)$ | 0.072 | 0.114 |
+| Smallest $g$ | 0.041 | **−0.039** |
+
+Both are far below 2. The harmful one has a negative density between $k = -29\%$ and $k = -15\%$, a little beyond the last quote at $-10\%$. On an index with a forward of 25,000 these are the strikes from 18,750 to 21,600. There it says:
+
+| Strike | 19,500 | 20,500 | 21,500 |
+|---|---:|---:|---:|
+| Put on the harmful curve | 40.99 | 47.25 | 52.01 |
+
+Buy the first and the third, sell two of the second. You receive $94.50 - 93.00 = 1.50$ today (1.51 before rounding), and at expiry the <Term id="butterfly">butterfly</Term> pays between 0 and 1,000, never less than 0. This is <Term id="butterfly-arbitrage">butterfly arbitrage</Term>. Far out, where the arms are straight, $g$ tends to $(4 - \beta^2)/16$, with $\beta$ the slope of the arm. That is where Lee's 2 can be seen. The trouble sits closer to the money.
+
+### Two expiries
+
+<Statement kind="Theorem" name="No calendar arbitrage">
+
+Let interest rates be known, and let dividends be a known share of the price. If there is no arbitrage, then for $T_1 < T_2$ and every $k$
+
+$$
+w(k, T_1) \le w(k, T_2) .
+$$
+
+If this fails at one $k$, there is a trade that brings money today and never costs any.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The trade.** Take the strikes $K_1 = F_1e^k$ and $K_2 = F_2e^k$, with the same $k$. Buy $1/(D_2F_2)$ of the long call and sell $1/(D_1F_1)$ of the short one. Today you receive $c(k, w_1) - c(k, w_2) > 0$.
+
+<Why>
+
+At a fixed $k$ the price $c$ rises strictly with $w$ (14.2). So the larger total variance is the larger price.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At $T_1$ you owe** $\max(S_1/F_1 - e^k, 0)/D_1$.
+
+<Why>
+
+That is the payoff of the short call, times $1/(D_1F_1)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The long call is worth at least as much.** At $T_1$ its lower bound (9.7) is the discounted value of buying forward at $K_2$. With the factor $1/(D_2F_2)$ that is $\max(S_1/F_1 - e^k, 0)/D_1$, the same number.
+
+<Why>
+
+At $T_1$ the forward for $T_2$ is $S_1F_2/F_1$, and the discount factor from $T_1$ to $T_2$ is $D_2/D_1$. This is where known rates and proportional dividends are used.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So you can always pay.** If the short call is exercised, sell the long one. If not, keep it for nothing.
+
+<Why>
+
+This is <Term id="calendar-arbitrage">calendar arbitrage</Term>: the drawer with the two-year contract.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So draw all expiries of a surface as lines of total variance over $k$. **They must not cross.** Together, the test line for each expiry and lines that do not cross are what a surface needs. For an expiry in between, mix the unit prices $c$ of its two neighbours at each $k$. The mixture passes both tests, because averages of convex curves are convex. A straight line in $w$, as in 14.3, passes the second test, and the first one has to be run again.
+
+</Maths>
+
+<Animation title="A surface that sinks">
+
+Volatility may fall with the expiry. Total variance may not. In the animation the volatility of the 60-day options falls while everything else stays.
+
+<SceneBySlug slug="more-time-costs-less" />
+
+At the forward everything seemed fine for a long time. The first strikes to break were far away, because the 30-day smile is steeper there. **A check at the forward alone is no check.**
+
+</Animation>
+
+<QuantUse title="What a surface is for">
+
+- **Prices without quotes.** A client asks for a strike or a date that is not listed. The surface gives one, and the two tests make sure that the desk does not offer free money.
+- **A density.** The test line is the density up to a positive factor. So a curve that fails has no law, and the chances of lesson 14.5 make no sense on it.
+- **The next model.** The local volatility of lesson 14.6 divides by $g$. Where $g$ is near 0 it explodes, and where $g$ is negative there is no such volatility.
+- **A filter for data.** A day on which even a flexible curve cannot pass the quotes without breaking a rule may be a day with an old quote or a wrong forward.
+
+Three habits of a good fit: miss measured in units of the bid-ask spread and not in total variance; the smallest $g$ printed next to the miss; and the range of the quotes drawn into the picture.
+
+<InYourPapers>
+
+What do you need a fitted curve for, if your measures are read close to the forward? At which strikes do you read it, and is there a quote on both sides? What happens to a day on which the curve breaks a rule: is it dropped, fitted again, or kept, and who decided that, and when? Are such days spread evenly over your two periods? How will a reader see that a number comes from the quotes and not from the arms of a curve?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Before you use a fitted curve">
+
+<Compare title="A put that nobody quotes">
+
+<Without>
+
+"Our curve misses no quote by more than 0.2 points. It prices the put at 20,500 at 47. Somebody offers it to us at 40. We buy."
+
+</Without>
+
+<With>
+
+"The curve has negative chances around that strike. A harmless curve with the same quality of fit says 30. The quotes end at −10%, and this put is at −20%. We do not buy at 40, and we tell the seller that we have no price."
+
+</With>
+
+</Compare>
+
+<Compare title="A cheap second month">
+
+<Without>
+
+"After the announcement volatility should fall. 14% for 30 days and 9% for 60 days looks right."
+
+</Without>
+
+<With>
+
+"$14^2 \times 30 = 5{,}880$ and $9^2 \times 60 = 4{,}860$. The total falls. Either one of the quotes is old, or one of the forwards is wrong, or this is free money. We check the times of the quotes before we do anything else."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: two curves on trial">
+
+<ModelStep step="modelling">
+
+We are modelling the smile of one expiry by a curve with five numbers. The decision: may we use the curve, and up to which strike?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Options can be exercised only at expiry, and the forward is known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All quotes are from the same moment and have errors of similar size. Far strikes are worse.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The smile bends once and then runs straight. Before a known event a smile can have two bends, or bend downwards in the middle.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A curve that passes the quotes is right between and beyond them.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+w &= a + b\bigl(\rho(k-m) + r\bigr), \\
+r &= \sqrt{(k-m)^2 + s^2}, \\
+w' &= b\bigl(\rho + (k-m)/r\bigr), \\
+w'' &= b\,s^2/r^3
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $k$ | Log-moneyness | none | −0.6 to 0.4 |
+| $w$ | Total implied variance | none | about 0.001 to 0.05 |
+| $a$ | Height | variance | −0.0004 or −0.0033 |
+| $b$ | Opening | variance per $k$ | 0.040 or 0.065 |
+| $\rho$ | Tilt | none | −0.80 or −0.75 |
+| $m, s$ | Place, roundness | in units of $k$ | see the table above |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`g = \htmlData{term=square}{\Bigl(1 - \tfrac{k w'}{2w}\Bigr)^2}`,
+    String.raw`\quad - \htmlData{term=slope}{\tfrac{(w')^2}{4}\bigl(\tfrac1w + \tfrac14\bigr)} + \htmlData{term=bend}{\tfrac{w''}{2}}`,
+  ]}
+  terms={[
+    { id: 'square', label: 'Never negative' },
+    { id: 'slope', label: 'What the slope costs' },
+    { id: 'bend', label: 'What the bend pays' },
+  ]}
+  lines={[
+    { code: 'part = 1 - k * slope / (2 * w)', term: 'square' },
+    { code: 'cost = slope**2 / 4', term: 'slope' },
+    { code: 'cost = cost * (1 / w + 1 / 4)', term: 'slope' },
+    { code: 'g = part**2 - cost + bend / 2', term: 'bend' },
+  ]}
+/>
+
+<PythonCell cell={cells.audit} />
+
+At the quotes the two curves differ by at most 0.2 points. Nobody can choose between them by looking at the fit.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The formula for the density gives a second way to look at the two curves. We average payoffs over it.
+
+<PythonCell cell={cells.check} before={[cells.audit]} />
+
+- The calm curve has a law: total 1, mean 25,000, no negative part.
+- **The harmful one adds up to 1 as well, and has the right mean.** These two checks do not find the problem. Only the sign of $g$ does.
+- It says that the index ends below 19,000 with 0.71% and below 21,500 with 0.41%. The smaller event is the more likely one.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How far can the curve be opened before $g$ falls below 0? We keep the volatility at the forward at 12% and change the roundness and the expiry.
+
+<PythonCell cell={cells.sensitivity} before={[cells.audit]} />
+
+- A sharper corner allows less opening, because the bend that pays for the slope is used up in one place. (The end of the 30-day line turns down for another reason. With so round a corner the curve comes close to 0 on the right, and the rule breaks there first.)
+- **Short expiries allow much less.** The slope costs $1/w$, and $w$ is small.
+- Lee's bound, 1.11 here, is 8 to 40 times larger than the values in the table. On curves like these it finds next to nothing.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Three mornings on which the market is the same calm curve. The numbers are <strong>synthetic</strong>, each with an error of 0.1 points. We fit without and with a price for negative $g$.
+
+<PythonCell cell={cells.fit} before={[cells.audit]} />
+
+- Look at the first morning. The curve fits as well as the others, with $b$ four times as large, and at −30% it says 63% where the truth is 47.6%. Somebody who watches $b$ or $m$ from day to day would report a dramatic change. Nothing changed.
+- We picked the seed because its first morning shows the problem. In a test with 300 mornings, about one in eleven broke the rule.
+- The penalty repairs this morning at almost no cost in the fit, and does not touch the two others. It is a price and not a wall: the smallest $g$ may still end a hair below 0.
+- **What the data cannot say:** the arms. They follow from the five numbers, and the numbers follow from errors of a tenth of a point.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the curve between the quotes, if $g$ is positive on a grid much wider than the quotes.
+
+**Do not trust** the five numbers one by one, and not the arms beyond the last quote.
+
+**What I would do differently because of this:** save the smallest $g$ and the range of the quotes with every fit, and compare days by volatilities *read from* the curve at quoted places, not by $a$, $b$, $\rho$, $m$, $s$.
+
+<SaveModel id="14.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.4 The volatility surface, SVI and no-arbitrage conditions" file="14-4-svi-and-arbitrage" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What a good fit can hide">
+
+**The grid was too narrow.** Many programs test $g$ at the quoted strikes only. Our harmful curve passes that test at all eight. You see the problem when you widen the grid.
+
+<Look at="every-curve-fits" step={0}>
+
+**Other numbers, same curve.** Among the 171 fits of the first animation, $b$ differs by a factor of more than six. A table of fitted parameters looks precise and is not. You see it when two of the numbers jump together from one day to the next, in directions that cancel.
+
+</Look>
+
+**The market has a shape that the curve cannot make.** Total variance in SVI always bends upwards. Before a verdict or an election a smile can have a hump. The fit then runs through the middle, and its misses have a pattern: too low at the hump, too high on both sides of it.
+
+**The dividend is an amount and not a share.** With fixed amounts of cash the comparison at equal $k$ is not exact, and lines that cross slightly are not yet free money. Then compare prices of trades, with their costs.
+
+**The free money is smaller than the spread.** The butterfly above brings 1.50. Its four options have bids and asks. Then nobody can take the money, but the density is still negative, and every calculation that uses it is still wrong.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three expiries">
+
+At the forward, the volatilities are 22% for 7 days, 10% for 30 days and 9% for 60 days. (a) Which pair breaks a rule? (b) What is the lowest 30-day volatility that would be allowed?
+
+<Hint>
+
+Compute volatility squared times days.
+
+</Hint>
+
+<Solution>
+
+(a) $22^2 \times 7 = 3{,}388$, $10^2 \times 30 = 3{,}000$, $9^2 \times 60 = 4{,}860$. The total falls from 7 to 30 days. That is the pair. From 30 to 60 days it rises, although the volatility falls.
+
+(b) $\sqrt{3{,}388/30} = 10.6\%$.
+
+This checks one strike only. The other strikes need the same test.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Reading five numbers">
+
+A 30-day curve has $a = -0.0004$, $b = 0.04$, $\rho = -0.8$, $m = -0.04$, $s = 0.06$. (a) Where is its lowest point, and which volatility stands there? (b) Which slopes do the arms have? (c) Somebody says: "$a$ is negative, so the variance is negative, so the fit is wrong." (d) Somebody else says: "$b(1 + \lvert\rho\rvert)$ is far below 2, so there is no arbitrage."
+
+<Hint>
+
+$\sqrt{1 - 0.64} = 0.6$. For the volatility divide by $30/365 = 0.0822$ and take the root.
+
+</Hint>
+
+<Solution>
+
+(a) At $k = -0.04 + 0.8 \times 0.06/0.6 = 0.04$. The height is $-0.0004 + 0.04 \times 0.06 \times 0.6 = 0.00104$, and the volatility $\sqrt{0.00104/0.0822} = 11.2\%$.
+
+(b) Left $-0.04 \times 1.8 = -0.072$, right $0.04 \times 0.2 = 0.008$.
+
+(c) Wrong. $a$ is not the lowest point. The lowest point is 0.00104, above 0.
+
+(d) Right number, wrong conclusion. The bound is necessary, not sufficient. This curve happens to be harmless, but you know that from $g$ and not from the bound.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+The test line needs no SVI. Write `test_line(k, w)` for any row of total variances on an even grid. It returns $g$ at all inner points.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+First two arrays, `slope` and `bend`, each two shorter than `w`. Then cut `k` and `w` to the same length and write down the formula.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Use it on fitted curves, on a fine grid. On raw quotes the bend is a second difference, and lesson 14.5 shows what errors do to it: you would find "free money" everywhere.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Build me a surface">
+
+"You get option quotes for eight expiries. Build a volatility surface that a trader can use."
+
+<Hint>
+
+Clean, choose units, fit, test, and say what you do not know. In this order.
+
+</Hint>
+
+<Solution>
+
+"**Data first.** For each expiry I estimate the forward from calls and puts. I keep the out-of-the-money side, drop quotes outside their bounds and quotes that are old, and count what I drop.
+
+**Units.** Log-moneyness against each expiry's own forward, and total implied variance. In these units both tests are short.
+
+**One curve for each expiry,** SVI for example, fitted with weights from the bid-ask spreads. I add a penalty for a negative density, on a grid much wider than the quotes.
+
+**Then across the expiries.** The lines of total variance must not cross. If they do, I look for a bad quote or forward before I repair the curve.
+
+**Between the expiries** I interpolate at equal log-moneyness, in unit prices or in total variance, and test the result again.
+
+**What I tell the trader:** where the quotes end. Beyond that the surface is my assumption, and I show how far other good fits are from mine."
+
+A strong answer says that Lee's bound is necessary and not sufficient when the interviewer brings it up.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why two?">
+
+Prove the right half of Lee's bound. Suppose that $w(k) \ge \beta k$ with a fixed $\beta > 2$ for arbitrarily large $k$. Show that the unit price $c$ then comes close to 1 along these $k$, and why that is impossible.
+
+<Hint>
+
+$c$ rises with $w$, so replace $w$ by $\beta k$. Compute $d_+$ and $d_-$. Use $N(-x) \le e^{-x^2/2}$ for $x \ge 0$, and compare $(\beta+2)^2$ with $8\beta$.
+
+</Hint>
+
+<Solution>
+
+With $w = \beta k$:
+
+$$
+d_+ = \sqrt k\,\frac{\beta - 2}{2\sqrt\beta}, \qquad d_- = -\sqrt k\,\frac{\beta + 2}{2\sqrt\beta} .
+$$
+
+Since $\beta > 2$, $d_+ \to \infty$ and $N(d_+) \to 1$. For the second part
+
+$$
+e^k N(d_-) \le \exp\Bigl(k - k\,\frac{(\beta+2)^2}{8\beta}\Bigr) .
+$$
+
+$(\beta+2)^2 - 8\beta = (\beta-2)^2 > 0$, so the factor of $k$ is negative and this goes to 0. Hence $c(k, w(k)) \ge c(k, \beta k) \to 1$.
+
+But $c = \mathbb E^{\mathbb Q}[\max(S_T - K, 0)]/F_T$, and with a finite mean this goes to 0 when $K \to \infty$. (The payoff is below $S_T$ and goes to 0 for each outcome, so the average goes to 0 by dominated convergence.) Contradiction.
+
+At $\beta = 2$ exactly, $d_+ = 0$ and $N(d_+) = 1/2$. So 2 is the place where the behaviour changes. The proof uses only that the mean is finite. If more moments are finite, the arm has to be flatter still.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Units:** log-moneyness $k = \log(K/F_T)$ and total implied variance $w = \sigma^2T$. In these units both rules are short.
+- **One expiry:** $g(k) \ge 0$ for all $k$, and $d_+ \to -\infty$ on the far right. Together they are necessary and sufficient, for smooth $w > 0$. The slope costs, the bend pays.
+- **Two expiries:** $w(k, T_1) \le w(k, T_2)$ at every $k$. The lines must not cross. For known rates and proportional dividends.
+- **SVI:** five numbers for height, opening, tilt, place and roundness. Whether they are harmless cannot be seen from Lee's bound. Test $g$ on a fine and wide grid.
+- **Lee's bound,** $b(1 + \lvert\rho\rvert) \le 2$ for SVI, is necessary and far from sufficient.
+- **A good fit hides** arms without quotes, numbers that replace each other, and negative chances just beyond the last strike.
+
+This lesson builds on 9.6 (butterflies), 9.7 (bounds) and 14.3 (total variance). Next, 14.5 reads the whole probability distribution of the price out of one row of quotes. Lesson 14.6 uses the whole surface to build a model that fits every quote.
+
+<FinishLesson id="14.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

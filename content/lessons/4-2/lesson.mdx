@@ -1,0 +1,623 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A café loses money on 51 days out of 100 and earns the same amount on 49. How long can it live on its reserve, and does it matter that much whether it is 49 or 51?
+
+</Question>
+
+<Intuition title="A floor changes everything">
+
+<SceneBySlug slug="cafe-reserve" />
+
+The fair walk of lesson 4.1 could go anywhere, and it always came back. Real money cannot. When it is gone, the game is over, and no lucky day comes after that.
+
+So the question changes. You no longer ask where the walk is after many steps. You ask **which end it reaches first**. A small disadvantage then does something that is hard to believe: it is invisible in a week and decides almost everything in the end.
+
+The name comes from gambling, but the question is everywhere: a firm with a reserve, a fund with a loss limit, an insurer with claims. This lesson finds the exact answer with one idea that you will use again and again.
+
+</Intuition>
+
+<RealWorld title="A small café, solved by hand">
+
+A stall starts with a reserve of 1 (hundred). On 60% of days the reserve goes up by 1, on 40% down by 1. At 3 the owner can buy a proper machine. At 0 the stall closes. How likely is the machine?
+
+Only two places are open: 1 and 2. Let $h_1$ and $h_2$ be the chances from there. Now look at **one day**.
+
+- From 1: with 60% you are at 2, where the chance is $h_2$. With 40% it is over.
+- From 2: with 60% you have made it. With 40% you are at 1, where the chance is $h_1$.
+
+$$
+\begin{aligned}
+h_1 &= 0.6\,h_2 \\
+h_2 &= 0.6 + 0.4\,h_1
+\end{aligned}
+$$
+
+Put the first line into the second: $h_2 = 0.6 + 0.24\,h_2$, so $h_2 = \frac{0.6}{0.76} = 78.9\%$ and $h_1 = 47.4\%$.
+
+You did not follow a single path to its end, although some paths go back and forth between 1 and 2 for a long time. You looked one day ahead and trusted the two unknowns to do the rest.
+
+</RealWorld>
+
+<Maths title="One step, and the same question again">
+
+A <Term id="random-walk">walk</Term> starts at $a$ and ends at 0 or at $N$, two <Term id="absorbing">absorbing barriers</Term>. Each step is $+1$ with chance $p$ and $-1$ with chance $q = 1-p$, independent of the others, with $0 < p < 1$. Let $h(a)$ be the chance to reach $N$ first.
+
+**It does end.** From any place, $N$ steps up in a row lead out, and that has a chance of at least $p^N$. So the chance to be still inside after $kN$ steps is at most $(1-p^N)^k$, and this goes to 0. It falls so fast that the average number of steps is finite, too.
+
+<Statement kind="Theorem" name="Gambler's ruin">
+
+For whole numbers $0 \le a \le N$ with $N \ge 1$, and $r = \frac{q}{p}$,
+
+$$
+h(a) =
+\begin{cases}
+\dfrac{a}{N} & p = \frac12 \\[2ex]
+\dfrac{1 - r^a}{1 - r^N} & p \ne \frac12
+\end{cases}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at the first step.** For $0 < a < N$,
+
+$$
+h(a) = p\,h(a+1) + q\,h(a-1),
+$$
+
+and at the ends $h(0) = 0$ and $h(N) = 1$.
+
+<Why>
+
+After the first step the walk is at $a+1$ or $a-1$. The later steps are independent of it, so from there the same question starts again. Averaging over the first step is the tower property (lesson 2.10).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn it into differences.**
+
+$$
+h(a+1) - h(a) = r\,\bigl(h(a) - h(a-1)\bigr)
+$$
+
+<Why>
+
+Write the left side of the first equation as $p\,h(a) + q\,h(a)$, sort the terms, and divide by $p$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So each difference is $r$ times the one before.** Let $d = h(1) - h(0) = h(1)$. Then
+
+$$
+h(a) = d\,(1 + r + r^2 + \dots + r^{a-1}).
+$$
+
+<Why>
+
+The differences are $d, rd, r^2d, \dots$. Adding the first $a$ of them leads from $h(0) = 0$ to $h(a)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use the other end.** $h(N) = 1$ gives $d$, and
+
+$$
+h(a) = \frac{1 + r + \dots + r^{a-1}}{1 + r + \dots + r^{N-1}}.
+$$
+
+<Why>
+
+For $r = 1$ both sums only count their terms: $a/N$. For $r \ne 1$ the sum of $m$ powers is $\frac{1-r^m}{1-r}$, and $1-r$ cancels.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The method is called <Term id="first-step">first-step analysis</Term>. For the café of the animation, $r = \frac{51}{49} = 1.041$. From the middle the formula becomes $\frac{1}{1+r^{50}}$. A ratio close to 1 is raised to the power 50, and it becomes 7.4. That is the whole secret: **a small disadvantage is multiplied, not added.**
+
+### How long does it take?
+
+<Statement kind="Theorem" name="Average number of steps">
+
+$$
+D(a) =
+\begin{cases}
+a\,(N-a) & p = \frac12 \\[1ex]
+\dfrac{N\,h(a) - a}{p - q} & p \ne \frac12
+\end{cases}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The first step again.**
+
+$$
+D(a) = 1 + p\,D(a+1) + q\,D(a-1)
+$$
+
+with $D(0) = D(N) = 0$.
+
+<Why>
+
+One step is used up, and then the average from the new place is still to come.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Check the fair case.**
+
+$$
+\begin{aligned}
+&\tfrac12(a+1)(N-a-1) \\
+&\quad + \tfrac12(a-1)(N-a+1) \\
+&= a(N-a) - 1
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out. The terms with a single $a$ and $N$ cancel in pairs. With the 1 in front, this is $D(a)$ again, and both ends are 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Check the other case.** $\frac{N h(a)}{p-q}$ solves the equation without the 1. For $-\frac{a}{p-q}$ the right side is
+
+$$
+1 - \frac{a + (p - q)}{p - q} = -\frac{a}{p-q}.
+$$
+
+<Why>
+
+$p(a+1) + q(a-1) = a + (p-q)$. The two parts together solve the full equation. At the ends, $h(0) = 0$ and $h(N) = 1$ give 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There is no second solution.** The difference $g$ of two solutions has $g(a) = p\,g(a+1) + q\,g(a-1)$ and is 0 at both ends. So $g = 0$ everywhere.
+
+<Why>
+
+As in the last proof, $g(a)$ is $g(1)$ times a sum of positive powers. At $N$ this is 0 only if $g(1) = 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The café has $D(50) = 1{,}904$ days. A fair one would have $50 \times 50 = 2{,}500$.
+
+### Take the goal away
+
+Let $N$ grow. For a fair walk $h(a) = \frac aN$ goes to 0. So with a floor and no goal, **a fair walk is ruined for certain**. For $p > \frac12$ the power $r^N$ goes to 0, and
+
+$$
+\mathbb P(\text{ruin}) = r^a.
+$$
+
+And a promise from lesson 4.1 can be kept. A fair walk that has just left 0 is at $1$ or $-1$. The time until it is back is at least as long as the time from 1 to either 0 or $N$, whose average is $N - 1$. This holds for every $N$. So the return is certain, and **its average time is infinite**.
+
+</Maths>
+
+<Animation title="Ask the neighbours">
+
+The equation says that every place is the average of its two neighbours, weighted by $p$ and $q$. So here is a way to solve it without any algebra. Start with a wrong answer everywhere, and let each place ask its neighbours, again and again.
+
+<SceneBySlug slug="ask-the-neighbours" />
+
+This is worth remembering. In lesson 15.6 option prices are computed in the same way: a grid of prices, known values at the edges, and an average over neighbours in between.
+
+</Animation>
+
+<QuantUse title="A limit on the loss">
+
+**A firm that hires traders** gives candidates a test account. Suppose the rule is: gain 8% before you lose 5%. If every day moves by the same size, each candidate is a walk between two barriers.
+
+<SceneBySlug slug="evaluation-and-size" />
+
+Skill is measured by the <Term id="sharpe-ratio">Sharpe ratio</Term>, the average yearly gain above the safe rate, divided by the yearly volatility. We take a safe rate of 0. With a ratio of 1 and days of 1%, the chance of an up day is
+
+$$
+p = \tfrac12\Bigl(1 + \tfrac{1}{\sqrt{252}}\Bigr) = 53.1\%.
+$$
+
+That is what a good trader looks like on a single day: almost like a coin.
+
+**A trading desk** asks how much reserve it needs. Suppose each deal wins or loses one unit, and 51% win. There is no goal, so ruin has the chance $r^a$ with $r = \frac{49}{51}$. For 1% it needs $a = 116$ units. For 10% it needs 58. Twice the reserve squares the chance of ruin.
+
+But if the 51% are really 50%, no reserve is large enough.
+
+<InYourPapers>
+
+Does anything leave your sample when a price reaches a level, for example an option that is no longer quoted? Which paths are left then, and in which direction does this push an average over the rest? Could you count how many have left, and when?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What a pass tells you">
+
+<Compare title="A candidate has passed">
+
+<Without>
+
+"The rules are strict: +8% before −5%. Whoever passes must be good. Give them the money."
+
+</Without>
+
+<With>
+
+"Luck alone passes 38.5% of the time. If one candidate in ten has a Sharpe ratio of 1, only 14% of those who pass have it. Ask for a longer record, or give little money at first."
+
+</With>
+
+</Compare>
+
+<Compare title="A good trader close to the limit">
+
+<Without>
+
+"We have an edge and a loss limit of 5%. Trade larger, to get away from the limit quickly."
+
+</Without>
+
+<With>
+
+"Larger days make luck stronger. At half the size, the chance to gain 8% first rises from 58% to 74%. Trade smaller, and accept that it takes almost four times as long."
+
+</With>
+
+</Compare>
+
+<Look at="evaluation-and-size" step={2} />
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a test with two barriers">
+
+<ModelStep step="modelling">
+
+We are modelling the result of a candidate, day by day, between a floor and a goal. Two decisions depend on it: what a pass is worth to the firm, and how large the candidate should trade.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The direction of a day is independent of the days before.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The edge is the same every day, and it does not fade.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Every day moves by exactly the same size.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+h(a) &= p\,h(a+1) + q\,h(a-1) \\
+D(a) &= 1 + p\,D(a+1) + q\,D(a-1)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $a$ | Distance from the floor | steps | 5 at the start |
+| $N$ | Distance from floor to goal | steps | 13 |
+| $p$ | Chance of an up day | none | 0.5 or 0.531 |
+| $q$ | Chance of a down day, $1-p$ | none | 0.5 or 0.469 |
+| $h(a)$ | Chance to reach the goal first | none | 0 to 1 |
+| $D(a)$ | Average time until the end | days | 0 or more |
+
+A step is one day of 1%. With days of 0.5% there are 10 steps to the floor and 26 between the barriers. At the ends, $h(0) = 0$, $h(N) = 1$ and $D(0) = D(N) = 0$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+There are $N - 1$ unknown numbers and one equation for each. Move all unknowns to one side, and it is a system $A h = b$ (lesson 0.6).
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=self}{h(a)} - \htmlData{term=up}{p\,h(a+1)} - \htmlData{term=down}{(1-p)\,h(a-1)}`,
+    String.raw`\quad = \htmlData{term=ends}{p \text{ if } a = N-1, \text{ else } 0}`,
+  ]}
+  terms={[
+    { id: 'self', label: 'The place itself' },
+    { id: 'up', label: 'Neighbour above' },
+    { id: 'down', label: 'Neighbour below' },
+    { id: 'ends', label: 'Step onto the goal' },
+  ]}
+  lines={[
+    { code: 'A = np.eye(n)', term: 'self' },
+    { code: 'A -= p * np.eye(n, k=1)', term: 'up' },
+    { code: 'A -= (1 - p) * np.eye(n, k=-1)', term: 'down' },
+    { code: 'b = np.zeros(n); b[-1] = p', term: 'ends' },
+    { code: 'h = np.linalg.solve(A, b)' },
+  ]}
+/>
+
+<PythonCell cell={cells.evaluation} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The equations, the formula and a simulation must agree.
+
+<PythonCell cell={cells.check} before={[cells.evaluation]} />
+
+The formula needs steps of one size. The equations do not: with other steps you change the matrix and the right side, and nothing else.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.evaluation]} />
+
+Read the table by columns. Without skill the size of a day changes nothing. With skill, small days help. Against you, small days are fatal: a Sharpe ratio of −1 passes in 21% of cases with days of 1%, and almost never with days of 0.125%.
+
+The right-hand chart is for the firm. A higher goal makes a pass mean more, because luck rarely goes that far. At +40%, about a third of those who pass have skill. The price is that more than half of the skilled candidates fail as well.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+One year of <strong>synthetic</strong> days of one candidate, made with a true Sharpe ratio of 1 and with some very large days. You can load your own prices instead.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.evaluation]} />
+
+- The Sharpe ratio is measured as −0.20 ± 1.97. A whole year cannot tell a good trader from a bad one.
+- So the chance to pass lies anywhere between 10% and 70%. With the true ratio it would be 58%.
+- The model stops at exactly −5%. The days of this record do not: those who fail stop at −6.4% on average, and one at −12.9%. A floor is only as good as the size of the largest day.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the comparisons:** luck against skill, one size against another. Their direction does not hang on the exact numbers.
+
+**Do not trust the chance for one person.** It depends on an edge that a year of data cannot show. And do not trust the floor itself, because prices jump past it.
+
+**What I would do differently because of this:** with a loss limit I trade smaller than I would without one. And before I am impressed by anyone who survived a test, I compute how many survive it by luck.
+
+<SaveModel id="4.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.2 Gambler's ruin" file="4-2-gamblers-ruin" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the barriers are not walls">
+
+**Steps have different sizes.** The walk then jumps over a barrier and lands behind it. A stop at −5% loses more than 5% on average. The formula is close when single steps are small compared with the distance.
+
+**Days hang together.** If losses tend to follow losses and gains follow gains, the runs get longer. With an edge and no goal, ruin is then more likely than the formula says. Between a floor and a goal, the end comes sooner.
+
+**There is a time limit.** Suppose the test ends after some weeks. Then trading small no longer helps without bound, because the goal may not be reached in time.
+
+**Costs.** Smaller and more frequent bets pay the spread more often. An edge that is smaller than the cost is a disadvantage, and then the advice about size turns around.
+
+**You only see the survivors.** Look at traders who have passed, and their past shows a rise, even if all of them were lucky. This is <Term id="survivorship">survivorship bias</Term>, and problem 5 computes how strong it is.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two points ahead">
+
+In table tennis, from 10:10 on, you must be two points ahead to win the game. You win each point with a chance of 60%. What is your chance to win from 10:10?
+
+<Hint>
+
+Look at your lead. It starts at 0 and ends at $+2$ or $-2$. Shift it, so that it starts at 2 and ends at 0 or 4.
+
+</Hint>
+
+<Solution>
+
+$r = \frac{0.4}{0.6} = \frac23$, $a = 2$ and $N = 4$:
+
+$$
+h(2) = \frac{1 - r^2}{1 - r^4} = \frac{1}{1 + r^2} = \frac{9}{13} = 69.2\%.
+$$
+
+A shorter way: look at two points at a time. You win both with 36%, lose both with 16%, and otherwise everything starts again. $\frac{0.36}{0.36 + 0.16}$ is the same number.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How large a reserve?">
+
+A business wins one unit with a chance of 51% and loses one with 49%, many times a day. It wants its chance of ever running out to be below 1%. How much reserve does it need? What if the chance is to be below 0.01%?
+
+<Hint>
+
+There is no goal, so use $r^a$. Take logarithms.
+
+</Hint>
+
+<Solution>
+
+$r = \frac{49}{51}$, and $r^a \le 0.01$ means
+
+$$
+a \ge \frac{\ln 100}{\ln(51/49)} = \frac{4.605}{0.0400} = 115.1.
+$$
+
+So 116 units. For 0.01% the logarithm doubles, and so does the reserve: 231 units.
+
+The reserve grows slowly with the safety you want. It grows fast when the edge gets smaller: with half the edge you need about twice as much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `reach_goal(p, a, goal)`, the chance to reach the goal before 0. It has to work for $p = 0.5$, and also for a goal of 2,000.
+
+<PythonCell cell={cells.goal} />
+
+<Hint>
+
+For $p < 0.5$ the ratio $r = \frac{1-p}{p}$ is above 1, and $r^{2000}$ is too large for the computer. Divide the top and the bottom of the fraction by $r^N$, and write the result with $\frac1r$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.goal.solution} />
+
+Both formulas are the same number on paper. On a computer only one of them works in each case, because powers of a number below 1 cannot overflow.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Twenty now, a hundred by tomorrow">
+
+You have 20 and need 100 by tomorrow. The only way is a game in which you win your stake with a chance of 49% and lose it otherwise. You may choose every stake. What do you do, and how likely is it to work?
+
+<Hint>
+
+The game is against you. Do you want many bets or few? And why would you never bet more than you need?
+
+</Hint>
+
+<Solution>
+
+No plan can do better than 20%. Even in a fair game no plan has more than $20/100$, and this game is worse than fair.
+
+Bets of 1 give 2.3%. Bets of 20 are a walk from 1 to 5, and give 18.4%. Better still is <Term id="bold-play">bold play</Term>: bet all you have, or only what is missing. Let $f_x$ be the chance with $x$ in hand, and $p = 0.49$, $q = 0.51$.
+
+$$
+\begin{aligned}
+f_{20} &= p f_{40}, \quad & f_{40} &= p f_{80} \\
+f_{80} &= p + q f_{60}, \quad & f_{60} &= p + q f_{20}
+\end{aligned}
+$$
+
+Solve from the bottom up: $f_{20} = 18.9\%$.
+
+A strong answer gives the bound of 20% first, then the direction (few and large bets), then the number. And it ends with the lesson for the other side: whoever *has* the edge wants the opposite, many small bets.
+
+Is there a better plan than bold play? It is a known result that there is none, under these conditions: the rounds are independent, each pays the stake with the same chance of at most $\frac12$, you may stake any part of what you have, and the number of rounds has no limit. We have not proved it here. With a chance above $\frac12$ it is false.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The past of the winners">
+
+A fair walk starts between 0 and $N$. You look only at walks that reached $N$ before 0. Show that for these walks a step from the place $a$ goes up with the chance
+
+$$
+\frac{a+1}{2a}.
+$$
+
+What is it at $a = 1$ and at $a = 5$? What does it mean for a list of successful funds?
+
+<Hint>
+
+Use $\mathbb P(\text{up} \mid \text{wins}) = \mathbb P(\text{up and wins})/\mathbb P(\text{wins})$, starting at $a$.
+
+</Hint>
+
+<Solution>
+
+From $a$, the chance to go up *and* then reach $N$ first is $\frac12 h(a+1)$. So
+
+$$
+\begin{aligned}
+\mathbb P(\text{up} \mid \text{wins}) &= \frac{\frac12\,h(a+1)}{h(a)} \\
+&= \frac{\frac12\cdot\frac{a+1}{N}}{\frac aN} = \frac{a+1}{2a}.
+\end{aligned}
+$$
+
+Here $h(a) = \frac aN$. The goal $N$ has dropped out.
+
+At $a = 1$ the chance is 1: a winner never fell from 1 to 0. At $a = 5$ it is 60%. Far from the floor it goes to 50%.
+
+So the winners of a fair game have a past with an upward trend, and it is strongest where they were close to the end. Nobody had an edge. The trend comes from leaving out the others. A list of funds that still exist shows the same, and an average of their past returns is too high.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **First step:** look one step ahead and ask the same question from there.
+- **Fair walk:** the goal comes first with chance $\frac aN$, after $a(N-a)$ steps on average.
+- **Unfair walk:** a small disadvantage is raised to a power. 49% instead of 51% means 12% instead of 88%.
+- **Size:** against you, bet rarely and large. With an edge, bet often and small.
+- **No goal:** even a fair walk is ruined for certain.
+- **Survivors:** those who are left look better than they are. Compute what luck alone would pass.
+
+This lesson builds on 4.1 (the walk) and 2.10 (averaging over the first step). Lesson 4.3 follows walks that have many places to go. Lesson 4.7 finds the same chances with a martingale in two lines, 6.6 asks when a continuous path hits a level, and 18.7 chooses the size of a bet.
+
+<FinishLesson id="4.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

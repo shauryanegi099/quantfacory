@@ -1,0 +1,611 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+On most days a share price wanders. One morning it opens 20% lower. What happens on that morning to Itô's lemma, to a fair game, and to a hedge?
+
+</Question>
+
+<Intuition title="Two kinds of movement">
+
+<SceneBySlug slug="jumps" />
+
+The blue path is what all lessons since 6.1 were about: many tiny moves, and no gap anywhere. Zoom in far enough, and each piece is small. A <Term id="jump">jump</Term> is different. Zoom in as far as you like, and it stays as large as it was.
+
+So the two kinds need two kinds of arithmetic. Small moves may be replaced by a slope and half a square, because everything beyond that vanishes. At a jump nothing vanishes. There you take the value before and the value after, and subtract.
+
+The pile on the right shows what this does to risk. Mean and standard deviation of the months are the same as for the bell curve. The far left is another world.
+
+</Intuition>
+
+<RealWorld title="Rent by the hour, gifts by surprise">
+
+A street musician pays a fixed rent for the place. Ten people an hour, at random moments, put something into the guitar case: 1 with probability 0.7, 2 with probability 0.2, 5 with probability 0.1. (Made-up numbers.)
+
+The average gift is $\mathbb E[J] = 1.6$, and the average *square* of a gift is $0.7 + 0.8 + 2.5 = 4.0$. From lesson 4.4, a sum of random gifts at a rate of $\lambda = 10$ has the mean $\lambda t\,\mathbb E[J]$ and the variance $\lambda t\,\mathbb E[J^2]$.
+
+| | One hour | Four hours |
+|---|---:|---:|
+| Gifts on average | 16 | 64 |
+| Standard deviation | $\sqrt{40} = 6.3$ | $\sqrt{160} = 12.6$ |
+| Rent that makes it fair | 16 | 64 |
+
+<SceneBySlug slug="rent-against-gifts" />
+
+With a rent of 16 the account slides down steadily and jumps up at random. After every moment, whatever has happened before, the expected change is zero. The rent is the <Term id="compensator">compensator</Term> of the gifts, and the account is a <Term id="martingale">martingale</Term>.
+
+A share that falls in jumps is the mirror image. It climbs a little faster on quiet days, to make up for the falls that will come.
+
+</RealWorld>
+
+<Maths title="Smooth part, jumps, and what can be expected">
+
+<Statement kind="Definition" name="Jump-diffusion">
+
+Let $B$ be a Brownian motion, $N$ a Poisson process with rate $\lambda$, and $J_1, J_2, \dots$ independent random numbers with the same distribution. Let the three be independent of each other. A process
+
+$$
+\begin{aligned}
+X_t &= X^c_t + \sum_{i=1}^{N_t} J_i, \\
+X^c_t &= X_0 + \int_0^t a_s\,ds + \int_0^t b_s\,dB_s
+\end{aligned}
+$$
+
+is called a <Term id="jump-diffusion">jump-diffusion</Term>.
+
+</Statement>
+
+$X^c$ is the smooth part (c for continuous). $a$ and $b$ use only what is known at time $s$, and both integrals exist. In a finite time there are only finitely many jumps, with probability 1.
+
+At a jump time $s$ we need two values. $X_{s-}$ is the value just before, and $X_s$ the value right after. The difference $X_s - X_{s-}$ is the jump.
+
+### Itô's lemma with jumps
+
+<Statement kind="Theorem" name="Itô's lemma, finitely many jumps">
+
+Let $f$ have two continuous derivatives on the set of values that $X$ can take, jumps included. Then
+
+$$
+\begin{aligned}
+f(X_t) ={}& f(X_0) + \int_0^t f'(X_{s-})\,dX^c_s \\
+&+ \frac12\int_0^t f''(X_{s-})\,b_s^2\,ds \\
+&+ \sum_{s \le t}\bigl[f(X_s) - f(X_{s-})\bigr].
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Between two jumps** $X$ moves like its smooth part, and the lemma of lesson 7.4 holds.
+
+<Why>
+
+On such a stretch the path has no gap. It starts at the value right after the last jump.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At a jump** $f(X)$ changes by $f(X_s) - f(X_{s-})$.
+
+<Why>
+
+That is only the value after minus the value before. No approximation is made, and so no derivative appears.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add all stretches and all jumps.** This gives the theorem.
+
+<Why>
+
+There are finitely many of both, so the sum needs no limit. The integrals do not notice single moments: whether $X_s$ or $X_{s-}$ stands in them makes no difference for $dX^c$ and $ds$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If $f$ also depends on time, add $\int \partial_t f\,ds$, as in lesson 7.5.
+
+**One jump by hand.** A price falls from 100 to 80. For $f = S^2$ the lemma adds $6{,}400 - 10{,}000 = -3{,}600$. The slope alone says $2 \times 100 \times (-20) = -4{,}000$. The missing 400 is the square of the jump.
+
+For $f = \ln S$ the jump adds $\ln 0.8 = -0.223$. The slope says $-0.200$, slope and half square together $-0.220$. So all powers count now, not only the first two.
+
+**Squares.** The quadratic variation of $X$ is $\int b_s^2\,ds + \sum J_i^2$. For two processes that jump at the same moment, the product rule of lesson 7.5 gets a corner $\Delta X\,\Delta Y$ for each common jump.
+
+### The fair part
+
+<Statement kind="Theorem" name="Compensated jumps">
+
+Suppose $\mathbb E|J| < \infty$. Then
+
+$$
+M_t = \sum_{i=1}^{N_t} J_i - \lambda t\,\mathbb E[J]
+$$
+
+is a martingale. If also $\mathbb E[J^2] < \infty$, its variance is $\lambda t\,\mathbb E[J^2]$.
+
+Let $H_s$ be a position that is known just before time $s$, with $\mathbb E\int_0^t |H_s|\,ds < \infty$ for every $t$. Then the winnings from holding $H$ are a martingale too:
+
+$$
+\sum_{i=1}^{N_t} H_{T_i}J_i - \lambda\,\mathbb E[J]\int_0^t H_s\,ds,
+$$
+
+where $T_i$ is the time of the $i$-th jump.
+
+The gain at a jump may also be another function of its size: $g(s, j)$, known just before $s$ for every size $j$. Let $G_s = \mathbb E[g(s, J)]$ be its average over $J$ alone, with $s$ and the past held fixed. If $\mathbb E\int_0^t \mathbb E|g(s, J)|\,ds < \infty$ for every $t$, then
+
+$$
+\sum_{i=1}^{N_t} g(T_i, J_i) - \lambda\int_0^t G_s\,ds
+$$
+
+is a martingale.
+
+</Statement>
+
+$M$ is called the <Term id="compensated-process">compensated process</Term>. The first part follows from lesson 4.4: what happens after time $s$ is independent of the past, and its mean $\lambda(t-s)\,\mathbb E[J]$ has been taken away. The other two parts we take on trust in general. For a position that changes at finitely many fixed times it is the same argument, stretch by stretch.
+
+**Why "just before"?** Suppose somebody could choose $H$ at the moment of the jump: 1 for a jump up, 0 for a jump down. Every jump would bring a gain, and the average would be above zero. No trader has this power. So the rule excludes it.
+
+### A share with jumps
+
+Let $J$ be the change of the *log* price at a jump. Then the price is multiplied by $e^J$, a relative change of $e^J - 1$, on average
+
+$$
+k = \mathbb E[e^J] - 1 .
+$$
+
+Take the compensator out of the drift:
+
+$$
+\begin{aligned}
+\frac{dS_t}{S_{t-}} ={}& (\mu - \lambda k)\,dt + \sigma\,dB_t \\
+&+ (e^{J} - 1)\,dN_t
+\end{aligned}
+$$
+
+($dN_t$ is 1 at a jump and 0 otherwise.) Itô's lemma for $\ln S$ solves it. The smooth part gives $-\sigma^2/2$ as in lesson 8.2, and each jump adds exactly $J$:
+
+$$
+\begin{aligned}
+S_t = S_0\exp\Bigl( &\bigl(\mu - \lambda k - \tfrac{\sigma^2}{2}\bigr)t \\
+&+ \sigma B_t + \sum_{i=1}^{N_t} J_i\Bigr)
+\end{aligned}
+$$
+
+If $\mathbb E[e^J]$ is finite, then $\mathbb E[S_t] = S_0e^{\mu t}$. Under Q, put $\mu = r$ (no dividends), and the discounted price is a martingale.
+
+### The term that looks at distant points
+
+Take averages in Itô's lemma. The $dB$ part vanishes, and the jumps are replaced by what can be expected of them. When $a$ and $b$ depend on $X$ alone, and all the averages exist,
+
+$$
+\begin{aligned}
+&\frac{d}{dt}\,\mathbb E[f(X_t)] = \mathbb E\bigl[a f' + \tfrac12 b^2 f''\bigr] \\
+&\quad + \lambda\,\mathbb E\bigl[f(X_t + J) - f(X_t)\bigr].
+\end{aligned}
+$$
+
+The first line uses slope and bend *at the point* $X_t$. The second compares $f$ with its values *far away*, wherever a jump may land. In the heat equation of lesson 0.8 each point feels only its neighbours. With jumps every point can feel every other one that a jump reaches.
+
+### In a very short time
+
+How far can the path get when hardly any time is left? The two kinds of movement give different answers.
+
+<Statement kind="Proposition" name="A far move in a short time">
+
+Let $\sigma > 0$, $\lambda > 0$ and a distance $c > 0$ be fixed. As $T$ goes to 0:
+
+- The chance of at least one jump is $1 - e^{-\lambda T}$. Divided by $T$ it tends to $\lambda$, so it is **proportional to the time**.
+- The chance that the smooth luck $\sigma B_T$ is at least $c$ away from 0 is
+
+$$
+2\,\Phi\Bigl(-\frac{c}{\sigma\sqrt T}\Bigr) \le e^{-c^2/(2\sigma^2T)} .
+$$
+
+It goes to 0 **faster than any power of $T$**.
+
+</Statement>
+
+The first line is lesson 4.4. The second uses $2\Phi(-x) \le e^{-x^2/2}$ for $x \ge 0$. A jump need not be as large as $c$. But if a single jump is that large with the chance $p > 0$, then the chance of such a jump is about $\lambda pT$, again proportional to the time. With $\lambda = 0.5$ a year, $\sigma = 20\%$ and $c = 0.10$:
+
+| Time | At least one jump | Smooth luck of 0.10 or more |
+|---|---:|---:|
+| A month | 4.1% | 8.3% |
+| 5 trading days | 0.99% | 0.04% |
+| 1 trading day | 0.20% | $2 \times 10^{-15}$ |
+
+These are statements about the model, for a fixed distance and a constant volatility. For a distance that shrinks like $\sqrt T$ the second chance does not go to 0 at all.
+
+</Maths>
+
+<Animation title="Where the tangent is no help">
+
+A call with strike 100 has one year left. Without jumps, at a volatility of 20% and a rate of 5%, it is worth 10.45, and its slope is 0.637. Somebody has sold it and holds 0.637 shares against it.
+
+<SceneBySlug slug="tangent-misses-the-jump" />
+
+The gap between curve and tangent is $f(X_s) - f(X_{s-}) - f'(X_{s-})\,\Delta X_s$. For small moves it is half a square, and the seller is paid for that by the time value that melts away. At a jump it is the full difference. The half square would say 3.75 for the fall to 80, and the truth is 4.15.
+
+</Animation>
+
+<QuantUse title="What jumps cost the seller of an option">
+
+| Jump | Option | 0.637 shares | Hedged seller |
+|---:|---:|---:|---:|
+| $-40\%$ | $-10.40$ | $-25.47$ | $-15.08$ |
+| $-20\%$ | $-8.59$ | $-12.74$ | $-4.15$ |
+| $-1\%$ | $-0.63$ | $-0.64$ | $-0.01$ |
+| $+20\%$ | $+15.72$ | $+12.74$ | $-2.98$ |
+
+(The seller gains when the option gets cheaper.)
+
+Now let jumps come at $\lambda = 0.5$ a year, with $J$ normal, mean $-0.10$ and standard deviation 0.15. Suppose these are numbers under Q. The average relative change is $k = -8.5\%$. So between the jumps the share must rise by $-\lambda k = 4.2\%$ a year on top of its usual drift.
+
+Averaged over all sizes of $J$, one jump costs the hedged seller 2.54. At half a jump a year that is about 1.27 a year, as long as the share stays near 100. A seller who knows this asks for it. In the model with jumps the call is worth 11.66 (the check below finds it by simulation), and that is 1.21 more than without them.
+
+The extra 1.21 is a price for the term that looks at distant points.
+
+**There is no perfect hedge.** One share cannot cover jumps of many sizes. So the argument "same payoff, same price" does not fix the price of the option any more. The share alone does not say which rate and which sizes of the jumps belong to Q. One has to assume them, or to read them from the prices of other options. Lesson 14.9 prices options in this model, and in [the workshop](/research/workshop/) you write that price yourself.
+
+<InYourPapers>
+
+Your second paper asks what option prices close to expiry say about jumps. Take an option far below today's price and halve the time left, again and again. The last statement of the maths section says how likely each kind of movement is to get there. Which of the two gives the option its value in the end? What would you expect to see at strikes close to today's price? Write down your answer before you look at data.
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Same volatility, another risk">
+
+A desk sells one call with strike 100 and 21 trading days left. It gets 2.94 and adjusts the hedge at the end of each day. The whole volatility of the share is 23.7%. The question is how much money to keep in reserve, so that it is enough in 99 of 100 months.
+
+<Compare title="How large must the reserve be?">
+
+<Without>
+
+"The volatility is 23.7%, and that is all we need. A simulation without jumps gives a result between small gains and small losses, with a standard deviation of 0.51. The worst of 100 months is a loss of 1.39. That is less than half of the premium. Sell many."
+
+</Without>
+
+<With>
+
+"The same volatility, but part of it comes in jumps. In 96 of 100 months we do better, +0.43 on average. In the other four we lose 4.65 on average. The worst of 100 months is a loss of about 7.5, give or take 0.4 for the luck of the simulation, two and a half times the premium. Sell few, or buy an option far away as protection."
+
+</With>
+
+</Compare>
+
+The second trap follows from the first. Most months look *better* with jumps than without. A desk that judges the trade by its last year will probably find it excellent.
+
+<Compare title="Adjust the hedge more often?">
+
+<Without>
+
+"The daily hedge leaves an error. We pay for software that adjusts every minute, and the error goes away."
+
+</Without>
+
+<With>
+
+"The software removes the error of the smooth part. At a jump there is no minute to trade in, and that loss stays as it is. The money is better spent on an option that gains when the share falls far."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a reserve for jumps">
+
+<ModelStep step="modelling">
+
+<Look at="jumps" step={0} />
+
+We are modelling the daily returns of a share that jumps, and the result of somebody who has sold a call and hedges it once a day. The decision is the size of the reserve. How often a month goes wrong is a question about the real world, P. To keep it short, we give P the same growth, jump rate and jump sizes as Q above. In truth they may differ.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Price moves are of two kinds. News that changes the value of a company at one stroke is not a sum of tiny moves.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Jumps come at a constant rate, whatever has happened. In a crisis one jump is often followed by others.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility between the jumps is constant. It comes in waves (lesson 3.11).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\ln\frac{S_{t+\Delta}}{S_t} ={}& \bigl(\mu - \lambda k - \tfrac{\sigma^2}{2}\bigr)\Delta \\
+&+ \sigma\sqrt\Delta\,Z + \sum_{i=1}^{n} J_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\sigma$ | Volatility between jumps | per $\sqrt{\text{year}}$ | 20% |
+| $\lambda$ | Jumps | per year | 0.5 |
+| $J$ | Log jump, normal | none | mean $-0.10$, sd 0.15 |
+| $n$ | Jumps in the step, Poisson | none | mean $\lambda\Delta$ |
+| $k$ | Average relative change at a jump | none | $-0.085$ |
+
+This is exact for steps of any length. The whole variance a year is $\sigma^2 + \lambda\,\mathbb E[J^2] = 0.05625$, a volatility of 23.7%.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+If $n$ jumps are known to have happened, their sum is normal with mean $n m$ and standard deviation $s\sqrt n$.
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=count}{n \sim \text{Poisson}(\lambda\Delta)}`,
+    String.raw`\htmlData{term=smooth}{\sigma\sqrt\Delta\;Z_1}`,
+    String.raw`\htmlData{term=jump}{n\,m + s\sqrt n\;Z_2}`,
+  ]}
+  terms={[
+    { id: 'count', label: 'Number of jumps' },
+    { id: 'smooth', label: 'Smooth luck' },
+    { id: 'jump', label: 'Sum of the jumps' },
+  ]}
+  lines={[
+    { code: 'N = rng.poisson(rate * dt)', term: 'count' },
+    { code: 'smooth = sigma*np.sqrt(dt)*Z1', term: 'smooth' },
+    { code: 'jump = m*N + s*np.sqrt(N)*Z2', term: 'jump' },
+    { code: 'x = drift * dt + smooth + jump' },
+  ]}
+/>
+
+The option values for the hedge come from averaging the payoff over many prices at expiry, in a world without jumps. That is what a desk does that does not think of jumps.
+
+<PythonCell cell={cells.reserve} />
+
+The volatility is the same in both worlds. The reserve is about five times as large in the second.
+
+The 7.50 is less certain than its two decimals suggest. It depends on the few months with a jump. With 24 other seeds, the same cell gave between 6.9 and 7.7, and 7.3 on average.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} />
+
+The count has mean and variance $\lambda t$. The average price grows at the rate $r$, so the drift is compensated correctly. The simulated call agrees with a known value. In the last lines a path falls by 20% at half time. The smooth part of Itô's lemma alone misses the change of $S^2$ by thousands. With the jump term the error is gone.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.reserve]} />
+
+**How often jumps come, and how large they are, decides the reserve.** From no jumps to two a year it grows more than tenfold. The premium, which comes from the volatility alone, hardly moves beside it. (The charts use fewer paths than the cell above, so the reserve wobbles by a few tenths.)
+
+Look at the left end of the first chart. With 0.1 jumps a year, fewer than one month in a hundred has a jump, and "the worst of 100" does not see it. The risk is there. The measure is blind to it. Lessons 18.10 and 18.11 look further out.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How would one find $\lambda$ in prices? A simple way is to mark each day that is more than four typical days away from the middle. The prices are <strong>synthetic</strong>, with 0.5 jumps a year.
+
+<PythonCell cell={cells.fit} before={[cells.reserve]} />
+
+- **Few jumps, little knowledge.** Ten years give five marked days in this record. So the rate is 0.5 give or take 0.4, and the average size is not even known by its sign. Over many records the measured rate runs from 0.1 to 0.8.
+- **Some are missed.** About one true jump in five is so small that it hides among ordinary days. Now and then an ordinary day is marked.
+- **The volatility is split.** 25.0% for all days, 20.3% without the marked ones. The second number is the one that describes a quiet day.
+
+What the method cannot tell is whether a marked day was one jump or many fast trades in a row. Daily prices do not show it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction.** A seller of options who hedges with shares loses at every jump, up or down, and hedging more often does not change that.
+
+**Do not trust the number 7.5.** It rests on a jump rate that ten years of data give only roughly.
+
+**What I would do differently because of this:** state a reserve together with the largest jump that it survives. That sentence needs no estimate of $\lambda$.
+
+<SaveModel id="8.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.8 Jump processes" file="8-8-jump-processes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When jumps do not come by surprise">
+
+**Jumps with a date.** Many companies announce their results on a day that is known in advance. A jump on a known day has no rate. It is one random number at a fixed time, and the compensator has a step there.
+
+**Jumps in clusters.** After one jump the next may be more likely. Then $\lambda$ itself is random, and the rent of the musician changes with the crowd. Lesson 19.7 has such processes.
+
+**Infinitely many small jumps.** Some models have no smooth part at all, only jumps, most of them tiny. Then the sum in Itô's lemma has infinitely many terms. If even the sizes of the jumps add up to infinity, it has to be written in the compensated form to make sense.
+
+**P and Q.** The rate that you count in past prices belongs to the real world. The rate in option prices belongs to Q, and it may be another number. Both can be right. Lesson 7.8 shows how a change of probabilities changes the drift of a Brownian motion. With jumps, such a change can also alter how often they come and how likely each size is.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.8" />
+
+<Problem level="Easy" title="1. Counting jumps">
+
+Jumps come at a rate of 0.5 a year. What are the mean and the variance of their number in three years? How likely are three years without any? How likely is at least one in a given month?
+
+<Hint>
+
+The chance of no jump in a time $t$ is $e^{-\lambda t}$.
+
+</Hint>
+
+<Solution>
+
+Mean and variance are both $0.5 \times 3 = 1.5$.
+
+No jump in three years: $e^{-1.5} = 22.3\%$. So more than one in five people who watch this share for three years would say that it does not jump.
+
+At least one in a month: $1 - e^{-0.5/12} = 4.1\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A share that jumps">
+
+Write `log_returns(rng, n, mu, sigma, rate, m, s, T)`. It gives back `n` log returns over a time `T`, and the price must grow by $e^{\mu T}$ on average with the jumps counted in. The hidden check tells you which term is missing.
+
+<PythonCell cell={cells.simulate} />
+
+<Hint>
+
+Two corrections stand in the drift: $-\sigma^2/2$ and $-\lambda k$ with $k = e^{m + s^2/2} - 1$. The sum of `N` jumps scatters with $s\sqrt N$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.simulate.solution} />
+
+With one array of counts there is no need for a loop over the jumps. You can turn these returns into option prices by averaging a payoff, as the check above does.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Two falls in one moment">
+
+A foreign share costs 100, and one unit of the foreign money costs 90. In one moment the share falls to 80 and the money to 81. By how much does the value of the share at home change? What do the two slopes say, and what is left?
+
+<Hint>
+
+The value is $S \times C$. The slopes give $C\,\Delta S + S\,\Delta C$ with the values before the jump.
+
+</Hint>
+
+<Solution>
+
+$80 \times 81 - 100 \times 90 = 6{,}480 - 9{,}000 = -2{,}520$.
+
+The slopes say $90 \times (-20) + 100 \times (-9) = -1{,}800 - 900 = -2{,}700$. What is left is the corner $(-20) \times (-9) = +180$.
+
+With small moves the corner would be $\rho\,\sigma_S\sigma_C\,SC\,dt$ and would build up slowly. Here 180 comes in one moment, and no fine adjustment of the two hedges can catch it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Long or short?">
+
+"You are hedged against small moves. Tonight the price may jump, up or down. Would you rather have bought options or have sold them? And if you have sold them, can you protect yourself by trading more often?"
+
+<Hint>
+
+On which side of its tangent does the curve lie?
+
+</Hint>
+
+<Solution>
+
+**Bought.** The value of a call or a put is a curve that bends upwards, so it lies above its tangent. Whoever owns the option and is hedged with the tangent gains the gap at a jump in either direction. The seller loses it.
+
+**Trading more often** does not help, because there is no moment inside the jump. It helps only against the smooth part.
+
+What does help: buy another option whose curve also bends. Or make the position smaller, or charge for the jump.
+
+A strong answer adds the price. If everybody knows that a jump may come tonight, options are already more expensive. Owning them pays only if the jump is larger than the price says.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The equation with the extra term">
+
+The share alone does not fix Q, so suppose that one Q has been chosen. Under this Q the share follows the model of this lesson with $\mu = r$, and $\lambda$ and the distribution of $J$ are those under Q, not those counted in past prices. Let $V(S, t)$ be the value of an option, with enough derivatives and so that all averages exist. The discounted value $e^{-rt}V(S_t, t)$ must be a martingale. Which equation does $V$ satisfy? Test it with $V = S$.
+
+<Hint>
+
+Itô's lemma with jumps for $e^{-rt}V$. Replace the sum of the jumps by a martingale plus its compensator. Then everything with $dt$ must add up to zero.
+
+</Hint>
+
+<Solution>
+
+Leaving out the factor $e^{-rt}$, the terms with $dt$ from the smooth part are
+
+$$
+V_t + (r - \lambda k)\,S V_S + \tfrac12\sigma^2S^2V_{SS} - rV .
+$$
+
+At a jump $V$ changes by $V(Se^J, t) - V(S, t)$. This is a gain $g(t, J)$ that is known just before the jump for every size of $J$. By the last part of the theorem on compensated jumps, the sum of these changes is a martingale plus $\lambda\,\mathbb E[V(Se^J, t) - V(S, t)]\,dt$, where the average is over $J$ alone. Together:
+
+$$
+\begin{aligned}
+&V_t + (r - \lambda k)\,S V_S + \tfrac12\sigma^2S^2V_{SS} - rV \\
+&\quad + \lambda\,\mathbb E\bigl[V(Se^J, t) - V(S, t)\bigr] = 0
+\end{aligned}
+$$
+
+At expiry $V$ is the payoff. Another choice of $\lambda$ and $J$ under Q gives another equation and another price.
+
+For $V = S$: $(r - \lambda k)S - rS + \lambda S\,\mathbb E[e^J - 1] = 0$, because the average is $k$. The share itself is priced correctly.
+
+The last term needs $V$ at all prices that a jump can reach. A grid that knows only its neighbours (lesson 0.8) is no longer enough.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Itô's lemma with jumps:** the usual rule for the smooth part, plus the full change $f(X_s) - f(X_{s-})$ at each jump.
+- **Fair part:** jumps minus $\lambda t\,\mathbb E[J]$ are a martingale. Positions must be known just before the jump.
+- **A share** gets $-\lambda k$ in its drift, so that quiet days make up for the falls.
+- **Distant points:** jumps add $\lambda\,\mathbb E[f(x+J) - f(x)]$ to the equation of an expected value.
+- **In a very short time** a jump has a chance proportional to the time. A smooth move over a fixed distance becomes unlikely faster than any power of the time.
+- **A hedge in shares** covers small moves. At a jump the seller of an option loses the gap between curve and tangent, however often the hedge is adjusted.
+- **From data,** the rate of rare jumps is known only roughly. The same volatility can hide very different risks.
+
+This lesson builds on 8.2 (the share without jumps), 4.4 (the Poisson process) and 7.4 (Itô's lemma). Next, lesson 14.9 prices options on a share that jumps, and 14.7 takes the other road, a random variance. Lesson 19.7 lets one jump call the next.
+
+<FinishLesson id="8.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,617 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A put 20% below the price of a share costs 1.30 with one week to run, for 100 shares. With two weeks it costs 2.70, with three weeks 4.20, with four weeks 5.80. What are the buyers of these puts afraid of?
+
+</Question>
+
+<Intuition title="The vase and the cat">
+
+A vase stands on a shelf, 30 centimetres from the edge. The shelf trembles a little, because there is a washing machine below. Each day the vase wanders by about 2 centimetres, sometimes to the left, sometimes to the right. And there is a cat.
+
+What can go wrong **today**? The vase will not wander off the shelf in one day. It would need fifteen typical days in one. But the cat can jump up today as well as on any other day.
+
+What can go wrong in the next hundred days? Now both can happen. The shorter the time, the more the danger is the cat alone. And the danger from the cat has a simple size: twice the days, twice the chance.
+
+A put far below the price of a share is insurance for the vase. If it costs about twice as much for twice the time, somebody is thinking of the cat. In the row of the question, that is what the prices do.
+
+</Intuition>
+
+<RealWorld title="Insurance for a vase, by the day">
+
+The vase is worth 200. The cat jumps onto the shelf about once in 200 days and does not look. Here are the chances that the vase falls:
+
+| Time | It wanders off | The cat |
+|---:|---:|---:|
+| 1 day | none to speak of | 0.5% |
+| 7 days | 1.4 in 100 million | 3.4% |
+| 30 days | 0.6% | 13.9% |
+| 100 days | 13.4% | 39.3% |
+
+The fair fee against the cat is 1.00 for a day and 6.88 for a week, almost seven times as much. Against the trembling it is nothing for a day, nothing for a week, and then it grows in a hurry.
+
+So you can hear from the **price list** what an insurer has in mind, without asking. Divide each fee by the number of days. If the result stays the same down to a single day, it is a cat.
+
+</RealWorld>
+
+<Maths title="Pricing a share that jumps">
+
+Lesson 8.8 built the share: small moves with volatility $\sigma$, and $\lambda$ jumps a year. A jump multiplies the price by $e^J$. The $J$ are independent and normal with mean $m$ and standard deviation $s$. In between, nothing is remembered. The example stays the same: $\sigma = 20\%$, $\lambda = 0.5$, $m = -0.10$, $s = 0.15$.
+
+### The drift under Q
+
+Under the pricing measure the discounted share must be a fair game. On average the jumps bring $\lambda k$ per year, with $k = \mathbb E^{\mathbb Q}[e^J] - 1$. So the drift between the jumps has to give this back:
+
+$$
+\begin{aligned}
+\frac{dS_t}{S_{t-}} ={}& (r - \lambda k)\,dt + \sigma\,dB_t \\
+&+ (e^J - 1)\,dN_t .
+\end{aligned}
+$$
+
+Here $k = -8.5\%$. With $r = 5\%$ the share drifts up at 9.2% a year in quiet times, and the jumps take the rest away.
+
+A price is then an average, as always: $D\,\mathbb E^{\mathbb Q}[\text{payoff}]$. Given the number of jumps until expiry, the price at expiry is lognormal, so the option price is an average over that number. Turning this sentence into a function is one of the five that you write alone, in [the workshop](/research/workshop/). In this lesson every price is simulated.
+
+### What cannot be hedged
+
+A call seller holds $\Delta$ shares. That is enough for a small move. At a jump the option price moves along its curve while the shares move along a line, and the gap stays with the seller (lesson 8.8). Another $\Delta$ would close the gap for a jump of *one* size and open it for the others. The sizes here are infinitely many.
+
+So this option has no copy, and the argument "the price is what the copy costs" gives no price. Such a market is called <Term id="incomplete-market">incomplete</Term>. In the language of measures:
+
+<Statement kind="Theorem" name="Many pricing measures">
+
+Let the share jump at the rate $\lambda > 0$ in the real world, with log sizes that have a normal density, and let $\sigma > 0$. Take **any** rate $\lambda^{\mathbb Q} > 0$ and **any** normal law for the sizes with standard deviation above 0. Then there is a pricing measure $\mathbb Q$ for the time up to $T$, under which the jumps have this rate and this law, and the discounted share is a martingale.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Reweight the jumps.** Give each path the factor $e^{(\lambda - \lambda^{\mathbb Q})T}$, and one more factor for each of its jumps:
+
+$$
+\frac{\lambda^{\mathbb Q} f^{\mathbb Q}(J)}{\lambda f(J)} .
+$$
+
+$f$ and $f^{\mathbb Q}$ are the two densities of the sizes.
+
+<Why>
+
+Paths with many jumps get more weight if $\lambda^{\mathbb Q} > \lambda$, and paths with deep jumps if $f^{\mathbb Q}$ prefers them. The factors are positive, and their average is 1. So nothing that was possible becomes impossible.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Shift the Brownian motion.** With Girsanov's weight (lesson 7.8), $B$ gets the drift $-\theta$ per year.
+
+<Why>
+
+The Brownian motion and the jumps are independent, so the two weights can be multiplied.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose $\theta$ so that the average growth is $r$.** In the real world the share grows by $\mu$ in total. Under $\mathbb Q$ it grows by
+
+$$
+\mu - \lambda k - \sigma\theta + \lambda^{\mathbb Q}k^{\mathbb Q} .
+$$
+
+Set this equal to $r$ and solve for $\theta$. That works for every choice of rate and sizes.
+
+<Why>
+
+$\mu - \lambda k$ is the drift between the jumps. The last term is what the jumps bring on average, with their new weights.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The last step holds the whole story. It is **one** equation,
+
+$$
+\mu - r = \sigma\theta + \bigl(\lambda k - \lambda^{\mathbb Q}k^{\mathbb Q}\bigr) ,
+$$
+
+and it splits the reward of the share into a part for small moves and a <Term id="jump-premium">jump premium</Term>. Without jumps it fixed $\theta$, and with it everything. Now many pairs fit. Say $\mu = 10\%$ and prices contain one jump a year where the past had one in two years. Then 4.2 of the 5 points of reward are for the jumps and 0.8 for the small moves.
+
+The <Term id="pricing-jump-rate">jump rate in prices</Term> is therefore not a fact about the past. One choice leaves rate and sizes as they were in the real world. It says that nobody wants a reward for carrying jumps. The other way is to ask the market: take the rate and the sizes that fit the option prices you can see (lesson 15.9). Only $\sigma$ is not free. With prices at every instant it could be read off a single path, and no reweighting of paths changes it.
+
+### The smile it makes
+
+Jumps move weight from the middle of the distribution to its ends. Prices of far options rise, and with them their <Term id="implied-volatility">implied volatilities</Term>. If the jumps go down more often than up, the low strikes get more of it: a <Term id="skew">skew</Term>. For the example, with one week to run, 21.0% at the forward price and 38.5% at 10% below. With one year to run the same two strikes stand at 23.0% and 23.5%. Over a year there are many small moves and a jump or two, and the sum is not far from a bell curve.
+
+### The last weeks
+
+<Statement kind="Proposition" name="Far options near expiry">
+
+Take the share of this lesson with $\sigma > 0$, $\lambda > 0$, $s > 0$, and a strike $0 < K < S_0$. As $T \to 0$,
+
+$$
+\begin{aligned}
+\frac{P(T)}{T} &\to \lambda\,\mathbb E^{\mathbb Q}\bigl[\max(K - S_0e^J, 0)\bigr] \\
+&> 0 .
+\end{aligned}
+$$
+
+Without jumps, $P(T)/T \to 0$, faster than any power of $T$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Two or more jumps do not count.** Their chance is at most $(\lambda T)^2/2$, and the put pays at most $K$.
+
+<Why>
+
+Divided by $T$ this still goes to 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No jump does not count either.** Then small moves must bring the share down by a fixed distance.
+
+<Why>
+
+The chance of this is about $e^{-c/T}$ with some $c > 0$ (lesson 8.8). That beats every power of $T$. This is also the proof of the last sentence.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One jump is what is left.** Its chance is about $\lambda T$. The share then stands near $S_0e^J$, because the small moves have no time.
+
+<Why>
+
+So per unit of time, the price is the rate times the average payoff after one jump. The strike can be reached, because a normal $J$ can be as low as you like.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+At the forward price there is no such difference. A price at this strike needs no distance. It falls like $\sqrt T$ as long as $\sigma > 0$, with jumps or without them.
+
+| Near expiry, the price goes like | Far strike | At the forward |
+|---|---|---|
+| Only small moves | $e^{-c/T}$ | $\sqrt T$ |
+| Small moves and jumps | $T$ | $\sqrt T$ |
+
+### A test made from this table
+
+Peter Carr and Liuren Wu turned these speeds into a test: "What Type of Process Underlies Options? A Simple Robust Test", *Journal of Finance*, 2003. What follows is from their working paper of June 2002.
+
+**The conditions.** No arbitrage and no trading costs, a constant interest rate and dividend yield. The volatility and the rate of jumps may themselves be random. But they must not explode as the expiry comes close.
+
+**The claim.** The column of the far strike holds for this much larger family of models. At the forward, they allow a share with both kinds of moves any power of $T$ up to $\frac12$. They add a third kind of share, one that moves by jumps only. If such a share makes so many tiny jumps that they add up to an endless distance, its options at the forward price can fade almost as if it moved without gaps. So a far strike shows whether there are jumps, and the strike at the forward cannot prove that there are small moves.
+
+**The picture.** They plot $\log(P/T)$ against $\log T$ for strikes at fixed distances, and call it a <Term id="term-decay-plot">term decay plot</Term>. Theirs shows puts at the forward price and about 3, 6 and 9% below it, computed from the quotes of options out of the money. If jumps are priced, the line of a far strike becomes level near expiry. If not, it drops ever more steeply as expiry comes near. To read off slope and bend, they fit a quadratic curve. In the models that they simulated, the pattern of the limit was visible for options with 20 days or less.
+
+**The finding.** For options on the S&P 500 from April 1999 to May 2000, they report that small moves were present throughout, while the jump part was strong at some times and hardly there at others.
+
+Two things belong to it. The statements are about the limit, while their data stop shortly before it: options with five business days or less were left out. And it is about $\mathbb Q$. What prices contain is what buyers and sellers agree to pay for. Whether jumps are *possible* at all is the same under both measures. How often they come need not be.
+
+</Maths>
+
+<Animation title="Four weeks, then one">
+
+Two thousand futures of the same share. Watch the orange ones.
+
+<SceneBySlug slug="thrown-ones-stay" />
+
+The blue cloud closes like $\sqrt T$. The orange dots become fewer like $T$, and they stay where they are. A strike at 80 is soon out of reach for the cloud, and never for the thrown ones. That is the proposition as a picture.
+
+</Animation>
+
+<QuantUse title="Reading a price list, and living with the gap">
+
+**Reading the smile.** Which side is lifted, and how early before expiry, tells you which jumps the prices contain.
+
+<SceneBySlug slug="sheet-curls-up" />
+
+**Charging for it.** For a far put with days to run, a volatility says little. Two other things make the price: how often, and how far.
+
+**Carrying it.** The seller cannot copy the option with shares. What helps are other options, because they have the same kind of gap: a put bought at a lower strike cuts off the worst part. What is left is a matter of size. The rule is not "how much do I expect to earn" but "how much do I lose if the jump comes tonight".
+
+**Looking for jumps in prices.** Here is the test of the last section, on two made-up shares.
+
+<SceneBySlug slug="two-ways-to-fade" />
+
+<InYourPapers>
+
+The proposition speaks about $T \to 0$. What would you have to know before you apply it to a price with a week to run? How many typical moves away is each strike that you plan to use, at each of your expiries? If a line is neither level nor steep, what can you say, and what not? Which conditions of Carr and Wu can you check in your data, and which do you have to assume? Prices come in steps, and you may drop the smallest ones. What does each of the two do to a line on logarithmic axes?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Money for nothing?">
+
+<Compare title="A put that cannot pay">
+
+<Without>
+
+"A client wants puts 20% below, for one week, on 10,000 shares, and offers 40. The share moves 3.3% in a typical week. This strike is more than six typical moves away, and our model says the put is worth 0.00. **We sell. It is 40 for nothing.**"
+
+</Without>
+
+<With>
+
+"This price has nothing to do with typical moves. With one jump in two years, the put is worth 130. It pays in about one week of 500, and then it pays 65,000 on average. **At 40 we do not sell.** If we sold it every week, we would look clever for years."
+
+</With>
+
+</Compare>
+
+<Compare title="Overpriced protection">
+
+<Without>
+
+"In our records the share jumps once in two years. With that, a 30-day put 10% below is worth 0.262. The market pays 0.447. It is mispriced, and we collect the difference. **Sell 100,000 puts and earn 18,500.**"
+
+</Without>
+
+<With>
+
+"A price of 0.447 fits one jump a year, or jumps that are twice as deep. Neither is a mistake. It is what others pay to be rid of this risk, and I can only earn it by carrying the risk. If the share falls to 70, each put costs me 20. **With 50,000 that I can afford to lose, I sell 2,500 puts and not 100,000.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: prices by simulation only">
+
+<ModelStep step="modelling">
+
+<Look at="thrown-ones-stay" step={0}>
+
+We are modelling the price of a share at expiry, under a pricing measure that we choose. The decision: what to charge for options that ordinary moves cannot bring into the money, and how many of them to sell.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Prices can jump past a strike. Announcements and nights without trading are enough for that.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The jump sizes are normal in the logarithm. A handful of jumps cannot confirm it, and the price of a far put depends on it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The jumps are independent and come at a constant rate, and the volatility between them stays the same. After a large fall, more large moves tend to follow, and the volatility rises. Lessons 14.7 and 19.7 repair one part each.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The rate and the sizes under $\mathbb Q$ are known. They are a choice, or an estimate from other option prices.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T = F\exp\Bigl(&-\bigl(\lambda k + \tfrac{\sigma^2}2\bigr)T \\
+&+ \sigma\sqrt T\,Z + \sum_{i=1}^{N_T} J_i\Bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward price for the expiry | currency | 100 |
+| $\sigma$ | Volatility between jumps | per square root of a year | 0.20 |
+| $\lambda$ | Jumps under $\mathbb Q$ | per year | 0.5 |
+| $m$, $s$ | Mean and spread of the log jump | none | −0.10, 0.15 |
+| $k$ | Average relative jump | none | −0.085 |
+| $N_T$ | Number of jumps until $T$ | count | random |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`k = \htmlData{term=average}{e^{m + s^2/2} - 1}`,
+    String.raw`\text{small} = \htmlData{term=drift}{-\bigl(\lambda k + \tfrac{\sigma^2}2\bigr)T} + \htmlData{term=moves}{\sigma\sqrt T\,Z}`,
+    String.raw`\text{jumps} = \htmlData{term=jumps}{\textstyle\sum_{i=1}^{N_T} J_i}`,
+  ]}
+  terms={[
+    { id: 'average', label: 'Average relative jump' },
+    { id: 'drift', label: 'Drift that gives the jumps back' },
+    { id: 'moves', label: 'Small moves' },
+    { id: 'jumps', label: 'Sum of the jumps' },
+  ]}
+  lines={[
+    { code: 'k = np.exp(m + sd**2 / 2) - 1', term: 'average' },
+    { code: 'count = rng.poisson(rate * T, n)' },
+    { code: 'small = (-rate * k', term: 'drift' },
+    { code: '         - sigma**2 / 2) * T', term: 'drift' },
+    { code: 'small += sigma * np.sqrt(T) * Z', term: 'moves' },
+    { code: 'jumps = m * count \\', term: 'jumps' },
+    { code: '  + sd * np.sqrt(count) * Z2', term: 'jumps' },
+  ]}
+/>
+
+As in lesson 8.8, the sum of all jumps of one future is drawn in one go.
+
+<PythonCell cell={cells.fade} />
+
+Read the first column from below: 1.30, 2.75, 4.15, 5.78. Up to the noise of the simulation, it is the price list of the opening question. The second column is a share with the same variance per year and no jumps. It has a price at four weeks and none at one week.
+
+The next cell keeps the share and changes only the weights of its jumps.
+
+<PythonCell cell={cells.choice} before={[cells.fade]} />
+
+The average price at expiry is 100 in all three worlds, so none of them offers an arbitrage in the share. The put 10% below costs 0.26 in one and 0.44 to 0.45 in the others. The call at the forward price hardly notices. **Two quite different choices give the same put price**, so this one price cannot say whether jumps are frequent or deep.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.fade]} />
+
+The one-year call with jumps should be 11.6617, the number of lesson 8.8. The simulation finds it within two standard errors. The last lines test the proposition: price divided by time goes from 0.762 at 28 days to 0.654 at two days, and the limit is 0.649. Two days is close. **At 28 days the limit is still 17% away**, for a strike as far as this one.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.fade]} />
+
+- **For the far put, the spread of the jumps matters most:** a quarter more of it adds about 60%. The volatility between jumps adds 2%.
+- **For the call at the forward, it is the other way round.** Volatility is almost everything.
+- The put 10% below with a month to run needs both. It is the hardest of the four to price.
+
+All rows use the same random numbers before and after the change. Only the row of the jump rate cannot do this fully, since other futures jump. With another seed its first two numbers move by some four points.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> market. The share really jumps 0.5 times a year. The option prices are made as if it jumped once a year, because buyers pay for more than the average loss. We have ten years of the share, and nine quotes of far puts with errors of 5%.
+
+<PythonCell cell={cells.fit} before={[cells.fade]} />
+
+- **The record is nearly silent.** It shows 0.7 jumps a year, give or take 0.5. That fits 0.5 and 1.0 alike.
+- **The prices speak plainly, about another number.** With the right sizes they give 1.08 a year. The truth is 1.0, and the stated error of 0.02 does not reach it. That error covers only the noise in the quotes. The rest comes from the shortcut in the code, which uses the limit of the proposition at 5 to 10 days. For strikes this far away that error is small. With a strike 3% below and a week to run, the same shortcut would give twice the true rate, because small moves reach that strike too.
+- **The sizes had to be known.** With other sizes the rate comes out as 1.06 or 1.02, and only the typical miss of 20% or 10% gives them away. With fewer strikes, nothing would.
+- What the model cannot explain: *why* the market charges for twice as many jumps as there are.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape.** Far prices that fade with the time, a smile that is steep in the last weeks and flat in the long run: these follow from jumps at a finite rate, whatever their numbers are.
+
+**Do not trust the numbers** as facts about the share. They are a choice of the pricing measure, or a reading of other prices.
+
+**What I would do differently because of this:** limit positions in far options by the loss at a jump, and never by the volatility of the past weeks.
+
+<SaveModel id="14.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.9 Jump-diffusion: Merton" file="14-9-a-share-that-jumps" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the model leaves the market">
+
+**Long expiries.** With independent jumps, the smile flattens quickly as the expiry moves away. If the smile in the quotes stays bent for longer, this model cannot follow it. A volatility that is random itself can (lesson 14.7), and a model can have both.
+
+**Jumps that come in groups.** One jump can raise the chance of the next. Then the rate is not constant, and one bad day says something about the week after it. Lesson 19.7 has a model.
+
+<Look at="two-ways-to-fade" step={2}>
+
+**The limit is not today.** A strike that is 3% away with a week to run is less than one typical move away. There the slopes of the two shares are 0.38 and 0.36. Without jumps and with a constant volatility, the slope is about $\frac12 + \frac12 d^2$ for a strike that is *several* typical moves $d$ away. For closer strikes it is smaller than that. It grows large only if $d$ does.
+
+</Look>
+
+**Prices too small to be quoted.** Far options near expiry cost little, and exchanges round prices to a smallest step. A price that cannot fall below that step looks as if it had stopped fading.
+
+**Too few hits.** In the first cell, only about 2,000 of a million futures reach the strike of 80 within a week. A simulation with 10,000 paths would see twenty and call it a price. Lesson 15.2 shows how to send more paths to where they are needed.
+
+**Two sets of numbers for one smile.** A few large jumps, or many small ones with less volatility between them: over the strikes that are traded, both can look alike. Lesson 15.9 is about this.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The drift of quiet days">
+
+Under $\mathbb Q$ a share jumps 4 times a year, and every jump has the log size −0.03. The interest rate is 5%. (a) What is $k$? (b) At which rate does the share drift between the jumps? (c) How likely is a year without any jump, and is that a good year?
+
+<Hint>
+
+$\lambda k$ is what the jumps bring in a year on average. The number of jumps has a Poisson distribution.
+
+</Hint>
+
+<Solution>
+
+(a) $e^{-0.03} - 1 = -2.96\%$.
+
+(b) $0.05 + 4 \times 0.0296 = 16.8\%$ a year.
+
+(c) $e^{-4} = 1.8\%$. In such a year the share grows by 16.8% on average and not by 5%. The other years pay for it. A seller of puts who sees only quiet years mistakes this drift for skill.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two price lists">
+
+Puts 20% below the forward price, on 100 shares each. All prices are made up.
+
+| Weeks to run | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| Share A | 1.30 | 2.70 | 4.20 | 5.80 |
+| Share B | 0.0003 | 0.13 | 1.19 | 3.91 |
+
+(a) Which prices contain jumps? (b) For A, find the slope of $\log(P/T)$ against $\log T$ between one and two weeks. (c) Use the proposition to estimate the jump rate times the average payoff of a jump, per share. (d) Assume that every jump of A takes the share to 70. How often do the prices let it jump? What if jumps go only to 78?
+
+<Hint>
+
+(b) $\log(P/T)$ changes by $\log(2.70/1.30) - \log 2$. (c) Work with one share and with years.
+
+</Hint>
+
+<Solution>
+
+(a) A. From one to four weeks its price grows by a factor of 4.5, which is close to 4. The price of B grows by a factor of more than ten thousand. B can only get there with time.
+
+(b) $\log(2.70/1.30)/\log 2 - 1 = 0.05$, close to level.
+
+(c) One share, one week: $0.013 \div (7/365) = 0.68$ per year.
+
+(d) A jump to 70 pays 10, so the rate is 0.068, about once in 15 years. A jump to 78 pays 2, and the rate is 0.34, once in 3 years. **The prices of one strike fix the product and not its two factors.** For more, you need other strikes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `split_reward(mu, r, sigma, rate, k, rate_q, k_q)`. It splits what a share earns above the bank rate into a part for its jumps and a part for its small moves.
+
+<PythonCell cell={cells.split} />
+
+<Hint>
+
+Start from the equation after the theorem. The part for the jumps compares the average fall per year in the real world with the one in prices.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.split.solution} />
+
+In the example 4.25 of the 5 points are for the jumps. If the jumps carry the same weight in both measures, their part is 0, and $\theta = (\mu - r)/\sigma$, as in lesson 11.1.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Hedge me a jump">
+
+"You have sold a one-week put far out of the money, and the share can jump. How do you hedge it?"
+
+<Hint>
+
+Say first what cannot be done, then what helps, then what is left.
+
+</Hint>
+
+<Solution>
+
+Not with the share. The delta of this put is close to zero, so a delta hedge holds almost nothing, and the jump goes past it. A larger short position would gain at a small fall and still lose at a deep one. It would also lose in every week that ends higher.
+
+Options help, because they bend in the same way. A put bought at a lower strike limits the loss. If I also buy puts near my own strike, little is left, and little is earned.
+
+What remains is a risk that I carry. So I size the position by the loss after a jump of, say, 30%, and I charge more than the average loss. That surcharge is the jump premium. It is also why my price can differ from the one of the bank next door without any arbitrage: the pricing measure is not unique.
+
+A strong answer adds that the volatility on the screen is a poor guide here. For this put the inputs are the rate and the size of the jumps.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The slope of the smile in the last days">
+
+Show that near expiry the slope of the smile at the forward price is
+
+$$
+\frac{\partial\sigma_{\text{imp}}}{\partial\log K} \to \frac{\lambda k}{\sigma}, \qquad T \to 0 .
+$$
+
+Do it by finding $\mathbb Q(S_T < F)$ twice, up to terms of the size of $\sqrt T$: (a) from the model, where the chance of a jump is of the size of $T$ and can be left out, and (b) from the smile. On a smile, lesson 14.5 shows that this chance is $N(-d_2)$ plus a term from the slope, $F\sqrt T\,\varphi(d_1)\,\sigma'(K)$. (c) Work it out for the example and compare with −0.20 at one day and −0.14 at 30 days.
+
+<Hint>
+
+(a) Without a jump, $\log(S_T/F)$ is normal with mean $-(\lambda k + \frac12\sigma^2)T$. Near zero, $N(x) \approx \frac12 + \varphi(0)\,x$.
+
+</Hint>
+
+<Solution>
+
+(a) $\mathbb Q(S_T < F) \approx N\Bigl(\dfrac{(\lambda k + \frac12\sigma^2)\sqrt T}{\sigma}\Bigr) \approx \dfrac12 + \varphi(0)\sqrt T\Bigl(\dfrac{\lambda k}{\sigma} + \dfrac\sigma2\Bigr)$.
+
+(b) At $K = F$, $-d_2 = \frac12\sigma\sqrt T$, because the implied volatility there tends to $\sigma$. So the chance is about
+
+$$
+\frac12 + \varphi(0)\sqrt T\,\Bigl(\frac\sigma2 + F\,\sigma'(K)\Bigr) .
+$$
+
+At $K = F$, $F\,\sigma'(K)$ is the slope in $\log K$. Comparing the two lines, $\sigma/2$ cancels, and the slope is $\lambda k/\sigma$.
+
+(c) $0.5 \times (-0.085)/0.20 = -0.21$. That is 0.21 volatility points for each percent of the strike. At one day the slope is −0.20, at 30 days −0.14.
+
+The result has a plain reason. In a week without a jump, which is nearly every week, the share drifts *up* faster than its forward price, because it is being paid for jumps that did not come. So it ends above the forward more often than not, and the smile must tilt to say so. The part far from the forward behaves differently: there the implied volatility grows without limit.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Between jumps the share drifts at $r - \lambda k$ under $\mathbb Q$.** Quiet times give back what the jumps take.
+- **A share that jumps by many sizes cannot be hedged with itself.** The market is incomplete, and the pricing measure is a choice.
+- **The rate of jumps in prices is not the rate of the past.** The difference is a premium for a risk that somebody carries.
+- **Jumps lift the smile on the side to which they go,** most in the last weeks, little after a year.
+- **Far from the forward, near expiry:** with jumps the price goes like $T$, without them like $e^{-c/T}$. At the forward it goes like $\sqrt T$ in both cases.
+- **On the chart of $\log(P/T)$ against $\log T$,** level means jumps and steep means none. This is a statement about the limit.
+- **Limit far positions by the loss at a jump.**
+
+This lesson builds on 8.8 (jumps), 7.8 (changing the measure) and 14.3 (reading a smile). Lesson 14.7 makes the volatility random instead, 15.2 simulates rare events, 15.9 fits such models to prices, and 18.11 looks at tails in the real world.
+
+<FinishLesson id="14.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

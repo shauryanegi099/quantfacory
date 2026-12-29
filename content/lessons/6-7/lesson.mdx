@@ -1,0 +1,690 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You know where a random path was at two moments. What can you say about the time in between?
+
+</Question>
+
+<Intuition title="Home by six">
+
+A cat leaves the door at two o'clock and wanders up and down the street. At six it sits at the door again. Nobody saw it in between.
+
+Without the second sighting, its place becomes less and less certain. With it, the uncertainty must go away again before six. How large is it at four?
+
+<SceneBySlug slug="home-by-six" />
+
+The possible walks form a lens. A path of this kind, with both ends held fast, is a <Term id="brownian-bridge">Brownian bridge</Term>.
+
+Prices are like the cat. You see a closing price, and then another. Contracts often depend on what happened in between.
+
+</Intuition>
+
+<RealWorld title="Two clues about four o'clock">
+
+Suppose the cat has no plan, and in one hour it typically gets 100 metres away from where it was. That is a variance of 10,000 for each hour.
+
+There are two clues about its place at three o'clock.
+
+- **From the start:** one hour after the door, a variance of 10,000.
+- **From the end:** three hours before the door, a variance of 30,000.
+
+Lesson 3.4 showed how two independent clues combine: one divided by the variance adds up. Here $1/10{,}000 + 1/30{,}000 = 1/7{,}500$. So the variance is 7,500, a typical distance of 87 metres.
+
+| Time | From the start only | Both clues |
+|---|---:|---:|
+| 3:00 | 100 m | 87 m |
+| 4:00 | 141 m | 100 m |
+| 5:00 | 173 m | 87 m |
+| 6:00 | 200 m | 0 m |
+
+At four both clues have a variance of 20,000. Two equally good clues halve the variance, and $\sqrt{10{,}000} = 100$. **The second sighting works backwards in time: it tells you about hours that are already over.**
+
+</RealWorld>
+
+<Maths title="Hold both ends, and halve the gap">
+
+### The path without its straight line
+
+Let $B$ be a standard <Term id="brownian-motion">Brownian motion</Term> on the time from 0 to $T$. Take away the straight line that leads to its end point:
+
+$$
+b_t = B_t - \frac tT\,B_T .
+$$
+
+This path starts at 0 and ends at 0. Turned round, $B_t = \frac tT B_T + b_t$: a line and what happens around it.
+
+<Statement kind="Theorem" name="Brownian bridge">
+
+(a) The path $b$ is independent of the end point $B_T$. It is a <Term id="gaussian-process">Gaussian process</Term> with mean 0 and, for $s \le t$,
+
+$$
+\operatorname{Cov}(b_s, b_t) = \frac{s\,(T-t)}{T} .
+$$
+
+(b) Let $X_t = x + \mu t + \sigma B_t$ with constant $\mu$ and $\sigma > 0$. Given that $X_T = y$, the path is
+
+$$
+X_t = x + \frac tT\,(y - x) + \sigma\,b_t .
+$$
+
+So $X_t$ is normal with mean $x + \frac tT(y-x)$ and variance $\sigma^2\,\frac{t(T-t)}{T}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The rest has nothing to do with the end.**
+
+$$
+\operatorname{Cov}(b_t, B_T) = t - \frac tT\,T = 0 .
+$$
+
+<Why>
+
+$\operatorname{Cov}(B_t, B_T) = \min(t,T) = t$ from lesson 6.2, and $B_T$ has variance $T$. All values of $b$ together with $B_T$ are weighted sums of values of $B$, so they are jointly normal. For jointly normal numbers covariance 0 means independence.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The covariance.** For $s \le t$,
+
+$$
+\begin{aligned}
+\operatorname{Cov}(b_s, b_t) &= s - \frac{ts}{T} - \frac{st}{T} + \frac{st}{T^2}\,T \\
+&= s - \frac{st}{T} = \frac{s\,(T-t)}{T} .
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out, and use $\min$ four times. With $s = t$ this is the variance $t(T-t)/T$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in the end point.** From $X_T = y$ follows $\sigma B_T = y - x - \mu T$. So
+
+$$
+\begin{aligned}
+X_t &= x + \mu t + \frac tT\,(y - x - \mu T) + \sigma\,b_t \\
+&= x + \frac tT\,(y-x) + \sigma\,b_t .
+\end{aligned}
+$$
+
+<Why>
+
+We replaced $B_t$ by $\frac tT B_T + b_t$. Knowing $B_T$ does not change the law of $b$, because the two are independent. That is why we may put in the value and leave $b$ as it is.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Two things have vanished. The width does not contain $x$ or $y$. And the drift $\mu$ is gone: **once you know both ends, it no longer matters how strongly the path was pulled.**
+
+Halfway, at $t = T/2$, the variance is $T/4$. For the cat this is $10{,}000 \times 4/4$, and we are back at 100 metres.
+
+### The midpoint rule
+
+Now take two known points $p$ and $q$ of the path, a time $h$ apart. The same theorem holds between them, because Brownian motion starts afresh at every known time. The middle is
+
+$$
+\frac{p+q}{2} + \sigma\,\frac{\sqrt h}{2}\,Z ,
+$$
+
+with a new standard normal $Z$. This is the <Term id="bridge-midpoint">midpoint rule</Term> for random paths. (The rule of the same name in lesson 0.4 is about areas.) The new point splits one gap into two, and you can go on in each of them.
+
+### Lévy's construction
+
+Lesson 6.2 left a question open: is there a path with all four properties of Brownian motion? We can now build one on the time from 0 to 1. This is <Term id="levy-construction">Lévy's construction</Term>.
+
+- **Round 0:** draw $B_1$, a standard normal, and join it to 0 by a straight line.
+- **Round $n$:** there are $2^{n-1}$ straight pieces, each lasting $h = 2^{-(n-1)}$. Give each a new middle by the midpoint rule, with its own $Z$.
+
+<SceneBySlug slug="path-by-halving" />
+
+<Statement kind="Theorem" name="Lévy's construction">
+
+With probability 1 the lines of the rounds <Term id="uniform-convergence">converge uniformly</Term>: the largest gap between line and limit, anywhere on the way, goes to 0. The limit is a Brownian motion on the time from 0 to 1.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**At the points that are set, the law is right.** Suppose the moves over all pieces of length $h$ are independent normals with mean 0 and variance $h$. After one more round the moves over the halves are independent normals with mean 0 and variance $h/2$.
+
+<Why>
+
+Let $D = q - p$ be the move over a piece, and $W = \frac{\sqrt h}{2}Z$. The two new moves are $\frac D2 + W$ and $\frac D2 - W$. Each has variance $\frac h4 + \frac h4 = \frac h2$. Their covariance is $\frac h4 - \frac h4 = 0$, and they are jointly normal, so they are independent. Other pieces have their own $D$ and their own $Z$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The size of a change.** In round $n$ each new middle moves by $2^{-(n+1)/2}\,Z$. Let $M_n$ be the largest of these $2^{n-1}$ changes, without sign. Then
+
+$$
+\begin{aligned}
+&P\bigl(M_n > 2^{-(n+1)/2}\,z\bigr) \\
+&\quad \le 2^{n-1}\,e^{-z^2/2} .
+\end{aligned}
+$$
+
+<Why>
+
+$\sqrt h/2 = 2^{-(n-1)/2 - 1} = 2^{-(n+1)/2}$. For a standard normal $Z$ and $z \ge 0$ the chance of $\lvert Z\rvert > z$ is at most $e^{-z^2/2}$. The chance that at least one of many things happens is at most the sum of their chances.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose $z = 2\sqrt{n\ln 2}$.** Then $e^{-z^2/2} = 2^{-2n}$, and the chance is at most $2^{n-1}\,2^{-2n} = 2^{-n-1}$. So from some round on, always
+
+$$
+M_n \le 2^{-(n+1)/2}\;2\sqrt{n\ln 2} .
+$$
+
+<Why>
+
+The expected number of rounds that break the limit is at most $\frac14 + \frac18 + \dots = \frac12$. A number with a finite average is finite with probability 1. So only finitely many rounds break it, and there is a last one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up all that is still to come.** These limits have a finite sum. So after round $n$ the line can move by at most $M_{n+1} + M_{n+2} + \dots$, and this goes to 0.
+
+<Why>
+
+From one round to the next the limit is multiplied by $\sqrt{(n+1)/n}\,/\sqrt2$. That tends to $0.71 < 1$, so the sum is finite like a geometric series. Between two points the change is largest at the new middle, so $M_n$ is the largest change of the whole line.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The limit is a Brownian motion.** It is continuous, starts at 0, is Gaussian with mean 0, and has covariance $\min(s,t)$. By the theorem of lesson 6.2 that is enough.
+
+<Why>
+
+A uniform limit of continuous curves is continuous. At times such as $3/8$ the values are set for good, and by the first step their covariances are right. Every other time is a limit of such times. The path is continuous there, and limits of jointly normal numbers are jointly normal with the limits of the covariances.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This also explains the microscope of lesson 6.3. Points that are set never move, so zooming in adds detail to one path and does not make a new one.
+
+### Was the barrier touched?
+
+<Statement kind="Theorem" name="A touch between two known points">
+
+Let $X$ be a Brownian motion with volatility $\sigma$ and any constant drift. Given $X_0 = x$ and $X_T = y$, both above a level $b$, the chance that the path touches $b$ in between is
+
+$$
+p = \exp\Bigl(-\frac{2\,(x-b)(y-b)}{\sigma^2\,T}\Bigr) .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Leave out the drift.** By part (b) above it plays no role once both ends are known.
+
+<Why>
+
+So we may compute with the path $x + \sigma B_t$, which goes up and down with equal ease.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Flip the path after its first touch.** Paths that touch $b$ and end near $y$ are as likely as paths that end near the mirror point $2b - y$.
+
+<Why>
+
+At the first touch the path stands at $b$ and starts afresh. From there up and down are equally likely, so each path has a mirror image with the same chance. And a path that ends at $2b-y$, below $b$, must have touched $b$ on the way. That one may start afresh at such a random moment is the strong Markov property of lesson 6.5. Lesson 6.6 treats this mirror in full, under the name reflection principle.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide.** Of the paths that end near $y$, the share that touched is the ratio of two normal densities:
+
+$$
+\begin{aligned}
+p &= \frac{\exp\bigl(-(2b-y-x)^2/(2\sigma^2T)\bigr)}{\exp\bigl(-(y-x)^2/(2\sigma^2T)\bigr)} \\
+&= \exp\Bigl(-\frac{2\,(x-b)(y-b)}{\sigma^2T}\Bigr) .
+\end{aligned}
+$$
+
+<Why>
+
+The constants in front are the same and cancel. Put $u = x-b$ and $v = y-b$. Then $(2b-y-x)^2 - (y-x)^2 = (u+v)^2 - (v-u)^2 = 4uv$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If one end lies on the barrier, or the two ends lie on different sides of it, a touch is certain. For a barrier above both ends, use the distances $b - x$ and $b - y$.
+
+</Maths>
+
+<Animation title="Between two closing prices">
+
+The barrier is the thick line. Watch how many paths come back from it as if nothing had happened.
+
+<SceneBySlug slug="between-two-closes" />
+
+The formula is for a path whose moves have the same size at every height. A price with a constant volatility in percent is not of this kind, but its logarithm is. So for prices, measure the distances in logs.
+
+</Animation>
+
+<QuantUse title="A few dates, and all the time between them">
+
+**A pricing desk** simulates a <Term id="barrier-option">barrier option</Term>. The contract is watched all day, but the simulation has one price a month. Checking only these prices misses touches. Instead, the desk multiplies each path by the chance that it was not touched in any gap:
+
+$$
+(1-p_1)\,(1-p_2)\cdots(1-p_{12}) .
+$$
+
+This is allowed because, given the monthly prices, the pieces between them are independent bridges.
+
+**A risk team** has simulated month ends and is asked about 15 March. It need not start again. It fills the gap from the two neighbours, and the new point fits the old path. When a path gets close to a barrier, one can add points there and nowhere else.
+
+**A simulation by halving** draws the end first, then the middle, then the details. The first few random numbers decide the shape. Methods that spread their first numbers with great care can gain from this order (lesson 15.3).
+
+**An analyst with a missing close** may fill it by a straight line. The move over two days is then cut into two equal halves. Without drift, their squares add up to only half of what two real moves would give on average. **A line is the best guess for the missing price, and a poor picture of a path.** Measure volatility only from prices you have.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A certificate, and a list of closing prices">
+
+A share stands at 100. A certificate pays 100 after one year if the share never touches 80 on the way, and nothing otherwise. The interest rate is 3%, the volatility 20%. The bank asks for 76.
+
+<Compare title="Buy the certificate at 76?">
+
+<Without>
+
+"I simulated 200,000 paths with twelve month ends. The value is 78.78, with an error of 0.08. At 76 it is cheap. Buy."
+
+</Without>
+
+<With>
+
+"More paths do not repair what twelve dates cannot see. With the bridge in each gap the value is 73.04. At 76 we would overpay by 3. Do not buy."
+
+</With>
+
+</Compare>
+
+You hold a contract that ends if a share touches a barrier. Yesterday and today it closed 2% above it, and it moves by about 2% a day.
+
+<Compare title="Report the contract as alive?">
+
+<Without>
+
+"Both closes are above the barrier. It is alive. I put it into the report at full value."
+
+</Without>
+
+<With>
+
+"Between two such closes, 13.5% of paths touch the barrier. I look up the low of the day before I report anything."
+
+</With>
+
+</Compare>
+
+The low of the day settles the second question for the past. For days that have not happened, only the formula can help.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is 76 a good price?">
+
+<ModelStep step="modelling">
+
+<Look at="between-two-closes" step={0} />
+
+We are modelling the chance that a share touches 80 at any moment of the year, from only twelve simulated prices. The decision is whether to pay 76 for the certificate.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Between two dates the log price is a Brownian motion with drift. For the short time between them this is a fair picture on ordinary days.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price moves without jumps. A jump over the barrier needs no path that leads to it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is 20% on every day of the year.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+X_{k+1} &= X_k + \Bigl(r - \frac{\sigma^2}{2}\Bigr)\Delta t + \sigma\sqrt{\Delta t}\,Z_k \\
+p_k &= \exp\Bigl(-\frac{2\,X_k X_{k+1}}{\sigma^2\Delta t}\Bigr) \\
+V &= e^{-rT}\,100\;\mathbb E\Bigl[\prod_k (1-p_k)\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Value |
+|---|---|---:|
+| $X_k$ | Log of price over barrier, the distance above it | starts at 0.223 |
+| $r$ | Interest rate, a year | 3% |
+| $\sigma$ | Volatility, a year | 20% |
+| $\Delta t$ | Time between two dates | 1/12 |
+| $p_k$ | Chance of a touch in gap $k$, set to 1 beyond the barrier | computed |
+
+The drift $r - \sigma^2/2$ is the one that is used for prices (lesson 10.2), and not a forecast.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p = \exp\Bigl(-\frac{2\,\htmlData{term=dist}{X_k X_{k+1}}}{\htmlData{term=var}{\sigma^2\Delta t}}\Bigr)`,
+    String.raw`\text{safe} = \htmlData{term=prod}{\textstyle\prod_k (1 - p_k)}`,
+    String.raw`V = \htmlData{term=disc}{e^{-rT}}\,100\;\mathbb E[\text{safe}]`,
+  ]}
+  terms={[
+    { id: 'dist', label: 'Both distances' },
+    { id: 'var', label: 'Variance of the gap' },
+    { id: 'prod', label: 'No touch in any gap' },
+    { id: 'disc', label: 'Value today' },
+  ]}
+  lines={[
+    { code: 'touched = np.exp(-2 * np.maximum(x, 0) * np.maximum(y, 0)', term: 'dist' },
+    { code: '                 / (vol**2 * dt))', term: 'var' },
+    { code: 'safe *= 1 - touched', term: 'prod' },
+    { code: 'D = np.exp(-r * T)', term: 'disc' },
+    { code: 'value = D * pays * safe' },
+  ]}
+/>
+
+`np.maximum(x, 0)` handles the case beyond the barrier: the product is then 0, and the chance of a touch is 1.
+
+<PythonCell cell={cells.price} />
+
+The same random paths give 78.78 and 73.04. The bank asks 76, so the two answers lead to different decisions.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We need a case with a known answer. Without drift in the log price, the chance to touch a level within a year is twice the chance to end beyond it. This is the mirror again: at the first touch, up and down are equally likely.
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+With bridges, **a single step for the whole year** gives the right chance of 26.5%, apart from the noise of the simulation. Looking at the end only finds half of it. Even with 100 steps the plain count is still at 24.0%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How many steps would replace the bridge? And what if the volatility is not 20%?
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+Without bridges the value creeps down: four times as many steps remove only about half of the error. With bridges it is about 73 from the first step on.
+
+**The volatility matters far more.** From 15% to 25% the value falls from 86 to 61. At 15% the certificate would be a good buy at 76. The bridge repairs the mistake of the dates. It cannot repair a wrong volatility.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Does the formula hold for days whose lows we can see? We use <strong>synthetic</strong> prices, so that we know the true volatility of each day. We count the days with a low 2% under the last close that still closed above that level. Then we compare with the sum of the bridge chances, computed from closing prices alone.
+
+<PythonCell cell={cells.fit} before={[cells.price]} />
+
+- **Every day alike:** 101 counted, 117 expected. Chance moves such a count by about 8 or 9. And one price every five seconds misses a few touches as well, about 4 in this setting.
+- **Calm and wild days:** one volatility for all is badly wrong on both kinds. It expects 64 hidden touches on calm days, and there were 10. It expects 26 on wild days, and there were 87.
+- **With the right volatility for each day** the formula says 11 and 89.
+
+So the formula is sound, and its input is the weak point. The average volatility of a year says little about one Tuesday.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+At a volatility of 20% the certificate is worth about 73. **Do not pay 76.**
+
+**Trust the bridge** as the step from a few dates to all-day watching. **Do not trust it for one particular day** if all you know is an average volatility.
+
+**What I would do differently because of this:** I would ask of every simulation what can happen between its dates, before I ask for more paths.
+
+<SaveModel id="6.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.7 The Brownian bridge" file="6-7-brownian-bridge" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the gap holds a surprise">
+
+<Look at="between-two-closes" step={2}>
+
+**The wrong volatility.** It is squared and stands in an exponent. With half the volatility 13.5% becomes 0.03%. Use the volatility of that very span, or treat the result as a rough number.
+
+</Look>
+
+**Jumps.** A bridge is continuous. If news can move the price by 10% in one second and back in the next, the formula misses that way of touching.
+
+**The contract looks only at certain times.** Some barriers are watched only at the daily close. Then the bridge is wrong, and the simulated closes are all you need. Read how the contract is watched before you choose.
+
+**Filled values are not data.** A bridge draws one path that could have been. It is right for a simulation. In a history of real prices it invents numbers, and a result must not rest on them.
+
+**Two barriers, or two linked shares.** Each needs its own formula. Multiplying the chances for one barrier each is in general wrong, because the touches are not independent.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One day after the start">
+
+A price is a Brownian motion with a volatility of 2 a day. It was 100 at the start and 106 four days later. What are the mean and the standard deviation of the price one day after the start?
+
+<Hint>
+
+The mean lies on the straight line. The variance is $\sigma^2\,t(T-t)/T$ with $T = 4$.
+
+</Hint>
+
+<Solution>
+
+Mean: $100 + \frac14 \times 6 = 101.5$. Variance: $4 \times \frac{1 \times 3}{4} = 3$, so the standard deviation is 1.73.
+
+Without the later price it would have been a mean of 100, if there is no drift, and a standard deviation of 2.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Twice the volatility">
+
+A share closes 3% above a barrier and the next day 2% above it. The volatility for one day is 1.5%. How likely was a touch in between? And what if the volatility was 3%?
+
+<Hint>
+
+Everything is in percent, so the units cancel. If $\sigma$ doubles, what happens to the exponent?
+
+</Hint>
+
+<Solution>
+
+$\exp\bigl(-\frac{2 \times 3 \times 2}{1.5^2}\bigr) = e^{-5.33} = 0.48\%$.
+
+With 3% the exponent is four times smaller: $e^{-1.33} = 26.4\%$. That is the fourth root of the first answer. From "forget it" to "one in four", only by the volatility.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `add_midpoints(path, h, z)`: one round of Lévy's construction. The path has its points a time `h` apart, and `z` holds one standard normal number for each gap. The function gives back the path with all midpoints put in. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+A path of $n$ points has $n-1$ gaps, so $2n-1$ points come back. `out[::2]` are the places 0, 2, 4 and so on, and `out[1::2]` those in between.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The example ends with the sum of the squared moves. It is near 1, the length of the time. Lesson 6.4 explains why.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Pinned at three">
+
+"$B$ is a standard Brownian motion, and I tell you that $B_3 = 0$. What is the correlation between $B_1$ and $B_2$? Are the moves over separate spans still independent? And what changes if I say $B_3 = 5$?"
+
+<Hint>
+
+Use the covariance $s(T-t)/T$ with $T = 3$. For the moves, think about what the three of them must add up to.
+
+</Hint>
+
+<Solution>
+
+$\operatorname{Cov} = \frac{1 \times (3-2)}{3} = \frac13$. Both variances are $\frac{1 \times 2}{3} = \frac23$. So the correlation is $\frac12$. Without the news it would be $\sqrt{1/2} = 0.71$.
+
+**The moves are no longer independent.** The three moves add up to 0, so if one is large, the others must make up for it. For the first two,
+
+$$
+\operatorname{Cov}(b_1,\ b_2 - b_1) = \tfrac13 - \tfrac23 = -\tfrac13 ,
+$$
+
+a correlation of $-\frac12$.
+
+**With $B_3 = 5$** the means change to $5/3$ and $10/3$. All covariances stay as they are. A strong answer gives the reason: the path less its line is independent of the end point.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The highest point in one draw">
+
+A path with volatility $\sigma$ goes from $x$ to $y$ in the time $T$. Let $M$ be its highest point. Find $P(M \ge m)$ for $m \ge \max(x,y)$. Show how to draw $M$ exactly from one uniform number $U$. Then find the average of $M$ for $x = y = 0$ and $\sigma = T = 1$.
+
+<Hint>
+
+$M \ge m$ is a touch of the level $m$. Set the formula equal to $U$ and solve a quadratic equation for $m$. For the average, use $\mathbb E[M] = \int_0^\infty P(M \ge m)\,dm$.
+
+</Hint>
+
+<Solution>
+
+**The law.** The path is continuous and starts at or below $m$. So its highest point is at least $m$ if and only if it touches $m$:
+
+$$
+P(M \ge m) = e^{-2(m-x)(m-y)/(\sigma^2T)} .
+$$
+
+**One draw.** This function falls from 1 to 0 as $m$ goes from $\max(x,y)$ to infinity. By the inverse transform (lesson 2.3), solve $P(M \ge m) = U$:
+
+$$
+(m-x)(m-y) = -\tfrac12\,\sigma^2T\ln U .
+$$
+
+The larger solution is
+
+$$
+\begin{aligned}
+M &= \tfrac12\,(x + y) \\
+&\quad + \tfrac12\sqrt{(y-x)^2 - 2\sigma^2T\ln U} .
+\end{aligned}
+$$
+
+Since $\ln U < 0$, the root is larger than $\lvert y - x\rvert$, so $M$ is above both ends, as it must be.
+
+**The average.** $\int_0^\infty e^{-2m^2}\,dm = \frac12\sqrt{\pi/2} = \sqrt{\pi/8} = 0.627$.
+
+This gives the exact highest price between two simulated dates without a single extra step. Contracts that pay on the highest price of a year use it (lesson 13.4).
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A Brownian bridge** is Brownian motion with both ends known: a straight line plus a path that starts and ends at 0.
+- **The uncertainty is a lens:** variance $\sigma^2\,t(T-t)/T$, largest halfway. It does not depend on where the ends are, nor on the drift.
+- **Midpoint rule:** the average of the two neighbours, plus a normal with variance $\sigma^2h/4$.
+- **Lévy's construction** fills in midpoints for ever. The largest changes have a finite sum, so the lines settle on a continuous path. Brownian motion exists.
+- **A barrier between two dates:** $\exp\bigl(-2(x-b)(y-b)/(\sigma^2T)\bigr)$. It repairs a simulation with few dates.
+- **Its weak point is the volatility** of that very span, and a price that jumps.
+
+This lesson builds on 6.2 (definition and covariance). Lesson 6.6 treats the mirror argument in full. Barrier options come in 13.2, and pricing by simulation in 15.1.
+
+<FinishLesson id="6.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

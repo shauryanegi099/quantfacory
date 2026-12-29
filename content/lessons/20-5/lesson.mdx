@@ -1,0 +1,570 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You buy the shares with the lowest price in your file. In the simulation this wins 11% a year, though all returns are pure chance. You change the future, and the signal does not move. Where is the future hiding?
+
+</Question>
+
+<Intuition title="The reminder">
+
+A library wants to know which loans will come back late. It gives a computer all old loans with everything that is stored about them. The forecast is right nearly every time.
+
+The computer has found one column: "reminder sent". The library sends reminders to people who are late. On the day of the loan, that column is empty.
+
+This is <Term id="leakage">leakage</Term>: the model has used something that nobody has at the moment of the forecast. The column was not wrong. It was filled in **later**.
+
+An input of a model is called a <Term id="feature">feature</Term>. For each one there is a single question: **could I have written down this number, in this form, at that moment?** The words "in this form" are the hard part.
+
+<SceneBySlug slug="answer-in-the-average" />
+
+The library has a second idea: the share of late loans per member. For someone with four loans, the loan in question is a quarter of that share. The answer sits inside an average, and the column looks like honest history.
+
+</Intuition>
+
+<RealWorld title="Two shares, by hand">
+
+In year 1 two shares cost the same. A split of 2 for 1 turns each share into two of half the price. A file that is adjusted for splits divides all **earlier** prices by two.
+
+| | A | B |
+|---|---:|---:|
+| Price paid in year 1 | 40 | 40 |
+| Later splits, 2 for 1 | three | none |
+| Price today | 60 | 35 |
+| One old share is worth | 480 | 35 |
+| **Year 1 in today's file** | **5** | **40** |
+
+One share of A became eight, so it is worth $8 \times 60 = 480$. In the file the first price is $40/8 = 5$, and the return from 5 to 60 is right.
+
+Now sort by the price of year 1. In the file A is cheap and B is dear. "Buy the cheap one" picks the winner. In year 1, nobody could have told them apart by the price.
+
+**The file is correct, and still it knows the future.** A was split three times because it rose.
+
+</RealWorld>
+
+<Maths title="How much a leak is worth">
+
+### The own answer in an average
+
+<Statement kind="Theorem" name="A share of the answer">
+
+Let $y_1, \dots, y_k$ be uncorrelated with equal variance $\sigma^2 > 0$, and $\bar y$ their average. Then
+
+$$
+\operatorname{corr}(\bar y, y_i) = \frac{1}{\sqrt k} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The covariance** is $\sigma^2/k$.
+
+<Why>
+
+Only the term $y_i/k$ in the average is correlated with $y_i$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The spreads** are $\sigma/\sqrt k$ and $\sigma$. The ratio is $1/\sqrt k$.
+
+<Why>
+
+This is the variance of an average of uncorrelated terms, from lesson 3.1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Squared, the leak explains the share $1/k$. A group of 200 rows still gives 0.5%, as much as the 20 true signals of lesson 20.1 together.
+
+### A file that is rewritten
+
+Let $P_t$ be the price paid on day $t$. Let $C_t$ count the shares that one share of the first day has become by day $t$. On the last day $T$ the supplier writes
+
+$$
+A_t = P_t\,\frac{C_t}{C_T} .
+$$
+
+The factor $C_t/C_T$ holds all splits **after** day $t$.
+
+<Statement kind="Theorem" name="Ratios are safe">
+
+Let a feature of day $t$ be computed from the prices $A_s$ with $s \le t$ of one share. If it does not change when all these prices are multiplied by the same positive number, it needs no split after day $t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Each price is** $A_s = \frac{1}{C_T}\,(P_s C_s)$. The bracket is known on day $s$.
+
+<Why>
+
+The future enters only through $C_T$, and this number is the same for all days.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the feature is the same** if it is computed from $P_s C_s$, which was known on day $t$.
+
+<Why>
+
+Multiplying all prices by $C_T$ does not change it, by assumption.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Returns, the distance from an average in percent, and a typical daily move in percent are safe. The price itself, "costs less than 5", and a difference in money are not.
+
+### The label has dates too
+
+In lesson 20.4 every label had the same length. Traders often close a position early, at a set gain or a set loss. The <Term id="triple-barrier">triple-barrier label</Term> copies this: it says which wall comes first, the upper one, the lower one or a time limit.
+
+<Statement kind="Theorem" name="The wait for a wall">
+
+A walk with fair steps of $\pm1$ starts in the middle between walls at $+w$ and $-w$, where $w$ is a whole number. On average it needs $w^2$ days to reach one of them.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Let $m(x)$ be the average wait from place $x$.** After one day the walk is one step up or down, so $m(x) = 1 + \frac12 m(x-1) + \frac12 m(x+1)$, and $m(\pm w) = 0$.
+
+<Why>
+
+One day passes in any case. Then the wait starts again from the new place. The average wait is finite, because $2w$ steps in the same direction always end the walk, and they come sooner or later.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The solution is** $m(x) = w^2 - x^2$. At $x = 0$ it is $w^2$.
+
+<Why>
+
+The average of $(x-1)^2$ and $(x+1)^2$ is $x^2 + 1$. So the right side is $1 + w^2 - x^2 - 1$. At the walls it is zero, and the equations have only one solution.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+</Maths>
+
+<Animation title="When does the answer arrive?">
+
+<SceneBySlug slug="first-wall" />
+
+Two things follow. **Purging needs the last day of each single label**, and problem 3 of lesson 20.4 is the tool. And if the walls are set as a multiple of the typical move, that move must be measured with past days only.
+
+López de Prado describes these labels in the paper that lesson 20.4 names. He objects to labels with one fixed threshold for all days. A move of 1% is large in a calm month and nothing in a wild one.
+
+The same paper measures how much of a label is its own. On each day of its life, a label gets one divided by the number of labels alive. The average of this over its days is its uniqueness. The Python below finds 0.10 for our setting, so 1,000 rows hold about 100 labels' worth of days.
+
+</Animation>
+
+<QuantUse title="Seven doors">
+
+| Where the future gets in | Example | See |
+|---|---|---|
+| Date | A figure filed under its quarter | 4.5 |
+| Rewriting | Prices adjusted for later splits | here |
+| Scaling | Mean and spread of the whole file | 19.1 |
+| Choosing | The ten best columns, found on all rows | here |
+| Own answer | Group average with the row itself | here |
+| List | Only companies that still exist | 19.2 |
+| Neighbours | Labels that share days | 20.4 |
+
+**How large are they?** Take a price of pure chance over ten years. Scale it with the mean and spread of the whole file. Hold it when it looks low and bet against it when it looks high, in proportion to the distance. On average over many made-up files the yearly ratio is about 0.5, from nothing.
+
+**Data should be stored with two dates**: the day that a number is about, and the day on which you could read it. This is <Term id="point-in-time">point-in-time</Term> data. A corrected number is a new row and does not replace the old one.
+
+Now the leak of the question.
+
+<SceneBySlug slug="rewritten-prices" />
+
+**Why does the usual test miss it?** Lesson 4.5 changes the end of the file and looks whether the past of the signal moves. Here it does not move. The supplier did the rewriting before you got the file. The test can only find a leak in **your** code.
+
+Leaks are common in research. Sayash Kapoor and Arvind Narayanan [collect reviews](https://reproducible.cs.princeton.edu/) of published work. In May 2024 their list had 30 fields and 648 papers that were affected.
+
+<InYourPapers>
+
+Neither paper trains a model, but both start from files that somebody else made. Is there a column that was corrected or adjusted after the day it describes? How would you find out, if you had only one version of the file? Did you leave out any days, strikes or contracts, and could that decision have been made on the day itself?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two good scores">
+
+<Compare title="Buy what is cheap">
+
+<Without>
+
+"Shares below 5 have beaten shares above 50 in nearly every year of our file. The code uses only past prices, and the test for look-ahead passes. We open a fund for low-priced shares."
+
+</Without>
+
+<With>
+
+"The prices are adjusted for splits. Many shares below 5 did not cost 5 at the time. They are cheap in the file because they rose later and were split. By the prices that were paid, the gain is zero. There is no fund, and price levels are banned from our feature list."
+
+</With>
+
+</Compare>
+
+<Compare title="Ten columns out of a thousand">
+
+<Without>
+
+"We screened 1,000 columns and kept the 10 best. Then we tested the model with clean blocks. It explains 5.5%. The test is honest, so we go live."
+
+</Without>
+
+<With>
+
+"The test was honest, but the screening had seen its answers. With the screening repeated inside each block, the score is −9.5%. The 10 columns are noise. We stop."
+
+</With>
+
+</Compare>
+
+The rule behind the second case: **everything that looks at the labels is training**, also a look at a chart or a list of correlations. [Ambroise and McLachlan (2002)](https://pmc.ncbi.nlm.nih.gov/articles/PMC124442/) showed this for models that read genes. They shuffled the labels, so that nothing was left to find. With 128 genes chosen on all samples first, the error looked close to zero. Chosen again inside each fold, it was between 40% and 45%.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: labels with dates, and two leaks measured">
+
+<ModelStep step="modelling">
+
+<Look at="rewritten-prices" step={0} />
+
+We are modelling what a file would have looked like on the day of the decision. The decision is which features and labels may enter a model at all.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Every row has a moment of decision, and each label has a first and a last day.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trades can be closed exactly at the wall. In a jump the price is already beyond it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The supplier tells you everything that was changed later.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A file that uses only past dates contains only past knowledge.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\text{label}_i = \begin{cases} +1 & \text{upper wall first} \\ -1 & \text{lower wall first} \\ \phantom{+}0 & \text{neither within } h \text{ days} \end{cases}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_i$ | Price at the decision | money | data |
+| $s_i$ | Typical daily move, past only | share | 50 days |
+| $u_i$ | Distance of the walls, $3 s_i$ | share | computed |
+| $h$ | Time limit | days | 20 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=change}{\frac{P_{i+k}}{P_i} - 1} \;\ge\; \htmlData{term=up}{u_i} \;\text{ or }\; \le\; \htmlData{term=down}{-u_i}`,
+    String.raw`\htmlData{term=time}{k = 1, \dots, h}`,
+  ]}
+  terms={[
+    { id: 'change', label: 'Change since the decision' },
+    { id: 'up', label: 'Upper wall' },
+    { id: 'down', label: 'Lower wall' },
+    { id: 'time', label: 'Time limit' },
+  ]}
+  lines={[
+    { code: 'later = price[i+1:i+limit+1]', term: 'time' },
+    { code: 'change = later / price[i] - 1', term: 'change' },
+    { code: 'high = change >= up[i]', term: 'up' },
+    { code: 'low = change <= -down[i]', term: 'down' },
+    { code: 'hit = np.where(high | low)[0]' },
+    { code: 'end[i] = i + 1 + hit[0]' },
+  ]}
+/>
+
+<PythonCell cell={cells.labels} />
+
+The function returns the last day of every label. Without it nobody can purge.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.labels]} />
+
+- **The average wait** is close to 25 days, as derived.
+- **An average of four** has the correlation 0.50 with its own members, and zero without the own result.
+- **Choosing columns inside the blocks** by hand gives the same score as a pipeline in scikit-learn. That is what a pipeline is for: it repeats the choice for each block.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.labels, cells.check]} />
+
+- **With 10 columns there is no choice**, and both ways agree.
+- **The more columns, the better the lie and the worse the truth.** With 1,000 columns the two scores are 15 points apart. None of the columns means anything.
+- **The blocks themselves are clean.** Rows are independent here, so there is nothing to purge. The leak sits in a step that came before the test.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The <strong>synthetic</strong> market has 500 companies with returns of pure chance. A share that costs more than 100 is split.
+
+<PythonCell cell={cells.fit} before={[cells.labels]} />
+
+- **The test of lesson 4.5 passes.** The signal of a day uses only the file's price of that day.
+- **By the file, cheap beats dear by 11.5% a year**, with a rank correlation of 0.09. By the price that was paid, both numbers are zero within their errors.
+- **The gain fades**, from 20% in the first year to 3.5% in the last one. Fewer splits lie ahead of the later rows. A true signal has no reason to know where your file ends.
+- **A ratio of two prices** is the same in both files, as the theorem says.
+
+What the simulation leaves out: companies also merge shares after a fall. That pushes the old prices of losers up and works in the same direction.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a feature** if you can name the day on which you could have written it down, in this form.
+
+**Do not trust a passed test** to prove that a file is clean. It checks your code and not your supplier.
+
+**What I would do differently because of this:** I keep a copy of each file with its date. Next year I compare the old rows of both versions. Every difference is something that I could not have known.
+
+<SaveModel id="20.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.5 Features, labels and leakage" file="20-5-leakage" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Leaks with good manners">
+
+**A clean feature and a leaking filter.** Suppose a study leaves out shares that cost less than 5. If the filter uses adjusted prices, it throws out shares that will rise and be split. The features are fine. The list of rows is not.
+
+**Gaps that were filled.** A missing value is filled with the next known one, or with the average of the column. Both use the future. Fill with the last known value, and add a column that says "was missing".
+
+**Results of others on the same day.** Leaving out the own result repairs the average only if the others are unrelated. Shares move together, so the average of the others over the same days still holds a part of the answer. Problem 2 has the size.
+
+<Look at="answer-in-the-average" step={2}>
+
+**A leak that looks plausible.** The 45% of lesson 20.4 look absurd. A leak worth 1% looks like good work. So look for leaks when the score is good, and not only when it is absurd.
+
+</Look>
+
+**The price of the decision.** A signal that needs today's closing price cannot trade at that price. Lesson 19.2 tests this with one more day of delay.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. What does the file say?">
+
+A share cost 90 in 2015. Later it was split 3 for 1, and then 2 for 1. Which price does today's adjusted file show for 2015? A study leaves out all shares below 20. What happens to this one, and what does that do to the result?
+
+<Hint>
+
+Each split divides all earlier prices.
+
+</Hint>
+
+<Solution>
+
+$90 / 6 = 15$. The study drops the share, although it cost 90 at the time.
+
+It drops it because of splits that came later, and these came because the share had risen. So the filter removes future winners. A strategy that buys looks worse than it was, and one that bets on falling prices looks better.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The average of the others">
+
+The label is the return of a share over the next month. A feature is the average return of the 9 other shares in its sector **over the same month**. The own share is left out. Any two shares have a correlation of 0.3, and all have the same variance. How large is the correlation of the feature with the label?
+
+<Hint>
+
+The variance of the average of $n$ such returns is $\sigma^2\bigl(\rho + (1-\rho)/n\bigr)$. The covariance with the label is $\rho\,\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+$$
+\frac{0.3}{\sqrt{0.3 + 0.7/9}} = \frac{0.3}{0.615} = 0.49 .
+$$
+
+For unrelated shares, an average of ten **with** the own result would give $1/\sqrt{10} = 0.32$. So here leaving out the own result is not enough by far.
+
+The mistake is the time and not the member. Only results that were finished at the moment of the decision may enter.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `past_average(group, label, end)`: the average of the earlier labels of the same group, as far as they were finished. The hidden check knows the usual mistakes: the own answer in the average, later rows, labels that are not finished yet, and rows of other groups.
+
+<PythonCell cell={cells.past} />
+
+<Hint>
+
+For row $i$ look at the rows `[:i]`. Two conditions must hold: the same group, and `end[:i] <= i`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.past.solution} />
+
+The condition on `end` is the one that is often forgotten. With labels of 20 days, the last 19 rows are earlier and still not known.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The filled gaps">
+
+"One data set had many gaps. After we filled them, the model went from 0.3% to 2%. Data cleaning pays." What do you ask?
+
+<Hint>
+
+What was filled in, on which day was it known, and what does a gap tell you?
+
+</Hint>
+
+<Solution>
+
+First: filled with what? The next known value and the average of the whole column both come from the future. The test of lesson 4.5 finds these two, since the filling is part of our own code.
+
+Second: did the supplier fill some gaps before us? Then the test is blind. I would compare with an older copy of the file.
+
+Third: why was the value missing? A company that is late with its figures, or that is about to vanish, has gaps for a reason. If the file was completed later only for companies that survived, the presence of a number is itself a leak.
+
+A strong answer ends with an experiment: fill with the last known value, add a column "was missing", and score again. If the 2% fall back to 0.3%, the gain was the future.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The mean of the whole file">
+
+Returns $r_1, \dots, r_n$ are uncorrelated with equal mean and variance $\sigma^2$. After $t < n$ days somebody compares the average so far, $m_t$, with the average of the whole file, $m$. Show that
+
+$$
+\operatorname{corr}(m - m_t,\; r_{t+1}) = \sqrt{\frac{t}{n(n-t)}} .
+$$
+
+What does this give for $n = 1{,}000$ after 500 and after 900 days? Why does the leak grow?
+
+<Hint>
+
+Write $m - m_t = \frac{n-t}{n}(m' - m_t)$, where $m'$ is the average of the returns still to come.
+
+</Hint>
+
+<Solution>
+
+The covariance with $r_{t+1}$ is $\sigma^2/n$, since $r_{t+1}$ is in $m$ with the weight $1/n$ and not in $m_t$.
+
+The averages $m'$ and $m_t$ use different days, so
+
+$$
+\begin{aligned}
+\operatorname{Var}(m - m_t) &= \Bigl(\frac{n-t}{n}\Bigr)^2\sigma^2\Bigl(\frac{1}{n-t} + \frac1t\Bigr) \\
+&= \sigma^2\,\frac{n-t}{n\,t} .
+\end{aligned}
+$$
+
+Divide the covariance by $\sigma$ and by the root of this variance:
+
+$$
+\frac{1}{n}\sqrt{\frac{n\,t}{n-t}} = \sqrt{\frac{t}{n(n-t)}} .
+$$
+
+After 500 days it is 0.032, after 900 days 0.095. Whoever knows $m$ knows the sum of all returns still to come. The fewer are left, the more this says about the next one. On the last day it says nearly everything.
+
+A true daily signal of 0.5% has a correlation of 0.07. So this harmless mean is worth as much as good research.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **For each feature** ask: could I have written down this number, in this form, at that moment?
+- **An average that contains the own result** has a correlation of $1/\sqrt k$ with it. Only finished results of earlier rows may enter.
+- **Everything that looks at labels is training.** Choosing columns belongs inside each block.
+- **Adjusted prices know later splits.** Use ratios, never the level. The test that changes the future cannot see what the supplier rewrote.
+- **Labels have a last day.** With walls it differs from row to row, and purging needs it.
+
+This lesson builds on 4.5, 19.1, 19.2 and 20.4.
+
+<FinishLesson id="20.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,626 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Every sheep of a flock changes its meadow several times a day, by chance. Can you still say how many will stand on the hill tomorrow evening, without knowing where they are now?
+
+</Question>
+
+<Intuition title="The counts rest, the sheep do not">
+
+The gambler of lesson 4.2 walked between two ends, and at an end the walk was over. Now nothing ends. A walker goes from place to place, and comes back, and goes again. Where will it be after a long time?
+
+About one walker you can say little. About a flock of 500 you can say a lot.
+
+<SceneBySlug slug="flock-settles" />
+
+Two things happen at once. The flock forgets where it began. And the counts settle, although every hour nearly half of the sheep move. Nobody holds the numbers in place. They rest because every meadow loses as many sheep as it gains.
+
+This is called a <Term id="stationary-distribution">stationary distribution</Term>. Ask three questions about it: is there one, is there only one, and does the flock really go there? Each has an exact answer, and each can be no.
+
+</Intuition>
+
+<RealWorld title="Three meadows, by hand">
+
+The habits of the flock fit into one small table. A row says where a sheep is now, a column where it is an hour later.
+
+| From, to | Hill | River | Barn |
+|---|---:|---:|---:|
+| Hill | 60% | 30% | 10% |
+| River | 20% | 60% | 20% |
+| Barn | 40% | 20% | 40% |
+
+At noon all 500 are in the barn. An hour later about 40% of them are on the hill, so 200, with 100 at the river and 200 still in the barn. For the next hour, add up what each place receives. The hill gets 60% of its own 200, 20% of the 100 at the river, and 40% of the 200 in the barn: $120 + 20 + 80 = 220$.
+
+| Hour | Hill | River | Barn |
+|---|---:|---:|---:|
+| 0 | 0 | 0 | 500 |
+| 1 | 200 | 100 | 200 |
+| 2 | 220 | 160 | 120 |
+| 3 | 212 | 186 | 102 |
+| later | 200 | 200 | 100 |
+
+These are averages. If every sheep decides for itself, the real counts wobble around them by about ten.
+
+Why does it stop at 200, 200 and 100? The hill loses 40% of 200, which is 80. It gains 20% of 200 and 40% of 100, which is 80. The other two are in balance as well. But look at the pairs. From the hill to the river go 60 an hour, and back come only 40. The sheep walk in a circle, and the counts do not show it.
+
+</RealWorld>
+
+<Maths title="One table, three questions">
+
+### The chain
+
+<Statement kind="Definition" name="Markov chain">
+
+$X_0, X_1, X_2, \dots$ is a <Term id="markov-chain">Markov chain</Term> on a finite or countable set of <Term id="state">states</Term> if, whenever $X_n = i$,
+
+$$
+\mathbb P(X_{n+1} = j \mid X_0, \dots, X_n) = p_{ij} .
+$$
+
+The numbers $p_{ij}$ form the <Term id="transition-matrix">transition matrix</Term> $P$. No entry is negative, and every row adds up to 1.
+
+</Statement>
+
+The past may have been anything. For the next step only the present place counts, and the chances are the same at every hour.
+
+Write the chances of all states at time $n$ as a *row* $\mu_n$. To be in $j$ at the next step, the walker must be somewhere now and go to $j$ from there. So
+
+$$
+\mu_{n+1} = \mu_n P, \qquad \mu_n = \mu_0 P^n .
+$$
+
+This is the sum we did for the hill. The row stands on the left of the table.
+
+<Statement kind="Definition" name="Stationary distribution">
+
+A row $\pi$ with $\pi_i \ge 0$ and $\sum_i \pi_i = 1$ is stationary for $P$ if
+
+$$
+\pi P = \pi .
+$$
+
+</Statement>
+
+A chain that starts with the chances $\pi$ keeps them forever. For the flock, $\pi = (0.4, 0.4, 0.2)$.
+
+### Three words
+
+- **<Term id="irreducible">Irreducible</Term>:** from every state you can get to every other one, in some number of steps, with a chance above 0.
+- **<Term id="aperiodic">Aperiodic</Term>:** take all numbers $n \ge 1$ for which a return after $n$ steps is possible. Their greatest common divisor is the *period*. A state with period 1 is aperiodic. In an irreducible chain all states have the same period, so one state that can be kept for a step, $p_{ii} > 0$, is enough.
+- **<Term id="positive-recurrent">Positive recurrent</Term>:** the chain returns to the state with certainty, and the average number of steps until then, $m_i$, is finite.
+
+### The answers
+
+<Statement kind="Theorem" name="Finitely many states">
+
+1. **It exists.** There is at least one stationary distribution.
+2. **It is unique** if the chain is irreducible. Then every $\pi_i$ is above 0, and $\pi_i = 1/m_i$. From every start, the share of time spent in $i$ tends to $\pi_i$ with probability 1.
+3. **It is reached** if the chain is irreducible *and* aperiodic. Then $\mathbb P(X_n = i) \to \pi_i$ for every state $i$ and every start.
+
+</Statement>
+
+Part 2 needs no aperiodicity. A walker who changes sides at every step still spends half of the time on each side. But at step 1,000 you know the side for certain.
+
+For a *single* stationary distribution, irreducible is enough, but it is not always needed. Call a group of states *closed* if all of them can reach one another and the walker can never leave the group. The stationary distribution is unique exactly when there is only one closed group. A state outside of it is given up sooner or later, and its share is 0.
+
+With infinitely many states even part 1 can fail. There may be nowhere to settle.
+
+<Statement kind="Theorem" name="Infinitely many states">
+
+Let the chain be irreducible on a countable set of states.
+
+1. A stationary distribution exists **exactly when** the chain is positive recurrent. Then it is unique, $\pi_i = 1/m_i$, and the share of time in $i$ tends to $\pi_i$ with probability 1.
+2. If the chain is also aperiodic, then $\mathbb P(X_n = i) \to \pi_i$ from every start.
+3. If it is not positive recurrent, there is no stationary distribution, and $\mathbb P(X_n = i) \to 0$ for every $i$.
+
+</Statement>
+
+The fair walk of lesson 4.1 is the famous case in between. It returns to 0 with certainty, but the average time until then is infinite. It is called <Term id="null-recurrent">null recurrent</Term>, and part 3 applies. We take this second theorem on trust, and prove the two central ideas for finitely many states.
+
+### Why one exists
+
+<Derivation>
+
+<Step>
+
+**Average over time.** Start anywhere, and let $v_n = \frac1n(\mu_0 + \mu_1 + \dots + \mu_{n-1})$.
+
+<Why>
+
+The chances themselves may jump forever. Their average over time is calmer.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One more step changes it hardly at all:**
+
+$$
+v_n P - v_n = \frac1n\,(\mu_n - \mu_0) .
+$$
+
+<Why>
+
+$v_nP$ is the average of $\mu_1, \dots, \mu_n$. All terms but the first and the last cancel. No entry of the difference is larger than $1/n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take a limit.** Some of the $v_n$ come closer and closer to one row $\pi$, and $\pi P = \pi$.
+
+<Why>
+
+There are finitely many entries, all between 0 and 1. Such a sequence always has a part that converges. The entries still add up to 1, because we add up only finitely many of them.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The last step is where infinitely many states can fail: every single entry may shrink to 0, and the sum of 1 is lost on the way.
+
+### Why the start is forgotten
+
+Think of two sheep with different starts, and give them linked draws. This trick is called <Term id="coupling">coupling</Term>.
+
+<Derivation>
+
+<Step>
+
+**Two sheep can meet.** Whatever their places, we can link their draws so that both go to $j$ with a chance of at least $\min_i p_{ij}$. In total they meet within one step with a chance of at least
+
+$$
+\varepsilon = \sum_j \min_i p_{ij} .
+$$
+
+<Why>
+
+Take the smallest number of each column. Every row holds at least that much, so this part of the draw can be shared. For the flock it is $0.2 + 0.2 + 0.1 = 0.5$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**After they have met, they stay together.** Each one alone still follows the table $P$.
+
+<Why>
+
+From the same place they have the same chances, so one draw serves for both.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the difference dies out:**
+
+$$
+\lvert \mathbb P(X_n = j) - \mathbb P(Y_n = j)\rvert \le (1-\varepsilon)^n .
+$$
+
+<Why>
+
+If they have met, they are in the same place, and the two chances differ only through the cases in which they have not. This has a chance of at most $(1-\varepsilon)^n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let the second sheep start in $\pi$.** Then $\mathbb P(Y_n = j) = \pi_j$ at all times, so $\mathbb P(X_n = j) \to \pi_j$. It also follows that there is only one $\pi$.
+
+<Why>
+
+The bound holds for every pair of starts. Two stationary rows would have to come closer and closer, but neither of them moves.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The proof needs $\varepsilon > 0$. If the chain is irreducible and aperiodic with finitely many states, some power $P^k$ has only entries above 0 (we take this on trust). Then the argument works with blocks of $k$ steps.
+
+### How fast
+
+For two states everything can be written down. Let a storm begin with chance $a$ and end with chance $b$, not both 0, and let $s_n$ be the chance of a stormy day. Then $s_{n+1} = s_n(1-b) + (1-s_n)\,a$, and
+
+$$
+\begin{aligned}
+s_n - \pi &= \lambda^n\,(s_0 - \pi), \\
+\pi = \frac{a}{a+b}, &\qquad \lambda = 1 - a - b .
+\end{aligned}
+$$
+
+The distance dies out unless $a = b = 1$, where the chain jumps forever. $\lambda$ is an <Term id="eigenvalue">eigenvalue</Term> of $P$. The other one is 1, and its row is $\pi$. It is the same with more states: every table has the eigenvalue 1, and in an irreducible, aperiodic chain with finitely many states all others are smaller than 1 in size. The largest of these sets the speed. For the flock they are $0.3 \pm 0.1i$, with size 0.32: two thirds of the distance is gone every hour. They can be complex only because the sheep circle. If each pair of places were in balance, all eigenvalues would be real.
+
+</Maths>
+
+<Animation title="Break one condition at a time">
+
+Two walkers, one from A and one from D. Four chains. Before each step, decide which condition is broken.
+
+<SceneBySlug slug="four-chains" />
+
+| Chain | Exists | Unique | Reached |
+|---|---|---|---|
+| All conditions hold | yes | yes | yes |
+| Two separate halves | yes | no | the start decides |
+| Every step changes sides | yes | yes | no, only the share of time |
+| A row without an end | no | none | no, all chances go to 0 |
+
+</Animation>
+
+<QuantUse title="Markets that switch, and firms that fail">
+
+**Someone who sets limits** sees calm weeks and stormy weeks. A simple model has two states, with real-world chances: a calm day turns stormy with 1%, and a stormy day turns calm with 5%.
+
+<SceneBySlug slug="calm-and-storm" />
+
+One day in six is stormy. For a decision next week that number is nearly useless. Today's state counts. Its effect shrinks by the factor 0.94 a day, so half of it is left after 11 days. For next year only the long run counts. Lesson 20.6 treats the case in which you cannot see the state.
+
+**Someone who lends money** uses a table of ratings. With made-up numbers for one year:
+
+| From, to | Good | Weak | Default |
+|---|---:|---:|---:|
+| Good | 95% | 4% | 1% |
+| Weak | 10% | 80% | 10% |
+| Default | 0% | 0% | 100% |
+
+Default is an <Term id="absorbing-state">absorbing state</Term>. The chain is not irreducible. But default is the only closed group, so there is one stationary distribution: everything in default. That is true and useless. The lender needs the way there. After five years 7.7% of the good firms have failed, and 34.7% of the weak ones. After 50 years it is 72% of the good ones, but that does not help with a loan of five years. Lesson 17.1 takes up default rates.
+
+<InYourPapers>
+
+Which of the series in your papers could have a stationary distribution at all: a price, a volatility, a distance between two prices? And suppose the table itself changed on one date. How many days would the old state still be felt? What does that mean for the days right after the date?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Today, the long run, and the error">
+
+<Compare title="A storm has begun">
+
+<Without>
+
+"Over the last eight years the typical ten-day move of our 1,000,000 was 48,300. We prepare for twice that, 96,600. The limit stands."
+
+</Without>
+
+<With>
+
+"That number is for an unknown day. Today is stormy, and stormy days stay stormy with 95%. The next ten days have a typical move of 84,600. Twice that is 169,000. Cut the position by more than 40%, or hold more cash."
+
+</With>
+
+</Compare>
+
+<Compare title="Fewer storms than before?">
+
+<Without>
+
+"In the long run 16.7% of days are stormy. In the last 500 days it was 10%. The error of a share from 500 days is 1.7 points, so this is 4 errors away. The market has become calmer. Raise the limits."
+
+</Without>
+
+<With>
+
+"Days come in blocks. 500 days hold about four storms, and the error is 9.5 points, not 1.7. We are 0.7 errors away. Nothing has been shown. Leave the limits."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how large a loss to prepare for">
+
+<ModelStep step="modelling">
+
+<Look at="calm-and-storm" step={0} />
+
+We are modelling the days of a market that is calm or stormy. The decision is how large a move of a 1,000,000 position to prepare for over the next days.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Given the states, the daily moves are independent with an average of 0. Then variances add up, and only the states link the days.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The chances are the same on every day, also after 30 days of storm. So the length of a storm has no memory.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We know today's state. In truth we see moves, and a large move can happen on a calm day.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mu_{n+1} &= \mu_n P \\
+V &= \sum_{n=1}^{h}\bigl(\mu_n(0)\,\sigma_0^2 + \mu_n(1)\,\sigma_1^2\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P$ | Chances from today to tomorrow | per day | 99%, 1%; 5%, 95% |
+| $\mu_n(0)$ | Chance that day $n$ is calm | none | computed |
+| $\mu_n(1)$ | Chance that day $n$ is stormy | none | computed |
+| $\sigma_0, \sigma_1$ | Typical move of a calm and a stormy day | per day | 1%, 3% |
+| $h$ | Days ahead | days | 10 |
+| $V$ | Variance of the sum of the moves | squared | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=next}{\mu_{n+1} = \mu_n}\,\htmlData{term=table}{P}`,
+    String.raw`V = \htmlData{term=sum}{\sum_{n=1}^{h}}\htmlData{term=vars}{\bigl(\mu_n(0)\,\sigma_0^2 + \mu_n(1)\,\sigma_1^2\bigr)}`,
+  ]}
+  terms={[
+    { id: 'table', label: 'The table' },
+    { id: 'next', label: 'One day further' },
+    { id: 'vars', label: 'Average variance of the day' },
+    { id: 'sum', label: 'Adding the days' },
+  ]}
+  lines={[
+    { code: 'P = np.array([[0.99, 0.01],', term: 'table' },
+    { code: '              [0.05, 0.95]])', term: 'table' },
+    { code: 'for _ in range(days):', term: 'sum' },
+    { code: '    chance = chance @ P', term: 'next' },
+    { code: '    variance += chance @ vol**2', term: 'vars' },
+  ]}
+/>
+
+`chance` is a row, so it stands on the left of `P`. With `P @ chance` the code still runs, and the answer is wrong.
+
+<PythonCell cell={cells.market} />
+
+For tomorrow, a storm nearly triples the typical move. For ten days it is still more than double. After a year the start hardly matters: 237,000 against 262,000.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.market]} />
+
+Three different things agree with the theory: the chances day by day, the swing over ten days, and the average time from one stormy day to the next, $1/\pi = 6$ days. That average hides a lot. In 95% of cases the next stormy day is tomorrow, and in the others you wait for months.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.market]} />
+
+**Today's state matters most:** 37,000 against 84,600. Then comes how wild a stormy day is. How often storms *begin* hardly changes the next ten days if one is already here. In the chart, both lines run into the long-run share, and after 60 days they have nearly met.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> record of 2,000 days, in which we can see the state of each day. How well do eight years tell us the long-run share?
+
+<PythonCell cell={cells.fit} before={[cells.market, cells.check]} />
+
+- This record has 16 storms and 14.2% stormy days. With the wrong error, ±1.5 points, the true 16.7% would be excluded.
+- With the link between the days the error is ±8.5 points. The formula multiplies the variance by $(1+\lambda)/(1-\lambda)$, about 32 for the true table. **For this question, 2,000 linked days count like 62 independent ones.**
+- What we cannot learn: anything about storms longer than those in the record, or about a table that changes.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the order of things. Today's state rules for days, the long-run shares rule for months, and $\lambda$ tells you where one passes into the other.
+
+**Do not trust** a long-run share from a few years, and not its error if somebody computed it as if the days were independent.
+
+**What I would do differently because of this:** before I use an average over a long record, I ask how long the longest spell in it was, and how many such spells there were.
+
+<SaveModel id="4.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.3 Markov chains and stationary distributions" file="4-3-markov-chains" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the table is not the whole story">
+
+<Look at="four-chains" step={1}>
+
+**Two halves that almost touch.** Link the halves with a chance of 1 in 100,000. Now the chain is irreducible, and the theorem promises one stationary distribution. You will not live to see it. Between a yes in theory and a yes in your data lies the time $1/(1-\lambda)$.
+
+</Look>
+
+**The state is too small.** Suppose storms end more easily the longer they last. Then "stormy" is not enough to know the chances for tomorrow, and the chain is not Markov. Put more into the state, for example the number of stormy days so far. The table grows, and there is less data for each entry.
+
+**The table changes.** New rules, new traders, a new kind of contract: then there is no single $\pi$. An average over the whole record describes neither the time before nor the time after.
+
+**Rare steps.** In a table of ratings, the entry "good to default" rests on a handful of events. An entry of 0 may only mean that it has not happened yet.
+
+**A distribution is not a forecast for one walker.** "16.7% stormy" does not say that a storm is due after five calm days. The chain has no memory of how long it has been calm.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The office printer">
+
+A working printer breaks down by the next day with a chance of 5%. A broken one works again the next day with a chance of 45%. (a) On what share of days is it broken in the long run? (b) How long does a breakdown last on average? (c) It is broken today. What is the chance that it is broken in three days?
+
+<Hint>
+
+(a) Balance what goes in and what goes out. (c) Use $s_n = \pi + \lambda^n(s_0 - \pi)$.
+
+</Hint>
+
+<Solution>
+
+(a) $\pi = 0.05/(0.05 + 0.45) = 10\%$.
+
+(b) Every day it ends with 45%, so on average after $1/0.45 = 2.2$ days.
+
+(c) $\lambda = 1 - 0.05 - 0.45 = 0.5$. So $0.1 + 0.5^3 \times 0.9 = 21.3\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Four small tables">
+
+For each table say whether a stationary distribution exists, whether it is unique, and whether it is reached from every start.
+
+$$
+\begin{aligned}
+&\text{(a)}\;\begin{pmatrix}0&1\\1&0\end{pmatrix} \qquad \text{(b)}\;\begin{pmatrix}1&0\\0&1\end{pmatrix} \\[4pt]
+&\text{(c)}\;\begin{pmatrix}1&0\\0.1&0.9\end{pmatrix} \quad \text{(d)}\;\begin{pmatrix}0&1\\0.5&0.5\end{pmatrix}
+\end{aligned}
+$$
+
+<Hint>
+
+There are finitely many states, so the first answer is always the same. Then ask which states can be reached, and in which numbers of steps.
+
+</Hint>
+
+<Solution>
+
+(a) Unique, $(\frac12, \frac12)$, because it is irreducible. Not reached: the period is 2.
+
+(b) Not unique. Every distribution is stationary, and every start stays where it is.
+
+(c) Unique, $(1, 0)$, and reached from every start, since state 2 is left for good sooner or later. The chain is *not* irreducible. The condition in the theorem is enough and not needed.
+
+(d) Irreducible, and aperiodic because state 2 can be kept. Unique and reached. From $\pi_1 = 0.5\,\pi_2$ follows $(\frac13, \frac23)$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `stationary(P)` for an irreducible chain with finitely many states. It must also work for a periodic chain, so taking a high power of $P$ is not enough.
+
+<PythonCell cell={cells.settle} />
+
+<Hint>
+
+$\pi P = \pi$ is the same as $(P^\top - I)\,\pi^\top = 0$. One of these $n$ equations follows from the others. Put $\sum_i \pi_i = 1$ in its place, and use `np.linalg.solve`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.settle.solution} />
+
+You can also take the eigenvector of `P.T` for the eigenvalue 1 and divide it by its sum. Use `np.linalg.eig` for that and not `eigh`, because the table is not symmetric (lesson 0.7).
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The knight comes home">
+
+A knight stands in the corner of an empty chessboard. At every step it makes one of its possible moves, all with the same chance. How many moves does it need on average until it is back in its corner?
+
+<Hint>
+
+You want $m_i = 1/\pi_i$. Guess that $\pi_i$ grows in proportion to the number of moves $d_i$ from square $i$, and check the flow between two squares.
+
+</Hint>
+
+<Solution>
+
+Let $\pi_i = d_i/D$, where $D$ is the sum of all $d_i$. If a move leads from $i$ to $j$, the flow is $\pi_i \times 1/d_i = 1/D$. Back from $j$ to $i$ it is $1/D$ as well. All pairs are in balance. This is <Term id="detailed-balance">detailed balance</Term>, and it makes $\pi$ stationary: add up the flows into $j$.
+
+Now count. 4 squares have 2 moves, 8 have 3, 20 have 4, 16 have 6 and 16 have 8. So $D = 8 + 24 + 80 + 96 + 128 = 336$. The corner has $d = 2$, and
+
+$$
+m = \frac{D}{d} = \frac{336}{2} = 168 .
+$$
+
+A strong answer names the conditions. A knight can reach every square, so the chain is irreducible, with 64 states. It has period 2, since each move changes the colour of the square. That does no harm: $\pi_i = 1/m_i$ does not need an aperiodic chain.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A queue of orders">
+
+At a price in an order book wait $k = 0, 1, 2, \dots$ orders. In each step one order joins with chance $p$, or one leaves with chance $q = 1 - p$. If the queue is empty, "one leaves" means that nothing happens.
+
+(a) Find the stationary distribution for $0 < p < \frac12$. (b) What is the average length for $p = 0.45$, $0.49$ and $0.499$? (c) What happens at $p = \frac12$ and above?
+
+<Hint>
+
+In a stationary state, as many steps go up from $k$ to $k+1$ as go down from $k+1$ to $k$. So $\pi_k\,p = \pi_{k+1}\,q$.
+
+</Hint>
+
+<Solution>
+
+(a) With $r = p/q$, the balance gives $\pi_k = \pi_0\,r^k$. For $0 < p < \frac12$ we have $0 < r < 1$, and the sum is $\pi_0/(1-r)$. So $\pi_k = (1-r)\,r^k$. The chain is irreducible, so this is the only one. It is aperiodic, because an empty queue can stay empty, so the distribution is reached from every start.
+
+(b) The average is $\frac{r}{1-r} = \frac{p}{1-2p}$: 4.5, then 24.5, then 249.5. A tiny change of $p$ near one half changes the queue completely.
+
+(c) For $p = \frac12$ all $\pi_k$ would have to be equal, and infinitely many equal numbers cannot add up to 1. There is no stationary distribution. The queue still empties again and again, with certainty, but the average time until then is infinite: null recurrent. For $p > \frac12$ the queue grows without a limit, and from some moment on it is never empty again. In both cases the chance of any fixed length goes to 0.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The chain:** a table $P$ whose rows add up to 1. One step is $\mu_{n+1} = \mu_nP$, with the row on the left.
+- **Stationary:** $\pi P = \pi$. The shares rest, the walkers do not.
+- **Finitely many states:** one always exists. Irreducible makes it unique. Irreducible and aperiodic means that it is reached from every start.
+- **Infinitely many states, irreducible:** it exists exactly when the average time until a return is finite.
+- **Time:** the share of time in $i$ is $1/m_i$. Two states forget their start by the factor $\lambda = 1-a-b$ per step.
+- **Data:** linked days count for much less than independent ones.
+
+This lesson builds on 2.2 (conditional probability) and 0.7 (eigenvalues). Lesson 4.5 asks what is known at each moment, 6.5 brings the same idea to continuous paths, and 20.6 looks for hidden states in real returns.
+
+<FinishLesson id="4.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

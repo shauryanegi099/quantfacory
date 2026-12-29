@@ -1,0 +1,605 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A variance is random, it comes back to a usual level, and it can never be negative. How do you write down such a path? And does it ever hit the floor?
+
+</Question>
+
+<Intuition title="Luck that fades near the ground">
+
+The Ornstein-Uhlenbeck process of lesson 8.3 has a pull and luck of constant size. Near zero that luck pushes it through the floor. The cure is to let the luck get smaller on the way down.
+
+How fast should it fade? Look at a group of people.
+
+<SceneBySlug slug="luck-with-the-root" />
+
+Each member decides for themselves. So the luck of the group is a sum of many small independent parts, and the *variance* of a sum is the sum of the variances. Four times the members means four times the variance, and twice the luck. The luck goes with the **root** of the size.
+
+At zero nobody is left to decide, and there is no luck. What remains is the push from outside: the beginners. The whole lesson is about the fight between these two near the ground.
+
+</Intuition>
+
+<RealWorld title="A running club">
+
+Every month two beginners join. Each member brings a friend with probability 0.10 and leaves with probability 0.14, but never does both in the same month. (Made-up numbers.)
+
+A club of $N$ members loses $0.04N$ a month on average and wins 2. So it changes by $2 - 0.04N = 0.04\,(50 - N)$: it is pulled towards 50 members. One member's decision has the variance $0.24 - 0.04^2 = 0.238$.
+
+| Members | Average change | Variance of the change | Luck |
+|---:|---:|---:|---:|
+| 4 | $+1.8$ | 1.0 | 1.0 |
+| 16 | $+1.4$ | 3.8 | 2.0 |
+| 64 | $-0.6$ | 15.3 | 3.9 |
+| 100 | $-2.0$ | 23.8 | 4.9 |
+
+From 4 to 16 members, and from 16 to 64, the luck doubles. In the smallest club the push of the beginners is larger than the luck. In the largest one the luck is more than twice the pull.
+
+</RealWorld>
+
+<Maths title="The square root and the border at zero">
+
+<Statement kind="Definition" name="Square-root process">
+
+Let $\kappa, \theta, \xi > 0$ be constants and $x_0 > 0$. The solution of
+
+$$
+dX_t = \kappa\,(\theta - X_t)\,dt + \xi\sqrt{X_t}\,dB_t
+$$
+
+is called a <Term id="square-root-process">square-root process</Term>.
+
+</Statement>
+
+$\theta$ is the usual level, $\kappa$ the speed of return, and $\xi$ (xi) the size of the luck at $X = 1$. In interest-rate models it carries the names of Cox, Ingersoll and Ross, CIR for short.
+
+**Does this equation have a solution at all?** The root is infinitely steep at 0, so the Lipschitz condition of lesson 8.1 fails there. A finer theorem helps.
+
+<Statement kind="Theorem" name="Yamada and Watanabe">
+
+Consider $dX = a(X)\,dt + b(X)\,dB$ in one dimension, with a fixed start. Suppose there is a constant $C$ such that for all $x$ and $y$
+
+$$
+\begin{aligned}
+|a(x) - a(y)| &\le C\,|x - y|, \\
+|b(x) - b(y)| &\le C\,\sqrt{|x - y|}.
+\end{aligned}
+$$
+
+Then there is exactly one strong solution, for all times.
+
+</Statement>
+
+So the luck may be as steep as a root, and no steeper. Look at $dX = |X|^\alpha\,dB$ from 0, with $0 < \alpha < \frac12$. Staying at 0 for ever is a solution. But there are others that leave: a Brownian motion $W$ on another clock, which runs at the speed $|W|^{2\alpha}$. The clock gets away from 0 because the time it needs, $\int |W_u|^{-2\alpha}\,du$, is finite, and that is so exactly when $2\alpha < 1$. The theorem speaks about one dimension only.
+
+Our root fits, because $|\sqrt x - \sqrt y| \le \sqrt{|x-y|}$. (Below zero, put $b(x) = 0$. The path does not go there: at zero the luck is gone and the pull $\kappa\theta$ points up.)
+
+### Mean and variance
+
+<Statement kind="Theorem" name="Mean, variance and long run">
+
+For a start $x_0 > 0$,
+
+$$
+\mathbb E[X_t] = \theta + (x_0 - \theta)\,e^{-\kappa t},
+$$
+
+$$
+\begin{aligned}
+\operatorname{Var}(X_t) ={}& \frac{x_0\,\xi^2}{\kappa}\bigl(e^{-\kappa t} - e^{-2\kappa t}\bigr) \\
+&+ \frac{\theta\,\xi^2}{2\kappa}\bigl(1 - e^{-\kappa t}\bigr)^2 .
+\end{aligned}
+$$
+
+The exact distribution is known too. Write $c = \frac{\xi^2}{4\kappa}\bigl(1 - e^{-\kappa t}\bigr)$. Then $X_t/c$ has a noncentral chi-square distribution with
+
+$$
+\begin{aligned}
+\text{degrees of freedom:}\quad & \frac{4\kappa\theta}{\xi^2}, \\[4pt]
+\text{noncentrality:}\quad & \frac{x_0\,e^{-\kappa t}}{c} .
+\end{aligned}
+$$
+
+As $t$ grows, the distribution approaches a <Term id="gamma-distribution">gamma distribution</Term> with shape $2\kappa\theta/\xi^2$, mean $\theta$ and variance $\theta\xi^2/(2\kappa)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Undo the pull**, as in lesson 8.3:
+
+$$
+\begin{aligned}
+X_t ={}& \theta + (x_0 - \theta)\,e^{-\kappa t} \\
+&+ \xi\int_0^t e^{-\kappa(t-s)}\sqrt{X_s}\,dB_s
+\end{aligned}
+$$
+
+<Why>
+
+The product rule for $e^{\kappa t}(X_t - \theta)$. This is no solution formula, because $X$ is still on the right side. It is enough for the mean and the variance.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Mean.** The integral has mean 0.
+
+<Why>
+
+That needs the average of $\int_0^t X_s\,ds$ to be finite (lesson 7.3). It is, because the average of $X_s$ stays bounded: linear growth guarantees finite second moments up to any fixed time.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Variance.**
+
+$$
+\operatorname{Var}(X_t) = \xi^2\!\int_0^t e^{-2\kappa(t-s)}\,\mathbb E[X_s]\,ds
+$$
+
+<Why>
+
+The Itô isometry. The square of $\sqrt{X_s}$ is $X_s$, and its average is known from the step before. Put it in and integrate two exponentials.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The mean is the same as in lesson 8.3. In the long run the variance also looks the same, with $\sigma^2 = \xi^2\theta$: the luck at the usual level.
+
+The noncentral chi-square law we take on trust. For a whole number $d$ of degrees of freedom it is the law of a sum of $d$ squares of independent normals with variance 1 and means that need not be 0. Problem 5 shows the case $d = 1$, and the formula has the mean and the variance above.
+
+### Does it reach zero?
+
+<Statement kind="Theorem" name="Feller's condition">
+
+Let $x_0 > 0$ and $\kappa, \theta, \xi > 0$.
+
+- If $2\kappa\theta \ge \xi^2$, then with probability 1 the path never reaches zero.
+- If $2\kappa\theta < \xi^2$, then with probability 1 it reaches zero at some time. Zero does not hold it. In every short time after the first touch it is above zero, and it also touches zero again and again. The total time spent at zero is 0.
+
+</Statement>
+
+The first line is called the <Term id="feller-condition">Feller condition</Term>. The left side is the push at the ground, $\kappa\theta$, twice. The right side is the strength of the luck. The start $x_0$ does not matter.
+
+<Derivation>
+
+<Step>
+
+**Look at the logarithm** until the first time $\tau$ at which $X$ would reach zero.
+
+$$
+d\ln X = \Bigl(\frac{\kappa\theta - \xi^2/2}{X} - \kappa\Bigr)dt + \frac{\xi}{\sqrt X}\,dB
+$$
+
+<Why>
+
+Itô's lemma with $f = \ln x$. The square of the move is $\xi^2 X\,dt$, and $\frac12 f'' = -\frac{1}{2x^2}$. That gives $-\xi^2/(2X)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use the condition.** If $2\kappa\theta \ge \xi^2$, the first term is not negative, and so
+
+$$
+\begin{aligned}
+\ln X_t &\ge \ln x_0 - \kappa t + M_t, \\
+M_t &= \int_0^t \frac{\xi}{\sqrt{X_s}}\,dB_s .
+\end{aligned}
+$$
+
+<Why>
+
+Leaving out a term that is not negative makes the right side smaller.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose that $\tau$ is finite.** Then $\ln X_t \to -\infty$ at $\tau$, and $M_t$ would have to run to $-\infty$ as well. It cannot, and so $\tau$ is never finite.
+
+<Why>
+
+Read on its own clock, $M$ is a Brownian motion (lesson 7.7). Either its clock stops, and $M$ has a finite limit. Or its clock runs on for ever, and a Brownian motion comes back to every level again and again. In neither case does it run off to $-\infty$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+The other half, that zero *is* reached when the condition fails, needs the hitting chances of a general diffusion. Take it on trust. Problem 5 proves it for one value of $\xi$, and the animation shows it for others.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Turn the luck down until the dots stop">
+
+Take a share with a usual variance of 0.04, a volatility of 20%. The pull is $\kappa = 2$ a year, so $2\kappa\theta = 0.16$ and the border lies at $\xi = 0.4$.
+
+<SceneBySlug slug="does-it-touch-zero" />
+
+The border is also visible in the right-hand picture. Near zero the density of the gamma distribution goes like $x^{\text{shape} - 1}$, and the shape is Feller's ratio $2\kappa\theta/\xi^2$. Above 1, the pile falls to nothing at zero. At exactly 1 it ends there at a finite height. Below 1, it rises without limit.
+
+One warning: "never reaches zero" is not "stays away from zero". With $\xi = 0.4$ the paths come as near as you like. They only never arrive.
+
+</Animation>
+
+<QuantUse title="What is volatility worth after a shock?">
+
+After bad news the volatility of a share stands at 30%, a variance of $v_0 = 0.09$. Usually it is 20%, a variance of 0.04. The pull is $\kappa = 2$. Suppose these numbers hold under Q, the probabilities used for prices (lesson 10.2).
+
+A contract pays the average variance over the time $T$, for a fixed amount agreed today. The fair amount is the expected average:
+
+$$
+\begin{aligned}
+&\mathbb E\Bigl[\frac1T\int_0^T v_t\,dt\Bigr] \\
+&\quad = \theta + (v_0 - \theta)\,\frac{1 - e^{-\kappa T}}{\kappa T}
+\end{aligned}
+$$
+
+This is the mean from the theorem, averaged over time.
+
+| | Variance | As a volatility |
+|---|---:|---:|
+| Today | 0.0900 | 30.0% |
+| Average of the next half year | 0.0716 | 26.8% |
+| Average of the next year | 0.0616 | 24.8% |
+
+The longer the contract, the nearer to the usual 20%. The luck $\xi$ does not appear at all. It decides how far a single year may lie from this average.
+
+**Interest rates** are the other home of this process. It keeps a rate at or above zero, where the model of lesson 8.3 does not. Lesson 16.5 compares the two.
+
+<InYourPapers>
+
+Your second paper draws curves from a model in which the variance is a square-root process, for comparison. Do the parameters that you choose satisfy Feller's condition, and does it matter for the curve? If you simulate, how will you show that a slope near expiry comes from the model and not from the size of your steps?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Throw away the errors?">
+
+The recipe of lesson 8.1 takes a step with the pull and the luck of the moment. For a square root it has a flaw. A normal shock can be large, and the step can land below zero, even where the true path does not. Then the next step needs the root of a negative number.
+
+<SceneBySlug slug="root-of-a-negative" />
+
+The repair that works has the name *full truncation*. Write $v^+$ for $\max(v, 0)$:
+
+$$
+\begin{aligned}
+v_{\text{new}} ={}& v + \kappa\,(\theta - v^+)\,\Delta \\
+&+ \xi\sqrt{v^+\Delta}\;Z
+\end{aligned}
+$$
+
+and wherever the variance is used, use $v^+$. The value below zero is remembered, and the pull has to make up for it first. That is why the average is not pushed up.
+
+If you need the distribution without any error, there is an exact step. Use the theorem with $X_t$ as the start and $\Delta$ as the time: $X_{t+\Delta}$ is $c$ times a noncentral chi-square variable. NumPy can draw it, and the fit below uses it.
+
+Now to the decision. Somebody offers the contract on the average variance of the next year for 0.0750, a volatility of 27.4%. The luck is $\xi = 0.6$, and one unit of variance is worth 1,000,000.
+
+<Compare title="Buy the contract at 0.0750?">
+
+<Without>
+
+"The simulation lost 63% of its paths to an error message. We left them out. The others average 0.1021, a volatility of 32.0%. The offer is cheap, with an expected gain of 27,100. Buy."
+
+</Without>
+
+<With>
+
+"The lost paths were the ones with a low variance. With a step that survives zero, no path is lost, and the average is 0.0616, a volatility of 24.8%. Buying at 0.0750 costs 13,400 on average. Do not buy."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a year of variance">
+
+<ModelStep step="modelling">
+
+<Look at="does-it-touch-zero" step={0} />
+
+We are modelling the variance of a share over one year, starting from 0.09 after a shock. The decision is whether to buy its average for a fixed 0.0750.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The variance comes back to a usual level. Wild times end.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Its luck goes with the root of $v$. That is chosen because it keeps $v$ at or above zero and gives formulas. Other powers would do the first as well.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The variance moves without jumps. In a sudden crisis it can double from one day to the next.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+dv = \kappa\,(\theta - v)\,dt + \xi\sqrt v\,dB
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $v$ | Variance of the log return | per year | 0.09 today |
+| $\kappa$ | Speed of return | per year | 2 |
+| $\theta$ | Usual variance | per year | 0.04 |
+| $\xi$ | Size of the luck | per year | 0.6 |
+| $2\kappa\theta/\xi^2$ | Feller's ratio | none | 0.44 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=seen}{v^+ = \max(v, 0)}`,
+    String.raw`\htmlData{term=pull}{\kappa(\theta - v^+)\Delta}`,
+    String.raw`\htmlData{term=luck}{\xi\sqrt{v^+\Delta}\;Z}`,
+  ]}
+  terms={[
+    { id: 'seen', label: 'What the step sees' },
+    { id: 'pull', label: 'Pull' },
+    { id: 'luck', label: 'Luck' },
+  ]}
+  lines={[
+    { code: 'seen = np.maximum(v, 0)', term: 'seen' },
+    { code: 'pull = kappa*(theta - seen)*dt', term: 'pull' },
+    { code: 'luck = xi*np.sqrt(seen*dt)*Z', term: 'luck' },
+    { code: 'v = v + pull + luck' },
+  ]}
+/>
+
+<PythonCell cell={cells.charge} />
+
+The same equation, the same random numbers. The first answer says buy, the second says do not buy.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.charge]} />
+
+The year's average, the final mean and the share of very low variances all agree with exact values. The last lines show the error of longer steps. With monthly steps the fair variance is 0.0020 too high. The sum counts the value at the start of a month for the whole month, although the variance is already falling. That alone adds 0.0019. The rough step also pulls down a little too fast, and counting negative values as 0 pushes the average up. These two nearly cancel.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.charge]} />
+
+"Bad year" is the level that only one year in twenty exceeds.
+
+**Today's variance moves the fair value most**, and then the usual variance and the speed of return. The luck $\xi$ leaves it where it is: 24.8 at the low end and 24.9 at the high end, a difference of the simulation. But it moves the bad year from 27% to 50%. A seller of this contract who checks only the fair value does not see the risk.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Nobody can see a variance. It must be measured from returns, and that measurement has an error of its own. The cell makes 300 <strong>synthetic</strong> records of five years, with Feller's condition true (ratio 1.78). Then it fits each record twice: once from the true variance, which no trader has, and once from the 21 daily returns of each month.
+
+<PythonCell cell={cells.fit} />
+
+- **The luck:** 0.30 from the true variance, 0.37 from monthly returns. The error of measurement jumps up and down from month to month, and the fit takes it for luck.
+- **The speed:** 2.75 and 3.14 in the middle, for a truth of 2. It is too high for the reason of lesson 8.3, and very uncertain in both cases.
+- **Feller's ratio:** anything from 0.8 to 3.6. In one record of nine the condition seems to fail, although it holds.
+
+The model also has no way to say that its input was noisy. It fits the orange steps in the left chart as if they were the teal line.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the fair value** for given inputs. It has a closed form, and it does not depend on the luck.
+
+**Do not trust a statement about Feller's condition from data.** It joins the two numbers that are hardest to measure.
+
+**What I would do differently because of this:** count the failed paths of every simulation before looking at its average. An error message is information about *which* paths are missing.
+
+<SaveModel id="8.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.4 Square-root processes" file="8-4-square-root-processes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the root is the wrong shape">
+
+**The condition is about arriving, not about being near.** With a ratio of 1.1 a variance may still spend a good part of its time close to zero. If your model must avoid *low* values and not only zero, look at the distribution.
+
+**Mirroring is not wrong, only slow.** With finer steps the mirrored average also comes down to the truth. With monthly steps it is 0.058 in place of 0.040, and with daily steps it is still above the floor recipe.
+
+**Two paths at once.** The theorem of Yamada and Watanabe is for one dimension. For a price and its variance together (lesson 14.7) one argues in two steps: first the variance alone, then the price with the variance known.
+
+**No jumps.** The path has to walk from 0.04 to 0.16. A real shock does not always take that time. Lesson 8.8 builds paths that jump.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.4" />
+
+<Problem level="Easy" title="1. A rate above zero">
+
+A short rate follows a square-root process with $\kappa = 0.5$, $\theta = 0.03$ and $\xi = 0.1$. Does it ever reach zero? How large is its long-run standard deviation? How large could $\xi$ be before the answer to the first question changes?
+
+<Hint>
+
+Compare $2\kappa\theta$ with $\xi^2$. The long-run variance is $\theta\xi^2/(2\kappa)$.
+
+</Hint>
+
+<Solution>
+
+$2\kappa\theta = 0.03$ and $\xi^2 = 0.01$. The condition holds, and zero is never reached.
+
+The long-run variance is $0.03 \times 0.01 / 1 = 0.0003$, a standard deviation of 0.017, or 1.7 percentage points.
+
+The border is $\xi^2 = 0.03$, so $\xi = 0.173$. At this value zero is still never reached. Above it, zero is reached at some time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A step that survives zero">
+
+Write `floor_step(v, kappa, theta, xi, dt, z)`, one step of the recipe that lets pull and luck see 0 in place of a negative value. The hidden check tells you which common repair you have written by accident.
+
+<PythonCell cell={cells.step} />
+
+<Hint>
+
+Make a second array `seen = np.maximum(v, 0)`. Use it twice. The step is added to `v`, not to `seen`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.step.solution} />
+
+At the end 23% of the values are below zero, and yet the average of $\max(v, 0)$ is right. If you add the step to `seen` instead, every fall below zero is forgiven, and the average comes out too high.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. The second half of the year">
+
+Use the table in "What is volatility worth after a shock?". What is the fair average variance for the *second* half of the year alone, and as a volatility? What variance do you expect on the day when it begins?
+
+<Hint>
+
+The average of the year is the mean of the averages of its two halves. The formula for $\mathbb E[X_t]$ gives the second answer.
+
+</Hint>
+
+<Solution>
+
+$2 \times 0.0616 - 0.0716 = 0.0516$, a volatility of 22.7%.
+
+On the day it begins: $0.04 + 0.05\,e^{-1} = 0.0584$, a volatility of 24.2%.
+
+So a contract on a later period can be cheaper than the one on the first half year, without anybody expecting calm on a certain day. The pull alone does it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Three colleagues and an error message">
+
+"Our simulation of a random variance gives an error in most paths. One colleague wants to leave out these paths, one wants smaller steps, one wants to take the absolute value. What do you say?"
+
+<Hint>
+
+Which paths fail? Does the true path reach zero? What does each repair do to the average?
+
+</Hint>
+
+<Solution>
+
+**Leaving out** is the worst. The paths that fail are the ones that came to zero. The rest have a high variance, and their average variance is too high.
+
+**Smaller steps** help only if Feller's condition holds. Then the true path never reaches zero, and with finer steps fewer and fewer simulated paths fall below. If the condition fails, the true path does reach zero, and about the same share is lost with any step size.
+
+**The absolute value** loses no path. It pushes each fall back up and so gives too high an average, less so with finer steps.
+
+**Better:** let the step see $\max(v, 0)$ and remember the negative value. Or use the exact step with the noncentral chi-square distribution. Then compare the simulated mean with $\theta + (v_0 - \theta)e^{-\kappa t}$, which is known.
+
+A strong answer first asks for the four parameters and computes $2\kappa\theta$ against $\xi^2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The square of an old friend">
+
+Let $Y$ be an Ornstein-Uhlenbeck process around zero, $dY = -\frac\kappa2 Y\,dt + \frac\xi2\,dW$, with $Y_0 > 0$. Show that $X = Y^2$ is a square-root process with $4\kappa\theta = \xi^2$. Does Feller's condition hold? For $\kappa = 2$ and $\theta = x_0 = 0.04$, use lesson 8.3 to find the chance that $X$ touches zero within a year.
+
+<Hint>
+
+Itô's lemma for $Y^2$. Then write $Y\,dW = \sqrt X\,dB$ with $dB = \operatorname{sign}(Y)\,dW$. The formula in problem 5 of lesson 8.3 needs the start in long-run standard deviations.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+d(Y^2) &= 2Y\,dY + \tfrac{\xi^2}{4}\,dt \\
+&= \bigl(\tfrac{\xi^2}{4} - \kappa Y^2\bigr)dt + \xi\,Y\,dW
+\end{aligned}
+$$
+
+$B$ with $dB = \operatorname{sign}(Y)\,dW$ is again a Brownian motion, because its moves have the same squares (lesson 7.7). And $Y\operatorname{sign}(Y) = \sqrt X$. So $dX = \kappa(\theta - X)\,dt + \xi\sqrt X\,dB$ with $\kappa\theta = \xi^2/4$.
+
+Then $2\kappa\theta = \xi^2/2 < \xi^2$, and the condition fails. That fits: $X$ is zero whenever $Y$ crosses zero, and an Ornstein-Uhlenbeck process does cross its level.
+
+With the numbers, $\xi^2 = 0.32$ and $\xi = 0.566$. The speed of $Y$ is $\kappa/2 = 1$, and its long-run standard deviation is $\frac{\xi/2}{\sqrt{2 \times 1}} = 0.2$. The start is $\sqrt{0.04} = 0.2$, so $m = 1$:
+
+$$
+2\,\Phi\Bigl(-\frac{1}{\sqrt{e^2 - 1}}\Bigr) = 69\%.
+$$
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The model:** $dX = \kappa(\theta - X)\,dt + \xi\sqrt X\,dB$. The luck is a sum of many small independent parts, and so it goes with the root.
+- **Feller's condition:** $2\kappa\theta \ge \xi^2$ means that zero is never reached. Otherwise it is reached for certain at some time, and left at once.
+- **Mean:** the same as for the Ornstein-Uhlenbeck process, whatever $\xi$ is. The luck decides the risk.
+- **Simulation:** a step can land below zero. Let the next step see 0, and do not drop the path.
+- **From data,** the luck is measured too high and the speed very badly. Feller's ratio inherits both errors.
+
+This lesson builds on 8.3 (the pull) and 8.1 (when an equation has one solution). Next, 8.5 finds the equation that moves a whole distribution, and with it the gamma shape. Lesson 14.7 puts the square-root process under a share price, and 16.5 uses it for interest rates.
+
+<FinishLesson id="8.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

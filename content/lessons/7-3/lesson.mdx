@@ -1,0 +1,615 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You may change your position at any moment, by any rule that uses only the past. Can a clever rule win on a price without direction? And if the average is settled, what can the rule still change?
+
+</Question>
+
+<Intuition title="You choose the size, never the direction">
+
+<SceneBySlug slug="any-rule-zero" />
+
+At each moment you decide how much to hold. The next move then comes, up or down, without asking you. Your decision makes the coming gain or loss larger or smaller. It cannot make it lean to one side.
+
+So each small gain has an average of 0, whatever led to your decision. Many of them added up have an average of 0 as well.
+
+What you do control is the size of the result. If you hold a lot, you add a large uncertain piece. If you hold nothing, you add nothing. And uncertain pieces that do not lean together add up in one way: **their squares add up.** That is the whole second half of this lesson.
+
+</Intuition>
+
+<RealWorld title="Who pays for lunch?">
+
+Kim and Sam eat lunch together and draw straws. The loser pays the stake to the winner. Kim may set the stake each morning. Kim's rule: start with 8. After a won day play for 8, after a lost day play for 16, "to get it back".
+
+Two days have four equally likely courses.
+
+| Day 1 | Stake on day 2 | Day 2 | Kim's total | Squared |
+|---|---:|---|---:|---:|
+| won, +8 | 8 | won, +8 | 16 | 256 |
+| won, +8 | 8 | lost, −8 | 0 | 0 |
+| lost, −8 | 16 | won, +16 | 8 | 64 |
+| lost, −8 | 16 | lost, −16 | −24 | 576 |
+| **Average** | | | **0** | **224** |
+
+**The average is 0.** Three courses out of four end without a loss, and still the rule wins nothing. The fourth takes it all back.
+
+**The average square is 224.** It can be found without the table. The squared stake of day 1 is $8^2 = 64$. The squared stake of day 2 is $64$ or $256$, on average $160$. And $64 + 160 = 224$.
+
+Why may you add the squares? The square of the total also contains twice the product of both days. Look at that product in the four courses: $64, -64, -128, 128$. It averages to 0. The second stake depends on the first day, so the two days are *not* independent. But the second draw does not care about anything before it, and that is enough.
+
+After 20 days the average square is $64 + 19 \times 160 = 3{,}104$, and Kim is typically $\sqrt{3{,}104} = 55.7$ away from zero. A fixed stake of 12, which is the average stake from day 2 on, gives $\sqrt{20 \times 144} = 53.7$.
+
+</RealWorld>
+
+<Maths title="Two theorems about the Itô integral">
+
+As in lesson 7.2, all averages are under a probability P that makes $B$ a <Term id="brownian-motion">Brownian motion</Term>. Write $\mathcal F_s$ for everything that is known at time $s$. The position $H$ meets the two conditions of 7.2:
+
+1. $H_t$ is known at time $t$ (strictly: progressively measurable),
+2. $\mathbb E\int_0^T H_t^2\,dt < \infty$. Then $H$ is called <Term id="square-integrable">square-integrable</Term>.
+
+Write $I_t = \int_0^t H_s\,dB_s$ for the gain up to time $t$.
+
+### The average cannot be moved
+
+<Statement kind="Theorem" name="The Itô integral is a martingale">
+
+Under the two conditions, for all $0 \le s \le t \le T$,
+
+$$
+\mathbb E[I_t \mid \mathcal F_s] = I_s .
+$$
+
+In particular, $\mathbb E[I_t] = 0$.
+
+Moreover, $I$ can be chosen so that all its paths are continuous in $t$.
+
+</Statement>
+
+In words: whatever has happened so far, the best forecast of the later gain is the gain you have now. Such a process is called a <Term id="martingale">martingale</Term> (lesson 4.6), the mathematical name for a fair game.
+
+<Derivation>
+
+<Step>
+
+**One term of a simple strategy.** The position $\xi_i$ is held from $t_i$ to $t_{i+1}$.
+
+$$
+\mathbb E\bigl[\xi_i\,\Delta B_i \mid \mathcal F_{t_i}\bigr] = \xi_i\,\mathbb E\bigl[\Delta B_i \mid \mathcal F_{t_i}\bigr] = 0
+$$
+
+<Why>
+
+At time $t_i$ the position is known, so it can be taken out of the average (lesson 2.10). The coming move is independent of the past and has mean 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All terms after time $s$.** Let $s$ be one of the times $t_k$. Every later term has average 0, seen from $s$ as well. So only the terms before $s$ are left, and they add up to $I_s$.
+
+<Why>
+
+Seen from $s$: first average given $\mathcal F_{t_i}$, which gives 0, then average that given $\mathcal F_s$. This is the tower property. If $s$ is not one of the change times, add it to them. That does not change the strategy.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All other positions.** Take simple strategies whose gains $I^n$ come close to $I$ in <Term id="mean-square">mean square</Term>. Then the forecasts come close too, and the equation passes to the limit.
+
+<Why>
+
+Averaging cannot make a mean-square distance larger: $\mathbb E\bigl[(\mathbb E[X \mid \mathcal F_s] - \mathbb E[Y \mid \mathcal F_s])^2\bigr] \le \mathbb E[(X-Y)^2]$. This is Jensen's inequality for the square (lesson 2.12), applied given $\mathcal F_s$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+The continuity of the paths needs one more tool, a bound on the highest value of a martingale. We take it on trust. For simple strategies you can see it: between two changes the gain is a fixed number times a piece of a Brownian path.
+
+</Aside>
+
+### The size can be computed
+
+<Statement kind="Theorem" name="The Itô isometry">
+
+Under the same two conditions,
+
+$$
+\mathbb E\Bigl[\Bigl(\int_0^T H_t\,dB_t\Bigr)^2\Bigr] = \mathbb E\int_0^T H_t^2\,dt .
+$$
+
+</Statement>
+
+Because the average gain is 0, the left side is the variance of the gain. On the right there is no random integral any more, only an ordinary one over time. This is the most useful line of the lesson: **to know the risk, square the position, average, and add up over time.** The <Term id="ito-isometry">isometry</Term> is also the distance rule that lesson 7.2 was built on ("isometry" means "same distance").
+
+<Derivation>
+
+<Step>
+
+**Square the sum.**
+
+$$
+\begin{aligned}
+\Bigl(\sum_i \xi_i\,\Delta B_i\Bigr)^2 ={}& \sum_i \xi_i^2\,(\Delta B_i)^2 \\
+&+ 2\sum_{i<j} \xi_i\,\Delta B_i\,\xi_j\,\Delta B_j
+\end{aligned}
+$$
+
+<Why>
+
+Multiply every term with every term. A term meets itself once and every other term twice.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Two different terms average to 0.** For $i < j$,
+
+$$
+\begin{aligned}
+&\mathbb E\bigl[\xi_i\,\Delta B_i\,\xi_j\,\Delta B_j\bigr] \\
+&\quad= \mathbb E\bigl[\xi_i\,\Delta B_i\,\xi_j\bigr]\cdot\mathbb E[\Delta B_j] = 0.
+\end{aligned}
+$$
+
+<Why>
+
+When the move $\Delta B_j$ begins, the other three factors are already known, so it is independent of them. The first average is finite, because $\xi_i\Delta B_i$ and $\xi_j$ both have a finite average square.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A term times itself gives position squared times time.**
+
+$$
+\mathbb E\bigl[\xi_i^2\,(\Delta B_i)^2\bigr] = \mathbb E[\xi_i^2]\,(t_{i+1} - t_i)
+$$
+
+<Why>
+
+Again the move is independent of the position, and the average of its square is the length of the time span.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up, then pass to the limit.** The sum $\sum_i \mathbb E[\xi_i^2](t_{i+1} - t_i)$ is $\mathbb E\int_0^T H_t^2\,dt$ for a simple $H$.
+
+<Why>
+
+A simple position equals $\xi_i$ all the way from $t_i$ to $t_{i+1}$. For a general $H$, both sides converge when the staircases come close to $H$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Let $G$ and $H$ be two positions that both meet the two conditions. The same steps give the covariance of their gains:
+
+$$
+\mathbb E\Bigl[\int_0^T G\,dB\int_0^T H\,dB\Bigr] = \mathbb E\int_0^T G_tH_t\,dt .
+$$
+
+Two strategies that never hold a position at the same time have uncorrelated gains, even if one reacts to the other.
+
+### Four positions, for $T = 1$
+
+| Position $H_t$ | $\mathbb E\int_0^1 H_t^2\,dt$ | Spread of the gain |
+|---|---|---:|
+| 1 | $1$ | 1 |
+| $t$ | $\int_0^1 t^2\,dt = \frac13$ | 0.577 |
+| $B_t$ | $\int_0^1 t\,dt = \frac12$ | 0.707 |
+| 2 if $B_t > 0$, else 0 | $\int_0^1 \frac12 \cdot 4\,dt = 2$ | 1.41 |
+
+### What the two theorems do not say
+
+They give the mean and the variance, not the shape.
+
+<Statement kind="Theorem" name="A plan fixed in advance">
+
+If $h$ is a function of time that does not depend on chance, with $\int_0^T h(t)^2\,dt < \infty$, then
+
+$$
+\int_0^T h(t)\,dB_t \sim N\Bigl(0,\ \int_0^T h(t)^2\,dt\Bigr).
+$$
+
+</Statement>
+
+For a staircase plan the gain is a sum of independent normals, which is normal. A limit in mean square of normals is normal again.
+
+If the position reacts to the price, this can fail. Lesson 7.2 found $\int_0^1 B\,dB = \frac12(B_1^2 - 1)$. Its mean is 0 and its variance $\frac12$, as it should be. But it can never fall below $-\frac12$, so it is far from normal.
+
+</Maths>
+
+<Animation title="Sixty-four products, and eight that stay">
+
+The proof of the isometry is one picture. Eight moves give eight terms. The square of their sum is an eight by eight table.
+
+<SceneBySlug slug="what-survives" />
+
+A term away from the diagonal combines two moves. The later one knows nothing about the earlier one, nor about either position. Average over many paths, and the positive and negative cases cancel. A term on the diagonal meets itself. Nothing can cancel there.
+
+</Animation>
+
+<QuantUse title="The risk of a desk that is not always in the market">
+
+Take the price of lesson 7.2 again, $S_t = 100 + 20B_t$, without a trend. The gain of a desk with position $H_t$ is $\int H_t\,dS_t = \int 20\,H_t\,dB_t$. So its standard deviation over a year is $20\sqrt{\mathbb E\int_0^1 H_t^2\,dt}$.
+
+**Desk A** always holds 1,000 shares: $20 \times 1{,}000 = 20{,}000$.
+
+**Desk B** is choosy. It holds 2,000 shares half of the time and none otherwise. Its average position is 1,000 as well. But its average *squared* position is $\frac12 \times 2{,}000^2 = 2$ million, against 1 million for desk A:
+
+$$
+20 \times \sqrt{2{,}000{,}000} = 28{,}284.
+$$
+
+A report that shows only average positions calls the two desks equal. Desk B has 41% more risk.
+
+The same number tells you how long skill stays hidden. Suppose desk B does have an edge worth 10,000 a year. To tell that from luck at the 95% level, the average must be 1.96 standard errors from 0. After $n$ years the standard error is $28{,}284/\sqrt n$. That needs $n = (1.96 \times 28{,}284/10{,}000)^2 = 31$ years.
+
+<InYourPapers>
+
+Gains of a martingale over different days are uncorrelated, even when the size of one day depends on the day before. Paper 1 averages a daily measure of the smile over many days. Is there any reason to expect that *those* daily values are uncorrelated? What would you look at to find out, and what happens to the error of an average if they are not?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Average position, average squared position">
+
+<Compare title="Which desk gets more money?">
+
+<Without>
+
+"Both desks hold 1,000 shares on average, so they take the same risk. Last year B made 30,000 and A made 21,000. B is better. Move capital from A to B."
+
+</Without>
+
+<With>
+
+"B's average squared position is twice as large. Its result is $30{,}000/28{,}284 = 1.06$ spreads, and A's is $21{,}000/20{,}000 = 1.05$. Both are about what luck does on a price without direction. There is no reason to move capital. Set the limits on squared positions."
+
+</With>
+
+</Compare>
+
+<Compare title="Does this test find a bug?">
+
+<Without>
+
+"We ran desk B's rule on 1,000 simulated years without a trend. It made 900 a year on average. It should make 0. The code must be peeking at the future. Stop the project and search for the error."
+
+</Without>
+
+<With>
+
+"One simulated year has a spread of 28,284, so the average of 1,000 has a standard error of $28{,}284/\sqrt{1{,}000} = 894$. A result of 900 is one standard error. The test says nothing yet. To get the standard error down to 200, run 20,000 years."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does a changing position risk?">
+
+<ModelStep step="modelling">
+
+<Look at="any-rule-zero" step={0} />
+
+We are modelling the yearly gain of a desk whose position changes by a rule. The decision is how much risk to report for it, and how to compare it with a desk that holds still.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each position is known before the move it earns.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price has no trend. For a year's *risk* this matters little. For the average gain it decides everything.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The moves have the same typical size all year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The size of the moves has nothing to do with the position. Many desks trade more when markets are wild, or are forced to trade less.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{gain} &= \sum_i H_i\,\nu\,\Delta B_i \\
+\mathbb E[\text{gain}] &= 0 \\
+\operatorname{Var}(\text{gain}) &= \nu^2\,\mathbb E\Bigl[\sum_i H_i^2\,h\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $H_i$ | Position during move $i$ | shares | 0 to 2,000 |
+| $\nu$ | Spread of the price after one year | money per root of a year | 20 |
+| $h$ | Length of one move | years | 1/252 |
+| $\Delta B_i$ | Move of the Brownian motion | root of a year | about 0.063 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{gain} = \sum_i \htmlData{term=position}{H_i}\,\htmlData{term=move}{\nu\,\Delta B_i}`,
+    String.raw`\text{size} = \sqrt{\htmlData{term=average}{\mathbb E}\Bigl[\htmlData{term=squares}{\sum_i H_i^2\,\nu^2\,h}\Bigr]}`,
+  ]}
+  terms={[
+    { id: 'position', label: 'Position, fixed before the move' },
+    { id: 'move', label: 'Move of the price' },
+    { id: 'squares', label: 'Squares, added up over time' },
+    { id: 'average', label: 'Average over all paths' },
+  ]}
+  lines={[
+    { code: 'B = np.cumsum(dB, axis=1) - dB', term: 'position' },
+    { code: 'gain = (H * nu * dB).sum(axis=1)', term: 'move' },
+    { code: 'sq = (H**2 * nu**2 * h).sum(axis=1)', term: 'squares' },
+    { code: 'size = np.sqrt(sq.mean())', term: 'average' },
+  ]}
+/>
+
+`np.cumsum(dB, axis=1)` is the path *after* each move. Subtracting `dB` gives the path before it, which is all a rule may use.
+
+<PythonCell cell={cells.rules} />
+
+Each average is far smaller than the spread, and the spreads match the theory within 3%. The three desks differ in risk by a factor of two, and not in average gain.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.rules]} />
+
+- In check 1, no number is unusual for a standard error.
+- Check 2 shows the shape. A fixed plan and a constant position end more than one spread below zero in about 16% of years, as a normal does. The rule that follows the price never does. It has many small losses in place of a few large ones.
+- In check 3 the position knows its own move. The average is 30,445 in place of 0, and the size is too large as well.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.rules]} />
+
+**How the position is spread over time matters most.** All dots in the chart have the same average position of 1,000 shares. A desk that is in the market a tenth of the time, with 10,000 shares, has more than three times the risk of a desk that never moves. The spread of the price enters in proportion. The number of moves in a year does not matter.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now measure the risk of a desk from its record. The desk is <strong>synthetic</strong>. It holds about 500 shares on calm days and about 1,500 on wild days, when the moves are 2.5 times as large. There are two ways to use the record. *Apart*: average squared position times average squared move. *Together*: square the gain of each day, then average.
+
+<PythonCell cell={cells.fit} />
+
+- "Apart" gives 31,437. The truth is 37,556, so it misses about a sixth of the risk.
+- "Together" gives 38,108 ± 3,160, and the truth lies inside.
+- The chart on the right shows where the difference comes from. The true risk climbs in steps, during the wild blocks. The dashed line spreads it too evenly.
+
+The isometry is not to blame. With changing moves the position in the formula is $H_t\nu_t$, and what counts is $\mathbb E\int (H_t\nu_t)^2\,dt$. You may not split it into two averages when position and moves go together.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the rule that squares add up.** It needs no normal distribution and no fixed position.
+
+**Do not trust a conclusion about large losses.** Two desks with the same spread can have very different worst years.
+
+**What I would do differently because of this:** report the root of the average squared position beside the average position, and compute risk from position times move, day by day.
+
+<SaveModel id="7.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.3 The martingale property and the Itô isometry" file="7-3-ito-isometry" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="A rule that wins for sure">
+
+Is there a way around the first theorem? Hold $H_t = 1/\sqrt{1-t}$ on the time from 0 to 1, more and more as the end comes closer. Stop as soon as you are up by 1.
+
+<SceneBySlug slug="always-wins-late" />
+
+At any time before the end, the average is 0. The theorem holds there. But the share of winners goes to 100% as the end comes closer. At time 1 everybody has gained 1, with probability 1.
+
+This does not contradict the theorem. It breaks the second condition. The squared position is $1/(1-t)$ until the stop, and for those who are still chasing it grows so fast that $\mathbb E\int_0^1 H_t^2\,dt = \infty$. It is the doubling trap of lesson 4.7 in continuous time. In practice it fails on the way: the trader needs unlimited credit. Lesson 7.7 studies such processes. They are called local martingales.
+
+Two other limits are less dramatic.
+
+**The price has a trend.** If $dS = \mu\,dt + \nu\,dB$, the gain has the extra part $\int H_t\,\mu\,dt$, with average $\mu\,\mathbb E\int H_t\,dt$. Here the average position counts, not the squared one. Lesson 7.5 handles such mixtures.
+
+**The model of the moves is wrong.** The isometry gives the average square under the model. If real moves have rare, very large values, one of them can be larger than the spread of a whole year.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three standard deviations">
+
+Find mean and standard deviation of the gain for (a) 3 units held for 4 units of time, (b) 1 unit in the first year and 2 units in the second, (c) the plan $h(t) = t$ on $[0,1]$. Which of these gains are normal?
+
+<Hint>
+
+Square the position, add up over time, take the root.
+
+</Hint>
+
+<Solution>
+
+The means are 0. (a) $\sqrt{9 \times 4} = 6$. (b) $\sqrt{1 + 4} = 2.24$. (c) $\sqrt{1/3} = 0.577$.
+
+All three are normal, because all three plans are fixed in advance.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One variance, two ways">
+
+Compute the variance of $\int_0^T B_t\,dB_t$ (a) with the isometry and (b) from the formula $\frac12(B_T^2 - T)$ of lesson 7.2.
+
+<Hint>
+
+For (b): the variance of $Z^2$ is 2 for a standard normal $Z$, and $B_T^2 = T\,Z^2$ in distribution.
+
+</Hint>
+
+<Solution>
+
+(a) $\mathbb E\int_0^T B_t^2\,dt = \int_0^T t\,dt = \frac12T^2$. (The order of average and time integral may be changed, because the integrand is never negative.)
+
+(b) $\operatorname{Var}\bigl(\frac12(B_T^2 - T)\bigr) = \frac14\operatorname{Var}(B_T^2) = \frac14 \times 2T^2 = \frac12T^2$.
+
+Both agree. The isometry did not need to know the formula for the integral. That is its strength: for most positions there is no such formula.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `gain_sd(positions, nu, dt)`: the standard deviation of the total gain, from the isometry. `positions` has one row for each path and one column for each move of length `dt`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.gainSd} />
+
+<Hint>
+
+Three operations in the right order: square, add up along each row times `dt`, average over the rows. Then the root, and `nu`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.gainSd.solution} />
+
+It prints 24,495. The squares add up to 2.5 million on two of the paths and 0.5 million on the other two, 1.5 million on average, and $20 \times \sqrt{1{,}500{,}000} = 24{,}495$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A strategy that wins 95% of the time">
+
+"On a price without direction I can build a strategy that wins 95 times out of 100, and it uses no future information." Is that possible? Does it contradict the martingale property? What is the standard deviation of its gain?
+
+<Hint>
+
+Hold 1 unit of a Brownian motion. Stop at a small gain or a large loss.
+
+</Hint>
+
+<Solution>
+
+It is possible. Hold 1 unit of $B$ until the gain is $+1$ or $-19$, then stop. From 0, the chance to reach $+1$ first is $19/20 = 95\%$ (lesson 4.7).
+
+The average is $0.95 \times 1 - 0.05 \times 19 = 0$. The theorem fixes the average and says nothing about the share of wins.
+
+The average square is $0.95 \times 1 + 0.05 \times 361 = 19$, so the standard deviation is $\sqrt{19} = 4.36$. By the isometry this must also be the average of the squared position over time. The position is 1 until the stop, so the average time until the stop is 19 units.
+
+A strong answer adds what to ask of a real strategy with many wins: how large are the losses, and has the record been long enough to contain one?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The average of a path">
+
+Some contracts pay by the average price over a period. Let $A = \frac1T\int_0^T B_t\,dt$ be the average height of a Brownian path. Show that $A = \frac1T\int_0^T (T-t)\,dB_t$, and find its distribution. How does its spread compare with that of $B_T$?
+
+<Hint>
+
+Start with the sum $\sum_i B_{t_i}h$ on $n$ equal pieces, and write each $B_{t_i}$ as the sum of the moves before it. How often does move number $j$ appear?
+
+</Hint>
+
+<Solution>
+
+With $t_i = ih$ and $T = nh$,
+
+$$
+\begin{aligned}
+\sum_{i=0}^{n-1} B_{t_i}h &= \sum_{i=0}^{n-1}\sum_{j<i} \Delta B_j\,h \\
+&= \sum_{j=0}^{n-1} (T - t_{j+1})\,\Delta B_j .
+\end{aligned}
+$$
+
+Move number $j$ is part of all later values, and there are $n - 1 - j$ of them. Together they last $T - t_{j+1}$.
+
+Let the pieces shrink. The left side tends to $\int_0^T B_t\,dt$, because the path is continuous. On the right is the gain of a staircase plan that is never further than $h$ from $T - t$. By the isometry its gain tends to $\int_0^T (T-t)\,dB_t$ in mean square.
+
+The plan $T - t$ is fixed in advance, so the integral is normal, with variance $\int_0^T (T-t)^2\,dt = T^3/3$. Divide by $T^2$: $A \sim N(0, T/3)$.
+
+The spread of the average is $\sqrt{1/3} = 58\%$ of the spread of the end value. An early move counts nearly in full, a late one hardly at all.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Martingale property:** a rule that uses only the past, with a finite average squared position over time, has an average gain of 0 on a price without direction.
+- **Itô isometry:** the variance of the gain is $\mathbb E\int_0^T H_t^2\,dt$.
+- **Why:** the later move is independent of all the other factors, so only the diagonal of the table survives.
+- **Shape:** normal for a plan fixed in advance. In general not.
+- **In a report:** the average position does not measure risk. The average squared position does, or better, position times move, squared day by day.
+
+This lesson builds on 7.2 (the integral), 4.6 (martingales) and 2.10 (averages given the past). Next, 7.4 splits $f(B_t)$ into such an integral, whose average is now known to be 0, and an ordinary one. Lesson 11.3 uses the martingale property to price options.
+
+<FinishLesson id="7.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

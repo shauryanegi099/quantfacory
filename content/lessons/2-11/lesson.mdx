@@ -1,0 +1,796 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+To find the distribution of a sum, you must pair every value of one part with every value of the other. Is there a way to describe a random quantity so that adding becomes plain multiplying?
+
+</Question>
+
+<Intuition title="Put the number in an exponent">
+
+<SceneBySlug slug="wrapped-draws" />
+
+In lesson 0.1 the logarithm turned multiplying into adding. Now we want the trade in the other direction, and the tool is the exponential: $e^{a+b} = e^a \times e^b$.
+
+So take a random number $X$, put it in an exponent, and average. That gives one number. Do it for every possible scale in front of $X$ and you get a whole curve. The curve is a fingerprint of the distribution, and when two independent quantities are added, their curves are multiplied.
+
+There are two versions. The first uses an ordinary exponential, $e^{sX}$. It is easy to work with, but it can be infinite, because $e^{sX}$ explodes when $X$ is large.
+
+The second cannot explode. It uses each draw as an angle. Hold an arrow of length 1, turn it by $u$ times your number, and average the arrows of everybody. An average of arrows of length 1 is never longer than 1. That is what you see on the screen.
+
+If $u$ is small, all arrows still point nearly the same way and the average is long. As $u$ grows they spread out and cancel. How fast that happens, and in which direction the average drifts, tells you everything about the distribution.
+
+</Intuition>
+
+<RealWorld title="A late train, a late bus and a full waiting room">
+
+Your train is on time half of the time and 10 minutes late half of the time. Your bus is on time 70% of the time and 20 minutes late 30% of the time. They do not influence each other. How late are you in total?
+
+The direct way is to list the pairs:
+
+| Train | Bus | Total | Chance |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0.5 × 0.7 = 0.35 |
+| 10 | 0 | 10 | 0.5 × 0.7 = 0.35 |
+| 0 | 20 | 20 | 0.5 × 0.3 = 0.15 |
+| 10 | 20 | 30 | 0.5 × 0.3 = 0.15 |
+
+This is called a <Term id="convolution">convolution</Term>. Now write each delay as an average of exponentials and multiply:
+
+$$
+\begin{aligned}
+&\bigl(0.5 + 0.5\,e^{10s}\bigr)\bigl(0.7 + 0.3\,e^{20s}\bigr) \\
+&= 0.35 + 0.35\,e^{10s} + 0.15\,e^{20s} + 0.15\,e^{30s}
+\end{aligned}
+$$
+
+It is the same table. The exponents add, which adds the minutes. The numbers in front multiply, which multiplies the chances. The letter $s$ does nothing but keep the cases apart.
+
+With two trips of two cases, both ways are quick. Now sit down in a waiting room. Three patients are ahead of you, and each consultation takes a random time with an <Term id="exponential-distribution">exponential distribution</Term> and an average of 10 minutes. The times can be any number, so the list of pairs becomes an integral, and with three patients a double integral. The product stays a product:
+
+$$
+\frac{1}{1-10s} \times \frac{1}{1-10s} \times \frac{1}{1-10s}
+$$
+
+You can expect to wait 30 minutes. How likely is a wait of more than 45? Keep a guess in mind. The second animation will ask you.
+
+</RealWorld>
+
+<Maths title="Two functions, and why they work">
+
+<Statement kind="Definition" name="Moment generating function">
+
+$$
+M_X(s) = \mathbb E\bigl[e^{sX}\bigr]
+$$
+
+for every real number $s$ for which this average is finite.
+
+</Statement>
+
+$X$ is the random quantity, and $s$ is a number we choose. $\mathbb E$ is the <Term id="expected-value">expected value</Term>. For $s = 0$ we always get $M_X(0) = 1$. The <Term id="moment-generating-function">moment generating function</Term> is often shortened to MGF.
+
+For one consultation with average $m$, the density is $\frac1m e^{-x/m}$ for $x \ge 0$, so
+
+$$
+\begin{aligned}
+M_X(s) &= \int_0^\infty e^{sx}\,\frac1m\,e^{-x/m}\,dx \\
+&= \frac{1}{1 - ms} \quad\text{for } s < \tfrac1m.
+\end{aligned}
+$$
+
+For larger $s$ the integral is infinite. Keep that in mind.
+
+### Arrows and the number i
+
+For the second function you need one fact. The <Term id="imaginary-unit">imaginary unit</Term> $i$ is a number with $i^2 = -1$, and for every angle $\theta$
+
+$$
+e^{i\theta} = \cos\theta + i\sin\theta.
+$$
+
+Read this as an arrow of length 1 that has been turned by $\theta$. It reaches $\cos\theta$ across and $\sin\theta$ up. Multiplying two such arrows adds their angles, exactly as exponents should.
+
+<Statement kind="Definition" name="Characteristic function">
+
+For every real number $u$,
+
+$$
+\begin{aligned}
+\varphi_X(u) &= \mathbb E\bigl[e^{iuX}\bigr] \\
+&= \mathbb E[\cos uX] + i\,\mathbb E[\sin uX].
+\end{aligned}
+$$
+
+It exists for every distribution, and $|\varphi_X(u)| \le 1$.
+
+</Statement>
+
+It always exists because the arrows all have length 1. No condition is needed. In the animation, the orange arrow is this average.
+
+### Sums become products
+
+<Statement kind="Theorem" name="The product rule">
+
+If $X$ and $Y$ are **independent**, then for every $u$
+
+$$
+\varphi_{X+Y}(u) = \varphi_X(u)\,\varphi_Y(u),
+$$
+
+and $M_{X+Y}(s) = M_X(s)\,M_Y(s)$ for every $s$ where both are finite.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the exponent.**
+
+$$
+\mathbb E\bigl[e^{iu(X+Y)}\bigr] = \mathbb E\bigl[e^{iuX}\,e^{iuY}\bigr]
+$$
+
+<Why>
+
+An exponential of a sum is a product of exponentials. For arrows this says that turning by $uX$ and then by $uY$ is turning by both together.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split the average.**
+
+$$
+\mathbb E\bigl[e^{iuX}\,e^{iuY}\bigr] = \mathbb E\bigl[e^{iuX}\bigr]\;\mathbb E\bigl[e^{iuY}\bigr]
+$$
+
+<Why>
+
+If $X$ and $Y$ are independent, then so are any functions of them. The average of a product of independent quantities is the product of their averages. This is the only place where independence is used. Without it the step can fail.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Repeat for $n$ independent copies.**
+
+$$
+\varphi_{X_1 + \cdots + X_n}(u) = \varphi_X(u)^n
+$$
+
+<Why>
+
+Each new copy brings one more factor, and all factors are equal because the copies share one distribution.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Slopes at zero are moments
+
+A <Term id="moment">moment</Term> is the average of a power: $\mathbb E[X]$, $\mathbb E[X^2]$, $\mathbb E[X^3]$ and so on.
+
+<Statement kind="Theorem" name="Moments from the MGF">
+
+If $M_X(s)$ is finite for all $s$ in some interval around 0, then every moment of $X$ is finite and
+
+$$
+\mathbb E[X^k] = M_X^{(k)}(0),
+$$
+
+the $k$-th derivative of $M_X$ at zero.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the exponential as a series and average it term by term.**
+
+$$
+\begin{aligned}
+M_X(s) = 1 &+ s\,\mathbb E[X] + \frac{s^2}{2}\,\mathbb E[X^2] \\
+&+ \frac{s^3}{6}\,\mathbb E[X^3] + \cdots
+\end{aligned}
+$$
+
+<Why>
+
+This is the Taylor series of lesson 0.3 with $sX$ put in. Averaging an endless sum term by term is allowed here because the terms are kept small together: they add up to at most $e^{|sX|} \le e^{sX} + e^{-sX}$, and that has a finite average when $M_X$ is finite at $s$ and at $-s$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read off the number in front of $s^k$.** It is $\mathbb E[X^k]/k!$, and it is also $M_X^{(k)}(0)/k!$.
+
+<Why>
+
+A power series can only have one set of coefficients. Those of any Taylor series at zero are the derivatives at zero divided by $k!$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Try it on one consultation: $\frac{1}{1-ms} = 1 + ms + m^2s^2 + \cdots$. So $\mathbb E[X] = m$, and $\mathbb E[X^2]/2 = m^2$. The <Term id="variance">variance</Term> is $2m^2 - m^2 = m^2$. We have done no integral beyond the first one.
+
+The characteristic function does the same job under a weaker condition. If $\mathbb E|X|^k$ is finite, then $\varphi_X^{(k)}(0) = i^k\,\mathbb E[X^k]$.
+
+### The normal distribution
+
+<Derivation>
+
+<Step>
+
+**Set up the average for a standard normal $Z$.**
+
+$$
+M_Z(s) = \int_{-\infty}^{\infty} \frac{1}{\sqrt{2\pi}}\; e^{\,sz - z^2/2}\,dz
+$$
+
+<Why>
+
+The density of $Z$ is $\frac{1}{\sqrt{2\pi}}e^{-z^2/2}$. Multiply by $e^{sz}$ and add the exponents.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.**
+
+$$
+sz - \frac{z^2}{2} = \frac{s^2}{2} - \frac{(z-s)^2}{2}
+$$
+
+<Why>
+
+Multiply out the right side: $-\frac{z^2}{2} + sz - \frac{s^2}{2} + \frac{s^2}{2}$. The last two terms cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What is left under the integral is a normal density again.**
+
+$$
+M_Z(s) = e^{s^2/2}, \qquad \varphi_Z(u) = e^{-u^2/2}
+$$
+
+<Why>
+
+$\frac{1}{\sqrt{2\pi}}e^{-(z-s)^2/2}$ is the density of a normal with mean $s$, and every density has area 1. For $\varphi$, put $s = iu$, so $s^2 = -u^2$. That a complex number may be put in here needs a longer argument. You can check the result another way: $\varphi'(u) = -\mathbb E[Z\sin uZ]$, integrating by parts turns this into $-u\,\varphi(u)$, and $e^{-u^2/2}$ is the only solution that starts at 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a normal $X = \mu + \sigma Z$ with mean $\mu$ and variance $\sigma^2$, this gives
+
+$$
+\begin{aligned}
+M_X(s) &= e^{\mu s + \sigma^2s^2/2} \\
+\varphi_X(u) &= e^{i\mu u - \sigma^2u^2/2}.
+\end{aligned}
+$$
+
+### Nothing is lost, and there is a way back
+
+<Statement kind="Theorem" name="Uniqueness">
+
+If $\varphi_X(u) = \varphi_Y(u)$ for all real $u$, then $X$ and $Y$ have the same distribution. The same holds for the MGF, if both are finite and equal on an interval around 0.
+
+</Statement>
+
+We use this without proof. It means that if you can recognise a function, you know the distribution. Two independent normals, for example, have the product $e^{(\mu_1+\mu_2)s + (\sigma_1^2+\sigma_2^2)s^2/2}$. That is the MGF of a normal, so the sum *is* normal.
+
+If you cannot recognise it, you can compute.
+
+<Statement kind="Theorem" name="A tail probability from the characteristic function">
+
+At every $x$ with $\mathbb P(X = x) = 0$,
+
+$$
+\begin{aligned}
+&\mathbb P(X > x) = \frac12 \\
+&\quad+ \frac1\pi\int_0^\infty \operatorname{Im}\bigl[e^{-iux}\varphi_X(u)\bigr]\,\frac{du}{u}.
+\end{aligned}
+$$
+
+$\operatorname{Im}$ means the upward part of an arrow. The integral is the limit of integrals from a small $\delta$ to a large $U$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look inside the integral.**
+
+$$
+\operatorname{Im}\bigl[e^{-iux}\varphi_X(u)\bigr] = \mathbb E\bigl[\sin u(X - x)\bigr]
+$$
+
+<Why>
+
+$e^{-iux}$ is one fixed arrow, so it can go inside the average, where it turns every arrow back by $ux$. The upward part of an arrow with angle $u(X-x)$ is its sine.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Waves can build a switch.** For any number $y$,
+
+$$
+\int_0^\infty \frac{\sin uy}{u}\,du = \begin{cases} +\pi/2 & y > 0 \\ \;\;0 & y = 0 \\ -\pi/2 & y < 0 \end{cases}
+$$
+
+<Why>
+
+For $y > 0$, put $v = uy$. The integral becomes $\int_0^\infty \frac{\sin v}{v}dv$, which no longer depends on $y$. Its value, $\pi/2$, is a known result that we take on trust. For $y < 0$ the sine changes sign.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over $X$, with $y = X - x$.**
+
+$$
+\begin{aligned}
+&\frac1\pi\int_0^\infty \mathbb E\bigl[\sin u(X-x)\bigr]\frac{du}{u} \\
+&\quad= \tfrac12\,\mathbb P(X > x) - \tfrac12\,\mathbb P(X < x)
+\end{aligned}
+$$
+
+<Why>
+
+The switch is $+\frac12$ whenever $X$ ends above $x$ and $-\frac12$ whenever it ends below. The average and the integral may change places because the integral from $\delta$ to $U$ never passes a fixed bound, whatever $y$ is.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use that the two chances add up to 1**, because $X = x$ has probability 0. Then the right side is $\mathbb P(X > x) - \frac12$.
+
+<Why>
+
+Replace $\mathbb P(X<x)$ by $1 - \mathbb P(X>x)$ and move the $\frac12$ across.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Which one to use
+
+| | MGF, $\mathbb E[e^{sX}]$ | Characteristic function, $\mathbb E[e^{iuX}]$ |
+|---|---|---|
+| Exists | Only if the tails are light | Always |
+| Good for | Moments, averages of $e^X$, caps on tails | Sums, limits, computing densities and prices |
+| Exponential, mean $m$ | $1/(1-ms)$, for $s<1/m$ | $1/(1-imu)$ |
+| Normal | $e^{\mu s+\sigma^2s^2/2}$ | $e^{i\mu u-\sigma^2u^2/2}$ |
+| <Term id="cauchy">Cauchy</Term> | Infinite for every $s \neq 0$ | $e^{-\lvert u\rvert}$ |
+
+</Maths>
+
+<Animation title="Back to the waiting room">
+
+The characteristic function of the total wait is $(1 - 10iu)^{-3}$. Each frequency $u$ stands for one wave. The function says how tall that wave is and where it starts. Add the waves, and the density appears.
+
+<SceneBySlug slug="density-from-waves" />
+
+Nobody solved a double integral here. We cubed a function, and then added up waves.
+
+</Animation>
+
+<QuantUse title="Correcting a simulation, and pricing without a density">
+
+**A quant who simulates stocks** meets the MGF on the first day. The usual model says that the log return over $T$ years is normal, so the price at the end is
+
+$$
+S_T = S_0\,e^{\,aT + \sigma\sqrt T\,Z}.
+$$
+
+$S_0$ is today's price, $\sigma$ the <Term id="volatility">volatility</Term>, $Z$ a standard normal, and $a$ a number we still have to choose. For pricing, the average has to grow at the interest rate $r$.
+
+<Aside>
+
+That rule belongs to the <Term id="risk-neutral">risk-neutral</Term> probabilities, called Q. Every average in this section is taken under Q. Lesson 10.2 explains why prices use them. Take it on trust here.
+
+</Aside>
+
+What is the average of $S_T$? It is an MGF, at the point $s = \sigma\sqrt T$:
+
+$$
+\begin{aligned}
+\mathbb E_Q[S_T] &= S_0\,e^{aT}\,M_Z(\sigma\sqrt T) \\
+&= S_0\,e^{(a + \sigma^2/2)\,T}
+\end{aligned}
+$$
+
+To make this equal to $S_0e^{rT}$, choose $a = r - \sigma^2/2$. That is where the $-\sigma^2/2$ in every stock model comes from. It pays for the fact that the average of $e^{\text{normal}}$ is larger than $e^{\text{average}}$. With $\sigma = 20\%$ and one year, the factor is $e^{0.02} = 1.0202$.
+
+**A quant with a better model** meets the characteristic function. In the Heston model of lesson 14.7, volatility is random. There is no formula for the density of the price at expiry. But there is a short one for the characteristic function of its logarithm, and that is enough. The chance of ending above the <Term id="strike">strike</Term> comes from the theorem above.
+
+We can test the method where we know the answer. Take a stock at 100, a strike of 100, 5% interest, 20% volatility and one year. The log of the price is normal with mean $\log 100 + 0.03$ and standard deviation 0.20. The integral gives $Q(S_T > 100) = 0.5596$. A contract that pays 1 in that case is worth $e^{-0.05} \times 0.5596 = 0.5323$, which is the known price of this digital option. Lesson 15.8 turns the same idea into a fast pricer for every strike at once.
+
+<InYourPapers>
+
+The Heston smiles in the Smile lab of this site are computed in this way. A characteristic function goes in and prices come out, and nobody ever writes down a density. When you compare a real smile with one of those curves, which part of the difference could come from the model, and which from cutting the integral off too early? How would you find out?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A price that is wrong by 13%, and a promise that breaks">
+
+<Compare title="Simulating a stock">
+
+<Without>
+
+"The interest rate is 5% and volatility is 20%. I simulate $100\,e^{0.05 + 0.20Z}$, and the call with strike 100 comes out at 11.77. Someone offers it to me at 10.45. That is cheap. Buy."
+
+</Without>
+
+<With>
+
+"The average of $e^{0.20Z}$ is 1.0202, not 1. My simulated stock ends at 107.25 on average, when it should be 105.13. I was giving the stock 2% for free. With the correction the call is worth 10.45. The offer is fair, and there is nothing to buy."
+
+</With>
+
+</Compare>
+
+<Compare title="Promising a waiting time">
+
+<Without>
+
+"Three consultations take 30 minutes on average, with a standard deviation of $\sqrt{300} = 17.3$. Treat the total as a bell curve: 99% of patients wait less than 70 minutes. Print it on the poster."
+
+</Without>
+
+<With>
+
+"The function $(1-10iu)^{-3}$ is not that of a normal. The chance of more than 70 minutes is 3.0%, three times what the poster admits. For a true 99%, print 84 minutes."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: ten days of losses from the shape of one day">
+
+A risk manager knows how one day behaves and needs to know how ten days behave. That is a sum of ten random numbers, so it is a job for this lesson.
+
+<ModelStep step="modelling">
+
+<Look at="density-from-waves" step={0} />
+
+We are modelling the ten-day loss of a position. The decision is how much money to hold against it, so that the money runs out only once in 1,000 ten-day periods. Here all probabilities are the real-world ones, because we ask what will happen and not what something is worth.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The average daily return is 0. Over ten days it is tiny next to the spread.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Rises and falls are equally likely and equally large. Real falls are often sharper.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The days are independent. In real markets, wild days come in clusters. The product rule needs this, so it is the assumption to worry about.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Every day has a busyness $G$, which is 1 on average, and the return is normal with a spread that depends on it:
+
+$$
+R = s\,\sqrt{G}\;Z
+$$
+
+Given $G$, the return is normal, so its characteristic function is $e^{-u^2s^2G/2}$. Averaging over $G$ gives the MGF of $G$ at the point $-u^2s^2/2$. For a gamma distribution with mean 1 and variance $\nu$ that is
+
+$$
+\begin{aligned}
+\varphi_1(u) &= \Bigl(1 + \frac{\nu s^2u^2}{2}\Bigr)^{-1/\nu} \\
+\varphi_n(u) &= \varphi_1(u)^n
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $R$ | Log return of one day | none | random |
+| $s$ | Its standard deviation | per day | 0.01 |
+| $G$ | How busy the day is | none | 1 on average |
+| $\nu$ | Tail weight, read "nu". Near 0 it is a normal | none | 1 |
+| $n$ | Number of days | days | 10 |
+| $u$ | Frequency | 1 / return | runs from 0 up |
+
+Log returns add up over days, and that is why we use them. A log return of −10% is a loss of 9.5% of the value, so reading it as 10% is slightly too careful.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\varphi_n(u) = \Bigl[\,\htmlData{term=day}{\Bigl(1 + \frac{\nu s^2u^2}{2}\Bigr)^{-1/\nu}}\,\Bigr]^{\htmlData{term=power}{\,n}}`,
+    String.raw`w(u) = \htmlData{term=wave}{\operatorname{Im}\bigl[e^{-iux}\varphi_n(u)\bigr]\big/u}`,
+    String.raw`F(x) = \frac12 - \htmlData{term=add}{\frac1\pi\int_0^\infty w(u)\,du}`,
+  ]}
+  terms={[
+    { id: 'day', label: 'One day' },
+    { id: 'power', label: 'Add up n days' },
+    { id: 'wave', label: 'The wave at frequency u' },
+    { id: 'add', label: 'Add up the waves' },
+  ]}
+  lines={[
+    { code: 'one = (1 + tail * s**2 * u**2 / 2) ** (-1 / tail)', term: 'day' },
+    { code: 'phi = one ** days', term: 'power' },
+    { code: '' },
+    { code: 'waves = np.imag(np.exp(-1j * u * x) * phi) / u', term: 'wave' },
+    { code: 'F = 0.5 - waves.sum() * du / np.pi', term: 'add' },
+  ]}
+/>
+
+New to Python? `1j` is how Python writes the number $i$. `np.exp(-1j * u * x)` is a row of arrows, one for each frequency in `u`, and `np.imag` takes their upward parts. The function `chance_below` takes *another function*, `phi`, as an input. That is allowed, and it lets us use the same code for any distribution.
+
+<PythonCell cell={cells.loss} />
+
+Both kinds of day have the same spread. The fat-tailed ones pass a 10% loss about twice as often.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+An integral that has been cut off needs checking. For a single day with $\nu = 1$ the exact answer is $\frac12 e^{-\sqrt2\,x/s}$ for a loss of $x$. For normal days the total is normal. And we can always simulate.
+
+<PythonCell cell={cells.check} before={[cells.loss]} />
+
+The first two errors are far smaller than any digit we would report. The simulation needs a million periods to pin the same number down to about two and a half percent of itself. The integral needed none.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.loss]} />
+
+The daily spread matters most: double it and the buffer doubles. The tail weight matters far less than you might expect. Going from almost normal to very fat adds less than two points.
+
+That is a property of adding, not of this loss. For one day, a fall of four standard deviations is 55 times as likely as a normal says. For a ten-day total, it is only 4.7 times as likely. Each multiplication by $\varphi_1$ brings the shape closer to $e^{-u^2/2}$. Lesson 2.14 shows that this happens to nearly everything.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How do you find $\nu$ from data? The classic way uses the average fourth power, which one crash can dominate. The characteristic function offers a calmer way. The average of $\cos(uR)$ is built from numbers between −1 and 1, so no single day can move it by much. The history is <strong>synthetic</strong>, and it has something in it that our model does not know about.
+
+<PythonCell cell={cells.fit} before={[cells.loss]} />
+
+- The tail weight comes out at 1.12, with a range that holds the true value of 1. The range is wide, even after ten years. It is a little wider than it needs to be, because it ignores that the spread comes from the same days.
+- A normal distribution would give a height of 0.607. The data gives 0.672, far outside the error. The normal is rejected.
+- The last line is what the model fails to explain. For a symmetric distribution the average of $\sin(uR)$ is 0. Here it is above 0 by about four standard errors. Large falls are more common than large rises, and our buffer ignores it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the arithmetic.** Given the shape of one day and independence, the ten-day answer is exact to many digits.
+
+**Do not trust independence.** If wild days come in clusters, ten bad days arrive together, and the true ten-day tail is fatter than $\varphi_1^{10}$ says.
+
+**What I would do differently because of this:** find the distribution of a total from the characteristic function and not from a bell curve, and look at the average of $\sin(uR)$ before believing that a model may be symmetric.
+
+<SaveModel id="2.11" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.11 Moment generating and characteristic functions" file="2-11-characteristic-functions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways to be fooled">
+
+**The MGF is infinite and your computer does not say so.** For a <Term id="lognormal">lognormal</Term> $X$, $\mathbb E[e^{sX}]$ is infinite for every $s > 0$, although every moment is finite. If you simulate it, you still get a number, because a sample is always finite. It looks like an average that jumps up each time you add more draws. Use the characteristic function instead.
+
+**The parts are not independent.** Take $X + X$. The product rule would give $\varphi_X(u)^2$, but the truth is $\varphi_X(2u)$. For a standard normal that is $e^{-u^2}$ against $e^{-2u^2}$: a variance of 2 against a variance of 4.
+
+<Look at="density-from-waves" step={2}>
+
+**You stop the integral too early.** If the density has a cliff, the function dies slowly, and ripples remain. In a pricer they look like prices that wobble from strike to strike. Doubling the highest frequency shows you whether you stopped too soon.
+
+</Look>
+
+<Look at="wrapped-draws" step={1}>
+
+**You read noise as signal.** A characteristic function measured from $n$ draws never settles below about $1/\sqrt n$. Beyond the frequency where the true curve drops under that level, the data tells you nothing.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.11" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A shot at goal">
+
+A penalty is scored with probability 0.8. Let $X$ be 1 for a goal and 0 for a miss. Find $M_X(s)$, and get the mean and the variance from it. Then write down the MGF of the number of goals in ten independent penalties.
+
+<Hint>
+
+$e^{sX}$ is $e^s$ with probability 0.8 and $e^0 = 1$ with probability 0.2.
+
+</Hint>
+
+<Solution>
+
+$M_X(s) = 0.2 + 0.8\,e^s$. Its first derivative is $0.8\,e^s$, and so is its second. At zero both are 0.8.
+
+So $\mathbb E[X] = 0.8$, $\mathbb E[X^2] = 0.8$, and the variance is $0.8 - 0.64 = 0.16$.
+
+For ten penalties: $(0.2 + 0.8\,e^s)^{10}$. Multiply it out and the number in front of $e^{7s}$ is the chance of exactly seven goals.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two legs of a journey">
+
+A drive to the harbour takes a normal time with mean 30 minutes and standard deviation 4. The ferry takes a normal time with mean 20 and standard deviation 3, independent of the drive. Use MGFs to find the distribution of the total. How likely is it to pass 60 minutes?
+
+<Hint>
+
+Multiply $e^{30s + 16s^2/2}$ by $e^{20s + 9s^2/2}$. Which distribution has this MGF?
+
+</Hint>
+
+<Solution>
+
+The product is $e^{50s + 25s^2/2}$. That is the MGF of a normal with mean 50 and variance 25, and by uniqueness the total has that distribution.
+
+The standard deviation is 5, not $4 + 3 = 7$. Sixty minutes is $10/5 = 2$ standard deviations above the mean, so the chance is 2.28%.
+
+With 7 in place of 5 you would have said 7.7%, and left home much too early.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+A leg of a journey is 0, 1 or 2 minutes late with chances 0.6, 0.3 and 0.1. Write `total_delay(p, n)`, which gives the chances of the total delay after $n$ independent legs. NumPy's `np.fft.fft(p, size)` computes the characteristic function of `p` at `size` evenly spaced frequencies, and `np.fft.ifft` goes back.
+
+<PythonCell cell={cells.total} />
+
+<Hint>
+
+What do you do to the function of one leg to get the function of $n$ legs? And how many entries does the answer need, if each leg can be up to `len(p) - 1` minutes late?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.total.solution} />
+
+The steps are the lesson in three lines: transform, multiply, go back. `size` leaves room for the largest total. Without it, the late cases wrap round and are added to the early ones.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Three averages in one minute">
+
+$Z$ is a standard normal. What are $\mathbb E[e^{Z}]$, $\mathbb E[Z^4]$ and $\mathbb E[\cos Z]$? No integrals.
+
+<Hint>
+
+All three are hidden in $M_Z(s) = e^{s^2/2}$ and $\varphi_Z(u) = e^{-u^2/2}$.
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[e^Z] = M_Z(1) = e^{1/2} = 1.6487$.
+
+For the fourth power, write $e^{s^2/2} = 1 + \frac{s^2}{2} + \frac{s^4}{8} + \cdots$. The number in front of $s^4$ is $\mathbb E[Z^4]/4!$, so $\mathbb E[Z^4] = 24/8 = 3$.
+
+$\mathbb E[\cos Z]$ is the across part of $\varphi_Z(1)$, which is $e^{-1/2} = 0.6065$.
+
+A strong answer adds what they are for. The first is why simulated stocks need the correction $-\sigma^2/2$. The second is the yardstick for fat tails: a fourth moment above 3 variances squared means more extreme moves than a normal.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The average that never improves">
+
+A Cauchy variable has $\varphi(u) = e^{-|u|}$. Find the characteristic function of the average of $n$ independent Cauchy draws. What does it say about averaging them? Which condition of the law of large numbers (lesson 2.13) is missing, and where do you see it in $\varphi$?
+
+<Hint>
+
+The average is $\frac1n X_1 + \cdots + \frac1n X_n$. Dividing $X$ by $n$ changes $\varphi(u)$ into $\varphi(u/n)$.
+
+</Hint>
+
+<Solution>
+
+$$
+\varphi_{\bar X_n}(u) = \varphi(u/n)^n = \bigl(e^{-|u|/n}\bigr)^n = e^{-|u|}
+$$
+
+The average of a million draws has exactly the same distribution as one draw. Averaging gains nothing.
+
+What is missing is a finite mean. You see it at $u = 0$. If the mean existed, $\varphi$ would have a slope there, equal to $i$ times the mean. But $e^{-|u|}$ has a corner: slope $+1$ from the left and $-1$ from the right.
+
+Compare a distribution with mean 0 and variance 1. Its function starts as $1 - u^2/2$, and $\bigl(1 - \frac{u^2}{2n^2}\bigr)^n$ tends to 1. That is the function of a constant 0, which is the law of large numbers.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.11" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two functions:** $M_X(s) = \mathbb E[e^{sX}]$, which may be infinite, and $\varphi_X(u) = \mathbb E[e^{iuX}]$, which never is.
+- **Why they matter:** independent sums become products, so $n$ copies become an $n$-th power.
+- **At zero:** the slopes are the moments. A corner means there is no mean.
+- **The normal:** $\mathbb E[e^{\sigma Z}] = e^{\sigma^2/2}$, the source of every $-\sigma^2/2$ in this course.
+- **The way back:** $\varphi$ fixes the distribution, and one integral gives any tail probability.
+
+This lesson builds on 2.6 (the distributions) and 2.10 (averaging over $G$ first). Next, 2.12 uses $e^{sX}$ to cap the chance of large values, and 2.14 uses $\varphi^n$ to prove the central limit theorem. Later, 14.7 finds the characteristic function of the Heston model and 15.8 prices options with it.
+
+<FinishLesson id="2.11" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

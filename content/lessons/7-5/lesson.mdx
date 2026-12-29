@@ -1,0 +1,678 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+An amount depends on the time and on two prices that wander together. How does it change, and which of the many small products may we throw away?
+
+</Question>
+
+<Intuition title="A rectangle whose two sides both move">
+
+<SceneBySlug slug="corner-that-remains" />
+
+The area of a rectangle is width times height. Make it a little wider, and a strip is added at the side. Make it a little higher, and a strip is added on top. Do both, and there is one more piece: the small corner between the two strips.
+
+School calculus drops the corner. When both sides grow smoothly, a corner is a tiny number times a tiny number, and all corners together vanish.
+
+On rough paths this fails, as it did for the square in lesson 7.1. One new thing decides what remains: do the two sides move *together*? If they tend to move the same way, most corners count as plus. If they tend to move against each other, most count as minus. If neither, they cancel.
+
+**The corner is where correlation enters calculus.**
+
+</Intuition>
+
+<RealWorld title="A fisher with a good catch and a bad price">
+
+A fisher usually brings home 100 kg and sells at 10 per kilo. That makes 1,000 a day.
+
+But the other boats fish in the same sea. On a day with a large catch everybody has a large catch, and the price falls. Suppose that only two kinds of days exist, equally often:
+
+| Day | Catch, kg | Price | Revenue |
+|---|---:|---:|---:|
+| Large catch | 110 | 9 | 990 |
+| Small catch | 90 | 11 | 990 |
+| **Average** | **100** | **10** | **990** |
+
+Average catch times average price is 1,000. The average revenue is 990, and there is not one day on which the fisher takes in 1,000.
+
+Look at the first day in pieces. The larger catch brings $10 \times 10 = +100$. The lower price costs $100 \times 1 = -100$. The two strips cancel. What remains is the corner: 10 kg more, each at 1 less, so $-10$. On the second day it is $(-10) \times (+1) = -10$ again.
+
+If catch and price moved together, the days would bring 1,210 and 810, on average 1,010. The corner would be $+10$.
+
+A bank that lends to this fisher on the basis of "average catch times average price" starts with a number that is too high.
+
+</RealWorld>
+
+<Maths title="Which small products survive">
+
+### Two paths that move together
+
+Let $-1 \le \rho \le 1$. Two Brownian motions $B_1$ and $B_2$ have correlation $\rho$ if each move of the second is $\Delta B_2 = \rho\,\Delta B_1 + \sqrt{1-\rho^2}\,\Delta Z$, where $Z$ is a third Brownian motion, independent of $B_1$. Then $B_2$ is a Brownian motion as well, and $\mathbb E[\Delta B_1\,\Delta B_2] = \rho h$ over a step of length $h$. (Lesson 6.8 looks at such pairs more closely.)
+
+### The table
+
+Cut $[0,T]$ into equal steps of length $h$ and add up the products of two small moves over all steps.
+
+<SceneBySlug slug="nine-products" />
+
+<Statement kind="Theorem" name="Products of small steps">
+
+When $h \to 0$, these sums converge in <Term id="mean-square">mean square</Term>:
+
+$$
+\begin{aligned}
+\sum h\cdot h &\to 0, \\
+\sum h\,\Delta B_1 &\to 0, \\
+\sum (\Delta B_1)^2 &\to T, \\
+\sum \Delta B_1\,\Delta B_2 &\to \rho\,T .
+\end{aligned}
+$$
+
+</Statement>
+
+The short form is a table that you can use while you calculate:
+
+| | $dt$ | $dB_1$ | $dB_2$ |
+|---|:---:|:---:|:---:|
+| $dt$ | 0 | 0 | 0 |
+| $dB_1$ | 0 | $dt$ | $\rho\,dt$ |
+| $dB_2$ | 0 | $\rho\,dt$ | $dt$ |
+
+<Derivation>
+
+<Step>
+
+**Time times time.** $\sum h \cdot h = T\,h \to 0$.
+
+<Why>
+
+There are $T/h$ steps, and each gives $h^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Time times noise.** $\sum h\,\Delta B_1 = h\,B_1(T) \to 0$.
+
+<Why>
+
+The factor $h$ is the same in every step, so it can be taken out. The moves add up to $B_1(T)$, whose size does not depend on $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Noise times noise.** The sum has mean $\rho T$ and variance
+
+$$
+\frac Th\,(1+\rho^2)\,h^2 = (1+\rho^2)\,T\,h \to 0 .
+$$
+
+<Why>
+
+The steps are independent, so the variances add up. For two normal moves with variance $h$ and correlation $\rho$, $\mathbb E[(\Delta B_1\Delta B_2)^2] = (1+2\rho^2)h^2$. Subtract the squared mean $\rho^2h^2$. For $\rho = 1$ this is the variance $2h^2$ of a squared move, as in lesson 6.4.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The limit $\rho T$ is called the <Term id="covariation">covariation</Term> of the two paths. As in lesson 7.4, each product may also carry a weight that is known when the step begins. Then the sums become integrals of the weight.
+
+### Time enters the lemma
+
+Take one input first. Let $dX = a\,dt + b\,dB$, and let $f(t,x)$ depend on the time as well. Write $f_t$, $f_x$, $f_{xx}$ for its <Term id="partial-derivative">partial derivatives</Term>.
+
+<Statement kind="Theorem" name="Itô's lemma with time">
+
+Let $f_t$, $f_x$ and $f_{xx}$ exist and be continuous on an open region that $(t, X_t)$ never leaves. Then
+
+$$
+df = f_t\,dt + f_x\,dX + \tfrac12 f_{xx}\,b^2\,dt ,
+$$
+
+where $f$ and its derivatives are taken at $(t, X_t)$.
+
+</Statement>
+
+To see why, write Taylor's formula to second order in both inputs. It has the terms $\frac12f_{tt}(dt)^2$ and $f_{tx}\,dt\,dX$. The table deletes both. So time brings its slope and nothing else. It is a smooth path and has no squares of its own. (This is a sketch and not a proof. It uses $f_{tt}$ and $f_{tx}$, which the theorem does not need.)
+
+**The stock equation, solved.** Lesson 7.4 found that the logarithm of a price with $dS = \mu S\,dt + \sigma S\,dB$ follows $d\log S = (\mu - \frac12\sigma^2)dt + \sigma\,dB$. Check it backwards. Let
+
+$$
+S_t = f(t,B_t), \quad f(t,x) = S_0\,e^{(\mu - \sigma^2/2)t + \sigma x}.
+$$
+
+The derivatives are $f_t = (\mu - \frac12\sigma^2)f$, $f_x = \sigma f$ and $\frac12f_{xx} = \frac12\sigma^2f$. Add up:
+
+$$
+\begin{aligned}
+dS &= \bigl(\mu - \tfrac12\sigma^2 + \tfrac12\sigma^2\bigr)S\,dt + \sigma S\,dB \\
+&= \mu S\,dt + \sigma S\,dB .
+\end{aligned}
+$$
+
+The bend of the exponential gives back exactly what was taken away in the exponent.
+
+### Two inputs
+
+Now let $dX = a_X\,dt + b_X\,dB_1$ and $dY = a_Y\,dt + b_Y\,dB_2$, with correlation $\rho$, where the coefficients follow the conditions of lesson 7.4.
+
+<Statement kind="Theorem" name="Itô's lemma for two inputs and time">
+
+Let $f(t,x,y)$ have a continuous derivative in $t$ and continuous first and second derivatives in $x$ and $y$, on an open region that $(t, X_t, Y_t)$ never leaves. Then
+
+$$
+\begin{aligned}
+df = {}& f_t\,dt + f_x\,dX + f_y\,dY \\
+&+ \tfrac12f_{xx}\,b_X^2\,dt + \tfrac12f_{yy}\,b_Y^2\,dt \\
+&+ f_{xy}\,\rho\,b_X b_Y\,dt .
+\end{aligned}
+$$
+
+</Statement>
+
+The idea is the one of lesson 7.4, with the full table in place of its middle entry. We use the theorem without a full proof. The mixed term has no one half, because Taylor's formula contains it twice, as $f_{xy}$ and as $f_{yx}$. With more inputs the pattern stays: half of every second derivative times the matching product, over all pairs.
+
+### The product rule
+
+<Statement kind="Theorem" name="Itô's product rule">
+
+For the two Itô processes $X$ and $Y$ above,
+
+$$
+d(XY) = X\,dY + Y\,dX + \rho\,b_X b_Y\,dt .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One step, exactly.** With $X$ and $Y$ taken at the start of the step,
+
+$$
+\Delta(XY) = X\,\Delta Y + Y\,\Delta X + \Delta X\,\Delta Y .
+$$
+
+<Why>
+
+Multiply out $(X + \Delta X)(Y + \Delta Y) - XY$. This is the rectangle: two strips and a corner. Nothing is approximated.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up all steps.** The strips become the integrals $\int X\,dY$ and $\int Y\,dX$.
+
+<Why>
+
+The factors are known when each step begins. That is how lesson 7.2 defines the integral.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The corners become** $\int \rho\,b_X b_Y\,dt$.
+
+<Why>
+
+$\Delta X\,\Delta Y$ is close to $(a_X h + b_X\Delta B_1)(a_Y h + b_Y\Delta B_2)$. Of its four products, the table keeps only $b_X b_Y\,\Delta B_1\Delta B_2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The formula for two inputs gives the same: for $f = xy$, the only second derivative that is not 0 is $f_{xy} = 1$.
+
+**If one factor is smooth, there is no corner.** Take the savings account, or its inverse $e^{-rt}$. The <Term id="discounted-price">discounted price</Term> of a stock follows
+
+$$
+\begin{aligned}
+d(e^{-rt}S) &= e^{-rt}\,dS - r e^{-rt}S\,dt \\
+&= e^{-rt}S\,\bigl[(\mu - r)\,dt + \sigma\,dB\bigr].
+\end{aligned}
+$$
+
+It has no drift exactly when $\mu = r$. Module 11 is built on this line.
+
+</Maths>
+
+<Animation title="An option value split into time, slope and bend">
+
+The value of a call option depends on the time and on the price of the stock: $V(t,S)$. The surface on the left is this value for a volatility of 20% and no interest. (It comes from the Black-Scholes formula. Here you need only that $V$ is a smooth function before expiry.)
+
+If the stock moves by $dS = \mu S\,dt + \sigma S\,dB$, the lemma splits the change into three pieces:
+
+$$
+dV = \underbrace{V_t\,dt}_{\text{time}} + \underbrace{V_S\,dS}_{\text{slope}} + \underbrace{\tfrac12V_{SS}\,\sigma^2S^2\,dt}_{\text{bend}} .
+$$
+
+<SceneBySlug slug="three-pieces" />
+
+$V_t$ is the <Term id="theta">theta</Term> of the option, $V_S$ its <Term id="delta">delta</Term>, and $V_{SS}$ its <Term id="gamma">gamma</Term>.
+
+One number may surprise you. The stock came back to 100, and yet the slope piece is about $-4$, not 0. The slope is larger when the price is high, so you own more of the stock on its way down than on its way up. The same happened to the trend follower of lesson 7.2.
+
+Now read the formula once more. Only the middle piece contains $dB$. Somebody who owns the option and sells $V_S$ shares, adjusted all the time, has removed it. What is left has no random direction at all. Lesson 11.2 begins at this point.
+
+</Animation>
+
+<QuantUse title="A foreign stock in your own money">
+
+You buy a foreign stock. It costs $S$ in foreign money, and one unit of foreign money costs $X$ at home. Your holding is worth $SX$. Suppose that
+
+$$
+\begin{aligned}
+dS &= \mu_S\,S\,dt + \sigma_S\,S\,dB_1, \\
+dX &= \mu_X\,X\,dt + \sigma_X\,X\,dB_2,
+\end{aligned}
+$$
+
+with correlation $\rho$. The product rule, divided by $SX$, gives
+
+$$
+\begin{aligned}
+\frac{d(SX)}{SX} = {}& (\mu_S + \mu_X + \rho\,\sigma_S\sigma_X)\,dt \\
+&+ \sigma_S\,dB_1 + \sigma_X\,dB_2 .
+\end{aligned}
+$$
+
+Take made-up numbers: a stock with a trend of 6% and a volatility of 20%, an exchange rate with no trend and a volatility of 10%, and a correlation of $-0.5$.
+
+- **Trend at home:** $6\% + 0\% - 0.5 \times 20\% \times 10\% = 5\%$ a year. The corner costs one percentage point every year. On 1,000 over ten years, the average grows to 1,649 and not to 1,822.
+- **Volatility at home:** the two noises together have the variance $\sigma_S^2 + \sigma_X^2 + 2\rho\sigma_S\sigma_X = 0.04 + 0.01 - 0.02 = 0.03$ a year. The root is 17.3%. That is *less* than the stock alone.
+
+The same formula is used for anything that is a product, such as a number of shares times a price.
+
+<InYourPapers>
+
+As long as the volatility stays the same, a change in an option price between two days has a piece from time, one from the slope and one from the bend. In Paper 1, the smile is measured each day at a fixed maturity. Which of the pieces does that choice remove, and which are still in your daily numbers? In Paper 2, take an option far below the forward. Which of its three pieces are you looking at when only the time to expiry changes?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Hedge the currency? Sell the option?">
+
+<Compare title="Hedge the exchange rate?">
+
+<Without>
+
+"The stock has a volatility of 20% and the currency has 10%. Together that is 30%. Sell the foreign currency forward, and we get rid of a third of the risk."
+
+</Without>
+
+<With>
+
+"The currency tends to rise when the stock falls. At home the volatility is $\sqrt{0.03} = 17.3\%$. With a full hedge only the stock is left, with 20%. The hedge would *add* risk. Leave the currency open, and check the correlation every quarter."
+
+</With>
+
+</Compare>
+
+<Compare title="The stock is where it was, and the option has lost 4">
+
+<Without>
+
+"The stock went nowhere, and time took 4 from the owner of the option. So sellers of options earn 4 for waiting. Sell more of them."
+
+</Without>
+
+<With>
+
+"Time took 3.9, and the bend gave 3.9 back. A seller who hedged the slope earned nothing. The seller earns only if the stock moves less than the option's price assumes. I have no reason to expect that here, so I do not sell."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does a foreign stock earn at home?">
+
+<ModelStep step="modelling">
+
+<Look at="corner-that-remains" step={1} />
+
+We are modelling the value of a foreign stock in the investor's own money. The decisions are whether to hedge the exchange rate, and which growth to write into the plan.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Stock and exchange rate move without jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Both volatilities and the correlation stay the same all year.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The holding is small and does not move the exchange rate.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+In a data file, both prices of a day were observed at the same moment.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\frac{dS}{S} &= \mu_S\,dt + \sigma_S\,dB_1 \\
+\frac{dX}{X} &= \mu_X\,dt + \sigma_X\,dB_2 \\
+dB_1\,dB_2 &= \rho\,dt
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$ | Price of the stock | foreign money | 100 |
+| $X$ | Exchange rate | home per foreign | 1 |
+| $\mu_S$, $\mu_X$ | Trends | per year | 6%, 0% |
+| $\sigma_S$, $\sigma_X$ | Volatilities | per root of a year | 20%, 10% |
+| $\rho$ | Correlation | none | −0.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\Delta B_2 = \htmlData{term=mix}{\rho\,\Delta B_1 + \sqrt{1-\rho^2}\,\Delta Z}`,
+    String.raw`r_{\text{home}} = r_S + r_X + \htmlData{term=corner}{r_S\,r_X}`,
+    String.raw`\sum r_S\,r_X \approx \htmlData{term=limit}{\rho\,\sigma_S\,\sigma_X\,T}`,
+  ]}
+  terms={[
+    { id: 'mix', label: 'Two paths that move together' },
+    { id: 'corner', label: 'The corner of one day' },
+    { id: 'limit', label: 'What the corners add up to' },
+  ]}
+  lines={[
+    { code: 'root = np.sqrt(1 - rho**2)' },
+    { code: 'dB2 = rho * dB1 + root * dZ', term: 'mix' },
+    { code: 'corner = rS * rX', term: 'corner' },
+    { code: 'home = rS + rX + corner' },
+    { code: 'total = rho * sig_S * sig_X * T', term: 'limit' },
+  ]}
+/>
+
+The two returns of a day are multiplied out exactly. The formula of the product rule is used only in the last line, for comparison.
+
+<PythonCell cell={cells.home} />
+
+Stock and currency end each year somewhere else. The third column hardly changes: about one percent is lost in each of the four years.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.home]} />
+
+- Check 1: strips and corners give the change exactly, on every path.
+- Check 2: the average after a year agrees with a growth of 5%. The 6% that forgets the corner lies outside the range.
+- Check 3: the volatility at home is 17.30%, next to 17.32% from the formula, and far from 30%. And the corners of a single year become certain when the steps get finer, as in the nine boxes.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.home]} />
+
+**The correlation decides about the hedge.** It sets the sign of the corner. In the right-hand chart the line crosses 20% at a correlation of $-0.25$. Below that, the open currency lowers the risk. Above it, the currency adds to it.
+
+The *size* of the risk depends most on the stock. With a volatility of 10% or 40% for the stock, the holding has 10.0% or 36.1% at home. The correlation, from $-0.9$ to $+0.5$, moves it from 11.8% to 26.5%.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now measure the corner from prices. The data are <strong>synthetic</strong>, with one flaw that real files often have: the stock is noted at noon and the exchange rate at midnight. You can load a file with a stock in the first column of numbers and an exchange rate in the second.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} />
+
+- With daily prices the corner is −0.52% ± 0.09%. The truth of −1% lies far outside this range.
+- A daily move of the stock and the move of the currency on the same line of the file share only half a day. The other half of the link is lost.
+- With prices five days apart, only half a day out of five is missed. The estimate is −1.05%, but the range is more than twice as wide.
+
+The narrowest range belongs to the most wrong number. The range measures luck. It does not know about the clock.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the product rule.** It is algebra plus one limit, and the limit is reached well with daily steps.
+
+**Do not trust a correlation** from daily closing prices of two markets before you know at what time each price was noted.
+
+**What I would do differently because of this:** ask for the correlation before I ask for a hedge, and measure it with weekly returns when the markets close at different hours.
+
+<SaveModel id="7.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.5 Itô with time, several variables and the product rule" file="7-5-product-rule" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Jumps, kinks and links that change">
+
+<Look at="corner-that-remains" step={3}>
+
+**Both prices jump at once.** A crisis takes 20% from the stock and 10% from the currency on the same day. The corner of that single day is $+2\%$, and it does not shrink with finer steps. Lesson 8.8 adds the missing terms.
+
+</Look>
+
+**The function is not smooth.** Just before expiry an option value turns into a kink at the strike, and its bend grows without limit there. The split into three pieces holds up to any time before expiry. At the strike, close to the end, it needs very fine steps.
+
+**The correlation moves.** The rule still holds with a $\rho$ that changes, as long as it is known at each moment: the corner is then $\int\rho_t\,b_X b_Y\,dt$. What fails is a plan that uses the average of the past.
+
+**The function needs the past.** The value of a contract on the *average* price is not a function of $t$ and $S_t$. The way out is one more input: the average so far. It is a smooth path, so it adds a slope term and no corner.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. An integral by parts">
+
+Find $d(tB_t)$. Use it to write $\int_0^T s\,dB_s$ without an Itô integral. What is its variance?
+
+<Hint>
+
+One factor is smooth, so there is no corner. For the variance use the isometry of lesson 7.3.
+
+</Hint>
+
+<Solution>
+
+$d(tB_t) = B_t\,dt + t\,dB_t$. Add up from 0 to $T$ and solve:
+
+$$
+\int_0^T s\,dB_s = T\,B_T - \int_0^T B_s\,ds .
+$$
+
+This is <Term id="integration-by-parts">integration by parts</Term>. The right-hand side has only an ordinary integral of a continuous path. The variance is $\int_0^T s^2\,ds = T^3/3$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A gap that is pulled back">
+
+The gap between two prices follows $dX = -\kappa X\,dt + \sigma\,dB$ with $\kappa > 0$. Find $d(e^{\kappa t}X_t)$. Solve for $X_t$, and give its mean and variance. For $\kappa = 8$ a year and $\sigma = 2$ per root of a year: how long until half of a gap is gone on average, and how wide does the gap swing in the long run?
+
+<Hint>
+
+The product rule with a smooth factor. Both drift terms cancel.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+d(e^{\kappa t}X) &= \kappa e^{\kappa t}X\,dt \\
+&\quad + e^{\kappa t}(-\kappa X\,dt + \sigma\,dB) \\
+&= \sigma e^{\kappa t}\,dB .
+\end{aligned}
+$$
+
+Add up and divide by $e^{\kappa t}$:
+
+$$
+X_t = e^{-\kappa t}X_0 + \sigma\int_0^t e^{-\kappa(t-s)}\,dB_s .
+$$
+
+The integral has mean 0. For a fixed $X_0$ the mean is $e^{-\kappa t}X_0$, and by the isometry the variance is
+
+$$
+\sigma^2\int_0^t e^{-2\kappa(t-s)}\,ds = \frac{\sigma^2}{2\kappa}\bigl(1 - e^{-2\kappa t}\bigr).
+$$
+
+Half of the gap is gone after $\log 2/8 = 0.087$ years, about 22 trading days. In the long run the standard deviation is $2/\sqrt{16} = 0.5$. Lesson 8.3 is about this equation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `product_parts(x, y)`. It gets two paths as arrays and gives back three totals: the change of $xy$ that comes from $x$, the change that comes from $y$, and the corners. Together they must equal the whole change of the product. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.parts} />
+
+<Hint>
+
+`np.diff(x)` gives the moves. `x[:-1]` holds the values at the start of each step.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.parts.solution} />
+
+For the fisher's two moves it prints $-80$, $120$ and $-50$. Together that is $-10$, from 1,000 to $90 \times 11 = 990$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The ratio of two stocks">
+
+Two stocks have no trend. Their volatilities are 30% and 20%, and their correlation is 0.5. Does the ratio $R = S_1/S_2$ have a trend? What is its volatility? For which volatility of the second stock would the trend vanish?
+
+<Hint>
+
+$f = x/y$ has $f_{xx} = 0$, $f_{xy} = -1/y^2$ and $f_{yy} = 2x/y^3$.
+
+</Hint>
+
+<Solution>
+
+Put the derivatives into the formula for two inputs and divide by $R$:
+
+$$
+\begin{aligned}
+\frac{dR}{R} = {}& \sigma_1\,dB_1 - \sigma_2\,dB_2 \\
+&+ \bigl(\sigma_2^2 - \rho\,\sigma_1\sigma_2\bigr)\,dt .
+\end{aligned}
+$$
+
+The trend is $0.04 - 0.5 \times 0.3 \times 0.2 = 0.01$, so 1% a year. The variance of the noise is $0.09 + 0.04 - 2 \times 0.03 = 0.07$ a year, so the volatility is 26.5%.
+
+The trend vanishes for $\sigma_2 = \rho\,\sigma_1 = 15\%$ (and for $\sigma_2 = 0$, when the second stock does not move).
+
+A strong answer explains the two parts. Dividing by $S_2$ bends upwards in $S_2$, which gives $+\sigma_2^2$. Positive correlation makes large numerators meet large denominators, which takes some of it away. A strong answer also warns that this trend is not a profit. It appears because the result is counted in units of the second stock (lesson 11.7).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Hedge the currency. What is left?">
+
+You hold the foreign stock, worth $SX$ at home. At every moment you are also short $S$ units of the foreign currency, exactly the foreign value of the stock. Leave out interest. What are the trend and the volatility of the gain, as a share of $SX$? Does the hedge remove the corner? With the numbers of this lesson, which share of the currency should you hedge to get the lowest volatility?
+
+<Hint>
+
+The gain is $d(SX) - S\,dX$. For the last part, suppose that you are short $wS$ units and find the variance as a function of $w$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+&d(SX) - S\,dX = X\,dS + dS\,dX \\
+&= SX\,\bigl[(\mu_S + \rho\sigma_S\sigma_X)\,dt + \sigma_S\,dB_1\bigr].
+\end{aligned}
+$$
+
+The noise of the currency is gone. **The corner is still there.** The hedge covers the value at the start of each step. If the stock moves within the step, the new part of the value is not hedged, and its loss or gain is $dS\,dX$. So the trend is $6\% - 1\% = 5\%$, and the volatility is that of the stock, 20%.
+
+With a share $w$ hedged, the noise is $\sigma_S\,dB_1 + (1-w)\,\sigma_X\,dB_2$, with variance
+
+$$
+\sigma_S^2 + 2(1-w)\,\rho\,\sigma_S\sigma_X + (1-w)^2\sigma_X^2 .
+$$
+
+It is lowest for $1 - w = -\rho\,\sigma_S/\sigma_X = 0.5 \times 2 = 1$. So $w = 0$: with these numbers the best hedge is no hedge at all, and the volatility is 17.3%. Half a hedge gives 18.0%, and a full one 20%.
+
+The corner of a full hedge is the reason why a contract that pays a foreign price at a *fixed* exchange rate has a corrected trend. There the sign turns round. Without interest, the contract is priced as if the hedged gain had no trend. So $S$ itself gets the trend $-\rho\,\sigma_S\sigma_X$, here $+1\%$. Lesson 13.6 prices such contracts.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The table:** $dB\,dB = dt$, $dB_1\,dB_2 = \rho\,dt$, and every product with a $dt$ is 0. These are statements about sums over fine cuts.
+- **With time:** $df = f_t\,dt + f_x\,dX + \frac12f_{xx}b^2\,dt$. Time adds its slope and nothing else.
+- **Product rule:** $d(XY) = X\,dY + Y\,dX + \rho\,b_X b_Y\,dt$. Without correlation, or with one smooth factor, it is the school rule.
+- **Foreign stock:** the corner $\rho\sigma_S\sigma_X$ changes the trend, and the correlation decides the risk.
+- **Option value:** time, slope, bend. Only the slope piece has a random direction.
+
+This lesson builds on 7.4 (the lemma) and 7.2 (the integral). Next, 8.1 reads equations such as $dS = \mu S\,dt + \sigma S\,dB$ as a subject of its own, 8.2 and 8.3 solve the two most important ones, and 11.2 turns the three pieces of an option value into the Black-Scholes equation.
+
+<FinishLesson id="7.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,602 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bond pays you 4 a year for ten years and 100 at the end. Today it costs 95. Which yearly rate do you earn? There is no formula that you can solve for it. How does a computer find the answer, and how can it come back with a wrong one without saying a word?
+
+</Question>
+
+<Intuition title="Too dear or too cheap?">
+
+You cannot compute the rate from the price. But you can go the other way. Choose a rate, add up what the payments are worth today at that rate, and compare the sum with 95.
+
+If the sum is above 95, your rate was too low. If it is below, your rate was too high. So every try answers one question, and the answer throws away half of what was possible.
+
+<SceneBySlug slug="halving-the-range" />
+
+Turning a calculation around like this is called finding a <Term id="root">root</Term>: a place where a function is zero. Here the function is "price at my rate minus market price". You will need it whenever you know the result of a model and look for the input.
+
+</Intuition>
+
+<RealWorld title="Only 10% more">
+
+A shop sells a phone for 600. You can also pay in twelve monthly parts of 55, the first one a month from now. That makes 660. "Only 10% more", says the poster. The numbers are made up.
+
+What rate does the shop take? Suppose it is $r$ a month. A payment after $k$ months is then worth $55/(1+r)^k$ today, and all twelve together should be worth 600. Try some rates:
+
+| Rate a month | Worth of the payments | Verdict |
+|---:|---:|---|
+| 1% | 619.0 | above 600, so the rate is higher |
+| 2% | 581.6 | below 600, so the rate is lower |
+| 1.5% | 599.9 | almost there |
+
+Three tries, and the answer is 1.5% a month, or 1.498% if you go on. Over a year that grows to $1.01498^{12} - 1$, about 19.5%. Not 10%.
+
+Where does the difference come from? You owe the full 600 only in the first month. You pay back a part every month, so on average you owe only a little more than half of it. Paying 10% on half of the money is paying about 20%.
+
+You used no formula for $r$, because there is none. You asked "too much or too little?" three times.
+
+</RealWorld>
+
+<Maths title="Two ways to search, and what each one needs">
+
+The bond pays a <Term id="coupon">coupon</Term> $C$ at the end of each year for $T$ years, and 100 at the end. Rates are continuously compounded, as in lesson 0.1.
+
+<Statement kind="Definition" name="Yield">
+
+The price at the rate $y$ is
+
+$$
+P(y) = \sum_{t=1}^{T} C\,e^{-yt} + 100\,e^{-yT}.
+$$
+
+The <Term id="yield">yield</Term> of the bond is the $y$ at which $P(y)$ equals the market price.
+
+</Statement>
+
+If no payment is negative, no term rises with $y$, and the last one falls. So $P$ falls all the way, from any height you like at very negative rates down towards zero. It meets every positive price exactly once. A bond has one yield, not two, and not none. We look for the root of
+
+$$
+f(y) = P(y) - \text{market price}.
+$$
+
+### Halving
+
+<Statement kind="Theorem" name="Halving always works">
+
+Let $f$ be continuous on $[a,b]$, and let $f(a)$ and $f(b)$ have different signs. Then there is a root in between. Halving $n$ times gives a range of length $\frac{b-a}{2^n}$ that contains a root, and its middle is wrong by at most
+
+$$
+\frac{b-a}{2^{\,n+1}} .
+$$
+
+</Statement>
+
+A range whose ends have different signs is called a <Term id="bracket">bracket</Term>. The method is also known as <Term id="bisection">bisection</Term>.
+
+<Derivation>
+
+<Step>
+
+**There is a root.** A continuous function that is above zero at one end and below at the other must cross zero.
+
+<Why>
+
+This is the intermediate value theorem. A function that jumps can skip zero, and so "continuous" is needed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One half keeps the change of sign.** Compute $f$ in the middle. If it is zero, you are done. If not, it has the sign of one end. Keep the half towards the *other* end.
+
+<Why>
+
+That half again has different signs at its ends, so the first step applies to it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Count.** Each round halves the length, so after $n$ rounds it is $(b-a)/2^n$. From the middle, no point of the range is further away than half of that.
+
+<Why>
+
+You never need the size of $f$ or its slope. Only the sign counts. That is why this method cannot be thrown off.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+From 1 to 0.0001 takes 14 rounds, because $2^{14} = 16{,}384$. One more digit costs 3.3 rounds.
+
+### Newton's method
+
+Halving ignores how far off the price is. <Term id="newton-method">Newton's method</Term> uses it. Draw the tangent at your guess and go to where the tangent is zero.
+
+<Statement kind="Theorem" name="Newton's method near a root">
+
+Let $r$ be a root of $f$, let $f''$ be continuous near $r$, and let $f'(r) \ne 0$. If the start is close enough to $r$, then
+
+$$
+y_{n+1} = y_n - \frac{f(y_n)}{f'(y_n)}
+$$
+
+converges to $r$, and the errors $e_n = y_n - r$ satisfy
+
+$$
+e_{n+1} \approx \frac{f''(r)}{2 f'(r)}\; e_n^2 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the root as a Taylor series around the guess.** For some $z$ between $r$ and $y_n$,
+
+$$
+\begin{aligned}
+0 = f(r) = {}& f(y_n) - f'(y_n)\,e_n \\
+&+ \tfrac12 f''(z)\,e_n^2 .
+\end{aligned}
+$$
+
+<Why>
+
+This is Taylor's theorem from lesson 0.3 for the move from $y_n$ to $r = y_n - e_n$, with the exact form of the remainder.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by the slope.**
+
+$$
+e_n - \frac{f(y_n)}{f'(y_n)} = \frac{f''(z)}{2 f'(y_n)}\,e_n^2
+$$
+
+<Why>
+
+This is where $f'(r) \ne 0$ is needed. Then the slope is not zero near $r$ either, because it is continuous.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The left side is $e_{n+1}$.** Close to the root, $z$ and $y_n$ are both close to $r$, which gives the formula.
+
+<Why>
+
+If $e_n$ is small, $e_n^2$ is much smaller. So the errors shrink from the first step on, if the start is close enough. "Close enough" depends on $f$, and the theorem does not tell you how close.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+An error that is *squared* in each step is very fast: 0.01, 0.0001, 0.00000001. The number of correct digits roughly doubles.
+
+<Statement kind="Proposition" name="On a bond, from the left, Newton cannot miss">
+
+Let $f$ fall and bend upwards everywhere ($f' < 0$ and $f'' > 0$), and let it have a root $r$. From any start $y_0 < r$, Newton's steps rise towards $r$ and never pass it.
+
+</Statement>
+
+The price of a bond with positive payments falls and bends upwards, so this holds for every bond. The proof is problem 5. It says nothing about how *long* it takes, and nothing about starts on the right.
+
+### When to stop
+
+A search never arrives. It stops when a <Term id="stopping-rule">stopping rule</Term> says so. Two quantities are easily confused: the miss in the price, and the error in the yield. The slope connects them:
+
+$$
+\text{error in } y \approx \frac{\text{miss in the price}}{\lvert P'(y) \rvert}.
+$$
+
+For our bond the slope is $-797$. If the price is right to 0.01, the yield is right to $0.01/797$, about 0.1 <Term id="basis-point">basis points</Term>. Now take a **bill**, which here means a very short bond with a single payment. If it pays 100 in three months, the slope is only about $-25$. The same rule leaves an error of 4 basis points.
+
+### Lowest points
+
+In lesson 1.7 we looked for the lowest point of a sum of squares. That is a search for a root too, namely of the *slope*. One warning comes with it. Near a lowest point $x^*$,
+
+$$
+g(x) \approx g(x^*) + \tfrac12\, g''(x^*)\,(x - x^*)^2 .
+$$
+
+Suppose that $g(x^*)$ is not zero. A computer keeps about 16 digits (lesson 1.3). If $x$ is off by one part in $10^8$, then $g$ changes by about one part in $10^{16}$, and that is invisible. So a search that looks only at the values of $g$ finds the place of a lowest point to about 8 digits. Asking for more makes it wander about.
+
+</Maths>
+
+<Animation title="A tangent for every guess">
+
+Here is Newton's method on our bond. The tangent touches the curve at the guess and runs to the market price.
+
+<SceneBySlug slug="down-the-tangent" />
+
+The errors from a start at 0% are 0.045, 0.0084, 0.00032, 0.00000049 and then $10^{-12}$. The theorem says that each one is about 4.67 times the square of the one before. From the third to the fourth: $4.67 \times 0.00032^2 = 0.00000048$.
+
+A start at 30% shows the price of this speed. The bond is worth only 16 there, and the slope is $-86$. The miss of 79 divided by 86 is a step of 92 percentage points.
+
+</Animation>
+
+<QuantUse title="Bonds are compared by their yields">
+
+A bond desk has thousands of bonds with different coupons and different dates. Their prices cannot be compared. A price of 113 is not "more expensive" than a price of 80 if the first bond pays three times as much. So every price is turned into a yield, thousands of times a day.
+
+The search gives a second number for free. Newton needs the slope of the price, and the slope is the risk. For our bond it is $-797$ for a change of 1.00 in the yield, so one basis point costs 0.0797. If you own 10 million of it at a price of 95, you lose about 8,390 for each basis point that the yield rises. Lesson 0.2 used this number to hedge.
+
+The same kind of search stands behind many other numbers. What growth rate explains the price of a share? What rate turns your savings into the sum you need? Which <Term id="volatility">volatility</Term> makes a model agree with the price of an option? That last one is yours to write, in [the workshop](/research/workshop/), after lesson 14.2.
+
+<InYourPapers>
+
+A search of this kind will stand near the beginning of your work, and everything after it depends on its answers. For which contracts does the price hardly react to the input that you look for? What would a tiny error in such a price do to the answer? Which prices have no answer at all, and how will your function say so? How will you count the cases in which it failed, before you look at any result?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about bonds">
+
+Two bonds of the same borrower run for ten years. Bond A pays 6 a year and costs 113. Bond B pays 2 a year and costs 80. You have money for ten years.
+
+<Compare title="Which bond pays more?">
+
+<Without>
+
+"A pays 6 on 113, which is 5.31% a year. B pays 2 on 80, which is 2.50%. A pays more than twice as much. I buy A."
+
+</Without>
+
+<With>
+
+"The <Term id="current-yield">current yield</Term> forgets the end. A costs 113 and pays back 100, B costs 80 and pays back 100. The search finds a yield of 4.28% for A and 4.43% for B. I buy B."
+
+</With>
+
+</Compare>
+
+A bill pays 100 in three months and costs 99.00. A search for its yield starts at 6% and stops when the price is right to 0.50.
+
+<Compare title="Is the bill a bargain?">
+
+<Without>
+
+"The program says 6.00%, and it reports success. The ten-year bond has only 4.53%. We put the cash into the bill."
+
+</Without>
+
+<With>
+
+"At 6% the bill would cost 98.51. That is 0.49 away from 99.00, so the search stopped before its first step. The answer is just the start. The true yield is $-4\log(0.99) = 4.02\%$, less than the bond. We do not switch. And the program now stops on the error in the *yield*."
+
+</With>
+
+</Compare>
+
+For the ten-year bond the same rule would have been harmless: a miss of 0.49 in the price is only 6 basis points of yield.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: from price to yield, and when not to believe it">
+
+<ModelStep step="modelling">
+
+We are modelling the yearly rate that a bond earns if you keep it to the end. The decision is which of several bonds to buy.
+
+Some pieces of grammar are new.
+
+- `while condition:` repeats the lines below it as long as the condition is true. A `for` loop knows in advance how often it runs, and a `while` loop does not.
+- `raise ValueError("...")` stops the function and reports a problem. That is better than giving back a wrong number. `try` and `except ValueError as problem` catch it and let the program go on, and `problem` then holds the message.
+- `not a >= b >= c` asks whether the three numbers are out of order. Here it tests the bracket.
+- `return (low + high) / 2, tries` gives back two values at once, and `y, tries = ...` takes them apart.
+
+<PythonCell cell={cells.halving} />
+
+A price of 150 has no yield between 0% and 100%, and the function says so. A range from −50% finds it: −0.79%. A buyer at 150 gets back 140 in all, so the rate must be negative.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+All payments come, in full and on time. For a strong government this is reasonable. For a weak company the yield is a promise and not a forecast.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One rate holds for every payment date. Money for one year and money for ten years have different rates. Step 7 shows what this costs.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+There is exactly one answer. All payments are positive, so the price falls as the yield rises. With payments in both directions, this can fail.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P(y) &= \sum_{t=1}^{T} C e^{-yt} + 100\,e^{-yT} \\
+P'(y) &= -\sum_{t=1}^{T} t\,C e^{-yt} - 100\,T e^{-yT} \\
+y_{n+1} &= y_n - \frac{P(y_n) - \text{price}}{P'(y_n)}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $C$ | Coupon | per year | 4 |
+| $T$ | Time to the end | years | 10 |
+| price | What the market asks | per 100 | 95 |
+| $y$ | Yield | per year | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`y_{n+1} = \htmlData{term=now}{y_n} - \frac{\htmlData{term=miss}{P(y_n) - \text{price}}}{\htmlData{term=slope}{P'(y_n)}}`,
+  ]}
+  terms={[
+    { id: 'now', label: 'Guess' },
+    { id: 'miss', label: 'Miss in the price' },
+    { id: 'slope', label: 'Slope of the price' },
+  ]}
+  lines={[
+    { code: 'miss = bond_price(y, 4, 10) - 95', term: 'miss' },
+    { code: 'slope = bond_slope(y, 4, 10)', term: 'slope' },
+    { code: 'y = y - miss / slope', term: 'now' },
+  ]}
+/>
+
+The function below adds three safety belts: a largest number of steps, a test for numbers that are not finite, and a stopping rule on the *yield*.
+
+`most=50` and `show=False` are defaults. `np.errstate(all="ignore")` switches off the warnings of NumPy, because we want to see for ourselves what goes wrong. The word `with` keeps a setting only for the lines that are indented below it.
+
+<PythonCell cell={cells.newton} before={[cells.halving]} />
+
+Look at the column "moved by". Its exponent goes from −2 to −3, −4, −7 and −12. That is the doubling of digits.
+
+Then look at the starts. From 45% it takes 32 steps. And 4.5 is what you get when somebody types 4.5 for 4.5%, in place of 0.045. The first step then goes to about −208,500%, the next price is too large for the computer, and the search is lost.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A search is easy to check, because the way back is a formula. Choose a yield, compute the price, and find the yield again. `brentq` from SciPy is a ready-made search that keeps a bracket. The word `lambda` makes a small function on the spot, as in lesson 1.7. `rng.integers(1, 31)` draws a whole number from 1 to 30. `errors` is a dictionary with one list for each method, and a loop over a dictionary runs through its names.
+
+<PythonCell cell={cells.check} before={[cells.halving, cells.newton]} />
+
+All three agree with the truth for 2,000 bonds. The work differs. Halving needs 34 rounds for every bond, Newton about 6. `brentq` lies in between. It guesses with straight lines and curves, and it halves when a guess is no good.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The cell tries many starts, and then many times to run. `"finite" in str(problem)` asks whether the message contains this word.
+
+<PythonCell cell={cells.sensitivity} before={[cells.halving, cells.newton]} />
+
+**For Newton, the start matters most, and more so for long bonds.** A start on the left never jumps past the answer. A start of 30% costs a 30-year bond 51 rounds and not 6. From 100% it does not arrive within 200.
+
+**For the precision of the answer, the time to run matters most.** One hundredth in the price is nothing for a ten-year bond. For a bill with seven days to run it is 52 basis points. No better search can repair that. The price does not contain the information.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can one yield explain a whole market? Here are twelve <strong>synthetic</strong> bonds with quotes that are wrong by about 0.10. We look for the one yield with the smallest sum of squared misses. `minimize_scalar` searches for a lowest point between two bounds. The place is in `best.x` and the value there in `best.fun`.
+
+<PythonCell cell={cells.fit} before={[cells.halving, cells.newton]} />
+
+- **The best single yield is 4.69%, and it is a bad model.** Its typical miss is 1.96, twenty times the error in the quotes.
+- **The misses have a pattern.** Short bonds cost more than the model says, and long bonds less. So the short rate is lower and the long rate is higher.
+- **The own yields show it.** They rise from 3.4% to 4.9%. Their standard errors come from the 0.10 in the price: ±0.10% for one year, and only ±0.006% for thirty.
+- **Even the own yield is a mixture.** A ten-year bond pays coupons after one, two and three years, and those have lower rates. So its yield lies a little below the true ten-year rate. Lesson 16.2 takes this apart and builds a rate for every date.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a yield that lies inside a tested bracket and gives back the price.**
+
+**Do not trust a yield that equals an end of the range,** or the yield of a bond with a few days left, or a program that says "done" without saying how exact.
+
+**What I would do differently because of this:** test the bracket before the search. Stop on the error in the answer, not on the miss in the price. And count the failures and show them.
+
+<SaveModel id="1.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.8 Root-finding and optimisation: a bond's yield from its price" file="1-8-bond-yield" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Fast, and without brakes">
+
+<SceneBySlug slug="thrown-off-the-curve" />
+
+**A flat slope.** The step is the miss divided by the slope. Where the slope is near zero, a small miss makes a giant step. Put a limit on the step, or keep a bracket.
+
+**A bad start.** The theorem promises success only "close enough" to the root. On the curve above, 1.3 works and 1.5 does not. Use what you know: a rough formula, or the answer of the day before.
+
+**No bracket.** Halving on a range without a change of sign ends at the edge and looks like a success. Always test the two ends first.
+
+**The wrong stopping rule.** A rule on the miss ends too early where the curve is flat. A rule on the step can end too early when the steps are small for another reason. A test for "exactly equal" may never end at all, because of the last digits (lesson 1.3).
+
+**More than one answer.** With payments in both directions, a project can have two rates at which it breaks even. Halving finds one of them and does not mention the other. Draw the curve once.
+
+The cure for most of these is to join both methods. Keep a bracket all the time. Take Newton's step if it lands inside the bracket, and the middle if it does not. After every step, shrink the bracket. You get the speed near the answer and the safety far from it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A square root with a pencil">
+
+The square root of 10 is a root of $f(x) = x^2 - 10$. Start at 3 and do two steps of Newton's method. How large are the two errors? The true value is 3.162278.
+
+<Hint>
+
+The slope is $2x$. The first step is $3 - \frac{9 - 10}{6}$.
+
+</Hint>
+
+<Solution>
+
+First step: $3 + \frac16 = 3.1667$. The error is 0.0044.
+
+Second step: $3.16667 - \frac{0.02778}{6.33333} = 3.162281$. The error is 0.000003.
+
+The theorem agrees. Here $f''/(2f') = 2/(4 \cdot 3.16) = 0.158$, and $0.158 \times 0.0044^2 = 0.000003$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A step that goes too far">
+
+A <Term id="zero-coupon-bond">zero-coupon bond</Term> pays 100 in ten years, and its true yield is 4%, so it costs 67.03. Somebody starts Newton's method at 30%. Where does the first step land? Then show that on the *left* of the root each step is shorter than $1/T$, here 10 percentage points. How many steps does the way back take at least?
+
+<Hint>
+
+For $P(y) = 100e^{-yT}$ the slope is $-T\,P(y)$. Write the step with the ratio of the two prices.
+
+</Hint>
+
+<Solution>
+
+The step is
+
+$$
+\frac{P(y) - 67.03}{T\,P(y)} = \frac1T\Bigl(1 - \frac{67.03}{P(y)}\Bigr).
+$$
+
+At 30% the price is 4.98. The step is $0.1 \times (1 - 13.46) = -1.246$. The search lands at $0.30 - 1.25 = -0.95$, a yield of −95%.
+
+On the left of the root $P(y)$ is larger than 67.03. The bracket is then between 0 and 1, so the step is positive and shorter than $1/T = 0.1$. The way from −95% to 4% is 99 points, so it takes at least ten steps.
+
+A better way: look for the root of $\log P(y) - \log 67.03$. For this bond that is a straight line, and Newton is done after one step from any start. Changing the *question* often helps more than changing the method.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `monthly_rate(price, payment, months)` for the phone and for every other purchase in parts. Choose your method. The hidden check also tries a very expensive offer and one that costs nothing extra.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Write a small function for the worth of the payments at a rate $r$. It falls as $r$ rises. Then choose a range that surely holds the answer. Zero must lie inside it, not at its edge.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`worth` is a function inside the function, so it knows `payment` and `k`. Before the search, the upper end is moved up until it is surely too high. The lower end is tested as well.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Three strange yields">
+
+Every evening a program finds the yields of 5,000 bonds. It uses Newton's method, starts at the yield of the day before, and stops when the price is right to 0.05. One evening one bond has the yield NaN, one has −4,000%, and one looks normal. But the desk says that this last one is wrong by 80 basis points. What may have happened to each of them? What do you change?
+
+<Hint>
+
+Think of one cause for each: a price that is not a price, a start that is much too high, and a slope that is small.
+
+</Hint>
+
+<Solution>
+
+**NaN.** Perhaps the price is missing, or zero, or was typed into the wrong field. A bond with positive payments has no yield for a price of zero or below. Or the search ran so far away that the price became infinite. Check the input first.
+
+**−4,000%.** The start was far too high for this bond, for example because yesterday's yield was itself wrong. The curve was flat there, the step went far to the left, and the largest number of steps was reached on the way back. The program gave back the last guess as if it were an answer.
+
+**80 basis points.** The stopping rule allows a miss of 0.05. An error of 0.0080 in the yield means a slope of about $0.05/0.0080 = 6$. That is a bond with about three weeks to run. The rule is on the wrong quantity.
+
+**Changes.** Test the price before the search. Keep a bracket and refuse steps that leave it. Stop on the change in the yield. Give back a clear failure, never the last guess. Put the price back into the formula at the end, and count the failures in a log.
+
+A strong answer adds that for a bond with three weeks to run even a perfect search is not worth much, because the error in the quote itself is divided by the same small slope.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. From the left it cannot miss">
+
+Let $f' < 0$ and $f'' > 0$ everywhere, and let $f(r) = 0$. Show that Newton's method from any $y_0 < r$ gives a rising sequence that never passes $r$ and converges to $r$. What happens after one step from a start on the *right* of $r$?
+
+<Hint>
+
+Use the exact error formula from the derivation, $e_{n+1} = \frac{f''(z)}{2f'(y_n)}\,e_n^2$. What is its sign?
+
+</Hint>
+
+<Solution>
+
+**It never passes the root.** In $e_{n+1} = \frac{f''(z)}{2f'(y_n)}e_n^2$ the top is positive or zero and the bottom is negative. So $e_{n+1} \le 0$, which means $y_{n+1} \le r$, from any start.
+
+**It rises.** For $y_n < r$ we have $f(y_n) > 0$, because $f$ falls and is zero at $r$. The step $-f(y_n)/f'(y_n)$ is then positive.
+
+**It converges to $r$.** A rising sequence that stays below $r$ has a limit $L \le r$. Let $n$ grow in $y_{n+1} = y_n - f(y_n)/f'(y_n)$. Both sides tend to $L$, so $f(L)/f'(L) = 0$. Then $f(L) = 0$ and $L = r$, because a falling function has only one root.
+
+**From the right,** the first step lands on the left of $r$ or on it, by the first part. After that the proof applies. So in exact arithmetic, Newton finds the yield of every bond from every start. But the first step can land so far on the left that the way back takes hundreds of steps, or that the price there is too large for the computer. A theorem about convergence is not a promise about time.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The yield** is the one rate at which all payments are together worth the price. It is found by a search.
+- **Halving** needs a bracket with different signs at its ends. It costs 3.3 rounds for each digit and cannot be thrown off.
+- **Newton** follows the tangent: $y - f(y)/f'(y)$. Near the root the correct digits double. Far away there is no promise.
+- **Flat curves are the enemy.** They make wild steps, and they turn a tiny miss in the price into a large error in the answer.
+- **Test the bracket first, stop on the error in the answer, and report failures.**
+
+This lesson builds on 1.3 (digits and steps) and 0.2 (the slope of a bond). Lesson 9.2 explains why payments are discounted, 14.2 asks you to build a search that never fails, 15.9 fits whole models to prices, and 16.2 finds a rate for every date.
+
+<FinishLesson id="1.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

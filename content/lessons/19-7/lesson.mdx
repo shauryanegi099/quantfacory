@@ -1,0 +1,609 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A price list shows one number for a share. Behind it stands a queue of people, a rule for who is served first, and a stream of orders that arrive in bursts. What does the last price really tell you, and what is a place in the queue worth?
+
+</Question>
+
+<Intuition title="The notice board">
+
+A concert is sold out, and a notice board hangs in front of the hall. People who want to sell a ticket pin up a card with their price. People who want to buy pin up theirs. Somebody keeps the cards in order: best price at the front, and among equal prices the older card first.
+
+Most visitors who come by are in no mood to wait. They look at the first card, trade, and take it down. Others pin up a card and hope.
+
+Everything that this lesson is about happens on the board. If you wait, your price is better, and perhaps nobody comes. If you hurry, you trade at once and pay for it. And if ten cards with your price hang before yours, **your turn comes after theirs.**
+
+<SceneBySlug slug="a-live-order-book" />
+
+A price moves when a queue is used up. This can happen without any news at all.
+
+</Intuition>
+
+<RealWorld title="Five tickets, now">
+
+On the board in the evening, in the order in which the cards came:
+
+| Card | Wants to | Price | Tickets |
+|---|---|---:|---:|
+| Ann | buy | 29 | 2 |
+| Ben | buy | 28 | 1 |
+| Cem | buy | 29 | 1 |
+| Dora | sell | 31 | 2 |
+| Eli | sell | 33 | 4 |
+| Finn | sell | 31 | 1 |
+
+A school class needs five tickets now. Dora sells two at 31 and Finn one at 31. Eli came before Finn, but his price is worse, so he comes last and sells two at 33. The class pays 159, an average of 31.80. The middle between the best cards was 30.
+
+Then Gina needs money and sells one ticket at once. The best buyers pay 29, and Ann came before Cem. So Ann gets it.
+
+The last prices were 31, 31, 33, 29. That looks like a wild evening. **Nobody has changed an opinion about the concert.** Different people were in a hurry.
+
+</RealWorld>
+
+<Maths title="Queue, bounce and bursts">
+
+<Term id="microstructure">Market microstructure</Term> is the study of this board. Lesson 9.1 had its first part, the price of a large order. Here come three more: the time in the queue, what trade prices hide, and how orders arrive.
+
+### The time in the queue
+
+A common rule is **<Term id="price-time-priority">price-time priority</Term>**: the best price first, and among equal prices the earliest order.
+
+<Statement kind="Proposition" name="How long until your turn?">
+
+Let $a$ orders of equal size stand before yours. Market orders against your side arrive as a Poisson process with rate $\mu$, and each takes one order. Each waiting order is withdrawn at the rate $\theta$, independently. You stay, and your price remains the best one. Then you are filled after the average time
+
+$$
+\sum_{k=0}^{a} \frac{1}{\mu + k\,\theta}.
+$$
+
+</Statement>
+
+With $k$ orders ahead, the next change is the first of $1 + k$ independent exponential waits. Their rates add up to $\mu + k\theta$ (lesson 4.4). Orders behind you play no part, and no better price can come before you, by assumption.
+
+With $\mu = \frac12$ and $\theta = \frac1{20}$ per second, the first in the queue waits 2 seconds. With ten ahead it is 15 seconds, and with twenty 23.
+
+### What a trade price hides
+
+A trade happens at the ask if a buyer was in a hurry and at the bid if a seller was. So the price jumps between the two, the <Term id="bid-ask-bounce">bid-ask bounce</Term>. Roll (*Journal of Finance*, 1984) turned this into a way to read the spread from prices alone.
+
+<Statement kind="Theorem" name="Roll's spread">
+
+Let the price of trade $t$ be $p_t = v_t + \frac s2 q_t$. The value $v_t$ is a random walk whose steps have a finite variance, the spread $s$ is constant, and $q_t = \pm1$ is a fair coin, independent from trade to trade and of the value. Then
+
+$$
+\operatorname{Cov}(\Delta p_t, \Delta p_{t+1}) = -\frac{s^2}{4}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the change.** $\Delta p_t = \Delta v_t + \frac s2 (q_t - q_{t-1})$.
+
+<Why>
+
+This is the definition of $p$, written for two trades and subtracted.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The news drops out.** Only the coins can link two changes in a row.
+
+<Why>
+
+The steps of a random walk are independent of each other, and by assumption also of the coins.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One coin is in both changes.**
+
+$$
+\begin{aligned}
+\operatorname{Cov}(q_t - q_{t-1},\; q_{t+1} - q_t) &= -\operatorname{Var}(q_t) \\
+&= -1.
+\end{aligned}
+$$
+
+<Why>
+
+$q_t$ stands in the first with a plus and in the second with a minus. All other pairs are independent. Multiply by $s^2/4$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So $s = 2\sqrt{-\operatorname{Cov}}$. The formula uses the covariance and not the correlation, because news makes the correlation smaller and leaves the covariance alone. Without news the correlation is exactly $-\frac12$. The result is the **<Term id="effective-spread">effective spread</Term>**, the one at which trades happen. It may differ from the quoted one.
+
+**If a purchase tends to follow a purchase,** the formula fails in a known way. Let trades $k$ apart have sides with correlation $\varphi^k$. Then the covariance is $-\frac{s^2}{4}(1-\varphi)^2$, and the formula reports $s\,(1-\varphi)$.
+
+### Orders that call orders
+
+In a Poisson process no event knows of another. In a market one order often calls the next: a trader sees a trade and reacts, or one large order arrives in pieces. The simplest <Term id="self-exciting">self-exciting process</Term>, also called a Hawkes process, has the rate
+
+$$
+\lambda_t = \mu + \sum_{t_i < t} n\beta\,e^{-\beta (t - t_i)} .
+$$
+
+Every event at a time $t_i$ lifts the rate by $n\beta$, and the lift fades at the speed $\beta$. Its area is $n$. So each event calls $n$ further events on average, its **<Term id="calls-per-order">branching ratio</Term>**.
+
+<Statement kind="Proposition" name="Three numbers of a self-exciting process">
+
+Let $\mu > 0$ and $\beta > 0$ be constant and $0 \le n < 1$. Let the process be stationary, as it becomes when it has run for a long time. Then
+
+$$
+\begin{aligned}
+F &= \frac{1}{1-n}, \\
+\Lambda &= \frac{\mu}{1-n}, \\
+\frac{\operatorname{Var} N}{\mathbb E\,N} &\to \frac{1}{(1-n)^2} .
+\end{aligned}
+$$
+
+$F$ is the average number of events for each one from outside, $\Lambda$ the average rate, and $N$ the number of events in a window that grows long.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A family.** An event from outside brings $1 + n + n^2 + \dots = \frac1{1-n}$ events, itself included.
+
+<Why>
+
+It has $n$ children on average, they have $n$ each, and so on. For $n \ge 1$ the sum has no end.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rate.** Families start at the rate $\mu$, so $\Lambda = \mu/(1-n)$.
+
+<Why>
+
+Every event belongs to exactly one family.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The size $S$ of a family** has $\mathbb E[S^2] = \frac{1}{(1-n)^3}$.
+
+<Why>
+
+$S$ is 1 plus the families of its children, and the number of children is Poisson with average $n$. A Poisson sum of independent terms has the variance $n\,\mathbb E[S^2]$. So $\mathbb E[S^2] - \frac{1}{(1-n)^2} = n\,\mathbb E[S^2]$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The count.** In a long window of length $T$ the variance is $\mu T\,\mathbb E[S^2]$. Divide by the average $\mu T/(1-n)$.
+
+<Why>
+
+The number of families is Poisson, so the same rule holds. Families that are cut by the ends of the window do not matter if the window is long.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**A number to check.** With $n = 0.6$ the ratio is $1/0.4^2 = 6.25$. A count that has a spread of 7 in a Poisson world has one of up to 17.7 here, two and a half times as much. The average says nothing about it.
+
+Nothing in this model is special to orders. With days in place of seconds it describes jumps that come in groups (lesson 14.9) or defaults that pull others along.
+
+</Maths>
+
+<Animation title="Movement without news">
+
+Every second trade or so happens on the other side. The value may not move at all.
+
+<SceneBySlug slug="price-jumps-on-the-spot" />
+
+The dots hold two messages: what the share is worth, and who was in a hurry. **For short times the second is the louder one.**
+
+</Animation>
+
+<QuantUse title="Wait or pay?">
+
+**An execution desk** must buy. Hurrying costs half a spread above the middle. Waiting at the bid saves a whole spread if the order is filled. If it is not, the price has run away by $\delta$, and the desk buys later at a worse price. Let $p$ be the chance to be filled. Waiting is better on average if
+
+$$
+p > \frac{\delta}{s + \delta}.
+$$
+
+With a spread of one tick and a move of one tick that is one half. In the calm market of the first animation an order with ten ahead is filled within 40 seconds in 99 of 100 cases, and in the hurried one in 19. The decision depends on the place in the queue and on who is coming.
+
+**The rules differ.** CME Group describes several rules on its page about matching algorithms. With FIFO, price and time are the only criteria, and an order loses its place if its price changes or its quantity goes up. With pro rata, an incoming order is shared in proportion to the size of the waiting orders. Under the first rule you want to be early, under the second you want to be large. Read the rule of the contract before you write the program.
+
+**Followers are real.** Lillo and Farmer (arXiv cond-mat/0311053, 2004) studied orders on the London Stock Exchange. The signs of the orders, buy or sell, have a long memory: their autocorrelation falls only like $k^{-0.6}$ after $k$ orders. A fair coin is a poor picture of who comes next, and Roll's spread should be read with this in mind.
+
+<InYourPapers>
+
+Which price stands in your files: a trade, a middle, or a settlement? If two prices are compared, were they made at the same moment? And if many trades come in bursts, which number of observations do you use for an error: the trades, the minutes or the days?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two alarms that are none">
+
+<Compare title="The price always comes back">
+
+<Without>
+
+"I took 1,000 trades of a share. Two price changes in a row have a correlation of −0.45. That is 14 standard errors from zero. The price returns after each move. We sell every rise and buy every fall."
+
+</Without>
+
+<With>
+
+"Bounce alone gives up to −0.5. The formula reads a spread of 4 cents from these prices, and 4 cents is what the book shows. In the middle prices the correlation is zero. To earn the −0.45 we would have to buy at the bid and sell at the ask, like the people who wait."
+
+</With>
+
+</Compare>
+
+<Compare title="A hundred orders in ten minutes">
+
+<Without>
+
+"Usually 50 orders come in ten minutes, give or take $\sqrt{50} = 7$. Now there were 100. That is seven spreads. It should never happen, so somebody knows something. Stop trading."
+
+</Without>
+
+<With>
+
+"Orders call each other here. The variance is 5.8 times the average, so the spread is 17, and 100 is three spreads away. In such a stream it happens in about 1% of the windows, once in two or three days. We look at the news, and we do not stop for the count alone."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: build the board, then question its prices">
+
+<ModelStep step="modelling">
+
+<Look at="a-live-order-book" step={0} />
+
+We are modelling a market as two sorted queues and a stream of orders. The decisions are whether to wait or to pay, and what may be read from a list of trades.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Best price first, then first come, first served. True where the exchange says so.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Orders arrive and leave at rates that do not depend on the book.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Who comes next, a buyer or a seller, is a fair coin. Roll's formula needs this.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The rate of orders from outside is constant. Many markets are busier when they open and close.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+p_t &= v_t + \frac s2 q_t \\
+s &= 2\sqrt{-\operatorname{Cov}(\Delta p_t, \Delta p_{t+1})}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $s$ | Spread | cents | 4 |
+| $q_t$ | Side of the trade | ±1 | a coin |
+| $\varphi$ | Correlation of two sides in a row | none | 0 to 0.9 |
+| $\mu$ | Orders from outside | per minute | 2 |
+| $n$ | Orders that one order calls | none | 0.6 |
+| $\beta$ | Speed at which the lift fades | per minute | 3 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p_t = \htmlData{term=value}{v_t} + \htmlData{term=side}{\frac s2 q_t}`,
+    String.raw`s = \htmlData{term=back}{2\sqrt{-}}\,\overline{\htmlData{term=change}{\Delta p_t}\, \htmlData{term=next}{\Delta p_{t+1}}}`,
+  ]}
+  terms={[
+    { id: 'value', label: 'Fair value' },
+    { id: 'side', label: 'Half a spread, up or down' },
+    { id: 'change', label: 'Price change' },
+    { id: 'next', label: 'Times the next change, averaged' },
+    { id: 'back', label: 'Back to a spread' },
+  ]}
+  lines={[
+    { code: 'value = rng.normal(0, 1, n).cumsum()', term: 'value' },
+    { code: 'side = rng.choice([-1, 1], n)', term: 'side' },
+    { code: 'price = value + s / 2 * side', term: 'side' },
+    { code: 'd = np.diff(price)', term: 'change' },
+    { code: 'cov = (d[:-1] * d[1:]).mean()', term: 'next' },
+    { code: 's = 2 * np.sqrt(-cov)', term: 'back' },
+  ]}
+/>
+
+First the board itself, as a small class. It has two lists, sorted by price and then by time. Change the orders at the end and run it again.
+
+<PythonCell cell={cells.book} />
+
+The whole rule of the queue is one line, `place = sum(...)`: count the orders that are at least as good, and stand behind them.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A book is a program, and programs have mistakes. So test it with rules that must hold for *every* stream of orders: buyers and sellers never cross, both queues stay sorted, and no share is lost.
+
+<PythonCell cell={cells.test} before={[cells.book]} />
+
+- **No rule was broken** in 20,000 random orders.
+- **The waits agree with the formula** within their errors. Twenty orders ahead do not take twice as long as ten: 23 seconds against 15. A long queue loses more orders to impatience.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.roll} before={[cells.book, cells.test]} />
+
+**News only makes the answer noisy.** With 10 cents of news per trade and 1,000 trades, 11% of the days have no answer, and nine in ten of the rest lie between 1.6 and 6.2. Ten times as many trades repair that.
+
+**Followers make it wrong.** With a correlation of 0.6 the formula reports 1.6 cents, and the true 4 cents lie far outside the range of its answers. More trades only narrow this range around the wrong number. The dots follow the line $4(1-\varphi)$. Far right the green ones lie above it, because days without an answer are left out, and those would have been the smallest.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two hundred days of <strong>synthetic</strong> orders. Two a minute come from outside, and each order calls 0.6 more. The cell builds them family by family, as in the proof. For comparison there is a Poisson stream with the same number of orders.
+
+<PythonCell cell={cells.calls} before={[cells.book, cells.test]} />
+
+- **Both streams have 5 orders a minute.** A report that shows only averages cannot tell them apart.
+- **The variance tells them apart,** and more so in long windows. In 10 seconds the ratio is 1.5, in 10 minutes 5.8. The limit is 6.25.
+- **Read backwards,** the ratio of 10 minutes gives 0.59 calls for each order. The truth is 0.60. The rest is the window, which is not yet long enough.
+
+On real orders the same number would also contain the busy hours of the day. They too make some windows fuller than others, without any calling.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the book:** price first, then time. It is a rule and not a theory.
+
+**Do not trust a single trade price** to more than half a spread, or a spread by Roll's formula if buyers follow buyers.
+
+**What I would do differently because of this:** I test each short-term effect on middle prices, and I count orders in windows of several lengths before I call a burst unusual.
+
+<SaveModel id="19.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.7 The limit order book and market microstructure" file="19-7-order-book" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When orders answer each other">
+
+The queue formula and Roll's spread both let orders arrive like drops of rain. Look at a stream in which each drop can call others.
+
+<SceneBySlug slug="one-order-calls-the-next" />
+
+**A busy hour looks like calling.** If the rate from outside is high in the morning and low at noon, counts vary more than Poisson counts, although no order answers another. Before you believe in a large $n$, compare windows of the same time of day.
+
+**The book you see is not all of it.** Some orders are hidden, some are shown only in part, and each one can be withdrawn before you reach it.
+
+**Your own order changes the book.** The formulas treat you as too small to be noticed. Lesson 19.9 is about orders that are not small.
+
+**The one who trades with you may know more.** When bad news arrives, sellers hurry, and your order at the bid is likely to be filled. Then the average over *filled* orders is worse than the average over all. Lesson 19.8 puts a price on this.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Six tickets">
+
+Take the board of the example, before the class comes. Somebody buys six tickets at once. What do they pay on average, and how much is that above the middle? What are the best prices afterwards?
+
+<Hint>
+
+Three tickets are for sale at 31.
+
+</Hint>
+
+<Solution>
+
+$3 \times 31 + 3 \times 33 = 192$, so 32 on average. The middle was 30, so each ticket costs 2 more than that.
+
+Eli has one ticket left at 33. The best buyers still offer 29. The spread has grown from 2 to 4, and the middle has moved from 30 to 31 without any news.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Reading a list of prices">
+
+In a list of trade prices in euros, the changes have the variance 0.0025. Two changes in a row have the covariance −0.0009. What are the spread, the correlation, and the size of the news per trade? What is the spread if the sides of two trades in a row have a correlation of 0.3?
+
+<Hint>
+
+The bounce adds $s^2/2$ to the variance if the sides are independent.
+
+</Hint>
+
+<Solution>
+
+$s = 2\sqrt{0.0009} = 0.06$, six cents. The correlation is $-0.0009/0.0025 = -0.36$.
+
+The bounce has the variance $0.06^2/2 = 0.0018$. The rest, 0.0007, is news, with a spread of $\sqrt{0.0007} = 0.026$ per trade.
+
+With followers the formula reports $0.7\,s$. So the true spread is $0.06/0.7 = 0.086$. For the same prices, nearly half as much again.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `fills(price, time, size, order)`: how many shares each waiting seller gets rid of when a market order to buy arrives. Price first, then time. The orders are given in no special order, and your answer must be in the order given.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.lexsort((time, price))` sorts by price and, for equal prices, by time. An order in the sorted queue gets what is left after all orders before it, but not less than 0 and not more than its size.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+`before` holds the shares that stand in front of each order. The line `sold[queue] = ...` puts the results back in their old places. No loop is needed.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Join or improve?">
+
+The best bid is 10.00 with twenty orders waiting, and the best ask is 10.04. You want to buy, and later sell again. You can join the queue at 10.00, or offer 10.01 and be the first. Sellers in a hurry come every 2 seconds, and each waiting order is withdrawn after 20 seconds on average. What do you do?
+
+<Hint>
+
+Compare what you gain against the middle with the time you wait for it.
+
+</Hint>
+
+<Solution>
+
+A strong answer has numbers first and doubts second.
+
+**Join.** You buy 2 cents below the middle and wait 23 seconds on average. That is 0.09 cents per second.
+
+**Improve.** You buy 1 cent below the middle and wait 2 seconds. That is 0.5 cents per second, more than five times as much. For half of the gain you jump over twenty people.
+
+**What the numbers leave out:**
+
+- Nobody has to accept your place at the front. The next one offers 10.02, and after that nothing is left to gain.
+- If the smallest step were 2 cents, improving would cost the whole gain. A large tick makes queues long and early places valuable.
+- You are filled fast also when bad news comes. The first in the queue meets every informed seller, and so does everybody who is filled.
+
+I would improve if I am in a hurry or if my forecast fades quickly. I would join if I can keep the place for a long time, for example with orders that I put in early.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Which queue empties first?">
+
+At the best bid wait $b$ shares and at the best ask $a$. Treat both queues as independent Brownian motions without drift and with the same spread. The price moves up if the ask queue reaches zero first. Show that the probability of this is
+
+$$
+P(\text{up}) = \frac{2}{\pi}\arctan\frac{b}{a},
+$$
+
+and compute it for three times as many buyers as sellers.
+
+<Hint>
+
+Put $a$ and $b$ on the axes of a plane. Look for a function that is 1 on one axis, 0 on the other, and satisfies $f_{aa} + f_{bb} = 0$ between them. Think of an angle.
+
+</Hint>
+
+<Solution>
+
+Let $f(a, b)$ be the probability. It cannot drift along the path, since it is a conditional probability. Itô's lemma for two independent Brownian motions gives
+
+$$
+f_{aa} + f_{bb} = 0 .
+$$
+
+At $a = 0$ the ask queue is empty and $f = 1$. At $b = 0$ the bid queue is empty and $f = 0$.
+
+The angle $\arctan(b/a)$ of the point $(a, b)$ satisfies the equation:
+
+$$
+\begin{aligned}
+\partial_{aa} \arctan\frac ba &= \partial_a\,\frac{-b}{a^2+b^2} = \frac{2ab}{(a^2+b^2)^2}, \\
+\partial_{bb} \arctan\frac ba &= \partial_b\,\frac{a}{a^2+b^2} = \frac{-2ab}{(a^2+b^2)^2}.
+\end{aligned}
+$$
+
+It is 0 on one axis and $\pi/2$ on the other. Multiply by $2/\pi$, and both edges fit. The path reaches an edge with probability 1, so the bounded solution is the probability.
+
+For $b = 3a$ it is $\frac2\pi\arctan 3 = 79.5\%$. Only the ratio of the queues counts.
+
+**Do not trade on this yet.** Real queues are not independent, and orders that are shown can be withdrawn. The formula says what the sizes would mean if they were honest.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Price first, then time.** The place in the queue decides who trades, and who is left behind when the price runs.
+- **Time in the queue** is a sum of short waits, $\sum_k 1/(\mu + k\theta)$, as long as the price stays.
+- **Trade prices bounce** between bid and ask. Two changes in a row have the covariance $-s^2/4$, and nobody earns that by hurrying.
+- **Roll's spread** needs a fair coin for the side of each trade. If buyers follow buyers, it is too small.
+- **Orders call orders.** With a branching ratio $n$, one order from outside brings $1/(1-n)$, and long counts have $1/(1-n)^2$ times the variance of a Poisson count.
+- **Test a program with rules that must always hold.** Here: never crossed, always sorted, no share lost.
+
+This lesson builds on 9.1 (bid, ask and the price of a large order) and 4.4 (events in time). Next, lesson 19.8 changes sides and becomes the one who waits, and lesson 19.9 cuts a large order into pieces.
+
+<FinishLesson id="19.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

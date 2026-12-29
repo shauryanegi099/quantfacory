@@ -1,0 +1,606 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A screen says that a share costs 100. You buy 1,000 of them and sell them again a second later. Nothing has happened in the world. How much money have you lost, and who has it now?
+
+</Question>
+
+<Intuition title="A price is a queue of people">
+
+<SceneBySlug slug="first-in-line" />
+
+We speak of "the price" as if a share had one, like a weight. It does not. At any moment there are people who would buy, each at a price of their own, and people who would sell, each at a price of their own. Those who agree have traded already and left. The ones you see waiting are the ones who do **not** agree.
+
+So there are two prices. The best waiting buyer offers the <Term id="bid">bid</Term>. The best waiting seller asks the <Term id="ask">ask</Term>, which is higher. If you are in a hurry, you buy from the best seller and sell to the best buyer. You pay the higher price and receive the lower one.
+
+The number in the newspaper is a third thing: the price at which two orders last met. It may be a second old or a day old, and nobody has to trade with you there again.
+
+</Intuition>
+
+<RealWorld title="Ninety crates of strawberries">
+
+A jam maker needs 90 crates before sunrise. Three stalls at the wholesale market have strawberries of the same quality:
+
+| Stall | Price for a crate | Crates |
+|---|---:|---:|
+| First | 4.00 | 30 |
+| Second | 4.10 | 40 |
+| Third | 4.30 | 50 |
+
+"Strawberries are 4.00 today" is true for the first 30 crates. The jam maker buys 30 at the first stall, 40 at the second and 20 at the third:
+
+$$
+30\times4.00 + 40\times4.10 + 20\times4.30 = 370.
+$$
+
+That is 4.11 a crate, 2.8% more than the price on the first sign. Nobody cheated. The jam maker used up the cheap offers. If a competitor comes a minute later, strawberries cost 4.30.
+
+An exchange works like this market, with a queue of buyers as well as a queue of sellers. This list of waiting orders is the <Term id="order-book">order book</Term>.
+
+**The other kind of market has no queue.** At an airport counter, one firm quotes two prices: it buys a foreign currency at 1.04 and sells it at 1.12. Take 500 of that currency, change it to your own money and back again. You receive $500 \times 1.04 = 520$, and for that you get $520 / 1.12 = 464.29$. You lost 7.1% without leaving the airport. The counter is a <Term id="dealer">dealer</Term>. It trades with its own money and lives off the difference.
+
+| | Exchange | Dealer market |
+|---|---|---|
+| You trade with | Whoever is best in the queue | The firm you asked |
+| Prices are | Visible to everybody | Quoted to you when you ask |
+| Typical for | Shares, futures, listed options | Currencies, most bonds, tailor-made contracts |
+
+Trading with a dealer is also called <Term id="over-the-counter">over the counter</Term>.
+
+</RealWorld>
+
+<Maths title="What an order costs, and why larger orders pay more">
+
+<Statement kind="Definition" name="Bid, ask, spread and middle">
+
+When at least one buyer and one seller are waiting, let $b$ be the highest price of a waiting buyer and $a$ the lowest price of a waiting seller. Then
+
+$$
+s = a - b, \qquad m = \frac{a+b}{2}.
+$$
+
+</Statement>
+
+$b$ is the bid, $a$ the ask, $s$ the <Term id="spread">spread</Term> and $m$ the <Term id="mid-price">middle price</Term>. The spread is positive: if a buyer offered as much as a seller asks, they would have traded.
+
+There are two basic kinds of order.
+
+| Order | It promises | It does not promise |
+|---|---|---|
+| <Term id="limit-order">Limit order</Term>: "buy 200, at most 99.99 each" | The worst price | That you will trade at all |
+| <Term id="market-order">Market order</Term>: "buy 200 now" | That you trade, if enough orders wait | The price |
+
+Limit orders that cannot trade form the queue. Market orders use it up.
+
+### Walking through the book
+
+Number the sellers' prices from the best: $p_1 < p_2 < \dots$, with $n_1, n_2, \dots$ shares waiting at each. Let $D_{k-1} = n_1 + \dots + n_{k-1}$ be the shares at better prices than level $k$. An order for $q$ shares takes
+
+$$
+\begin{aligned}
+x_k &= \min\bigl(n_k,\ \max(q - D_{k-1},\, 0)\bigr) \\
+C(q) &= \sum_k p_k\, x_k
+\end{aligned}
+$$
+
+In words: at each level, take what is still missing, but not more than there is. $x_k$ is the number of shares from level $k$, and $C(q)$ is the money you pay.
+
+<Statement kind="Theorem" name="Larger orders pay more">
+
+Suppose the order is filled at once from the waiting orders, best price first, nobody changes an order in the meantime, and at least $q$ shares are waiting. Then the average price $A(q) = C(q)/q$ lies between $p_1$ and the last price reached, and it never falls as $q$ grows.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The average lies between the first and the last price.**
+
+$$
+A(q) = \sum_k \frac{x_k}{q}\, p_k
+$$
+
+<Why>
+
+The weights $x_k/q$ are not negative and add up to 1, because $\sum_k x_k = q$. An average of numbers can never be below the smallest or above the largest of them.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The next share costs at least the average so far.** Call its price $c$. Then $c \ge A(q)$.
+
+<Why>
+
+The cheapest shares are taken first. So the next share is at least as dear as the last one, and by the first step the average is not above the last one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the average cannot fall.**
+
+$$
+\begin{aligned}
+A(q+1) &= \frac{q\,A(q) + c}{q+1} \\
+&\ge \frac{q\,A(q) + A(q)}{q+1} = A(q)
+\end{aligned}
+$$
+
+<Why>
+
+The money for $q+1$ shares is the money for $q$ shares plus $c$. Then replace $c$ by something that is not larger.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The same holds for a seller with the signs turned round: the average price received never rises with size. Now do both, one after the other, before anybody changes an order. Let $C_{\text{ask}}(q)$ be the money paid to the sellers and $C_{\text{bid}}(q)$ the money received from the buyers. The loss on this **round trip** is
+
+$$
+L(q) = C_{\text{ask}}(q) - C_{\text{bid}}(q) \;\ge\; s\,q.
+$$
+
+Every share is bought at $a$ or higher and sold at $b$ or lower, so each one loses at least $s$. The two sides are equal only if the first level on both sides is large enough for the whole order. **The spread is the smallest possible cost, not the cost.**
+
+### What happens after the trade
+
+You bought from a stranger. They have to deliver, and you have to pay. On most exchanges a <Term id="clearing">clearing house</Term> steps in between. It becomes the seller to every buyer and the buyer to every seller, so nobody has to know or trust the other side.
+
+<Statement kind="Theorem" name="Netting can only shrink what is owed">
+
+Let $x_{ij} \ge 0$ be what member $i$ owes to member $j$, and
+
+$$
+\text{net}_i = \sum_j x_{ji} - \sum_j x_{ij}
+$$
+
+what $i$ is owed minus what $i$ owes. Then all nets add up to zero, and the money that has to move, $\sum_i \max(\text{net}_i, 0)$, is never more than the sum of all debts.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The nets add up to zero.** Every debt $x_{ij}$ is counted once with a plus, for $j$, and once with a minus, for $i$.
+
+<Why>
+
+So each debt cancels in the sum over all members. That is why the clearing house itself ends the day with nothing: what comes in goes out.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What a member receives is at most what it was owed.**
+
+$$
+\max(\text{net}_i, 0) \le \sum_j x_{ji}
+$$
+
+<Why>
+
+Taking a number that is not negative away from $\sum_j x_{ji}$ cannot make it larger, and $\sum_j x_{ji}$ is itself not below zero. Add this over all members $i$. On the right you get every debt once.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+</Maths>
+
+<Animation title="Where the money went">
+
+Here is the share from the question. Sellers wait above 100 and buyers below, with the same numbers of shares on both sides:
+
+| Distance from 100 | 0.01 | 0.02 | 0.04 | 0.07 | 0.12 |
+|---|---:|---:|---:|---:|---:|
+| Shares waiting | 200 | 300 | 300 | 400 | 600 |
+
+<SceneBySlug slug="walk-the-book" />
+
+The money did not vanish. It went to the people who were waiting. They took the risk that the price moves while they stand there, and you paid them for being able to trade at once. This is what <Term id="liquidity">liquidity</Term> costs.
+
+</Animation>
+
+<QuantUse title="Three desks that count these pennies">
+
+**A trader of small signals.** Costs are measured in <Term id="basis-point">basis points</Term>, hundredths of a percent. A round trip of 1,000 shares costs 68 on 100,000, which is 6.8 basis points. A signal that predicts moves of 5 basis points is a correct prediction and a losing strategy.
+
+**An options desk.** Options often have wide spreads against their price. Take an invented quote of 9 bid, 11 ask. The middle is 10 and the spread is 2, so the spread is 20% of the price. Whoever buys and sells once has to be right by a fifth of the price before earning anything. This is one reason why models are often fitted to middle prices, with less weight on options with wide spreads.
+
+**The clearing house.** Watch what it does to 60 trades.
+
+<SceneBySlug slug="clearing-house" />
+
+It protects itself with <Term id="margin">margin</Term>: every member leaves a deposit, and pays its losses every day instead of at the end. Lesson 9.4 follows one such account day by day.
+
+<InYourPapers>
+
+Your files hold one end-of-day price for each contract, and no bids and asks. For which contracts could that price be far from a price anybody would trade at? How would you notice it, with only the price, the volume and the neighbouring strikes to look at? And if the true spread of a cheap option is unknown to you, what does that do to the smallest effect you can claim to have seen?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two good ideas that die at the counter">
+
+<Compare title="A strategy that is right every day">
+
+<Without>
+
+"My signal earns 5 basis points per trade, once a day, tested on last prices. On 100,000 that is 12,500 in 250 days. Start tomorrow."
+
+</Without>
+
+<With>
+
+"Nobody has to trade with me at the last price. Buying at the ask and selling at the bid costs 6.8 basis points with this order size. The strategy loses 1.8 per trade, 4,500 in 250 days. Trade 200 shares at a time, or drop it."
+
+</With>
+
+</Compare>
+
+<Compare title="An option that looks too expensive">
+
+<Without>
+
+"The table says this option costs 14, and my model says 10.5. It is a third too expensive. Sell it."
+
+</Without>
+
+<With>
+
+"The 14 is this morning's last trade. Right now the best buyer pays 9 and the best seller asks 11. My 10.5 lies between them. The market and the model agree, and if I sell now I receive 9."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what will this order cost?">
+
+<ModelStep step="modelling">
+
+<Look at="walk-the-book" step={0} />
+
+We are modelling the cost of one order that is sent all at once. The decision is how large it may be before the cost eats the idea behind it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Orders are filled best price first. That is the rule of the exchange.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Nobody adds or withdraws an order while ours is filled. For an order that takes a fraction of a second, this is close to true.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The book we see is all there is. Many exchanges allow orders that are partly hidden, and much interest is never shown at all.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Our order leaves no trace. After a large purchase, others raise their prices, and the next order costs more.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x_k &= \min\bigl(n_k,\ \max(q - D_{k-1},\, 0)\bigr) \\
+\text{cost} &= \sum_k p_k\,x_k - q\,m
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $q$ | Shares in the order | shares | 1,000 |
+| $p_k$ | Price of level $k$, best first | currency | 100.01 and up |
+| $n_k$ | Shares waiting at level $k$ | shares | 200 to 600 |
+| $D_{k-1}$ | Shares waiting at better prices | shares | computed |
+| $x_k$ | Shares we take from level $k$ | shares | computed |
+| $m$ | Middle price | currency | 100.00 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`D_{k-1} = \htmlData{term=before}{n_1 + \dots + n_{k-1}}`,
+    String.raw`x_k = \htmlData{term=take}{\min\bigl(n_k, \max(q - D_{k-1}, 0)\bigr)}`,
+    String.raw`\text{cost} = \htmlData{term=pay}{\textstyle\sum_k p_k x_k} - \htmlData{term=middle}{q\,m}`,
+  ]}
+  terms={[
+    { id: 'before', label: 'Shares ahead' },
+    { id: 'take', label: 'Shares taken' },
+    { id: 'pay', label: 'Money paid' },
+    { id: 'middle', label: 'At the middle price' },
+  ]}
+  lines={[
+    { code: 'before = np.cumsum(size) - size', term: 'before' },
+    { code: 'x = np.clip(q - before, 0, size)', term: 'take' },
+    { code: 'paid = np.sum(x * price)', term: 'pay' },
+    { code: 'cost = paid - q * middle', term: 'middle' },
+  ]}
+/>
+
+`np.cumsum` adds up as it goes: 200, 500, 800, and so on. Taking `size` away again leaves the shares *before* each level. `np.clip(value, low, high)` pushes a number back into a range, which is the $\min$ and the $\max$ in one step.
+
+<PythonCell cell={cells.cost} />
+
+This is one side of the round trip, 34. The other side costs the same here, which gives the 68.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.cost]} />
+
+The first check uses no formula at all: it lines up every share on offer and buys the first thousand. The third tests the theorem for every size there is.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.cost]} />
+
+The order size takes the cost from 1 to 6.7 basis points, and the number of waiting shares takes it from 6.2 down to 1.2. Moving half the spread from 0.005 to 0.03 changes less, from 2.9 to 5.4. **For an order of this size, the shares that wait behind the best price matter more than the spread on the screen.** For a small order it is the other way round.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A trading desk rarely has the full book of every past moment. It has its own trades. This cell makes 400 <strong>synthetic</strong> orders, each sent into a different random book, and fits a straight line: the cost per share is $a + b\,q$.
+
+<PythonCell cell={cells.fit} before={[cells.cost]} />
+
+- The line meets zero size at 0.0091 ± 0.0022, and half the spread was 0.0100. A desk can measure the spread from its own trades.
+- Each extra 1,000 shares add 0.0188 to the cost of every share. With exactly 300 shares at each level it would be 0.0167. Thin hours cost more than busy hours save, so the average comes out higher.
+- The misses are more than twice as large for large orders. The line gives the average cost and says nothing about the hour. Its "±" also assumes equal misses everywhere, so it is somewhat too confident. Lesson 3.6 repairs that.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the cost of small orders.** It is half the spread, and you can see it before you trade.
+
+**Do not trust an average cost for a large order.** It depends on who happens to be waiting at that moment.
+
+**What I would do differently because of this:** test every idea at the prices I would really get, buying at the ask and selling at the bid, and write the order size beside every result.
+
+<SaveModel id="9.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.1 How markets work" file="9-1-how-markets-work" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the queue is not there">
+
+<Look at="walk-the-book" step={2}>
+
+**The queue leaves when you need it.** Waiting orders can be withdrawn at any time. When bad news arrives, those who wait are the first to be hurt, so many of them step back. The spread widens and the depth disappears, just as everybody wants to sell. A cost measured on calm days is too low on the day that matters.
+
+</Look>
+
+<Look at="first-in-line" step={3}>
+
+**The last price can be an accident.** Trades jump between bid and ask, so the last price moves even if nothing has changed. For a contract that trades twice a day, the last price and the current value can be far apart. Before you use a price, ask when it was made and how much was traded.
+
+</Look>
+
+**Everybody can see you coming.** An order for ten times the visible book tells others what you will do next. That is why large orders are cut into small ones and spread over hours. Lesson 19.9 works out how fast to go.
+
+<Look at="clearing-house" step={2}>
+
+**The clearing house can fail too.** It removes the risk that your trading partner fails, and puts all of that risk in one place. It works as long as the margin and its reserves cover the losses of the members that fail. After an extreme move they might not, and then everyone is hit at once.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read a screen">
+
+A share shows: best buyer 24.90 for 400 shares, best seller 25.10 for 100 shares, next seller 25.20 for 500 shares, last trade 25.10. Find the spread and the middle. What do you pay for 300 shares with a market order? What happens to a limit order to buy 300 at 25.10?
+
+<Hint>
+
+Only 100 shares wait at 25.10. The limit order may trade with them, but not with the seller at 25.20.
+
+</Hint>
+
+<Solution>
+
+The spread is $25.10 - 24.90 = 0.20$ and the middle is 25.00.
+
+The market order buys 100 at 25.10 and 200 at 25.20: $2{,}510 + 5{,}040 = 7{,}550$, or 25.17 a share.
+
+The limit order buys 100 at 25.10. The other 200 stay in the book as the new best buying order, at 25.10. The spread is now 0.10. You pay less, and you may never get the last 200.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Wait, or pay the spread?">
+
+The bid is 99.99 and the ask is 100.01. You want one share. You can buy now at 100.01, or wait with a limit order at 99.99. While you wait, somebody sells to you with a chance of 60%. If not, the price has gone up without you, and you buy at 100.06. Which is cheaper on average? How sure of a trade would you have to be for waiting to pay?
+
+<Hint>
+
+The average price when you wait is $0.6\times99.99 + 0.4\times100.06$. For the second part, write $p$ for the chance and solve for it.
+
+</Hint>
+
+<Solution>
+
+Waiting costs $0.6\times99.99 + 0.4\times100.06 = 100.018$ on average, more than 100.01. The limit order often saves 0.02 and sometimes costs 0.05.
+
+Break-even: $99.99\,p + 100.06\,(1-p) = 100.01$, so $p = 0.05/0.07 = 71.4\%$.
+
+The order fills when the price comes to you, and it fails when the price runs away. That is the bad kind of luck: you get the shares when you want them least. It is called adverse selection, and lesson 19.8 is about it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Three firms in a circle">
+
+A owes B 100, B owes C 90, and C owes A 95. How much is owed in total, and how much has to be paid after netting? Now B fails before anything is paid. Who can lose money without a clearing house, and what happens with one?
+
+<Hint>
+
+For each firm, add what it is owed and take away what it owes.
+
+</Hint>
+
+<Solution>
+
+In total 285 is owed. The nets are A: $95 - 100 = -5$, B: $100 - 90 = +10$, C: $90 - 95 = -5$. They add up to zero, and only 10 has to be paid.
+
+Without a clearing house, C has a claim of 90 against a failed firm, and still owes A 95. If C cannot pay, A loses money as well, although B never owed A anything.
+
+With a clearing house, B is a firm that is *owed* 10. Its failure costs nobody anything.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Write it yourself">
+
+Write `buy_with_limit(price, size, q, limit)`. It buys up to `q` shares and never pays more than `limit` for any of them. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.limit} />
+
+<Hint>
+
+A seller who asks more than the limit is the same as a seller with nothing to sell. `np.where(condition, a, b)` picks `a` where the condition is true and `b` elsewhere. After that, use the lines from the lesson.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.limit.solution} />
+
+The case with no trade needs its own line, because an average over zero shares does not exist.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. Ten thousand shares">
+
+You have to buy 10,000 shares today. The best seller has 200 shares at 0.01 above the middle, and 1,800 shares are visible in total. The price is 100 and typically moves by 2% in a day. How do you trade?
+
+<Hint>
+
+Compare two costs: what you pay for speed, and how far the price can move while you are slow. Over a part of a day, the typical move shrinks with the square root of time (lesson 4.1).
+
+</Hint>
+
+<Solution>
+
+Sending everything at once is not possible at a known price. The visible book ends after 1,800 shares.
+
+If the first level refills, 50 orders of 200 shares pay half the spread each: $50\times200\times0.01 = 100$ in total. That looks almost free. But it takes time. Spread over a quarter of the day, the price typically moves by $2\%\times\sqrt{0.25} = 1\%$, which is 1.00 a share, up or down. If every share were bought at the end, that would be 10,000 on the order, a hundred times what the spread costs. Shares bought early are exposed for less time, so with even buying the typical risk is smaller, about 6,000. That is still far more than 100.
+
+So fast trading has a certain cost and slow trading has a risk. A strong answer names this trade-off, says what decides it (how much risk you may take, and whether you expect the price to move against you), and adds that a visible pattern of 50 equal orders would be noticed. Mix the sizes and times.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Why there is a spread at all">
+
+A dealer quotes $100 - h$ and $100 + h$. The true value is $100 + J$ or $100 - J$, equally likely, and the dealer does not know which. A share $\pi$ of the customers do know, and trade in the right direction. The rest buy or sell with equal chance. Each customer trades one share. Which $h$ lets the dealer break even? Compute it for $\pi = 10\%$ and $J = 0.50$.
+
+<Hint>
+
+Imagine 1,000 customers. Count the buyers when the value is high, and when it is low. What does the dealer lose or earn on each of them?
+
+</Hint>
+
+<Solution>
+
+Out of 1,000 customers, $1000\pi$ know.
+
+If the value is high, all of those buy, and so do half of the rest: $1000\bigl(\pi + \frac{1-\pi}{2}\bigr) = 500(1+\pi)$ buyers. On each of them the dealer sells something worth $100 + J$ for $100 + h$ and earns $h - J$.
+
+If the value is low, only half of the rest buy: $500(1-\pi)$ buyers. The dealer earns $h + J$ on each.
+
+Both cases are equally likely, so break-even means
+
+$$
+(1+\pi)(h - J) + (1-\pi)(h + J) = 0,
+$$
+
+which gives $2h - 2\pi J = 0$, or
+
+$$
+h = \pi J.
+$$
+
+Sellers give the same condition by symmetry. For $\pi = 10\%$ and $J = 0.50$ the dealer needs $h = 0.05$, a spread of 0.10.
+
+There are no fees and no greed in this calculation. The spread exists because some customers know more, and those who know nothing pay for it. It widens when more is known by others ($\pi$) or when more is at stake ($J$). That is one reason why spreads often widen just before important news.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two prices:** buy at the ask, sell at the bid. The middle is a guess of the value, and the last price is history.
+- **Two orders:** a limit order promises the price, a market order promises the trade.
+- **Size costs:** the average price gets worse with every level you use up. The spread is only the floor.
+- **Clearing:** one firm in the middle, one net payment for each member, and margin in case somebody fails.
+
+Next, 9.2 asks what money is worth when it arrives later. Lesson 9.4 follows a margin account through good and bad days, 19.7 studies the order book in depth, and 19.9 works out how fast to trade a large order.
+
+<FinishLesson id="9.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

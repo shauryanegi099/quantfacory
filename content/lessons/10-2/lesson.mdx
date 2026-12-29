@@ -1,0 +1,520 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Lesson 10.1 found the price of a call without asking how likely a rise is. But the same price can also be written as an average, with a probability for the rise. Whose probability is that, if nobody was asked?
+
+</Question>
+
+<Intuition title="Weights that make everything equal">
+
+A share at 100 ends at 120 or at 90. Say that a rise really happens in 65 years out of 100. Then the share beats the bank on average. The call beats it by far. The put loses. That is the real world, and we call its chances **P**.
+
+Now keep the two outcomes and play with the weights. Give the rise a little less and the fall a little more. The share gets worse on average. At some point it is exactly as good as the bank.
+
+<SceneBySlug slug="shift-the-weights" />
+
+At that one set of weights, share, call, put and bank all earn the same. We call these weights **Q**. With them you can find a price by taking an average, because everything on the market is already priced as if they were the chances.
+
+**P says how often things happen. Q says what it costs to be paid when they happen.**
+
+</Intuition>
+
+<RealWorld title="Tickets for a wet summer">
+
+In a seaside town you can buy two tickets each spring. The *wet ticket* pays 1 if the summer is wet. It costs 0.40. The *dry ticket* pays 1 if it is dry. It costs 0.60. (Leave interest out.)
+
+The weather records say that three summers in ten are wet. So the wet ticket pays 0.30 on average and costs 0.40. Why does anybody buy it?
+
+Ask the hotel. It earns 100,000 in a dry summer and 40,000 in a wet one. This spring it buys 30,000 wet tickets for 12,000.
+
+| | Dry summer | Wet summer | Average |
+|---|---:|---:|---:|
+| Without tickets | 100,000 | 40,000 | 82,000 |
+| With tickets | 88,000 | 58,000 | 79,000 |
+
+The hotel gives up 3,000 on average and sleeps better. Everybody in town is short of money in a wet summer, so money in a wet summer is dear. That is what the 0.40 says. It does *not* say that 40% of summers are wet.
+
+Now two questions arrive on the same day.
+
+- *A festival wants to be paid 500 if it is dry and 2,000 if it is wet. What does that cost?* Buy 500 dry and 2,000 wet tickets: $0.60\times500 + 0.40\times2{,}000 = 1{,}100$. Whoever uses the weather records says 950 and will be out of business soon.
+- *How many summers in ten should the shop expect to sell raincoats?* Three. Whoever reads the ticket prices says four and is left with raincoats.
+
+Both numbers are right. They answer different questions.
+
+</RealWorld>
+
+<Maths title="From the cost of a copy to an average">
+
+The market is that of lesson 10.1: a share at $S_0 = 100$ that ends at $S_u = 120$ or $S_d = 90$, and a bank at $r = 5\%$ for $T = 1$ year. The bank lies between the two outcomes, which means no arbitrage.
+
+- $p$ is the chance of a rise in the real world, under P. Here $p = 0.65$. In practice it has to be estimated.
+- $q$ will be a weight for the same outcome, under Q.
+- $\mathbb E^{\mathbb P}$ and $\mathbb E^{\mathbb Q}$ are averages with the one and the other.
+
+<Statement kind="Theorem" name="Risk-neutral pricing, one period">
+
+Let $S_d < S_0e^{rT} < S_u$, and let the share pay no dividend. There is exactly one weight $q$ for which the share grows like the bank on average, $\mathbb E^{\mathbb Q}[S_T] = S_0e^{rT}$. It is
+
+$$
+q = \frac{S_0e^{rT} - S_d}{S_u - S_d},
+$$
+
+and it lies strictly between 0 and 1. For every <Term id="claim">claim</Term> with payoff $V_T$, the price by <Term id="replication">replication</Term> is
+
+$$
+\begin{aligned}
+V_0 &= e^{-rT}\,\mathbb E^{\mathbb Q}[V_T] \\
+&= e^{-rT}\bigl(q\,V_u + (1-q)\,V_d\bigr).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find $q$.** We want $q S_u + (1-q)S_d = S_0e^{rT}$.
+
+<Why>
+
+That is $S_d + q\,(S_u - S_d) = S_0e^{rT}$. Solve for $q$. As $S_0e^{rT}$ lies between $S_d$ and $S_u$, the result lies between 0 and 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The copy is made of share and bank.** At $T$ it is worth $V_T = \Delta S_T + Be^{rT}$, in both outcomes.
+
+<Why>
+
+This is what $\Delta$ and $B$ were chosen for in lesson 10.1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the average under Q on both sides:**
+
+$$
+\begin{aligned}
+\mathbb E^{\mathbb Q}[V_T] &= \Delta\,\mathbb E^{\mathbb Q}[S_T] + Be^{rT} \\
+&= \Delta S_0e^{rT} + Be^{rT} \\
+&= e^{rT}\,V_0.
+\end{aligned}
+$$
+
+<Why>
+
+An average of a sum is the sum of the averages, for any weights. The second line uses the first step. The third uses $V_0 = \Delta S_0 + B$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For our market $q = (105.13 - 90)/30 = 0.5042$. The call pays $0.5042\times20 = 10.08$ on average under Q, and discounted that is 9.59. It is the cost of the copy, written in another order.
+
+The name <Term id="risk-neutral">risk-neutral</Term> comes from an imagined world. If nobody minded risk, people would only look at averages, and every investment would have to earn the same as the bank. Real people do mind. The weights Q are not a claim about them. They are a way to do the sum.
+
+### The bridge between P and Q
+
+You can also price with real chances, if you correct for the difference. Give each outcome the weight
+
+$$
+L = \frac{\text{weight under } \mathbb Q}{\text{chance under } \mathbb P}.
+$$
+
+In our example $L = 0.504/0.65 = 0.776$ after a rise and $L = 0.496/0.35 = 1.416$ after a fall (with unrounded weights). Then
+
+$$
+V_0 = e^{-rT}\,\mathbb E^{\mathbb P}[L\,V_T],
+$$
+
+because $p \times \frac{q}{p} = q$. This is a <Term id="change-of-measure">change of measure</Term>, as in lesson 5.6. It needs $0 < p < 1$: both worlds must agree on what is *possible*. They may disagree on everything else.
+
+Read the two weights like the ticket prices. Money after a fall counts 1.416, because then it is scarce. Money after a rise counts less than one.
+
+</Maths>
+
+<Animation title="Mix them up, and see who pays">
+
+<SceneBySlug slug="two-jobs" />
+
+The two dealers make opposite mistakes if they swap jobs. The one with P forecasts well and prices badly. The one with Q prices well, and would be a poor guide to how many calls will pay.
+
+</Animation>
+
+<QuantUse title="Two departments, two sets of weights">
+
+| Question | Weights |
+|---|---|
+| What do we charge for this option? | Q |
+| How many shares do we hold against it? | Q |
+| How likely is a loss of more than a million next month? | P |
+| What does this strategy earn on average? | P |
+| How often will the option be worthless at the end? | P |
+
+In a bank the first two belong to the trading desk. The third belongs to risk management, and the fourth to whoever invests the bank's own money. They look at the same share with the same outcomes and use different numbers, and both are right.
+
+Sometimes one department has real-world scenarios and needs a price. The weights $L$ do that.
+
+<SceneBySlug slug="reweigh-real-years" />
+
+**The gap between P and Q is worth money.** The share earns 9.5% on average under P. The bank earns 5.1%. The difference is the <Term id="risk-premium">risk premium</Term>. Option prices can contain such premiums too. Measuring one means comparing a number under Q with a number under P.
+
+<InYourPapers>
+
+Go through every number that your two plans ask for and write P or Q next to it. Which of them come from option prices, and which from what the index did afterwards? If you compare one kind with the other, what does a difference mean: that somebody was wrong, or that somebody was paid? Which sentence in your plan uses the word "probability", and which of the two does it mean?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Reading a probability out of a price">
+
+<Compare title="What the market believes">
+
+<Without>
+
+"A claim that pays 1 if the share rises costs 0.48. After interest that is 50.4%. So the market believes that a rise is as likely as a coin toss."
+
+</Without>
+
+<With>
+
+"50.4% is $q$. It mixes how likely a rise is with how much people want money in that case. In the records the share rose in about 65% of years. Both can be true, and the difference is the reward for carrying the risk."
+
+</With>
+
+</Compare>
+
+<Compare title="The report to the risk committee">
+
+<Without>
+
+"Our pricing model says that the share falls in 49.6% of years. With a loss nearly every second year, we should sell half of the position."
+
+</Without>
+
+<With>
+
+"49.6% is a weight for pricing. How often we lose is a question about the real world. There the best estimate is 35%, and with 20 years of data that is uncertain by about 20 points. I report the estimate and its uncertainty."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: two averages, one price">
+
+<ModelStep step="modelling">
+
+<Look at="shift-the-weights" step={0} />
+
+We are modelling the same two outcomes with two sets of weights. The decision is which set to use for which question.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is no arbitrage, so that $q$ lies between 0 and 1.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The real chance $p$ is the same every year. Companies and times change.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Everybody can lend and borrow at one rate. With two rates there would be a range for $q$.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There are only two outcomes. With more of them, prices of share and bank alone do not fix the weights (lesson 10.4).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+q &= \frac{S_0e^{rT} - S_d}{S_u - S_d} \\
+V_0 &= D\,\bigl(q\,V_u + (1-q)\,V_d\bigr) \\
+L_u &= \frac{q}{p}, \qquad L_d = \frac{1-q}{1-p}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $p$ | Real chance of a rise, under P | none | 0.65 |
+| $q$ | Weight of a rise, under Q | none | computed |
+| $V_u$, $V_d$ | What the claim pays | currency | 20, 0 for the call |
+| $D$ | Value today of 1 at $T$ | none | 0.9512 |
+| $L_u$, $L_d$ | Correction from P to Q | none | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=q}{q = \frac{S_0e^{rT} - S_d}{S_u - S_d}}`,
+    String.raw`V_0 = \htmlData{term=disc}{D}\,\bigl(\htmlData{term=avg}{q\,V_u + (1-q)\,V_d}\bigr)`,
+  ]}
+  terms={[
+    { id: 'q', label: 'Weight of a rise' },
+    { id: 'avg', label: 'Average under Q' },
+    { id: 'disc', label: 'Discounting' },
+  ]}
+  lines={[
+    { code: 'return (S0 * np.exp(r * T) - S_down) / (S_up - S_down)', term: 'q' },
+    { code: 'return weight * payoff(S_up) + (1 - weight) * payoff(S_down)', term: 'avg' },
+    { code: 'under_Q = D * average(payoff, q)', term: 'disc' },
+  ]}
+/>
+
+The function `average` does not know which weights it is given. It is up to us to know what we ask.
+
+<PythonCell cell={cells.two} />
+
+The column under Q and the cost of the copy agree in every row. The column under P differs in every row but the last. Even the share itself comes out at 104.16, although everybody can see that it costs 100.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.two]} />
+
+In the second check $p$ runs from 0.2 to 0.9. The weights change with it, their average under P stays 1, and the price does not move.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.two]} />
+
+The interest rate and the two outcomes move $q$. **The real chance does not.** In the chart, all lines cross the bank at $p = q$. To the right of that point the call beats the bank on average, to the left the put does. Where the real world stands on this axis, prices do not say.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Which of the two numbers can we know? Here is a <strong>synthetic</strong> history of 80 years.
+
+<PythonCell cell={cells.fit} before={[cells.two]} />
+
+- After 20 years, $p$ is estimated at 0.75 ± 0.19. The truth is 0.65.
+- $q$ needs no history. In this model the share price, the interest rate and the two outcomes are enough.
+- After about 41 years the uncertainty of $p$ is as small as its distance from $q$. Even then only about half of all histories would show that the two are different.
+
+That is one reason why pricing under Q is so useful. The number that is hard to know is not needed.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust Q for prices and hedges.** It is the cost of the copy in other words.
+
+**Doubt it as a forecast.** It was never made to be one.
+
+**What I would do differently because of this:** write P or Q next to every average and every probability, in the code and in the text. When I read "the market expects", I ask which one is meant.
+
+<SaveModel id="10.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.2 Risk-neutral probabilities, and what they are not" file="10-2-risk-neutral" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where Q stops being one number">
+
+**When the copy cannot be built.** The weights are a rewriting of the cost of a copy. If there is no copy, many sets of weights fit the same prices, and each gives another price for the claim. The tickets of the seaside town are like this: nobody can build a wet summer. They had a price only because they were traded themselves.
+
+**When P and Q disagree about what is possible.** If an outcome has a chance under P but no weight under Q, the claim that pays only then would be free. That is an <Term id="arbitrage">arbitrage</Term>. The other way round, a claim that never pays would cost something.
+
+<Look at="shift-the-weights" step={2}>
+
+**When $q$ falls outside 0 and 1.** Then the inputs are wrong: an old share price, a wrong rate, or outcomes that lie too close together. A program that silently goes on with $q = 1.08$ produces prices that look normal. Test for it, as in the exercise of lesson 10.1.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.2" />
+
+Try each problem in your notes before you open the hint. Where nothing else is said, the market is that of the lesson, with $p = 0.65$.
+
+<Problem level="Easy" title="1. The put again">
+
+A share costs 50 and ends at 60 or 45 in a year. The rate is 4%. Find $q$ and price the put with strike 52. Compare with Problem 1 of lesson 10.1.
+
+<Hint>
+
+$50\,e^{0.04} = 52.04$. The put pays 0 after a rise and 7 after a fall.
+
+</Hint>
+
+<Solution>
+
+$q = (52.04 - 45)/15 = 0.469$.
+
+Price: $e^{-0.04}\times(1 - 0.469)\times 7 = 3.57$, the same as the copy cost.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Is 35.5% a gift?">
+
+In the real world the call of this lesson earns 35.5% a year on average, and the bank 5.1%. A friend wants to put all savings into such calls. What can happen in one year, and with which real chances? Which probabilities did you use, and why?
+
+<Hint>
+
+The call costs 9.59 and pays 20 or 0.
+
+</Hint>
+
+<Solution>
+
+With a real chance of 65% the call pays 20, a gain of about 108%. With a real chance of 35% it pays nothing, and all the savings are gone.
+
+This is a question about what will happen, so it needs P. The price needed Q.
+
+The average is high because the risk is large. No price is wrong here: a loan and 2/3 of a share have the same average and the same risk. Someone who puts everything in year after year will, sooner or later, meet a year with a fall.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `price_from_real_years(rises, V_up, V_down, p, q, D)`. It gets years drawn from the real world and gives back a *price*. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.reweigh} />
+
+<Hint>
+
+Make two arrays as long as `rises`, one for the weight of each year and one for its payoff. `np.where(condition, a, b)` picks `a` where the condition is true and `b` elsewhere.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.reweigh.solution} />
+
+Do not divide by the sum of the weights unless you have a reason. The average of the weights is 1 only in the long run, and with few years it makes a difference.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The headline">
+
+The interest rate rises from 5% to 8%. The share stays at 100 and its outcomes at 120 and 90. A newspaper writes: "Options now give a chance of 61% for a rise, up from 50%. The market has become more optimistic." What do you answer? What happens to the call?
+
+<Hint>
+
+Compute $q$ for both rates. Then ask which numbers in the formula have changed.
+
+</Hint>
+
+<Solution>
+
+The numbers are right: $q$ goes from 0.504 to 0.611. The sentence is wrong. Only the interest rate has changed. Under Q the share must grow like the bank, and the bank now grows faster, so the rise gets more weight. Nobody's opinion went into it.
+
+The call rises from 9.59 to 11.28. The reason is the loan in the copy: the final debt of 60 is worth less today when rates are higher.
+
+A strong answer adds that in a real market the *share* would probably react to such a move in rates. Whether P has changed cannot be read from $q$ in either case.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Every claim pays the same for risk">
+
+Take a claim with price $V_0 > 0$ and payoffs $V_u \neq V_d$. Its growth is $V_T/V_0$. Show that under P
+
+$$
+\frac{\mathbb E^{\mathbb P}[V_T/V_0] - e^{rT}}{\text{sd}^{\mathbb P}(V_T/V_0)} = \pm\,\frac{p-q}{\sqrt{p(1-p)}},
+$$
+
+with plus if $V_u > V_d$. Work it out for the share, the call and the put. What does it say about the 35.5%?
+
+<Hint>
+
+Write $e^{rT} V_0$ as an average under Q and subtract. For a payoff with two values, the standard deviation is their distance times $\sqrt{p(1-p)}$.
+
+</Hint>
+
+<Solution>
+
+Multiply numerator and denominator by $V_0$. The numerator becomes
+
+$$
+\begin{aligned}
+\mathbb E^{\mathbb P}[V_T] - \mathbb E^{\mathbb Q}[V_T] &= pV_u + (1-p)V_d \\
+&\quad - qV_u - (1-q)V_d \\
+&= (p-q)(V_u - V_d).
+\end{aligned}
+$$
+
+The denominator becomes $|V_u - V_d|\sqrt{p(1-p)}$. Their ratio is the claimed one. The payoffs have cancelled.
+
+Here it is $0.146/0.477 = 0.306$ (with unrounded numbers).
+
+| | Beyond the bank | Standard deviation | Ratio |
+|---|---:|---:|---:|
+| Share | 4.4% | 14.3% | 0.306 |
+| Call | 30.4% | 99.4% | 0.306 |
+| Put | −30.9% | 101.1% | −0.306 |
+
+The call earns seven times as much beyond the bank as the share, for seven times the risk. In this market no option is a better deal than the share. You may know the ratio as the Sharpe ratio. The number $(p-q)/\sqrt{p(1-p)}$ is the price of risk.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Q** is the set of weights under which every traded investment grows like the bank on average.
+- **Price** $= e^{-rT}\,\mathbb E^{\mathbb Q}[\text{payoff}]$. This is the cost of the copy in another order, and no new idea about the world.
+- **Q is not a forecast.** It comes from prices, outcomes and the interest rate.
+- **P** is for everything that asks what will happen. It has to be estimated, and it comes with an error.
+- **The bridge:** weight each real outcome by $L$, its weight under Q divided by its chance under P.
+
+This lesson builds on 10.1 and 2.4. Next, 10.3 puts many such steps in a row. Lesson 10.4 says when Q exists and when there is only one, and 7.8 made the same change of weights for whole paths.
+
+<FinishLesson id="10.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

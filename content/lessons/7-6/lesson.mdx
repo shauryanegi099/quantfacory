@@ -1,0 +1,659 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two programs simulate the same price with the same random numbers. One says that the average after a year is 103.0, the other says 111.6. Both programs work as designed. Which question did each of them answer?
+
+</Question>
+
+<Intuition title="Is the size fixed before the move, or does it move along?">
+
+Many random changes are "size times move". A stake grows by a share of the stake. A price moves by a share of the price. But the size changes during the move. So which size do you take?
+
+- **The size before the move.** This is a bet: first the stake, then the dice. If up and down are equally likely, the average change is 0.
+- **The average of the size before and after the move.** This describes something that changes smoothly while it grows. When it goes up, the size goes up with it, so gains are a little larger than losses. The average change is above 0.
+
+For smooth paths the difference disappears when the steps get small. For Brownian paths it stays (lesson 7.2). The first reading is Itô's, the second is Stratonovich's.
+
+**Neither is wrong. But an equation with noise means nothing until you say which one it uses.** This lesson gives the formula that translates one into the other.
+
+</Intuition>
+
+<RealWorld title="Duckweed and stakes">
+
+Duckweed is a small plant that floats on lakes. It grows all the time, and new plants grow too. In a warm week its rate is +20% a week, in a cold week −20%. Next to the lake people bet: a stake wins 20% in a warm week and loses 20% in a cold one.
+
+| Weeks | Duckweed, m² | Stake |
+|---|---:|---:|
+| start | 100 | 100 |
+| after a warm week | $100\,e^{0.2} = 122.1$ | $120$ |
+| after a cold week as well | $122.1\,e^{-0.2} = 100$ | $120 \times 0.8 = 96$ |
+
+After one good and one bad week the lake is where it was. The stake has lost 4.
+
+Now take the average over a good and a bad week, starting from 100:
+
+$$
+\begin{aligned}
+\text{lake:}\quad & \tfrac12(122.1 + 81.9) = 102.0 \\
+\text{stake:}\quad & \tfrac12(120 + 80) = 100
+\end{aligned}
+$$
+
+So the lake keeps its *middle* value and its average grows. The stake keeps its *average*, and its middle value falls. The gap is 2% a week in both, which is half the squared swing: $\frac12 \times 0.2^2$.
+
+<SceneBySlug slug="pond-and-stakes" />
+
+</RealWorld>
+
+<Maths title="Half the covariation">
+
+$B$ is a <Term id="brownian-motion">Brownian motion</Term>, and all averages are under the real-world probabilities $\mathbb P$. Cut $[0,T]$ into $n$ equal pieces of length $h$, at the times $t_i$. Write $H_i$ for $H_{t_i}$ and $\Delta B_i = B_{t_{i+1}} - B_{t_i}$.
+
+<Statement kind="Definition" name="The midpoint reading">
+
+The <Term id="stratonovich-integral">Stratonovich integral</Term> of $H$ is the limit in probability, if there is one, of the sums
+
+$$
+\sum_i \tfrac12\bigl(H_i + H_{i+1}\bigr)\,\Delta B_i .
+$$
+
+It is written with a small circle: $\int_0^T H_t \circ dB_t$.
+
+</Statement>
+
+The <Term id="ito-integral">Itô integral</Term> $\int H\,dB$ uses $H_i$ alone. (If you read $H$ at the middle of the time interval instead, the limit is the same as with the average, for the positions of the next theorem. That explains the name <Term id="midpoint-reading">midpoint reading</Term>.)
+
+### Converting an integral
+
+<Statement kind="Theorem" name="From Stratonovich to Itô">
+
+Let the position be an <Term id="ito-process">Itô process</Term> $dH = \alpha\,dt + \beta\,dB$, where $\alpha$ and $\beta$ use only what is known at the time and have continuous paths. Then the Stratonovich integral exists, and
+
+$$
+\int_0^T H\circ dB = \int_0^T H\,dB + \frac12\int_0^T \beta_t\,dt .
+$$
+
+</Statement>
+
+The last integral, without the half, is the <Term id="covariation">covariation</Term> of $H$ and $B$: what the products of their small moves add up to.
+
+<Derivation>
+
+<Step>
+
+**Split the average.**
+
+$$
+\begin{aligned}
+&\tfrac12(H_i + H_{i+1})\,\Delta B_i \\
+&\quad = H_i\,\Delta B_i + \tfrac12\,\Delta H_i\,\Delta B_i
+\end{aligned}
+$$
+
+<Why>
+
+$H_{i+1} = H_i + \Delta H_i$. This is algebra and holds for every path.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The first part becomes the Itô integral.**
+
+<Why>
+
+$H_i$ is known when the move begins, and the staircase $H_i$ comes close to $H$. This is how lesson 7.2 built the integral. (We assume first that $\alpha$ and $\beta$ are bounded. Otherwise stop the path when one of them passes $N$, and let $N$ grow, as in the aside of lesson 7.4.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**In the second part, only the noise of $H$ counts.** Write $\Delta H_i = \beta_{t_i}\Delta B_i + r_i$. Then $\sum_i r_i\,\Delta B_i \to 0$.
+
+<Why>
+
+$r_i$ collects the drift, which is of size $h$, and what comes from changes of $\beta$ within one piece. By the isometry (lesson 7.3), $\mathbb E[r_i^2] \le h\,\varepsilon_h$, where $\varepsilon_h \to 0$ because $\beta$ is continuous and bounded. By Cauchy-Schwarz, each product has an average size of at most $\sqrt{h\,\varepsilon_h}\,\sqrt h$. There are $T/h$ of them, so together at most $T\sqrt{\varepsilon_h}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Squares become time.**
+
+$$
+\tfrac12\sum_i\beta_{t_i}(\Delta B_i)^2 \longrightarrow \frac12\int_0^T\beta_t\,dt
+$$
+
+<Why>
+
+This is the fourth and fifth step in the proof of Itô's lemma (lesson 7.4), with $\beta$ in the place of $f''$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**When is there no difference?** If $\beta = 0$: for a plan that is fixed in advance, or a position that changes smoothly. The same holds if $H$ is driven by a noise that is independent of $B$. If the noise of $H$ is another Brownian motion with correlation $\rho$ to $B$, the extra term is $\frac12\int\rho\,\beta_t\,dt$.
+
+### The chain rule from school comes back
+
+Take $H = f'(B)$, where $f$ has three continuous derivatives. Itô's lemma for $f'$ says that $\beta = f''(B)$. So
+
+$$
+\begin{aligned}
+&\int_0^T f'(B)\circ dB \\
+&\quad = \int_0^T f'(B)\,dB + \frac12\int_0^T f''(B)\,dt \\
+&\quad = f(B_T) - f(B_0),
+\end{aligned}
+$$
+
+where the last step is Itô's lemma for $f$. The second-order term has gone into the definition of the integral. The same works for a function of an Itô process $X$, with its moves in the place of those of $B$: $df(X) = f'(X)\circ dX$.
+
+### Converting an equation
+
+An equation $dX = a(X)\,dt + b(X)\circ dB$ means that $X$ is the start plus $\int a\,dt$ plus $\int b(X)\circ dB$. Here $a$ is the drift and $b$ the noise size.
+
+<Statement kind="Theorem" name="One process, two spellings">
+
+Let $a$ be continuous, and let $b$ have two continuous derivatives where $X$ lives. Then these two say the same:
+
+$$
+\begin{aligned}
+dX &= a\,dt + b(X)\circ dB, \\
+dX &= \bigl(a + \tfrac12\,b\,b'\bigr)\,dt + b(X)\,dB .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The position is $H = b(X)$, and its noise part is $\beta = b'(X)\,b(X)$.**
+
+<Why>
+
+Itô's lemma for the function $b$ of $X$. The noise of $X$ is $b(X)$, and it is stretched by the slope $b'(X)$. For this we need two derivatives of $b$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it into the conversion:** $b(X)\circ dB = b(X)\,dB + \frac12\,b\,b'\,dt$.
+
+<Why>
+
+The rest of the equation has no noise, so it is not touched. To go back from Itô to Stratonovich, subtract the same term.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+| Noise size $b(X)$ | $\frac12\,b\,b'$ | Where you meet it |
+|---|---:|---|
+| $\sigma$, constant | $0$ | a gap that closes, lesson 8.3 |
+| $\sigma X$ | $\frac12\sigma^2X$ | share prices, lesson 8.2 |
+| $\sigma\sqrt X$ | $\frac14\sigma^2$ | rates and variances, lesson 8.4 |
+
+The second line contains both halves of the lake. $dX = \sigma X\circ dB$ has the solution $e^{\sigma B_t}$, by the rule from school. Its average is $e^{\sigma^2t/2}$. And $dX = \sigma X\,dB$ has the solution $e^{\sigma B_t - \sigma^2t/2}$, with the average 1.
+
+### Smooth, fast noise
+
+Why would anyone want the midpoint? Because noise in nature often has a speed. It is a smooth path $w(t)$ that changes its direction very fast. Then $\dot x = b(x)\,\dot w$ is an ordinary equation, and nobody has to choose a reading. What happens as $w$ gets closer to a Brownian path?
+
+<Derivation>
+
+<Step>
+
+**Solve the smooth equation.** Let $g$ solve $g' = b(g)$ with $g(0) = X_0$, and let this solution exist for every value that $w$ can take. Then $x(t) = g(w(t))$, if $w(0) = 0$.
+
+<Why>
+
+The ordinary chain rule: $\dot x = g'(w)\,\dot w = b(g(w))\,\dot w$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $w$ approach $B$.** Then $x(t)$ approaches $X_t = g(B_t)$.
+
+<Why>
+
+$g$ is continuous. It is enough that the smooth paths come uniformly close to $B$, as they do when you join more and more points of $B$ by lines.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Which equation does $X = g(B)$ satisfy?** By the chain rule for the midpoint reading, $dX = g'(B)\circ dB = b(X)\circ dB$.
+
+<Why>
+
+And not $b(X)\,dB$. By Itô's lemma, $dX = b\,dB + \frac12g''(B)\,dt$, with $g'' = b'(g)\,g' = b\,b'$. It is the same extra term again.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So **<Term id="smooth-fast-noise">smooth, fast noise</Term> leads to Stratonovich.** We have shown it for one noise and no drift. It also holds with a drift, for coefficients that are smooth enough. That is known as the Wong-Zakai theorem, and we take it on trust.
+
+</Maths>
+
+<Animation title="Finer and finer, to two different answers">
+
+The blue solution follows a joined line through more and more points of the noise. The orange one takes steps between the same points.
+
+<SceneBySlug slug="smooth-noise" />
+
+Each of the two would pass the usual test: halve the pieces and see whether the answer still changes. That test tells you whether a method has settled. It does not tell you where.
+
+</Animation>
+
+<QuantUse title="Why finance uses Itô, and where the other one slips in">
+
+**The order of events decides.** A trader fixes the position, and then the price moves. So the gain is $\sum H_i\,\Delta S_i$, and its limit is the Itô integral. Nobody can hold the average of today's and tomorrow's position.
+
+**You can see whether a game is fair.** If an Itô equation has no $dt$ part, the process is a local martingale, and a <Term id="martingale">martingale</Term> under the conditions of lesson 7.7. In the midpoint reading, "no $dt$ part" means nothing of the kind: $dS = \sigma S\circ dB$ grows by $\frac12\sigma^2$ a year on average. All of pricing rests on fair games, so this matters more than a short chain rule.
+
+**Averages and variances are short.** $\mathbb E\int H\,dB = 0$ if the position is not too large (lesson 7.3), and the isometry gives the variance. The midpoint integral has the average $\frac12\,\mathbb E\int\beta\,dt$, and no isometry.
+
+Nothing is lost by the choice. Every equation can be translated, and the translated one gives the same prices.
+
+**A program that quietly uses the other.** Suppose that you hand $dS = \mu S\,dt + \sigma S\,dB$ to a solver. The <Term id="euler-scheme">Euler scheme</Term> reads the noise size at the start of each step. A popular improvement, the <Term id="heun-scheme">Heun scheme</Term>, first makes a trial step and then uses the average of start and trial end. For smooth equations it is far more precise. For equations with noise it is the midpoint reading.
+
+<SceneBySlug slug="better-scheme" />
+
+The same happens with other solvers that were made for smooth equations and read the noise size in several places within a step. Lesson 8.7 treats simulation in full, with schemes that are more precise and stay with Itô.
+
+**A report that quietly uses the other.** Suppose that a report books each day's gain as the average of the morning and the evening position, times the day's move. That looks careful. For a position that moves with the price it adds half the covariation, day after day.
+
+<InYourPapers>
+
+Each number in your data was read at some moment, or averaged over some stretch of time. For each column that you use, find out which. Do two numbers that you combine, such as an option price and the price of its underlying, belong to the same moment? If one of them is an average over a time in which the other moved, could that lean in one direction, or does it only add noise?
+
+And if you simulate paths for a comparison: which reading does your scheme use, and which known average will you test it against?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="An offer for next year, and a hedge that costs nothing">
+
+A share costs 100 and has a volatility of 40%. Savings earn 3% a year, and there are no dividends. Someone offers you a contract: you must buy one share from them in a year, for 107.
+
+<Compare title="Should you sign?">
+
+<Without>
+
+"I simulated the price with the more precise scheme, 250 steps, and doubled the steps as a check. The average after a year is 111.6 both times. Paying 107 for something worth 111.6 is a good deal. Sign."
+
+</Without>
+
+<With>
+
+"Under the pricing probabilities the average must be $100\,e^{0.03} = 103.0$, because buying today and holding costs exactly that. My simulation fails this test, by the factor $e^{\sigma^2/2}$. The scheme uses the midpoint reading. With the corrected drift I get 103.0. At 107 we would overpay by 4. Do not sign."
+
+</With>
+
+</Compare>
+
+A bank has sold the contract of lesson 7.1, which pays the square of a price after a year. The price is 100 and typically moves by 20 a year. The bank took 10,400 and hedges with $2S$ shares.
+
+<Compare title="How much of the 400 is profit?">
+
+<Without>
+
+"The hedge report uses the average of the morning and the evening position. By this report the shares earned exactly what the contract gained, in every month. So hedging costs nothing, and the 400 on top of 10,000 is profit. Offer the next contracts at 10,100 and win the whole market."
+
+</Without>
+
+<With>
+
+"With average positions, $\sum(S_i + S_{i+1})\,\Delta S_i = S_T^2 - S_0^2$ on every path. This report shows a perfect hedge whatever happens. The shares were bought before each move, so the bank account has 400 less than the report. The 400 pays for that. At 10,100 we lose 300 on each contract."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the same equation, solved twice">
+
+<ModelStep step="modelling">
+
+We are modelling a price in one year, by simulation. The decision is whether its simulated average may be used to agree on a price today. The question is not how precise the scheme is, but which process it simulates.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is one source of noise, and its size is a smooth function of the price.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is constant. The gap depends on its square.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+"The equation is known." We have a drift, but nobody has written down which reading it belongs to.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+dS &= \mu S\,dt + \sigma S\,dB \\
+dS &= \bigl(\mu - \tfrac12\sigma^2\bigr)S\,dt + \sigma S\circ dB
+\end{aligned}
+$$
+
+The first line is in Itô's reading, the second in the midpoint reading. They describe the same price.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mu$ | Drift in Itô's reading | per year | 0.03 |
+| $\sigma$ | Volatility | per root of a year | 0.40 |
+| $S_0$ | Price now | currency | 100 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`X + \htmlData{term=euler}{a(X)\,h + b(X)\,\Delta B}`,
+    String.raw`X + \dots + \htmlData{term=heun}{\tfrac12\bigl(b(X) + b(\hat X)\bigr)\Delta B}`,
+  ]}
+  terms={[
+    { id: 'euler', label: 'Read at the start' },
+    { id: 'heun', label: 'Average of start and trial end' },
+  ]}
+  lines={[
+    { code: 'E + a(E) * h + b(E) * dB', term: 'euler' },
+    { code: '(b(H) + b(trial)) / 2 * dB', term: 'heun' },
+  ]}
+/>
+
+Both schemes get the same drift, the same noise size and the same random numbers.
+
+<PythonCell cell={cells.schemes} />
+
+The second table is the important one. Each scheme lies close to an exact solution, path by path. They are different solutions.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We test the conversion formula itself, on a single path with 400,000 pieces. No averages are taken over paths, because the theorem speaks about each path.
+
+<PythonCell cell={cells.check} />
+
+The first two columns agree for all five positions. The last two show the rule from school at work. The position $W$ in the last row is driven by a noise that is only partly linked to $B$, and its gap is half of the correlation 0.6.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+For this equation the average after $n$ steps can be computed exactly, so no simulation is needed.
+
+<PythonCell cell={cells.sensitivity} />
+
+- **The volatility matters most, through its square.** From 10% to 40% the gap grows from 0.5 to 8.6.
+- **Time comes next.** After five years at 40% the average is off by 57.
+- **The number of steps does nothing** for Heun's error. For Euler's scheme the error of the average is tiny from the start, and it falls with every step added.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+You estimate a drift from prices. Which reading does your estimate belong to? The prices here are <strong>synthetic</strong>: 20 years of daily data.
+
+<PythonCell cell={cells.fit} />
+
+- The average log return is the drift in the **midpoint** reading, because there the logarithm follows the school rule: $d\log S = \frac1S\circ dS$. Handed to Heun's scheme, it gives the average of the fitted model. Handed to Euler's, it gives too little.
+- With half the squared volatility added, it is Itô's drift. Then Euler is right, and Heun counts the 8% twice.
+- **Look at the ranges.** Twenty years leave the growth uncertain by 9 points a year. The gap of 8 points is known to a fraction of a point. The luck in the data is no excuse for this error, because it always leans to the same side.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the translation, for one noise and a smooth noise size.
+
+**Doubt** any drift that comes without a word on how the noise is read. Halving the steps does not reveal the mistake.
+
+**What I would do differently because of this:** I test every simulation of a price against an average that I know, before I use any other number from it.
+
+<SaveModel id="7.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.6 Itô against Stratonovich" file="7-6-ito-stratonovich" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the translation needs care">
+
+**Several noises.** Let the noise size of $X$ depend on something that has its own noise, such as a volatility that moves. Then the extra term also contains the correlation of the two noises. Problem 6 does such a case, and the sign of the correction changes. With several noises the limit of smooth, fast noise can also depend on *how* it was smoothed.
+
+**Noise sizes with a kink.** The formula needs the slope of $b$. For $b = \sigma\sqrt X$ the slope grows without limit near 0. As long as $X$ stays away from 0, all is well. If it can touch 0, the conversion needs a closer look (lesson 8.4).
+
+**Jumps.** If the price jumps, position before and position after differ by a finite amount in one moment. The average of the two is then, in general, not what a smooth, fast noise would lead to. The ordinary chain rule fails for the midpoint sums as well, except for special functions such as the square.
+
+**Real markets have a shortest time step.** Trades are single events. So the question "which limit?" is really the question "which sum?". Ask when the position was known, and take that one.
+
+**Itô's reading does not make a model right.** If you describe a mechanism with smooth noise, such as temperature or demand that feeds on itself, the midpoint reading may be the natural one. Then translate, and work with Itô from there.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three translations">
+
+Write these equations in Itô's reading.
+
+(a) $dX = -2X\,dt + 3\circ dB$
+
+(b) $dS = 0.05\,S\,dt + 0.3\,S\circ dB$
+
+(c) $dv = 0.2\,\sqrt v\circ dB$
+
+<Hint>
+
+The extra drift is $\frac12\,b\,b'$. The old drift plays no part in it.
+
+</Hint>
+
+<Solution>
+
+(a) $b = 3$ has the slope 0. Nothing changes.
+
+(b) $\frac12 \times 0.3S \times 0.3 = 0.045\,S$. So $dS = 0.095\,S\,dt + 0.3\,S\,dB$.
+
+(c) $\frac12 \times 0.2\sqrt v \times \frac{0.2}{2\sqrt v} = 0.01$. So $dv = 0.01\,dt + 0.2\,\sqrt v\,dB$, as long as $v > 0$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Same average, different numbers">
+
+Compute $\int_0^T B_t^2\circ dB_t$. Then write the Itô integral $\int_0^T B_t^2\,dB_t$ with its help. What are the two averages? Are the two integrals equal?
+
+<Hint>
+
+$x^2$ is the derivative of $x^3/3$. And $H = B^2$ has the noise part $\beta = 2B$.
+
+</Hint>
+
+<Solution>
+
+By the rule from school, $\int_0^T B^2\circ dB = B_T^3/3$. The conversion gives
+
+$$
+\int_0^T B^2\,dB = \frac{B_T^3}{3} - \int_0^T B_t\,dt .
+$$
+
+Both averages are 0, since $B_T^3$ and $\int B\,dt$ are symmetric around 0. Yet the integrals differ on nearly every path, by $\int_0^T B_t\,dt$. An average of 0 does not show that you used Itô's reading.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Does the lake need a machine?">
+
+The duckweed now has a slight disadvantage: its rate is $-1\%$ a week on average, and it swings by 20 points around that. So it is +19% or −21% a week, with equal chances. The town says: "The average rate is negative, so the plant disappears from our lakes by itself. No need for a machine." After 24 weeks, what has become of the middle lake, and of the total area over many lakes that started with 100 m² each?
+
+<Hint>
+
+Average the two weekly factors $e^{0.19}$ and $e^{-0.21}$.
+
+</Hint>
+
+<Solution>
+
+The middle lake has 12 good and 12 bad weeks: $100\,e^{-0.24} = 78.7$ m².
+
+The average factor of a week is $e^{-0.01} \times 1.0201 = 1.0099$. So the average area *grows* by 1% a week, to 126.7 m² after 24 weeks. Most lakes get better, and a few get much worse. If the town pays for the total area, it needs the machine.
+
+The average rate is the drift in the midpoint reading. The growth of the average is the drift in Itô's reading, and it is larger by about $\frac12 \times 0.2^2 = 0.02$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Write the translator">
+
+Write `to_ito(a, b)`. It takes the drift and the noise size of an equation in the midpoint reading, and returns the drift function in Itô's reading.
+
+<PythonCell cell={cells.convert} />
+
+<Hint>
+
+Inside `to_ito`, define a function `drift(x)` and return it without calling it.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.convert.solution} />
+
+With the drift $0.03\,x$ and the noise size $0.4\,x$ it gives 11 at a price of 100: 3 from the old drift and 8 from the translation.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. Which of the two is right?">
+
+"The Itô integral and the Stratonovich integral give different answers for the same integrand and the same path. So one of them must be wrong. Which one, and why does finance not use the one with the nicer chain rule?"
+
+<Hint>
+
+What is each of them the limit of? Who could collect that sum?
+
+</Hint>
+
+<Solution>
+
+Neither is wrong. They are limits of different sums. On a smooth path the sums agree in the limit. On a Brownian path they differ by half the covariation of integrand and noise, because squared moves add up to time.
+
+Finance uses Itô, because the sum with the position before the move is the gain of someone who trades. It has the average 0 on a price without direction, under a condition on the size of the position. The midpoint sum would need tomorrow's position today.
+
+A strong answer adds two things. The choice is about modelling and not about truth: a system that is driven by smooth, fast noise is described by the midpoint reading. And nothing depends on it in the end, since $\frac12\,b\,b'$ translates one into the other. What does harm is to take a drift from one reading and use it in the other.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A volatility that moves too">
+
+A model is written as $dS = V S\circ dB$, where the volatility $V$ moves as well: $dV = \eta\,V\,dW$, in Itô's reading. The Brownian motions $B$ and $W$ have the correlation $\rho$. Find the drift of $S$ in Itô's reading. Then put in $V = 0.2$, $\eta = 0.5$ and $\rho = -0.6$. What is surprising about the sign?
+
+<Hint>
+
+The position is $H = V S$. Use the product rule of lesson 7.5 to find its noise, and keep the parts that are linked to $B$.
+
+</Hint>
+
+<Solution>
+
+By the product rule, the noise of $H = VS$ is
+
+$$
+\begin{aligned}
+&V\,dS + S\,dV \\
+&\quad = V^2S\,dB + \eta\,VS\,dW + (\dots)\,dt .
+\end{aligned}
+$$
+
+The covariation with $B$ grows at the rate $V^2S + \rho\,\eta\,VS$. So the drift is half of that:
+
+$$
+dS = \tfrac12\bigl(V^2 + \rho\,\eta\,V\bigr)S\,dt + VS\,dB .
+$$
+
+With the numbers, $\frac12(0.04 - 0.06) = -0.01$. The drift is $-1\%$ a year, not $+2\%$.
+
+For a single noise like $\sigma S$ the correction is always upwards. Here the volatility falls when the price rises. So after a rise the noise size $VS$ can be smaller than before, and the average of before and after favours the losses.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **An equation with noise needs a reading.** Itô takes the size before the move, Stratonovich the average of before and after.
+- **The translation:** add $\frac12\,b\,b'$ to the drift to get from Stratonovich to Itô. If the noise size is constant, nothing changes.
+- **Stratonovich** keeps the chain rule from school and fits smooth, fast noise. **Itô** keeps fair games fair and fits trading.
+- **Finer steps do not reveal the mistake.** Heun's scheme settles on the midpoint reading. For a price it adds $\frac12\sigma^2$ a year.
+- **An average log return is a midpoint drift.** Add half the squared volatility before you use it in an Itô equation.
+
+This lesson builds on 7.2 (the integral) and 7.4 (Itô's lemma). Lesson 8.2 solves the equation of a share price, and 8.7 compares schemes for simulation.
+
+<FinishLesson id="7.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

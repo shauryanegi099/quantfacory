@@ -1,0 +1,693 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+An option is quoted at a volatility of 23%. Over the last month the share moved with 19%. Is the option too dear?
+
+</Question>
+
+<Intuition title="A price and a record">
+
+A shop sells dishwashers, and with them a warranty: if the machine breaks within a year, the repair is paid. The price of the warranty tells you something about breakdowns. Divide it by the price of a repair, and you have the breakdown rate at which the shop would come out even.
+
+The service desk has another number. It has counted how many machines did break last year.
+
+Nobody would expect the two to be equal. The first is a **price**. It is about next year, and the shop wants to be paid for its trouble. The second is a **record**. It is about last year, about a limited number of machines, and with other luck it would have come out differently.
+
+Options have the same two numbers. The volatility at which a quoted price comes out right is called *implied*. The volatility counted from past moves is called *realised*. Start with the record, and see how much luck is in it.
+
+<SceneBySlug slug="fair-quote-wrong-month" />
+
+The quote of 20% was right in every month. The record disagreed by about three points, up or down, most of the time.
+
+</Intuition>
+
+<RealWorld title="What the warranties say">
+
+Three warranties for one year, in a shop we made up:
+
+| Machine | Repair | Warranty | Warranty divided by repair |
+|---|---:|---:|---:|
+| Television | 600 | 24 | 4% |
+| Dishwasher | 400 | 36 | 9% |
+| Coffee machine | 80 | 12 | 15% |
+
+In money, the coffee machine has the cheapest warranty. As a breakdown rate it has the dearest. The last column is no new information, only the price in another unit. But in that unit machines can be **compared**.
+
+Now the record. Of 150 dishwashers sold last year, 9 broke. That is 6%, with a standard error of $\sqrt{0.06 \times 0.94/150} = 1.9$ points.
+
+The warranty says 9% and the record says 6%. Where can the 3 points come from?
+
+1. **Pay for the seller.** The shop has work and a risk, and wants something for both.
+2. **Another period.** This year's model has a new pump. The price is about the coming year, and the record is not.
+3. **Luck in the record.** If the true rate were 9%, one year in eight would still show 6% or less.
+
+You cannot see from the 3 points which it is. With options it is the same, and the third reason is larger than most people think.
+
+</RealWorld>
+
+<Maths title="Two volatilities, and what lies between them">
+
+### Measuring what happened
+
+Take the <Term id="log-return">log returns</Term> $r_1, \dots, r_n$ of $n$ trading days. The <Term id="realised-volatility">realised volatility</Term> of these days is
+
+$$
+\hat\sigma = \sqrt{\frac{252}{n}\sum_{i=1}^{n} r_i^2} .
+$$
+
+No average is subtracted (lesson 6.4 says why), and 252 trading days make a year. The number belongs to its **window**, the days from 1 to $n$. It says nothing about any other day.
+
+<Statement kind="Theorem" name="The error of a realised volatility">
+
+Let the returns be independent and have the same distribution, with mean 0, variance $\sigma^2/252$ and a finite <Term id="kurtosis">kurtosis</Term> $\kappa$. Then
+
+$$
+\begin{aligned}
+\mathbb E[\hat\sigma^2] &= \sigma^2, \\
+\operatorname{Var}(\hat\sigma^2) &= \sigma^4\,\frac{\kappa - 1}{n},
+\end{aligned}
+$$
+
+and for large $n$ the standard error of $\hat\sigma$ is about
+
+$$
+\frac{\sigma}{2}\sqrt{\frac{\kappa-1}{n}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One square.** Write $252\,r_i^2 = \sigma^2 Z_i^2$, where $Z_i$ has mean 0 and variance 1. Then
+
+$$
+\operatorname{Var}(Z_i^2) = \mathbb E[Z_i^4] - 1 = \kappa - 1 .
+$$
+
+<Why>
+
+For a variable with mean 0 and variance 1, the kurtosis is the average fourth power.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average of $n$ squares** has mean $\sigma^2$ and variance $\sigma^4(\kappa-1)/n$.
+
+<Why>
+
+The returns are independent, so the variances add. The average divides the sum by $n$, and its variance by $n^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The root halves the relative error.** If $\hat\sigma^2$ is off by 10%, then $\hat\sigma$ is off by about 5%.
+
+<Why>
+
+$\sqrt{1 + x} \approx 1 + x/2$ for small $x$. For large $n$ the error $x$ is small.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For normal returns $\kappa = 3$, and the error is $\sigma/\sqrt{2n}$. At a true volatility of 20%:
+
+| Days | Normal, $\kappa = 3$ | Fat tails, $\kappa = 6$ |
+|---:|---:|---:|
+| 21 | 3.1 points | 4.9 points |
+| 63 | 1.8 points | 2.8 points |
+| 252 | 0.9 points | 1.4 points |
+
+A <Term id="vol-point">point</Term> is one percentage point of yearly volatility, such as the step from 20% to 21%.
+
+### Reading a price
+
+Now the other number. A share stands at $S$, and an option with strike $K$ and time $T$ has a market price. The Black-Scholes formula (lesson 11.3) turns every volatility into a price. The <Term id="implied-volatility">implied volatility</Term> is the one volatility that gives back the market price:
+
+$$
+V^{\text{BS}}(S, K, T, r, \sigma_{\text{imp}}) = \text{market price} .
+$$
+
+Lesson 14.2 shows when there is such a number, and that there is never more than one. So price and implied volatility say the same thing in two units. You may use the second unit without believing the model, as you may state a warranty as a breakdown rate without knowing a thing about pumps.
+
+<SceneBySlug slug="four-prices-one-scale" />
+
+### What is an implied variance equal to?
+
+This depends on how prices move under $\mathbb Q$, the probabilities that price the option. Let there be no dividends, a constant rate $r$, and
+
+$$
+dS_t = rS_t\,dt + \sigma_t S_t\,dB_t^{\mathbb Q},
+$$
+
+so the price does not jump. Write $\bar V = \frac1T\int_0^T \sigma_t^2\,dt$ for the average variance over the life of the option.
+
+<Statement kind="Theorem" name="Three exact cases">
+
+1. **Constant.** If $\sigma_t = \sigma$, then $\sigma_{\text{imp}} = \sigma$ at every strike and every expiry.
+2. **Known in advance.** If $\sigma_t = \sigma(t)$ is a function of time only, then $\sigma_{\text{imp}}^2 = \bar V$ at every strike.
+3. **Random, but independent of $B^{\mathbb Q}$.** Then at the strike $K = Se^{rT}$
+
+$$
+\sigma_{\text{imp}} \;\le\; \mathbb E^{\mathbb Q}\bigl[\sqrt{\bar V}\bigr] \;\le\; \sqrt{\mathbb E^{\mathbb Q}[\bar V]},
+$$
+
+with equality only if $\bar V$ is not random.
+
+</Statement>
+
+The first two are lesson 11.1: $\log S_T$ is normal, and only its total variance $\bar V T$ enters the price. The third needs an argument.
+
+<Derivation>
+
+<Step>
+
+**Fix the path of the volatility first.** Given that path, the option is worth its Black-Scholes price at the volatility $\sqrt{\bar V}$. So
+
+$$
+\text{price} = \mathbb E^{\mathbb Q}\bigl[V^{\text{BS}}(\sqrt{\bar V})\bigr] .
+$$
+
+<Why>
+
+$B^{\mathbb Q}$ does not know the volatility. So for a given path of $\sigma_t$ we are in case 2, and the <Term id="tower-property">tower property</Term> averages over the paths.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At the forward the price bends downwards in the volatility.** For $K = Se^{rT}$ the formula shrinks to
+
+$$
+V^{\text{BS}}(\sigma) = S\Bigl(2N\bigl(\tfrac12\sigma\sqrt T\bigr) - 1\Bigr) .
+$$
+
+<Why>
+
+There $d_1 = \frac12\sigma\sqrt T = -d_2$. And $N$ gets flatter to the right of 0, so the curve is concave.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So randomness makes this option cheaper.** By <Term id="jensen-inequality">Jensen's inequality</Term>,
+
+$$
+\text{price} \le V^{\text{BS}}\bigl(\mathbb E^{\mathbb Q}[\sqrt{\bar V}]\bigr) .
+$$
+
+The price grows with the volatility, so $\sigma_{\text{imp}} \le \mathbb E^{\mathbb Q}[\sqrt{\bar V}]$.
+
+<Why>
+
+For a concave curve, the average of the values lies below the value at the average. The root is concave too. That is the second inequality.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The gap is small for short options. With a volatility of 15% or 25%, equally likely, and one year to go, the option at the forward has an implied volatility of 19.99%. The average volatility is 20%, and the root of the average variance is 20.6%.
+
+Case 3 leaves out a lot. If the volatility rises when the price falls, or if the price jumps, the first step fails, and there is no such rule for a single option. What does equal $\mathbb E^{\mathbb Q}[\bar V]$, for every price path without jumps, is a portfolio of options at **all** strikes. That is lesson 14.10.
+
+### From the quote to what comes later
+
+The quote is made today, for the days until expiry. When they are over, you can measure $\hat\sigma^2$ over exactly these days. All averages below are taken with today's knowledge:
+
+$$
+\begin{aligned}
+\sigma_{\text{imp}}^2 - \hat\sigma^2
+= {}& \bigl(\sigma_{\text{imp}}^2 - \mathbb E^{\mathbb Q}[\hat\sigma^2]\bigr) \\
+&+ \bigl(\mathbb E^{\mathbb Q}[\hat\sigma^2] - \mathbb E^{\mathbb P}[\hat\sigma^2]\bigr) \\
+&+ \bigl(\mathbb E^{\mathbb P}[\hat\sigma^2] - \hat\sigma^2\bigr) .
+\end{aligned}
+$$
+
+This is always true, since two terms were subtracted and added again. It names three things that a single gap mixes together.
+
+1. **One option is not the whole average.** This part is 0 in cases 1 and 2, apart from the tiny square of the daily drift.
+2. **Pricing is not forecasting.** $\mathbb Q$ and $\mathbb P$ may expect different variances. Lesson 7.8 shows when they do, and calls the gap the <Term id="variance-risk-premium">variance risk premium</Term>. It is the seller's pay in the warranty.
+3. **Surprise.** It has mean 0 under $\mathbb P$, but over 21 days it is typically worth several points. In the first animation it was everything.
+
+So an implied volatility is a forecast only if you assume something about the first two lines.
+
+### Neighbours are nearly the same number
+
+You note the gap every day. The window of today covers the next $n$ days. The window of tomorrow drops one of them and adds one.
+
+<Statement kind="Theorem" name="Overlapping windows">
+
+Let the squared returns be uncorrelated and have the same variance. Then the realised variances of two windows of $n$ days that start $k$ days apart have the <Term id="correlation">correlation</Term>
+
+$$
+1 - \frac kn \quad\text{for } k \le n,
+$$
+
+and 0 for larger $k$.
+
+</Statement>
+
+The proof is counting. The two windows share $n - k$ squares. Only shared squares add to the covariance, and each window has $n$ of them.
+
+With $n = 21$, tomorrow's number agrees with today's to 95%. Add these correlations up as in lesson 3.9, and $N$ daily numbers are worth about $N/n$ <Term id="effective-days">independent ones</Term>, if $N$ is much larger than $n$. A year of daily gaps is worth **12**.
+
+</Maths>
+
+<Animation title="One day in, one day out">
+
+A year of daily moves with a constant volatility of 20%, and a quote of 20%. Every day the gap between the quote and the volatility of the next 21 days is noted.
+
+<SceneBySlug slug="windows-that-overlap" />
+
+On the left, watch the bars that enter and leave the window. On the right, the line falls when a tall bar enters, and rises when it leaves. In between it tells you nearly the same thing again and again. The blue dots are the windows that share no day. Change the length of the window in **Explore**, or draw another year. The average gap is a little above 0, because the root pulls each measured volatility down a little (Jensen again).
+
+</Animation>
+
+<QuantUse title="Make the two numbers comparable first">
+
+Before anybody subtracts, four things must match.
+
+| Question | Quote | Record |
+|---|---|---|
+| Which days? | from now to expiry | the days in the window |
+| Which year? | often 365 calendar days | often 252 trading days |
+| Which average? | under $\mathbb Q$ | none, one path |
+| Which error? | the <Term id="spread">spread</Term>, in points | $\hat\sigma/\sqrt{2n}$ or more |
+
+**The days.** An option that expires after a scheduled announcement contains that day. Last month's returns do not.
+
+**The year.** On a Friday evening, an option that expires on Monday evening has 3 of 365 calendar days to live, but only 1 of 252 trading days. Say that nothing happens at the weekend. Then a share with a volatility of 20% per trading year shows an implied volatility of 13.9% per calendar year, and nobody has made a mistake. What enters the price is the variance still to come, the <Term id="variance-clock">variance clock</Term> of lesson 11.4.
+
+**A better ruler.** The error of 3 points comes from using only 21 squares. Lesson 6.4 used prices within the day and found the catch: each price is off by a small $\pm\eta$, and $n$ squares add $2n\eta^2$ to the total. So prices a few minutes apart are a good compromise. There is also a way to use the rest of the data. A total from many prices is mostly noise, and that makes it a good measurement *of the noise*. Subtract the right share of it from a total with few prices, and the bounce cancels on average. Problem 5 does this.
+
+Prices within the day have one more gap: the night. If a quarter of the variance arrives while the market is closed (an assumption of this example), a true 20% is measured as 17.3%. An option lives through the nights too. So add the squared move from close to open.
+
+<InYourPapers>
+
+Both papers turn prices into implied volatilities. For one day of your data: which days of the future does each of these numbers cover, and which year is it counted in? If you ever set one of them beside a volatility measured from returns, which of the two has the larger error, and how will you show it? And if you follow a daily series of any kind before and after a date, how many separate pieces of information does it hold?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Dear, or only different?">
+
+<Compare title="The option that is three points too dear">
+
+<Without>
+
+"One-month options are quoted at 22%. Last month the share moved with 19%. Three points too dear. We sell."
+
+</Without>
+
+<With>
+
+"The record is 19% with an error of 3 points, and it is about other days. The next 21 days include the day of the annual results. Say that a typical move on that day is 3.5% and that the other days stay at 19%. Then the variance of the coming days gives
+
+$$
+\begin{aligned}
+&\frac{20 \times 0.19^2 + 252 \times 0.035^2}{21} \\
+&\quad = 0.0491 = (22.2\%)^2 .
+\end{aligned}
+$$
+
+The quote is where it should be. We do not sell."
+
+</With>
+
+</Compare>
+
+<Compare title="Six standard errors">
+
+<Without>
+
+"We noted the gap on 252 days. It is 1.2 points on average, with a spread of 3. The standard error is $3/\sqrt{252} = 0.19$, so this is more than six standard errors from 0. Selling options is safe money. We go in with full size."
+
+</Without>
+
+<With>
+
+"The windows overlap. There are 12 separate months, and the standard error is $3/\sqrt{12} = 0.87$. The average is 1.4 standard errors from 0. A year in which nothing bad happened looks like this too. We do not trade on it yet."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how much is in the gap?">
+
+<ModelStep step="modelling">
+
+We are modelling the volatility that a share will have until an option expires, and what a past window says about it. The decision is whether a quoted volatility differs from the measured one by more than chance.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The volatility of the window is the volatility of the coming days. It moves in waves (lesson 3.11).
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Daily returns have a kurtosis near 3. For many shares it is far higher, and then the error is larger than $\hat\sigma/\sqrt{2n}$.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The average daily return can be ignored. Over a month its square is far smaller than the variance.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price follows Black-Scholes with one volatility. The implied volatility does not need this. It is a unit.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat\sigma^2 &= \frac{252}{n}\sum_{i=1}^{n} r_i^2 \\
+\operatorname{SE}(\hat\sigma) &\approx \frac{\hat\sigma}{\sqrt{2n}} \\
+\text{price}(\sigma) &= e^{-rT}\,\mathbb E^{\mathbb Q}[\max(S_T - K, 0)]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_i$ | Log return of day $i$ | none | data |
+| $n$ | Days in the window | days | 21 |
+| $\hat\sigma$ | Realised volatility | per root of a year | measured |
+| $S, K$ | Share price and strike | money | 100, 100 |
+| $T$ | Time to expiry | years | 21/252 |
+| $r$ | Interest rate | per year | 5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat\sigma^2 = \htmlData{term=average}{\frac{252}{n}\sum_{i=1}^{n} r_i^2}`,
+    String.raw`\hat\sigma = \htmlData{term=root}{\sqrt{\hat\sigma^2}}`,
+    String.raw`\operatorname{SE} \approx \htmlData{term=error}{\hat\sigma / \sqrt{2n}}`,
+  ]}
+  terms={[
+    { id: 'average', label: 'Average square, per year' },
+    { id: 'root', label: 'Back to a volatility' },
+    { id: 'error', label: 'How far off it may be' },
+  ]}
+  lines={[
+    { code: 'n = len(r)' },
+    { code: 'var = np.mean(r**2) * 252', term: 'average' },
+    { code: 'vol = np.sqrt(var)', term: 'root' },
+    { code: 'error = vol / np.sqrt(2 * n)', term: 'error' },
+  ]}
+/>
+
+The question is whether an option at 2.86 is too dear. So we turn the measured volatility, and the two ends of its 95% interval, into prices. Each price is an average of the payoff over all prices at expiry.
+
+<PythonCell cell={cells.measure} />
+
+The true volatility behind these 21 days was 20%, and the record says 18.9%. A range of volatilities from 13% to 25% is a range of prices from 1.73 to 3.04. The quote lies inside. **21 days cannot tell a dear option from a fair one**, unless it is very dear.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Two rules carry this lesson: the error formula, and the claim that a year of overlapping windows is worth about 12. Both can be tested by brute force.
+
+<PythonCell cell={cells.check} before={[cells.measure]} />
+
+For normal returns the formula is right from 21 days on. For fat tails it is a little too large at 21 days: it is a rule for large $n$, and a few wild days are slow to average out. The overlapping windows are worth 12.7, with an error of 0.3 in the test, against 12.3 in theory.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+A longer window has a smaller error. Why not use a year? Because the volatility moves. Here it wanders around 20%, and we ask which look-back comes closest to the volatility of the **next** 21 days.
+
+<PythonCell cell={cells.sensitivity} before={[cells.measure]} />
+
+- If the volatility stands still, longer is better.
+- The more it moves, the shorter the best window: a year, then three months, then one month. The middle curve is almost flat from 42 days on, so there the choice hardly matters.
+- **Even the best window misses by 3 to 8 points.** Part of that is the luck in the next 21 days, which no method can remove.
+- The model makes the volatility forget 2% of its distance from normal each day. That number is an assumption, and the best window depends on it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> market of eight years. The seller knows the volatility of the next 21 days exactly, which nobody does, and always asks 2 points more. What does an honest measurement make of it?
+
+<PythonCell cell={cells.fit} before={[cells.measure, cells.sensitivity]} />
+
+- The average gap is close to the 2 points. But a single gap spreads by 2.7 points, and on 23% of the days the quote was **below** what came.
+- Counting every day as new gives an error of 0.06. The separate months give 0.29. The difference is a factor of 4.8, close to the root of 21, which is 4.6.
+- The residuals are not alike. When the volatility is high, the gap spreads more: 3.1 points against 2.2.
+- **What the data cannot say:** whether the 2 points are pay for a risk, or the price of a crash that did not happen in these eight years. Both leave the same average gap.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** a realised volatility as a statement about its own days, with its error beside it.
+
+**Do not trust** a difference between a quote and last month's record as a sign that something is mispriced.
+
+**What I would do differently because of this:** never write down a gap without the days that each number covers, and never count overlapping windows as separate months.
+
+<SaveModel id="14.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.1 Realised and implied volatility" file="14-1-realised-and-implied-volatility" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the comparison goes wrong">
+
+<Look at="windows-that-overlap" step={1}>
+
+**One day sits in the window.** A share with a volatility of 20% moves by 6% on one day. For the next 21 days the realised volatility reads 28.5%. Then the day drops out, and it falls to 20%, on a day on which nothing happened. If you see a step in a chart of realised volatility, look at both ends of the window.
+
+</Look>
+
+**The fourth moment is too large.** If the returns have very fat tails, the error is far larger than $\sigma/\sqrt{2n}$. If the kurtosis is infinite, the formula says nothing. You see it when the result changes a lot as soon as you leave out the largest day.
+
+**Something rare is priced.** Options may contain a crash that has not happened in your data. Then the quote is above what comes later in almost every month, and the average gap looks like easy money until the month in which it is paid back.
+
+**One number for many strikes.** Options with other strikes and the same expiry have other implied volatilities. "The" implied volatility needs a strike. Lesson 14.3 is about how they differ.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Five days by hand">
+
+The log returns of five days are +1%, −2%, +0.5%, +1.5% and −1%. Find the realised volatility and its typical error for normal returns. A spreadsheet that uses the standard deviation of the five returns says 23.1%. Why?
+
+<Hint>
+
+Add the squares in units of (1%)². Then divide by 5, multiply by 252, take the root.
+
+</Hint>
+
+<Solution>
+
+The squares add up to $1 + 4 + 0.25 + 2.25 + 1 = 8.5$. The average is 1.7, times 252 is 428.4, and the root is **20.7%**.
+
+The error is $20.7/\sqrt{10} = 6.5$ points. Five days say very little.
+
+The average return is exactly 0 here, so subtracting it changes nothing. The spreadsheet divides by $n - 1 = 4$ instead of 5, because it believes that an average was estimated.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. What is one day worth?">
+
+An option has 10 trading days to live. One of them is the day of a court decision. The implied volatility is 30%, and on normal days the share has a volatility of 20%, known in advance. Assume that there is no pay for risk, and treat the decision day as a day with a higher volatility. How large is the typical move that the price expects on that day? What will the implied volatility be on the evening of that day?
+
+<Hint>
+
+Variances add over days (case 2). Ten days at 30% are nine days at 20% and one unknown day.
+
+</Hint>
+
+<Solution>
+
+In units of one trading day: $10 \times 0.30^2 = 9 \times 0.20^2 + v$, so $v = 0.90 - 0.36 = 0.54$. The typical move is $\sqrt{0.54/252} = 4.6\%$, against 1.26% on a normal day.
+
+After the decision nine normal days are left, and the implied volatility is 20%. It falls by ten points in one day. That is no change of mood. The day has left the window.
+
+(A real decision is closer to a jump. Then the price depends on more than the variance, and this is an approximation.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `later_gap(quotes, returns, days)`: for each day, the quoted volatility minus the realised volatility of the days that **follow**. The check explains the usual mistakes. One of them uses a return that was over before the quote was made.
+
+<PythonCell cell={cells.later} />
+
+<Hint>
+
+The quote of day `t` is made at the close. Which is the first return that comes after it? On the last days of the list the answer is not known yet.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.later.solution} />
+
+The `nan` at the end matters. A shorter window for the last days would mix numbers with different errors, and in real life those returns do not exist yet.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Implied 20, realised 17">
+
+"One-month options on this index are at 20%. The realised volatility of the last month was 17%. Is it a sale?" What do you answer?
+
+<Hint>
+
+Ask about the days first, then about the error, then about who is paid for what.
+
+</Hint>
+
+<Solution>
+
+"I cannot say from these two numbers.
+
+First, they cover different days. The quote is about the next month. Is there an event in it? Was there one in the last month?
+
+Second, 17% comes from 21 squares. Its error is at least 2.6 points, so 20% is little more than one standard error away.
+
+Third, even the right expected volatility under $\mathbb P$ could be lower than the quote. A seller of options loses most when everybody loses, and wants to be paid for that. A gap is then the price of a risk and not a mistake.
+
+I would look at the gap between the quote and the volatility of the *same* days, over many years, with separate months, and I would ask what happened to the seller in the worst of them."
+
+A strong answer adds that the result of selling and hedging depends on *when* the moves come, and not only on the realised volatility (lesson 12.6).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="5. Use the noisy prices too">
+
+A month of trading, $T = 1/12$. With all $n = 453{,}600$ prices, one per second, the squared returns add up to 0.039621. With one price every five minutes, $m = 1{,}512$ returns, the sum is 0.0034543. Assume that each price is off by $\pm\eta$, independent of everything else. Find $\eta$ and the volatility.
+
+<Hint>
+
+On average, the sum of $n$ squares is $\sigma^2T + 2n\eta^2$. You have two sums and two unknowns.
+
+</Hint>
+
+<Solution>
+
+Subtract the two:
+
+$$
+\begin{aligned}
+2\eta^2 &= \frac{0.039621 - 0.0034543}{453{,}600 - 1{,}512} \\
+&= 8.0 \times 10^{-8},
+\end{aligned}
+$$
+
+so $\eta = 0.02\%$. Then
+
+$$
+\begin{aligned}
+\sigma^2 T &= 0.0034543 - 1{,}512 \times 8.0 \times 10^{-8} \\
+&= 0.0033333,
+\end{aligned}
+$$
+
+and $\sigma = \sqrt{12 \times 0.0033333} = 20\%$.
+
+All prices together give 69%, five-minute prices 20.4%, and both together 20%. The useless number has repaired the good one. In practice one also averages over all five-minute grids (starting at second 1, 2, 3 and so on), which makes the error smaller. The method fails if the errors of neighbouring prices are related.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A world with two volatilities">
+
+Under $\mathbb Q$, a coin that nobody can see decides whether the volatility is 15% or 25% for the whole year. It is independent of $B^{\mathbb Q}$. The share is at 100 and $r = 0$. Find the implied volatility of the one-year call with strike 100. The calls with strikes 80 and 120 have fair prices of 21.33 and 2.30, and at a volatility of 20% they would cost 21.19 and 2.15. Somebody quotes 20% at every strike. Which options do you buy?
+
+<Hint>
+
+For strike 100 use $100\,(2N(\sigma/2) - 1)$ and average the two prices. You need $N(0.075) = 0.52989$ and $N(0.125) = 0.54974$.
+
+</Hint>
+
+<Solution>
+
+The two prices are 5.979 and 9.948. The average is 7.963. The same formula gives $2N(\sigma/2) - 1 = 0.07963$, so $\sigma = 19.99\%$. At the forward, the quote of 20% is right to a hundredth of a point.
+
+Far from the forward it is too low. The strikes 80 and 120 are worth about 0.15 more than the quote asks. You buy both. Their implied volatilities are 20.8% and 20.5%.
+
+The reason is the shape of the price as a function of the volatility. At the forward it bends down a little, so randomness costs a little. Far away it bends up, so randomness adds value. The implied volatilities at one expiry then form a <Term id="smile">smile</Term>, although no strike is special and nobody is afraid of anything. Lesson 14.3 starts here.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Realised volatility** is a record of its own days: $\hat\sigma = \sqrt{252 \cdot \text{average of } r_i^2}$.
+- **Its error** is about $\frac{\sigma}{2}\sqrt{(\kappa-1)/n}$, for independent returns with one distribution, mean 0 and large $n$. That is 3 points for 21 normal days at 20%.
+- **Implied volatility** is a price in another unit, under $\mathbb Q$, for the days until expiry. It is no forecast by itself.
+- **Exact statements:** it equals the volatility if that is constant, and the root of the average variance if that is known in advance. With random volatility independent of the price moves and no jumps, it lies below $\sqrt{\mathbb E^{\mathbb Q}[\bar V]}$ at the forward.
+- **A gap** mixes three things: one strike is not the whole average, pricing is not forecasting, and surprise.
+- **Daily gaps overlap.** A year of them is worth about 12 numbers if the window is 21 days.
+
+This lesson builds on 6.4 (squares measure volatility) and 11.1 to 11.5 (the formula, and what its probabilities mean). Lesson 14.2 asks when a price has an implied volatility at all, 14.3 compares strikes and expiries, 14.10 finds the options that do equal the expected variance, and 12.6 shows what a seller earns when the realised volatility differs from the quoted one.
+
+<FinishLesson id="14.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

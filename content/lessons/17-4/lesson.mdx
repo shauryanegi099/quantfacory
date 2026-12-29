@@ -1,0 +1,620 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bank puts thousands of loans into one pool and sells the losses in slices. The top slice is hit only if more than one loan in five fails. Each loan fails with a chance of 5%. Can such a slice be nearly as safe as cash?
+
+</Question>
+
+<Intuition title="Five on average">
+
+A school has 100 teachers. On average five are ill. If more than 15 are absent, the school has to close.
+
+<SceneBySlug slug="wave-of-absence" />
+
+The average says nothing about how often the school closes. It depends on whether the absences come evenly or in waves. And the waves are not bad for everybody. Those who deal with the first few absences have an easier life, because most weeks are calm. Those who deal with the rest have weeks in which everything happens.
+
+**Loans are like that. What they share decides who carries the losses.** It does not decide how much is lost on average.
+
+</Intuition>
+
+<RealWorld title="Who carries the absent teachers?">
+
+Divide the absences of a week into three slices. Colleagues take over the lessons of the first five. Paid substitutes come for the next ten. For everything above 15 the parents have to stay at home.
+
+Say that exactly 2 are absent in a calm week and exactly 17 in a flu week, and that one week in five is a flu week.
+
+| | First five | Next ten | Above 15 | Together |
+|---|---:|---:|---:|---:|
+| Always 5 absent | 5 | 0 | 0 | 5 |
+| Calm week | 2 | 0 | 0 | 2 |
+| Flu week | 5 | 10 | 2 | 17 |
+| **Average with waves** | **2.6** | **2.0** | **0.4** | **5** |
+
+Compare the first line with the last one. The colleagues do less, and the parents, who never had to do anything, now have a part. The sum has not changed.
+
+Count only the average, and both schools look the same. Count only calm weeks, and the second school looks better.
+
+</RealWorld>
+
+<Maths title="One factor for everybody">
+
+We build the waves into a pool of $n$ loans. Lesson 3.13 linked numbers with a copula. Here is the same link, built from its parts.
+
+<Statement kind="Definition" name="One-factor model">
+
+Let $M, \varepsilon_1, \dots, \varepsilon_n$ be independent standard normal numbers, $0 < \rho < 1$ and $0 < p < 1$. Give loan $i$ the hidden number
+
+$$
+X_i = \sqrt\rho\,M + \sqrt{1-\rho}\;\varepsilon_i.
+$$
+
+Loan $i$ fails if $X_i < c$ with $c = \Phi^{-1}(p)$. We let nothing be recovered. $L_n$ is the share of the loans that fails.
+
+</Statement>
+
+Each $X_i$ is standard normal, so each loan fails with probability $p$. Two of them have the correlation $\rho$, the <Term id="asset-correlation">asset correlation</Term>, because they share $M$, the <Term id="common-factor">common factor</Term>. A low $M$ is a bad year. You can read $X_i$ as the value of firm $i$ in lesson 17.3, and $c$ as its debt.
+
+$\Phi$ is the normal distribution function. We say under which probabilities we work when we use the model: with $p$ from records it gives $\mathbb P$, with $p$ from prices $\mathbb Q$.
+
+<Statement kind="Theorem" name="The loss of a very large pool">
+
+If $n \to \infty$ with the same $p$ and $\rho$ for all loans and equal amounts, then $L_n$ converges with probability 1 to
+
+$$
+L = p(M) = \Phi\!\left(\frac{c - \sqrt\rho\,M}{\sqrt{1-\rho}}\right),
+$$
+
+and for $0 < x < 1$
+
+$$
+\mathbb P(L \le x) = \Phi\!\left(\frac{\sqrt{1-\rho}\;\Phi^{-1}(x) - c}{\sqrt\rho}\right).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Fix the year.** Given $M = m$, loan $i$ fails if $\varepsilon_i < \dfrac{c - \sqrt\rho\,m}{\sqrt{1-\rho}}$. That has the probability $p(m)$.
+
+<Why>
+
+Solve $X_i < c$ for $\varepsilon_i$, which is standard normal and independent of $M$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Within one year, loans are independent.** So the share of failures converges to $p(m)$.
+
+<Why>
+
+Given $M$, only the $\varepsilon_i$ are left, and they are independent. The loans are <Term id="conditionally-independent">conditionally independent</Term>. The strong law of large numbers (lesson 2.13) applies in each year $m$, and so with probability 1 overall.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**When is $p(M) \le x$?** Exactly when $M \ge \dfrac{c - \sqrt{1-\rho}\;\Phi^{-1}(x)}{\sqrt\rho}$.
+
+<Why>
+
+$p(m)$ falls when $m$ rises, because $\sqrt\rho > 0$. Apply $\Phi^{-1}$ to both sides and solve for $M$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The probability of that** is the claim.
+
+<Why>
+
+$\mathbb P(M \ge a) = \Phi(-a)$ for a standard normal number.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The single loans have disappeared, and the year is still there.** For $p = 5\%$ and $\rho = 0.2$ the pool loses 1.0% in a good year ($M = 1$), 3.3% in a middling one ($M = 0$) and 20.1% in a bad one ($M = -2$). A larger pool does not help against that.
+
+### Slices
+
+A <Term id="tranche">tranche</Term> from $a$ to $b$ carries the losses of the pool between $a$ and $b$. It loses
+
+$$
+\min\bigl(\max(L - a,\,0),\;b - a\bigr).
+$$
+
+Slices that cover everything from 0 to 1 lose $L$ together. A pool sold in slices is often called a <Term id="cdo">CDO</Term>.
+
+| Correlation | Low, 0–5% | Middle, 5–10% | Safe, 20–100% |
+|---|---:|---:|---:|
+| 0.1 | 73.8% | 20.6% | 0.014% |
+| 0.2 | 62.8% | 22.2% | 0.17% |
+| 0.3 | 54.1% | 21.7% | 0.47% |
+| 0.5 | 39.8% | 19.1% | 1.29% |
+
+These are average losses as shares of the slice, for $p = 5\%$. The first column falls, the last one rises, and the middle one does both. That is no accident of the numbers.
+
+Lesson 3.13 asked another question about the safe slice: how *often* is it hit? For 100 loans and a correlation of 0.1 the answer was 0.60% with a normal link and 5.4% with a t link. The average loss is far smaller, because most hits take only a small part of the slice. For the same 100 loans with a normal link it is 0.03%.
+
+<Statement kind="Theorem" name="Who gains from correlation">
+
+In the large pool let $0 < \rho_1 < \rho_2 < 1$, with the same $p$, and let $a$ and $b$ lie between 0 and 1. If the correlation goes from $\rho_1$ to $\rho_2$, then on average
+
+- the whole pool loses the same,
+- every top slice $[a, 1]$ loses more, or the same,
+- every low slice $[0, b]$ loses less, or the same.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Two factors for one loan.** Let $X = \sqrt{\rho_2}\,M_2 + \sqrt{1-\rho_2}\;\varepsilon$, and blur $M_2$: $\;M_1 = \sqrt{\rho_1/\rho_2}\;M_2 + \sqrt{1 - \rho_1/\rho_2}\;\eta$ with a new independent standard normal $\eta$.
+
+<Why>
+
+$M_1$ is standard normal, and its correlation with $X$ is $\sqrt{\rho_2}\sqrt{\rho_1/\rho_2} = \sqrt{\rho_1}$. So $X$ and $M_1$ are linked exactly as in the model with $\rho_1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The smaller loss is an average of the larger one.** Write $L_1 = \mathbb P(X < c \mid M_1)$ and $L_2 = \mathbb P(X < c \mid M_2)$. Then $L_1 = \mathbb E[L_2 \mid M_1]$.
+
+<Why>
+
+The tower property (lesson 2.10). Knowing $M_2$ and $\eta$ says as much about $X$ as knowing $M_2$ alone.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Jensen.** For every convex function $f$, $\;\mathbb E[f(L_1)] \le \mathbb E[f(L_2)]$.
+
+<Why>
+
+$f(\mathbb E[L_2 \mid M_1]) \le \mathbb E[f(L_2) \mid M_1]$ by Jensen's inequality (lesson 2.12), given $M_1$. Take the average of both sides.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose $f$.** The top slice loses $f(L) = \max(L - a, 0)$, which is convex. The low slice loses $\min(L, b) = L - \max(L - b, 0)$. The average of $L$ is $p$ in both cases, and the second part grows.
+
+<Why>
+
+$\mathbb E[L] = \mathbb P(X < c) = p$ whatever the correlation.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A slice in the middle is the difference of two top slices, and both grow. So it can go either way.
+
+### A different link
+
+In the one-factor model above the link is normal, and lesson 3.13 showed what that means: in the far corner, loans are nearly independent. For a t link with $\nu$ degrees of freedom, divide *all* hidden numbers by the same random number:
+
+$$
+\begin{aligned}
+X_i &= \frac{\sqrt\rho\,M + \sqrt{1-\rho}\;\varepsilon_i}{\sqrt W}, \\
+W &\sim \chi^2_\nu/\nu.
+\end{aligned}
+$$
+
+The default limit becomes the $p$-quantile $c_\nu$ of the t distribution, so that each loan still fails with probability $p$. Given $M$ **and** $W$ the loans are independent again, and
+
+$$
+L = \Phi\!\left(\frac{c_\nu\sqrt W - \sqrt\rho\,M}{\sqrt{1-\rho}}\right).
+$$
+
+Here $W$ is independent of all the other numbers. It is a chi-square number with $\nu$ degrees of freedom, divided by $\nu$, so its average is 1. A small $W$ is a year in which everything extreme becomes more extreme. All loans feel it, even with $\rho = 0$.
+
+</Maths>
+
+<Animation title="The same loans, more or less linked">
+
+<SceneBySlug slug="loans-fall-together" />
+
+This is what makes a pool hard to judge from its past. With a correlation of 0.5 most five-year periods look better than they should. The bad one is missing from the records until it comes.
+
+</Animation>
+
+<QuantUse title="Slices, rules for banks, and 2008">
+
+<SceneBySlug slug="two-slices" />
+
+**Rules for banks.** How much money must a bank hold against its loans? The international rules use this pool. [Chapter CRE31](https://www.bis.org/committees/bcbs/basel-framework/standard/cre/31/inforce/2023-01-01/published/2020-03-27) of the Basel framework takes the loss that the large pool exceeds in one year out of 1,000,
+
+$$
+\Phi\!\left(\frac{\Phi^{-1}(p) + \sqrt\rho\,\Phi^{-1}(0.999)}{\sqrt{1-\rho}}\right),
+$$
+
+takes off the average loss, and multiplies by the loss given default and by a factor for the maturity. The correlation is not measured by each bank. For loans to firms the rules set it, between 0.12 and 0.24, with adjustments for small firms and some financial ones. For $p = 5\%$ and our $\rho = 0.2$ the formula gives 38.4%. The rules themselves would use $\rho = 0.13$ for a firm with $p = 5\%$, and then it gives 28.4%.
+
+**The years before 2008.** The [report of the Financial Crisis Inquiry Commission](https://www.govinfo.gov/content/pkg/GPO-FCIC/pdf/GPO-FCIC.pdf) in the United States describes how pools of mortgage securities were rated. The middle slices of many mortgage pools were bought, put together, and sliced again.
+
+- The rating agency Moody's had to estimate how likely the securities were to default together. There was little history, so it relied on the judgement of its analysts. A former manager told the commission that they "made them up" (page 147).
+- In June 2005 it based the correlation on the trends of the 20 years before. The report says that these were years of rising house prices and few unpaid mortgages (page 147).
+- When house prices fell across the country, the securities turned out to be much more correlated than estimated (page 148). Late in 2008 Moody's replaced its assumption by one that was two to three times higher (page 149).
+- More than 80% of the Aaa bonds from such pools were later downgraded to junk (page 224; it does not name the years of issue that it counts).
+
+The report names two mistakes in the models. They assumed that many mortgage securities spread the risk, although these were much alike. And they built on the agencies' own ratings of what was inside. If those were wrong, they were wrong for all pieces at once.
+
+Seen with this lesson, the first is about $\rho$ and the second about $p$. The report has many other causes, and a formula is only a small part of the story.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A small number with a large question mark">
+
+Somebody offers you the safe slice of a pool with $p = 5\%$ for the coming year. It pays 0.10% more than cash. The seller has measured a correlation of 0.1.
+
+<Compare title="The safe slice at 0.10%">
+
+<Without>
+
+"The average loss is 0.014%. We are paid seven times that. And the slice has never lost anything. We buy."
+
+</Without>
+
+<With>
+
+"0.014% holds for a normal link and exactly 0.1. With 0.3 it is 0.47%, and with 0.1 and a t link 0.58%. We cannot tell these apart with the data we have, and 0.10% is far less than either. We decline."
+
+</With>
+
+</Compare>
+
+A bank has a pool of 100 million of such loans. It wants to hold enough for all years but one in 1,000. Its records are the last 20 years, all calm, and they give a correlation of 0.10.
+
+<Compare title="How much to hold?">
+
+<Without>
+
+"With a correlation of 0.10 the pool loses more than 24.1 million in one year out of 1,000. We hold 24 million."
+
+</Without>
+
+<With>
+
+"Twenty calm years give a correlation that is too low, because calm is what they were chosen for. The longer record gives 0.20, and the loss is 38.4 million. We hold 38 million, or we make fewer loans."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does each slice lose?">
+
+<ModelStep step="modelling">
+
+<Look at="two-slices" step={1} />
+
+We are modelling the share of a large pool of equal loans that fails. The decision is what each slice has to pay.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+All loans are equal: the same amount, the same chance to fail, the same correlation. Real pools are mixed.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One factor explains all that the loans have in common. Loans from one region or one lender share more than that.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The correlation is the same in good and in bad years, and it can be measured from the past.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The chance of 5% is known. If it is wrong, it is wrong for all loans at once, and this works like one more common factor.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+L(M) &= \Phi\!\left(\frac{c - \sqrt\rho\,M}{\sqrt{1-\rho}}\right), \quad c = \Phi^{-1}(p) \\
+\ell(a, b) &= \frac{\mathbb E\bigl[\min(\max(L-a, 0), b-a)\bigr]}{b-a}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $p$ | Chance that a loan fails | none | 5% |
+| $\rho$ | Asset correlation | none | 0.01 to 0.9 |
+| $M$ | Common factor, low in bad years | none | random |
+| $a, b$ | Ends of the slice | share of the pool | 0–5, 5–10, 20–100% |
+| $\ell$ | Average loss of the slice | share of the slice | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`L = \Phi\!\left(\frac{\htmlData{term=cut}{c} - \htmlData{term=year}{\sqrt\rho\,M}}{\sqrt{1-\rho}}\right)`,
+    String.raw`\ell = \frac{\htmlData{term=mean}{\mathbb E}[\htmlData{term=hit}{\min(\max(L-a,0), b-a)}]}{b-a}`,
+  ]}
+  terms={[
+    { id: 'cut', label: 'Limit for a default' },
+    { id: 'year', label: 'The year' },
+    { id: 'hit', label: 'Loss inside the slice' },
+    { id: 'mean', label: 'Average over all years' },
+  ]}
+  lines={[
+    { code: 'c = stats.norm.ppf(p)', term: 'cut' },
+    { code: 'top = c - np.sqrt(rho) * m', term: 'year' },
+    { code: 'L = stats.norm.cdf(top / rest)' },
+    { code: 'hit = np.clip(L - a, 0, b - a)', term: 'hit' },
+    { code: 'np.sum(hit * weight) / (b - a)', term: 'mean' },
+  ]}
+/>
+
+`m` is a grid of years and `weight` holds their probabilities. `np.clip` cuts a number off at both ends, which is all that a slice does.
+
+<PythonCell cell={cells.pool} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A real pool has a number of loans. How many are "very many"?
+
+<PythonCell cell={cells.check} before={[cells.pool]} />
+
+With 100 loans the formula is roughly right, and with 1,000 it is good. For a small pool it makes the safe slice look too safe, since a few extra failures by bad luck come on top.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.pool]} />
+
+For the safe slice the choice of the link matters most at **low** correlations. At 0.1 the t link makes it 40 times as risky. That is where such slices look best. The two curves come closer as the correlation rises.
+
+What if somebody takes slices from many pools and slices them again?
+
+<PythonCell cell={cells.again} before={[cells.pool]} />
+
+Every line has the same average loss. If the pools have nothing in common, the new safe part is not hit once in 40,000 simulated years, so its chance is most likely below 0.01%. If they share a quarter of their factor, it is hit in one year out of twenty. **The second slicing is a bet that the pools are different from each other.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+If the pool is very large, $\Phi^{-1}$ of its yearly default rate is a normal number with variance $\rho/(1-\rho)$. So the correlation can be measured from the ups and downs of default rates. The data are <strong>synthetic</strong>: 40 years, with a true correlation of 0.20.
+
+<PythonCell cell={cells.fit} before={[cells.pool]} />
+
+- All 40 years together give 0.20. The range from 0.15 to 0.30 is wide even so.
+- The calmest 20 years give half of that, and a safe slice that looks 17 times safer than it is.
+- The printed range for the calm years ends just at the truth. It cannot be trusted anyway, because these years were *picked* for being calm. In 1,000 other histories the same pick gives 0.14 in the middle.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the directions:** correlation moves losses from low slices to high ones, and a larger pool does not remove the common factor.
+
+**Do not trust a number for the safe slice.** It comes from years that are rarer than your data.
+
+**What I would do differently because of this:** I would never quote the risk of a safe slice for one correlation and one link. I would show a table, and ask which cell of it the price can bear.
+
+<SaveModel id="17.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.4 Portfolio credit and default correlation" file="17-4-portfolio-credit" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What one number cannot say">
+
+**Correlation that wakes up.** Loans may be nearly unrelated while prices rise, and closely linked once they fall. One $\rho$ is an average of the two, too high for the good years and too low for the bad one.
+
+<Look at="loans-fall-together" step={3}>
+
+**The chance itself is a guess.** If $p$ was measured in good years, it is too low for all loans at the same time. In the model $p$ is a constant. In life it is one more thing that all loans share.
+
+</Look>
+
+**Recovery falls when everybody sells.** We let nothing be recovered. With a constant recovery rate the loss of the pool gets smaller by the same factor in every year. (The loss of a slice does not, since its limits stay where they are.) But if many houses are for sale in the same year, each one brings less.
+
+**Dates matter.** This model has one period. Slices are paid over many years, and *when* the losses come changes who receives how much interest.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Cut a loss into slices">
+
+A pool of 100 million is sold in the slices 0–5%, 5–10% and 10–100%. How much does each slice lose if the pool loses (a) 7 million, (b) 30 million? Which slice loses the largest *share* of itself in (b)?
+
+<Hint>
+
+Fill the lowest slice first, then the next one.
+
+</Hint>
+
+<Solution>
+
+(a) 5, 2 and 0 million. (b) 5, 5 and 20 million.
+
+In (b) the two lower slices lose everything, 100% of themselves. The top slice loses 20 out of 90 million, or 22%. In money it loses the most.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two kinds of years">
+
+In nine years out of ten a pool loses 2%, and in the tenth 32%. Find the average loss of the pool and of the slices 0–5%, 5–10%, 10–20% and 20–100%, as shares of each slice. Compare with a pool that loses 5% every year.
+
+<Hint>
+
+Do each slice in both kinds of years, then average with weights 0.9 and 0.1.
+
+</Hint>
+
+<Solution>
+
+The pool loses $0.9 \times 2 + 0.1 \times 32 = 5\%$.
+
+- 0–5%: $0.9 \times 2 + 0.1 \times 5 = 2.3$ points of 5, or 46%.
+- 5–10%: $0.1 \times 5 = 0.5$ of 5, or 10%.
+- 10–20%: $0.1 \times 10 = 1$ of 10, or 10%.
+- 20–100%: $0.1 \times 12 = 1.2$ of 80, or 1.5%.
+
+The points add up to $2.3 + 0.5 + 1 + 1.2 = 5$. With 5% every year the first slice loses all of it, 100%, and the others nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `slice_report(L, a, b)`. It takes simulated losses of a pool and gives back the average loss of a slice, as a share of the slice, and how often the slice is hit. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`np.clip(x, low, high)` cuts off at both ends. Take off `a` first.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The two numbers answer different questions. A rating often asks how likely a loss is. A price needs to know how large it is as well.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Both ends of the same pool">
+
+"I own the low slice of a pool, and I have bought insurance on the safe slice. What am I betting on? When do I make money, and when do I lose?"
+
+<Hint>
+
+How does each of the two positions react to a higher correlation, and how to a higher $p$?
+
+</Hint>
+
+<Solution>
+
+A higher correlation makes the low slice better, and it makes insurance on the safe slice more valuable. Both positions gain. So this is a bet on **correlation going up**.
+
+What about $p$? If all loans become worse with the same correlation, the low slice loses and the insurance gains. The two work against each other, and with the right amounts most of this cancels. That is the idea behind the trade.
+
+It loses when many loans fail one by one, without a crash: the low slice is used up, and the safe slice is never reached. It wins in years in which hardly anything fails, and in a disaster.
+
+A strong answer adds what can go wrong. The amounts that cancel are right only for small moves and for one model. And in the disaster the insurance has to be paid by somebody who may be in trouble too, which is lesson 17.5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How far does spreading help?">
+
+Let $q$ be the chance that two given loans both fail. Show that a pool of $n$ equal loans has
+
+$$
+\operatorname{Var}(L_n) = \frac{p(1-p)}{n} + \Bigl(1 - \frac1n\Bigr)(q - p^2).
+$$
+
+For $p = 5\%$ and $\rho = 0.2$ one finds $q = 0.525\%$. What are the standard deviations for $n = 100$ and for a very large pool, and what would they be without correlation? What is the correlation between two *defaults*?
+
+<Hint>
+
+Write $L_n$ as an average of indicators. There are $n$ variances and $n(n-1)$ covariances.
+
+</Hint>
+
+<Solution>
+
+Let $I_i$ be 1 if loan $i$ fails and 0 otherwise. Then $L_n = \frac1n\sum I_i$, $\operatorname{Var}(I_i) = p(1-p)$ and $\operatorname{Cov}(I_i, I_j) = q - p^2$. So
+
+$$
+\begin{aligned}
+n^2\operatorname{Var}(L_n) &= n\,p(1-p) \\
+&\quad + n(n-1)(q-p^2),
+\end{aligned}
+$$
+
+which is the claim after dividing by $n^2$. For $n \to \infty$ only $q - p^2$ is left.
+
+Here $q - p^2 = 0.00525 - 0.0025 = 0.00275$. The standard deviation is 5.7% for 100 loans and 5.2% for a very large pool. Without correlation it would be 2.2% and 0.
+
+The correlation between two defaults is $\dfrac{q-p^2}{p(1-p)} = \dfrac{0.00275}{0.0475} = 0.058$. **That is far below 0.2.** The two are often mixed up. A number that somebody measured on defaults must not be put in the place of $\rho$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Common factor:** given the year, loans are independent. The year itself is what remains in a large pool.
+- **Average loss:** never depends on the correlation. Who carries it does.
+- **Slices:** more correlation helps the low slice and hurts the safe one. The middle can go either way.
+- **Link:** a t link makes safe slices much riskier, most of all at low correlations.
+- **Slices of slices:** safe only if the pools are truly different.
+- **Measuring:** calm years give a correlation that is too low.
+
+This lesson builds on 3.13 (copulas), 2.12 (Jensen) and 17.3 (a firm's value and its debt). Next, 17.5 looks at two parties of a contract, and at what happens if the one that owes you money fails in the same bad year.
+
+<FinishLesson id="17.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

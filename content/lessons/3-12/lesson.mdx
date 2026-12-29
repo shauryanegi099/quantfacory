@@ -1,0 +1,605 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A computer searches 50 shares for the mix with the lowest risk and promises a volatility of 4.6%. How much should you believe, if it has seen only 60 days?
+
+</Question>
+
+<Intuition title="The search finds the errors">
+
+<SceneBySlug slug="the-safest-mix-on-paper" />
+
+Nothing in this animation is broken. Every number in the computer's table is right on average. The trouble is what happens next.
+
+The computer is asked for the mix with the lowest risk. In 60 days some shares cancel each other by luck. The computer cannot tell luck from truth, so it builds the portfolio around exactly these pairs. The more shares there are, the more lucky pairs it can find.
+
+This is the trap of lesson 0.7 again, now for a whole portfolio: **if you search a noisy table for the best number, you find the largest error.** The cure is to make the table less noisy before you search. You mix it with a simple table that is wrong, but calm.
+
+</Intuition>
+
+<RealWorld title="Which two clean fastest together?">
+
+A cleaning company has ten people and sends them out in teams of two. That makes 45 possible teams. In 180 jobs, each team has worked together four times. The numbers are made up:
+
+- The average job takes 70 minutes.
+- One job varies by 10 minutes through luck. So a team's average over four jobs has a standard error of $10/\sqrt4 = 5$ minutes, a variance of 25.
+- The 45 averages have a variance of 40.
+
+The best team shows 56 minutes. Should the boss plan with that?
+
+The 40 is made of luck and of real differences: $40 = 25 + 15$. So only $15/40 = 37.5\%$ of what you see is real. Replace the other 62.5% by the plain guess "every team needs 70 minutes":
+
+$$
+0.375 \times 56 + 0.625 \times 70 = 64.75.
+$$
+
+Plan with 65 minutes. The team showed 56 partly because it was lucky, and that is why it came out on top.
+
+Now the company grows to 20 people. There are 190 teams, more than there were jobs. **Twice the people, four times as many pairs to learn, and the same data.** A <Term id="covariance-matrix">covariance matrix</Term> has the same problem, since it holds one number for every pair of shares.
+
+</RealWorld>
+
+<Maths title="Luck, difference, and the best mix of both">
+
+Let $\Sigma$ be the true covariance matrix of $p$ shares, and $S$ the one computed from $n$ days, the <Term id="sample-covariance">sample covariance matrix</Term>. With $n-1$ in the denominator each entry is right on average: $\mathbb E[S] = \Sigma$, if all days come from the same distribution and are uncorrelated.
+
+### How much there is to learn
+
+The table has $p$ variances and $p(p-1)/2$ covariances, together $p(p+1)/2$ numbers. For 50 shares that is 1,275. Sixty days bring $60 \times 50 = 3{,}000$ returns, 2.4 for each number. For 500 shares there are 125,250 numbers.
+
+How noisy is one of them?
+
+<Statement kind="Proposition" name="Noise of one covariance">
+
+For $n$ independent, jointly normal days,
+
+$$
+\operatorname{Var}(S_{ij}) = \frac{\Sigma_{ij}^2 + \Sigma_{ii}\Sigma_{jj}}{n-1}.
+$$
+
+</Statement>
+
+We use this without proof. For $i=j$ it says that an estimated variance has the variance $2\,\Sigma_{ii}^2/(n-1)$.
+
+Take two shares with variance 1 and correlation 0.3. With 60 days the standard error is $\sqrt{1.09/59} = 0.136$. So a true 0.3 comes out as $0.3 \pm 0.27$. Some of the 1,225 pairs will look unrelated, and some closely related, by luck.
+
+### On paper and in truth
+
+By Lagrange (lesson 0.5) the weights with the lowest variance that add up to 1 solve $\Sigma w = \lambda\mathbf 1$, where $\mathbf 1$ is a list of ones. So
+
+$$
+w^* = \frac{\Sigma^{-1}\mathbf 1}{\mathbf 1^\top\Sigma^{-1}\mathbf 1}.
+$$
+
+The computer does not know $\Sigma$. It uses $S$ and gets other weights $\hat w$.
+
+<Statement kind="Theorem" name="The promise is too low, the truth is too high">
+
+Let $\mathbb E[S] = \Sigma$. Let $w^*$ have the lowest variance under $\Sigma$, and $\hat w$ the lowest under $S$. Then
+
+$$
+\mathbb E\bigl[\hat w^\top S\,\hat w\bigr] \;\le\; w^{*\top}\Sigma\,w^* \;\le\; \hat w^\top\Sigma\,\hat w.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The promise.** In every sample, $\hat w^\top S\,\hat w \le w^{*\top}S\,w^*$. Take averages:
+
+$$
+\mathbb E[\hat w^\top S\,\hat w] \le w^{*\top}\,\mathbb E[S]\,w^* = w^{*\top}\Sigma\,w^*.
+$$
+
+<Why>
+
+$\hat w$ is the best under $S$, so it is at least as good there as $w^*$. The weights $w^*$ are fixed and do not depend on the data, so the average goes straight to $S$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The truth.** In every sample, $w^{*\top}\Sigma\,w^* \le \hat w^\top\Sigma\,\hat w$.
+
+<Why>
+
+$w^*$ is the best under $\Sigma$. Any other weights, also those the computer found, can only be worse there.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The risk on the days you searched is called the <Term id="on-paper">in-sample risk</Term>. For independent normal days the size of the gap is known exactly. On average the variance of the safest mix is
+
+$$
+\frac{n-p}{n-1} \text{ on paper}, \qquad \frac{n-2}{n-p-1} \text{ in truth},
+$$
+
+both as multiples of the lowest possible variance. The first needs $n > p$, the second $n > p+1$. Both are for averages estimated from the same days, as in $S$. (The first comes from regression, lesson 3.5: to find the safest mix is to regress one share on its differences to the other $p-1$. An intercept and $p-1$ slopes are fitted, so $n-p$ degrees of freedom are left, and $S$ divides by $n-1$. We use the second without proof. The Python section checks both.) With $p = 50$ and $n = 60$ this is 0.17 and 6.4. In volatility, the root of the average variance, the truth is 6.2 times the promise. Notice what is missing in the formulas: the table itself. **Only the number of shares and the number of days count.**
+
+### The best share to replace
+
+Now mix the estimate with a fixed simple table $T$, the <Term id="shrinkage-target">target</Term>:
+
+$$
+\hat\Sigma = (1-\delta)\,S + \delta\,T.
+$$
+
+This is <Term id="shrinkage">shrinkage</Term>, and $\delta$ is the <Term id="shrinkage-intensity">shrinkage intensity</Term>. To measure how wrong a table is, add up the squared errors of all its entries and write $\lVert A\rVert^2$ for the sum of the squares of the entries of $A$. There are two kinds of error:
+
+$$
+\begin{aligned}
+\text{luck} &= \mathbb E\,\lVert S - \Sigma\rVert^2 \\
+\text{difference} &= \lVert T - \Sigma\rVert^2.
+\end{aligned}
+$$
+
+<Statement kind="Theorem" name="Best shrinkage towards a fixed target">
+
+Let $\mathbb E[S] = \Sigma$, let $T$ be fixed, and let luck and difference be finite and not both 0. The average squared error of $\hat\Sigma$ is
+
+$$
+(1-\delta)^2\,\text{luck} + \delta^2\,\text{difference}.
+$$
+
+It is smallest for
+
+$$
+\delta^* = \frac{\text{luck}}{\text{luck} + \text{difference}}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the error of the mix.**
+
+$$
+\hat\Sigma - \Sigma = (1-\delta)(S - \Sigma) + \delta\,(T - \Sigma)
+$$
+
+<Why>
+
+Write $\Sigma = (1-\delta)\Sigma + \delta\Sigma$ and sort the terms.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Square and average.** The mixed term vanishes, and the formula of the theorem is left.
+
+<Why>
+
+The mixed term is $2\delta(1-\delta)$ times the sum of $(S-\Sigma)_{ij}(T-\Sigma)_{ij}$. The second factor is fixed, and the first is 0 on average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set the slope in $\delta$ to zero:**
+
+$$
+-2(1-\delta)\,\text{luck} + 2\delta\,\text{difference} = 0.
+$$
+
+<Why>
+
+The error is a parabola in $\delta$ that opens upwards, so the point with slope 0 is the lowest. Solve for $\delta$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the formula of the cleaning teams, with 25 for the luck and 15 for the real differences. It is also the weight of the prior in lesson 3.4. At $\delta^*$ the error is $\text{luck}\times\text{difference}/(\text{luck}+\text{difference})$. As long as neither is zero, that is less than either of the two alone. **A wrong table without noise improves a right table with noise.**
+
+### A plain target
+
+The simplest target gives every share the same variance $m$, the average of the true ones, and sets every covariance to 0: $T = mI$. For independent normal days the luck follows from the proposition, by adding up all entries. For our 50 shares, $\delta^* = 30\%$.
+
+The effect is easiest to see in the own directions (lesson 3.8). If $S v = \ell v$, then
+
+$$
+\hat\Sigma\,v = \bigl((1-\delta)\,\ell + \delta\,m\bigr)\,v.
+$$
+
+The directions stay as they are, and each <Term id="eigenvalue">eigenvalue</Term> is pulled towards the average $m$. That repairs what lessons 0.7 and 3.8 found: the largest eigenvalue was too large on average, the smallest far too small. And for $\delta > 0$ and $m > 0$ no eigenvalue is zero any more, so the table can be inverted even with fewer days than shares.
+
+**In real work you know neither luck nor difference.** But both leave traces in the data. Their sum is the average of $\lVert S - T\rVert^2$, which you can measure. The luck shows in how much the tables of single days scatter around their average. With these two estimates in place, $m$ taken from $S$, and the share cut off at 100%, this is the method that Ledoit and Wolf published in 2004. It does not need normal returns. The Python section uses it.
+
+### Finer methods, in words
+
+- **A better target.** The same correlation for every pair, or a few strong directions plus the own noise of each share (a <Term id="principal-component">principal component</Term> or factor model, lesson 18.4).
+- **An own correction for each eigenvalue.** Noise bends the small ones and the large ones differently. Take unrelated shares with equal variance and independent days, and let $p$ and $n$ both be large, with $p/n$ fixed below 1. Then the estimated eigenvalues spread between $(1-\sqrt{p/n})^2$ and $(1+\sqrt{p/n})^2$ times the true one. (Used without proof.) For 50 shares and 60 days that is 0.008 to 3.7. In such a market, whatever lies inside the band could be luck.
+- **Limits on the weights,** for example no short positions. They keep the computer away from the largest errors. Problem 5 shows that shrinking does something similar: it puts a price on large weights.
+
+</Maths>
+
+<Animation title="Own values on the way to the average">
+
+On the left you see the fifty eigenvalues of the estimated table. Their scale goes in factors of ten, so a dot one line lower is ten times smaller.
+
+<SceneBySlug slug="pulled-towards-the-average" />
+
+In Explore, raise the number of days and watch the orange dots before anything is replaced. Even with 1,000 days the last dots stay below the teal line.
+
+</Animation>
+
+<QuantUse title="A fund that sells low risk">
+
+**A fund** of 100 million wants the safest mix of 50 shares, and has 60 days of data. In our made-up market the table promises a volatility of 4.6% a year. On a bad day, the kind that comes once in twenty days, the fund expects to lose
+
+$$
+1.645 \times \frac{4.6\%}{\sqrt{252}} \times 100 = 0.48 \text{ million}.
+$$
+
+(This uses normal returns.) The real volatility is 28.5%, the root of the average variance over many such samples, and the same bad day costs 2.95 million. Equal weights would have had 15.6%, and no computer.
+
+**A risk team** meets the same problem in a different place. If it measures the risk of an optimised portfolio with the table that was used to optimise it, the answer is too low by construction. The people who build the portfolio and the people who measure it need different days.
+
+**A portfolio desk** therefore cleans its table first. With 30% replaced by the plain target, the mix has a real volatility of 13.4% on average. That is less than equal weights, and the lowest possible value is 11.2%. Lesson 18.5 goes on to expected returns, where the noise is worse.
+
+<InYourPapers>
+
+Suppose you compare changes at several strikes at once and need the covariances between them. How many numbers does that table hold, and how many expiry cycles would stand behind it? A joint test divides by the eigenvalues of the table. What does it do with one that is too small by luck? Which simple target could you defend before you look at the data, and what would you write if the answer depends on it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Believing the optimiser">
+
+<Compare title="The letter to the clients">
+
+<Without>
+
+"Our optimiser found a mix with a volatility of 4.6%. That is less than a third of what equal weights have. We offer it as a low-risk fund."
+
+</Without>
+
+<With>
+
+"50 shares from 60 days: the promise is about 6 times too low. On average this mix is far riskier than equal weights. We do not offer it. First we shrink the table, and then we test the mix on days it has not seen."
+
+</With>
+
+</Compare>
+
+So is the optimiser useless? Look at what a small correction does.
+
+<SceneBySlug slug="the-weights-calm-down" />
+
+<Compare title="After a failed test">
+
+<Without>
+
+"The optimised mix did worse than equal weights on new days. Covariances from data are worthless. From now on we use equal weights."
+
+</Without>
+
+<With>
+
+"The search fell for the noise in the raw table. With 30% of the table replaced, 60 days give a mix with 13.4% on average, against 15.6% for equal weights. The data did contain something."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: can 60 days choose between 50 shares?">
+
+<ModelStep step="modelling">
+
+<Look at="the-safest-mix-on-paper" step={0} />
+
+We are modelling what a portfolio does after it was chosen with a noisy table. The decision is which weights to hold: from the raw table, from a shrunk one, or equal ones.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each entry of the estimated table is right on average.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All days are independent draws from one and the same table. Volatility moves, so older days describe another market.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Returns are normal. We use it for the exact size of the luck. Fat tails bring more luck.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The target is right. All shares alike and unrelated is plainly wrong, and it helps anyway.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat\Sigma &= (1-\delta)\,S + \delta\,m I \\
+\text{luck} &= \frac{\lVert\Sigma\rVert^2 + (pm)^2}{n-1} \\
+\text{difference} &= \lVert\Sigma\rVert^2 - p\,m^2 \\
+\delta^* &= \frac{\text{luck}}{\text{luck}+\text{difference}} \\
+w &= \frac{\hat\Sigma^{-1}\mathbf 1}{\mathbf 1^\top\hat\Sigma^{-1}\mathbf 1}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $p$, $n$ | Shares and days | none | 50 and 60 |
+| $S$, $\Sigma$ | Estimated and true table | %² a year | made up |
+| $m$ | Average variance | %² a year | 1,188 |
+| $\delta$ | Share that is replaced | none | 30% |
+| $w$ | Weights, adding up to 1 | none | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat\Sigma = \htmlData{term=keep}{(1-\delta)\,S} + \htmlData{term=target}{\delta\,m I}`,
+    String.raw`\delta^* = \frac{\htmlData{term=luck}{\text{luck}}}{\htmlData{term=luck}{\text{luck}} + \htmlData{term=difference}{\text{difference}}}`,
+    String.raw`w = \htmlData{term=weights}{\frac{\hat\Sigma^{-1}\mathbf 1}{\mathbf 1^\top\hat\Sigma^{-1}\mathbf 1}}`,
+  ]}
+  terms={[
+    { id: 'keep', label: 'What the data keep' },
+    { id: 'target', label: 'The plain target' },
+    { id: 'luck', label: 'Noise of the estimate' },
+    { id: 'difference', label: 'Error of the target' },
+    { id: 'weights', label: 'The safest mix' },
+  ]}
+  lines={[
+    { code: 'keep = (1 - delta) * table', term: 'keep' },
+    { code: 'target = delta * m * np.eye(p)', term: 'target' },
+    { code: 'luck = (np.sum(true**2) + np.trace(true)**2) / (n - 1)', term: 'luck' },
+    { code: 'difference = np.sum(true**2) - p * m**2', term: 'difference' },
+    { code: 'x = np.linalg.solve(table, np.ones(p))', term: 'weights' },
+    { code: 'w = x / x.sum()', term: 'weights' },
+  ]}
+/>
+
+`np.linalg.solve(table, ones)` finds $x$ with table times $x$ equal to one everywhere. It is faster and more exact than computing the inverse.
+
+<PythonCell cell={cells.mix} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.mix]} />
+
+- **The two factors.** Over 2,000 samples the variance on paper is 0.168 times the lowest possible one, and in truth 6.3 times. Both agree with the formulas within the simulation error.
+- **The best share.** We measured the error of the table for 51 values of $\delta$, without using the formula. The lowest is at 30%, and the formula says 29.6%. At that point 70% of the raw error is left.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.mix]} />
+
+**Shares against days is what counts.** With 5 shares and 60 days the search costs almost nothing. With 55 shares the real risk is nearly four times the lowest possible.
+
+**How strongly the shares move together does not matter** for the raw table, as the formula says. The small changes in that chart are luck of the simulation.
+
+**The first 5% that you replace matter most.** After that the curve is flat for a long way, from about 20% to 70%. So you do not need the exact best share. You need to replace *something*.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a test that could be run on real data. The returns are <strong>synthetic</strong> and not normal: all shares have wild days together, and the level of volatility changes from month to month. Every 21 days we choose new weights from the last 60 days, and then watch them on the next 21. The share to replace is learned from the data. We also try a finer target, with the same correlation for every pair.
+
+<PythonCell cell={cells.fit} before={[cells.mix, cells.check, cells.sensitivity]} />
+
+- **The raw table** promises 3.5% and brings 32.4%. That is twice the risk of equal weights. This is one made-up history. In every other one that we tried, the plain target also came out best.
+- **The plain target** gives the lowest risk on new days, 14.1%. The method replaces 53% and not 30%, because wild days bring more luck into the table.
+- **The finer target is nearer to the truth, and its mix is worse:** 16.2%. It replaces almost the whole table. Our measure counts the errors of all entries alike, and a portfolio does not. A better table is not always a better mix. (This target is estimated from the days as well. Ledoit and Wolf correct the share for that. We leave the correction out, and with it the order is the same.)
+- **What the model fails to explain** is the size of the risk. The shrunk table still promises 8.5% and brings 14.1%.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**With few days for many shares, trust the weights from a shrunk table more than those from the raw one.** In every variant above that held.
+
+**Do not trust the risk that any table promises for a portfolio chosen with it.** Shrinking makes the promise less wrong, not right.
+
+**What I would do differently because of this:** count shares and days before I optimise, and quote only the risk on days that were not used.
+
+<SaveModel id="3.12" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.12 Estimating covariance matrices, and shrinkage" file="3-12-shrinkage" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What shrinkage cannot do">
+
+**At least as many shares as days.** Then $S$ has eigenvalues that are exactly zero. Some mixes showed no movement at all in the sample, and the computer will take them. The raw table cannot be used here. A shrunk one can.
+
+**The target has an opinion.** The plain target says that shares are unrelated. For a mix that is long in everything, that makes the risk look too low. With 30% replaced, even a perfect estimate would give equal weights a volatility of 13.3% and not 15.6%. Use the shrunk table to choose weights, and not to forecast the risk of the whole market.
+
+**The days are not alike.** Shrinkage repairs luck. If the correlations have changed since the first day, the estimate is wrong on average, and no $\delta$ in the formula knows about it. Longer data reduce luck and add old days, so both cannot be small at once.
+
+**The errors of expected returns are worse.** If the computer also searches for high returns, it finds the luckiest averages. Lesson 18.5 treats that.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.12" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Counting">
+
+You want the covariance matrix of 30 shares and have 60 days. How many different numbers are in the table, and how many returns do you have for each of them? How many do you have for each if you double both the shares and the days?
+
+<Hint>
+
+The table has $p(p+1)/2$ different numbers.
+
+</Hint>
+
+<Solution>
+
+$30 \times 31/2 = 465$ numbers and $30 \times 60 = 1{,}800$ returns, so 3.9 for each.
+
+With 60 shares and 120 days there are 1,830 numbers and 7,200 returns, again 3.9 for each. The ratio is $2n/(p+1)$. What counts is the number of days against the number of shares.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Correct a promise">
+
+The safest mix of 100 shares was found with 250 independent normal days. On paper its volatility is 8%. Roughly how low could the volatility be if the table were known, and what does this mix really have?
+
+<Hint>
+
+Take the two factors for the variance, and then square roots.
+
+</Hint>
+
+<Solution>
+
+On paper the volatility is $\sqrt{150/249} = 0.776$ of the lowest possible one, so that is about $8/0.776 = 10.3\%$. In truth it is $\sqrt{248/149} = 1.29$ times the lowest, about 13.3%.
+
+So 8% on paper means about 13% in truth. The factors hold for averages of the variance. A single sample lies around them.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `shrunk_table(days, delta)`. It gets the returns, one row for each day, and gives back the covariance matrix with a share `delta` replaced by the plain target. The example has fewer days than shares, so look at the own values it prints. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`np.cov` wants one row for each share, so turn the table with `days.T`. `np.trace` adds up the diagonal. `np.eye(p)` has ones on the diagonal and zeros elsewhere.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+With 8 days and 12 shares the raw table has at least five own values equal to zero. After the mix the smallest is `delta` times the average variance, 1.11. The table can be inverted again.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. 500 shares, one year">
+
+You have daily returns of 500 shares for 250 days, and are asked for the portfolio with the lowest variance. What goes wrong if you use the sample covariance matrix, and what do you do?
+
+<Hint>
+
+How many days are left after you subtract the average? What does that say about the number of directions the table can see?
+
+</Hint>
+
+<Solution>
+
+After the average is taken out, 250 days span at most 249 directions. So at least 251 eigenvalues are zero. The table cannot be inverted, and there are mixes with no risk at all on paper. A program that uses a substitute for the inverse will pick one of these, or something close to one.
+
+What to do, in the order I would try it:
+
+1. Shrink towards a simple target, with a share learned from the data.
+2. Use a factor model: a few common directions, plus the own variance of each share.
+3. Limit the weights, for example no short positions and at most 2% in a share.
+4. Test on days that were not used, against equal weights.
+
+A strong answer adds why a longer sample is not a full cure: it reduces luck, but the older days come from a different market.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Shrinking is a limit on the weights">
+
+Show that the safest mix under $(1-\delta)S + \delta m I$, with $0 < \delta < 1$, is the mix that minimises
+
+$$
+w^\top S\,w + c\sum_i w_i^2
+$$
+
+among weights that add up to 1, and find $c$. What does the second term punish? Which mix has the smallest possible value of it?
+
+<Hint>
+
+Write out $w^\top\bigl((1-\delta)S + \delta m I\bigr)w$ and take $(1-\delta)$ out as a factor.
+
+</Hint>
+
+<Solution>
+
+$$
+\frac{w^\top\hat\Sigma\,w}{1-\delta} = w^\top S\,w + \frac{\delta m}{1-\delta}\sum_i w_i^2.
+$$
+
+Dividing by $1 - \delta$ changes no ranking, because it is positive and the same for all weights, so both searches have the same winner, with $c = \delta m/(1-\delta)$. At $\delta = 30\%$, $c = 0.43\,m$.
+
+The second term punishes large weights, long or short. Among weights that add up to 1 it is smallest for equal weights: with $a = 1/p$, $\sum(w_i - a)^2 = \sum w_i^2 - 1/p \ge 0$. So shrinkage charges a price for moving away from equal weights, and the mix moves away only where the data give a strong enough reason.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.12" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The number of pairs** grows with the square of the number of shares. The data do not.
+- **A search uses the errors.** The safest mix has too little risk on paper and too much in truth. For normal days the variances are $\frac{n-p}{n-1}$ and $\frac{n-2}{n-p-1}$ times the lowest possible one, on average.
+- **Shrinkage** mixes the estimate with a simple target. The best share to replace is luck divided by luck plus difference.
+- **The plain target** pulls all own values towards their average, so no direction looks free of risk.
+- **Quote only the risk on new days.** Even a shrunk table promises too little for a mix that was chosen with it.
+
+This lesson builds on 0.7 and 3.8 (own values) and on 3.4 (weights for a prior and for data). Lesson 18.2 uses the table to build portfolios, and 18.5 adds the errors of expected returns.
+
+<FinishLesson id="3.12" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

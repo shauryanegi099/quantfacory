@@ -1,0 +1,633 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You and your flatmate play one game of table tennis every evening and keep the score on the kitchen door. You are equally good. After a thousand evenings, how far apart are you, and how often has the lead changed hands?
+
+</Question>
+
+<Intuition title="Nothing pulls the score back">
+
+<SceneBySlug slug="score-on-the-door" />
+
+A win moves the score one up, a loss one down. Every evening starts from where the last one ended. That is all there is to a <Term id="random-walk">random walk</Term>.
+
+Because you are equally good, most people expect a close race: a score near level, and a lead that changes all the time. Both are wrong. The score wanders off, and then it stays away for months. For the lead to change, the score must first come all the way back. And nothing calls it back. From 20 games up, the next game is won or lost with the same chances as the first one.
+
+So long runs in the lead are what chance looks like. They need no skill, no form and no confidence.
+
+This lesson is about how far such a score wanders, and what it can and cannot tell you. The same picture, with the steps made very small, is the model for prices in much of the rest of this course.
+
+</Intuition>
+
+<RealWorld title="A thousand evenings, in numbers">
+
+After 1,000 evenings one of you has won 516 games and the other 484. The gap is 32. Is the winner the better player?
+
+The typical gap between two equal players is $\sqrt n$ after $n$ games. We derive this below. So a gap of 32 is an ordinary result of luck alone.
+
+| Games | Typical gap | As a share of the games |
+|---:|---:|---:|
+| 10 | 3.2 | 32% |
+| 100 | 10 | 10% |
+| 1,000 | 31.6 | 3.2% |
+| 10,000 | 100 | 1% |
+
+Read the two columns against each other. The gap **grows**, and its share of the games **shrinks**. The law of large numbers (lesson 2.13) is about the last column: the share of games you win settles at one half. It never promised that the score would be level.
+
+Now look at the lead. In 1,000 games the score is level about 24 times on average, and the lead changes hands about 12 times. In half of all pairs, one of the two is ahead for at least 85% of the evenings. In 29% of pairs it is at least 95%. That player will have a theory about why.
+
+</RealWorld>
+
+<Maths title="How far, how often level, and who leads">
+
+<Statement kind="Definition" name="Simple random walk">
+
+Let $X_1, X_2, \dots$ be independent, each $+1$ with probability $p$ and $-1$ with probability $q = 1-p$. The simple random walk is
+
+$$
+S_0 = 0, \quad S_n = X_1 + X_2 + \cdots + X_n.
+$$
+
+It is called fair, or symmetric, if $p = \tfrac12$.
+
+</Statement>
+
+$X_i$ is the result of game $i$, and $S_n$ is the score after $n$ games. A random quantity that is followed over time is called a <Term id="random-process">random process</Term>, and this is the first one of the course. Two properties make it easy to work with. The steps are independent. And the future depends on the past only through the score now: how you got to $+20$ does not matter.
+
+### How far
+
+<Derivation>
+
+<Step>
+
+**One step.**
+
+$$
+\begin{aligned}
+\mathbb E[X_i] &= p - q \\
+\operatorname{Var}(X_i) &= 1 - (p-q)^2 = 4pq
+\end{aligned}
+$$
+
+<Why>
+
+$X_i^2$ is always 1, so $\mathbb E[X_i^2] = 1$. The variance is this minus the square of the average. And $1 = (p+q)^2$, so $1 - (p-q)^2 = (p+q)^2 - (p-q)^2 = 4pq$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add $n$ of them.**
+
+$$
+\begin{aligned}
+\mathbb E[S_n] &= n\,(p-q) \\
+\operatorname{Var}(S_n) &= 4pq\;n
+\end{aligned}
+$$
+
+<Why>
+
+Averages always add. Variances add because the steps are independent (lesson 2.4).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The fair case.** For $p = \tfrac12$ the average is 0 and the standard deviation is $\sqrt n$.
+
+<Why>
+
+$4 \times \tfrac12 \times \tfrac12 = 1$, so the variance is $n$. By the central limit theorem (lesson 2.14), $S_n/\sqrt n$ is close to a standard normal for large $n$. So about 95% of the scores lie within $1.96\sqrt n$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For risk managers this is the <Term id="square-root-rule">square-root-of-time rule</Term>: **four times as long, twice as far.**
+
+### How often level
+
+After an odd number of games the score cannot be 0. After $2m$ games it is 0 if exactly $m$ were won. For a fair walk,
+
+$$
+u_{2m} = \mathbb P(S_{2m} = 0) = \binom{2m}{m}\frac1{4^m} \approx \frac1{\sqrt{\pi m}}.
+$$
+
+The binomial coefficient counts the orders of $m$ wins and $m$ losses, and each order has probability $1/4^m$. The approximation is the height of the bell curve at its middle, times 2, because the possible scores are 2 apart. (Its proof uses Stirling's formula for factorials. For $m = 500$ it is right to three digits: 2.5%.)
+
+<Statement kind="Theorem" name="Number of ties">
+
+The average number of times that a fair walk is level during steps 1 to $2m$ is
+
+$$
+(2m+1)\,u_{2m} - 1 \approx 2\sqrt{m/\pi}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Count with indicators.** The number of ties is a sum of yes-or-no questions, "level after $2k$ games?", so its average is
+
+$$
+u_2 + u_4 + \cdots + u_{2m}.
+$$
+
+<Why>
+
+This is the indicator trick of lesson 2.4. The ties depend on each other, and for the average that does not matter.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**From one term to the next.**
+
+$$
+(2m+2)\,u_{2m+2} = (2m+1)\,u_{2m}
+$$
+
+<Why>
+
+Divide the two binomial formulas: $u_{2m+2}/u_{2m} = \frac{(2m+2)(2m+1)}{4(m+1)^2} = \frac{2m+1}{2m+2}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The formula holds for $m = 0$ and passes from $m$ to $m + 1$.**
+
+$$
+\begin{aligned}
+&(2m+1)\,u_{2m} - 1 + u_{2m+2} \\
+&= (2m+3)\,u_{2m+2} - 1
+\end{aligned}
+$$
+
+<Why>
+
+For $m=0$ there are no games and $1 \times 1 - 1 = 0$ ties. Adding the next term of the sum to the formula for $m$ gives, by the step before, the formula for $m+1$. So it holds for every $m$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In 1,000 games: $1{,}001 \times 0.025225 - 1 = 24.25$ ties. In 10,000 games there are 78.8. **Ten times the games bring only about three times the ties.** At a tie, the next game goes either way, so about half of the ties turn into a change of the lead.
+
+<Statement kind="Theorem" name="A fair walk always comes back">
+
+A fair simple random walk returns to 0 with probability 1, and so it returns infinitely often. The average waiting time for the return is infinite. If $p \ne \tfrac12$, the walk returns with probability $1 - \lvert p-q\rvert < 1$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Count the returns.** Let $f$ be the probability of ever returning. If $f < 1$, the average number of returns is
+
+$$
+f + f^2 + f^3 + \cdots = \frac{f}{1-f},
+$$
+
+a finite number.
+
+<Why>
+
+After a return, the walk starts again as if new. So it returns at least twice with probability $f \times f$, and so on. The average of a count is the sum of the chances that it is at least 1, at least 2, and so on.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For a fair walk this number is infinite.** So $f$ cannot be below 1.
+
+<Why>
+
+The average number of ties in the first $2m$ games grows like $2\sqrt{m/\pi}$, without limit. A finite total is impossible, so $f = 1$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Such a process is called <Term id="recurrent">recurrent</Term>. We proved the part about returning. That the average wait is infinite follows from lesson 4.2, and problem 5 deals with $p \ne \frac12$.
+
+### Who leads
+
+<Statement kind="Theorem" name="Arcsine law">
+
+In $2m$ fair games, count a game for the player who leads after it, or, if the score is then level, for the one who led before it. A given player then leads during exactly $2k$ games with probability $u_{2k}\,u_{2m-2k}$. As $m \to \infty$,
+
+$$
+\mathbb P(\text{lead share} \le x) \to \frac2\pi\arcsin\sqrt x.
+$$
+
+</Statement>
+
+We use this one without proof, and the Python section checks it on every possible sequence of 12 games. $u_{2k}\,u_{2m-2k}$ is largest for $k = 0$ and $k = m$. So the <Term id="arcsine-law">most likely shares are all and nothing</Term>, and the least likely one is half.
+
+</Maths>
+
+<Animation title="How long until skill shows?">
+
+Now let one player be a little better, with $p = 52\%$. The average lead grows like $n$, and luck grows like $\sqrt n$. Straight lines beat square roots, but not at once.
+
+<SceneBySlug slug="edge-against-luck" />
+
+The two meet where $n(p-q) = 1.96\sqrt{4pq\,n}$, which gives
+
+$$
+n = \frac{1.96^2 \times 4pq}{(p-q)^2}.
+$$
+
+The edge $p - q$ stands there as a **square**. Half the edge needs four times the games.
+
+</Animation>
+
+<QuantUse title="Holding a position for ten days">
+
+**A risk manager** knows that a position gains or loses 100,000 on a typical day. In a crisis it takes ten days to sell. What is a typical loss over the ten days?
+
+If the days are independent and equally wild, variances add:
+
+$$
+100{,}000 \times \sqrt{10} \approx 316{,}000.
+$$
+
+Not a million. Ten days of losses in a row are possible, but the days mostly cancel. This is how a one-day risk number is often turned into a longer one, and lesson 18.9 uses it.
+
+**A fund analyst** compares two funds and counts the days on which each did better. That count is the score on the kitchen door. With 1,000 days, a fund that has the better day 52% of the time is not ahead with a chance of 10.9%. With 51% it takes about 10,000 days, 40 years of trading, before 98 of 100 better funds are ahead.
+
+**An options quant** starts here for another reason. Make the steps smaller and more frequent, keep the variance per year fixed, and the walk turns into <Term id="brownian-motion">Brownian motion</Term>. Lesson 6.1 does this step. The $\sqrt n$ of this lesson becomes the $\sigma\sqrt T$ of the Black-Scholes formula.
+
+<InYourPapers>
+
+You will average a daily series before and after a date and compare the two. Suppose that this series were a random walk, with no event at all. Would the two averages be the same? How large could the difference be, and how would it change with a longer sample? What could you compute from your series to find out whether it wanders like a walk or keeps returning to a level?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that the square root changes">
+
+<Compare title="Which fund is better?">
+
+<Without>
+
+"Fund A has been ahead of fund B on 85% of the last 1,000 days. That is not luck. Move the money to A."
+
+</Without>
+
+<With>
+
+"Among pairs of equal funds, one leads at least 85% of the time in every second pair. Once I know the gap, the time in the lead adds nothing. And the gap is small: A won 516 days and B 484, which is one standard deviation. There is no reason to pay for a switch."
+
+</With>
+
+</Compare>
+
+<Compare title="How large a cushion?">
+
+<Without>
+
+"It moves 100,000 a day and we are stuck with it for 25 days. That is a loss of 2.5 million. We cannot take this position."
+
+</Without>
+
+<With>
+
+"Over 25 independent days the typical move is $100{,}000 \times \sqrt{25} = 500{,}000$, and 95% of the results lie within 980,000. We have 1 million set aside for it, so take the position. Before I sign, I want to know whether losses follow losses, because then the rule is too kind."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is the fund that leads the better one?">
+
+<ModelStep step="modelling">
+
+<Look at="score-on-the-door" step={1} />
+
+We are modelling the score between two funds: days on which A did better, minus days on which B did. The decision is whether to move money to the one that has led most of the time.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Who does better today says next to nothing about who does better tomorrow.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The chance of a better day stays the same for years. Managers change, and so do markets.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All days count the same. A fund can win most days by a little and lose a lot on the others.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_n &= X_1 + \cdots + X_n \\
+\text{lead share} &= \frac1n\,\#\{i \le n : S_{i-1} + S_i > 0\}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X_i$ | $+1$ if A has the better day, $-1$ if B has | days | random |
+| $p$ | Chance that A has the better day | none | 0.50 |
+| $n$ | Length of the record | days | 1,000 |
+| $S_n$ | Days won minus days lost | days | random |
+
+$\#$ means "the number of". $S_{i-1}$ and $S_i$ are neighbours, so their sum is above zero exactly when A leads after day $i$ or, if it is level then, led before it.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`S_n = \htmlData{term=add}{\sum_{i=1}^n}\; \htmlData{term=step}{X_i}`,
+    String.raw`\text{lead share} = \htmlData{term=mean}{\frac1n\,\#}\{\,i : \htmlData{term=side}{S_{i-1} + S_i > 0}\,\}`,
+  ]}
+  terms={[
+    { id: 'step', label: 'Steps of +1 or −1' },
+    { id: 'add', label: 'Running sum' },
+    { id: 'side', label: 'A leads on day i' },
+    { id: 'mean', label: 'Share of days' },
+  ]}
+  lines={[
+    { code: 'u = rng.random((pairs, n))' },
+    { code: 'X = np.where(u < p, 1, -1)', term: 'step' },
+    { code: 'S = X.cumsum(axis=1)', term: 'add' },
+    { code: 'leads = S + before > 0', term: 'side' },
+    { code: 'share = leads.mean(axis=1)', term: 'mean' },
+  ]}
+/>
+
+`cumsum` keeps the running total after every step, so one call turns results into a whole path. `before` is the same table moved one day to the right, with a 0 for the start.
+
+<PythonCell cell={cells.walk} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three facts from the maths section, and for the last one no simulation at all: a list of all walks of 12 steps.
+
+<PythonCell cell={cells.check} before={[cells.walk]} />
+
+The first two agree within one standard error. The third agrees exactly. Leading for all 12 steps or for none has a chance of 22.6% each, and leading for half of them 9.8%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How long must the record be before the better fund is ahead?
+
+<PythonCell cell={cells.sensitivity} before={[cells.walk]} />
+
+**The edge matters most, because it counts twice.** From 51% to 52%, the time needed falls from 40 years to 10. At 52%, the chance of being misled falls only from 28% after one year to 11% after four.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Is a price a random walk? If it is, the variance over $k$ days is $k$ times the variance of one day. The ratio of the two is the <Term id="variance-ratio">variance ratio</Term>, and it should be near 1. To see how near, the cell shuffles the days 400 times. Shuffling keeps every move and destroys every memory. The moves are <strong>synthetic</strong>. You can load your own prices instead.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.walk, cells.sensitivity]} />
+
+- The ratios are 1.05, 1.02 and 0.99. All lie well inside the range that shuffled days give. As far as direction goes, nothing here speaks against a random walk.
+- The range gets wide quickly. For 60-day moves it runs from 0.65 to 1.35, because eight years hold only 33 separate stretches of 60 days. A ratio of 1.3 would prove nothing.
+- The last line is what the walk fails to explain. The *size* of a move is linked to the size of the one before, 0.35 against a range of ±0.04. The right-hand chart shows it as waves. Lesson 3.11 has models for them.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the square root** for the typical gap between two equals, and for risk over longer periods if the days are unlinked.
+
+**Do not trust the time in the lead.** It feels like a thousand observations, and it is worth about one.
+
+**What I would do differently because of this:** I look at the gap in standard deviations and never at how long it has lasted. Before I scale up a risk number, I compute the variance ratio.
+
+<SaveModel id="4.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.1 The simple random walk" file="4-1-random-walk" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the square root is the wrong rule">
+
+<SceneBySlug slug="steps-that-remember" />
+
+<Look at="steps-that-remember" step={0}>
+
+**Steps that are taken back.** Trades happen at the buying price or at the selling price, so quoted trades bounce between the two. One-minute moves then look large, and part of that is bounce. Scale them up to a day and you overstate the risk. It looks like a variance ratio below 1.
+
+</Look>
+
+<Look at="steps-that-remember" step={2}>
+
+**Steps that continue.** When a move makes another one in the same direction more likely, losses add up in place of cancelling. The rule then understates the risk of a long holding period.
+
+</Look>
+
+**Steps of changing size.** If the steps are unlinked but their variance changes, the variances still add. But then $\sqrt{10}$ times today's typical move can be far off, because the next ten days may be far wilder than today.
+
+**One step that is larger than all the others.** A crash is not a sum of many small steps. Lesson 4.4 builds the process for such events.
+
+**A walk can go below zero.** A share price cannot. So the usual model lets the *logarithm* of the price walk (lessons 0.1 and 8.2).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The bike station">
+
+At a bike station, each customer either takes a bike or brings one back, with equal chances and independently. How large is the typical change in the number of bikes after 400 customers? How often is the change larger than 40, up or down? How often is the station exactly where it started?
+
+<Hint>
+
+The change is a fair walk with $n = 400$. For the last question use $1/\sqrt{\pi m}$ with $2m = 400$.
+
+</Hint>
+
+<Solution>
+
+The standard deviation is $\sqrt{400} = 20$ bikes. A change beyond 40 is more than 2 standard deviations, and the normal curve gives it a chance of 4.6%. The exact chance is 4.0%, because the change moves in steps of 2 and must be 42 or more.
+
+That is the change at the end. On the way, the station goes beyond 40 about twice as often, in 8% of such runs of 400 customers. So with 40 bikes and 40 free places at the start, that is how often it needs a van that moves bikes around.
+
+Exactly level: $1/\sqrt{200\,\pi} = 4.0\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long until 51% shows?">
+
+One player wins 51% of the games. After how many games is their expected lead equal to 2 standard deviations? And with 55%? At one game an evening, is either of them likely to find out?
+
+<Hint>
+
+Set $n(p-q) = 2\sqrt{4pq\,n}$ and solve for $n$.
+
+</Hint>
+
+<Solution>
+
+$$
+n = \frac{4 \times 4pq}{(p-q)^2}
+$$
+
+For 51% that is $4 \times 0.9996/0.0004 = 9{,}996$ games, more than 27 years of evenings. For 55% it is $4 \times 0.99/0.01 = 396$ games, a little over a year.
+
+The edge is five times as large, and the wait is 25 times as short.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `lead_changes(results)`. It takes a list of $+1$ and $-1$ and returns how often the lead passes from one side to the other.
+
+<PythonCell cell={cells.changes} />
+
+<Hint>
+
+First the running score with `np.cumsum`. Nobody leads at 0, so drop the zeros. Then compare the sign of each remaining score with the next one.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.changes.solution} />
+
+`score[score != 0]` keeps only the entries that are not 0. Without this step, a score of 1, 0, 1 would count as two changes, although the same side leads before and after.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The same number of heads">
+
+You and I flip a fair coin 10 times each. What is the probability that we get the same number of heads? Find an answer that also works in your head for 100 flips each.
+
+<Hint>
+
+Turn it into a random walk. Give my heads a step up. What should your heads be?
+
+</Hint>
+
+<Solution>
+
+Let each of my heads be a step up and each of my tails a step down. For your coin do the opposite: heads down, tails up. All 20 steps are fair and independent. The walk ends at (my heads − my tails) − (your heads − your tails), which is twice the difference of our heads. So "same number of heads" is the same event as "level after 20 steps":
+
+$$
+\binom{20}{10}\frac{1}{4^{10}} = 17.6\%.
+$$
+
+In your head: $1/\sqrt{\pi m}$ with $m = 10$ is 17.8%. For 100 flips each it is $1/\sqrt{100\pi} \approx 5.6\%$.
+
+A strong answer says why the flip of your coin is allowed (a fair coin with its sides renamed is still a fair coin) and gives the approximation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The better player may never look back">
+
+Let $p \ne \frac12$. Show that the walk returns to 0 with probability $1 - \lvert p-q\rvert$. You may use $\sum_{k\ge0}\binom{2k}{k}x^k = 1/\sqrt{1-4x}$ for $0 \le x < \frac14$. A player with $p = 0.52$ starts today. What is the chance that the score is never level again?
+
+<Hint>
+
+The chance of being level after $2k$ games is now $\binom{2k}{k}(pq)^k$. Add them up to get the average number of returns, and compare with $f/(1-f)$.
+
+</Hint>
+
+<Solution>
+
+With $x = pq$, which is below $\frac14$ when $p \ne \frac12$, the average number of returns is
+
+$$
+\begin{aligned}
+\sum_{k \ge 1}\binom{2k}{k}(pq)^k &= \frac1{\sqrt{1-4pq}} - 1 \\
+&= \frac1{\lvert p-q\rvert} - 1,
+\end{aligned}
+$$
+
+because $1 - 4pq = (p-q)^2$. The derivation above says that this equals $\frac f{1-f} = \frac1{1-f} - 1$. So $1 - f = \lvert p - q\rvert$.
+
+For $p = 0.52$ the chance of no return is 4%. In 96 of 100 cases, the better player will be back at level at least once, and on average it happens 24 times. A lead that has gone is no proof that there was no skill.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The walk:** independent steps of one up or one down, added up. The future depends on the past only through where you are.
+- **Edge and luck:** the average grows with $n$, the standard deviation with $\sqrt n$. For a fair walk it is exactly $\sqrt n$.
+- **The lead:** in a fair game one side often leads most of the time. Once you know the gap, the time in the lead adds nothing.
+- **Returning:** a fair walk comes back with certainty, but you cannot wait for it. A walk with an edge may never come back.
+- **The test:** the variance over $k$ days divided by $k$ times the variance of one day is 1 for a random walk.
+
+This lesson builds on 2.14 (central limit theorem). Next, 4.2 puts a floor under the walk and asks who hits it. Lesson 4.6 uses the fair walk as its first martingale, 6.1 turns it into Brownian motion, and 6.6 returns to the arcsine law's relatives in continuous time.
+
+<FinishLesson id="4.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

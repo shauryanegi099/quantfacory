@@ -1,0 +1,564 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You put 200 aside every month for thirty years. How much of the money at the end did you pay in, and how much did time add? And how do you explain the task to a machine that takes every word literally?
+
+</Question>
+
+<Intuition title="One line at a time">
+
+A program is a list of instructions. The computer reads the first line, does it, and forgets the line. Then it reads the next one. It never looks ahead, and it never asks what you meant.
+
+What it does remember is values, and it finds them again by name. Such a name is called a <Term id="variable">variable</Term>. Think of a box with a label on it. The label says "balance", and in the box there is a number. Later you can put another number into the same box.
+
+That is enough for a savings account. A month always goes the same way: work out the interest, add it, add the deposit. If you can describe one month, a computer can do 360 of them. Repeating a block of instructions is called a <Term id="loop">loop</Term>.
+
+<SceneBySlug slug="loop-at-work" />
+
+Follow the box "balance" in the first step. Each month it is first read, to find the interest, and then changed twice. The value it holds at the end of one month is where the next month begins. The whole history of the account is in that one number.
+
+</Intuition>
+
+<RealWorld title="Two sisters">
+
+A made-up example, with numbers you can check. Mira saves 200 at the end of every month. Her account pays 5% a year, so $5\%/12 = 0.4167\%$ a month.
+
+| Month | Interest | Deposit | Balance |
+|---:|---:|---:|---:|
+| 1 | 0.00 | 200 | 200.00 |
+| 2 | 0.83 | 200 | 400.83 |
+| 3 | 1.67 | 200 | 602.50 |
+
+After a year she has 2,455.77. Only 55.77 of it is interest, because most of the money arrived late. It hardly seems worth the trouble. Then the years go by.
+
+| Years | Paid in | Balance |
+|---:|---:|---:|
+| 10 | 24,000 | 31,056 |
+| 20 | 48,000 | 82,207 |
+| 30 | 72,000 | 166,452 |
+| 40 | 96,000 | 305,204 |
+
+After thirty years 94,452 of the 166,452 is interest, and 60,245 of that was earned in the last ten years.
+
+Her older sister Lena began ten years before Mira. She paid 200 a month for those ten years and then never again. She left her 31,056 alone for the thirty years in which Mira was saving. Lena paid in 24,000 and has 138,752. Mira paid in three times as much and has 166,452. **Ten early years were worth 83% of thirty late ones.**
+
+</RealWorld>
+
+<Maths title="From one month to all of them">
+
+Let $B_k$ be the balance after $k$ months, $i$ the interest rate per month, and $d$ the deposit. One month is
+
+$$
+B_{k+1} = B_k\,(1 + i) + d.
+$$
+
+A rule that makes the next value from the last one is called a <Term id="recursion">recursion</Term>. It is what a loop does. Often you can also find a <Term id="closed-form">closed form</Term>, a formula that jumps to the end in one go. Then you have two ways to the same number, and each can check the other.
+
+<Statement kind="Theorem" name="Balance after n equal deposits">
+
+Let the rate $i$ be the same in every period, and let the deposit $d$ arrive at the end of each period. Then after $n$ periods
+
+$$
+B_n = B_0\,(1+i)^n + d\,\frac{(1+i)^n - 1}{i}
+$$
+
+if $i \ne 0$, and $B_n = B_0 + n\,d$ if $i = 0$.
+
+</Statement>
+
+$B_0$ is the money at the start, and $n$ is the number of deposits.
+
+<Derivation>
+
+<Step>
+
+**Follow each deposit on its own.** Write $q = 1 + i$.
+
+$$
+B_n = B_0\,q^n + d\,(q^{n-1} + \cdots + q + 1)
+$$
+
+<Why>
+
+The money at the start earns interest $n$ times, so it is multiplied by $q$ each time. The first deposit arrives after one period and earns $n-1$ times. The last one arrives at the very end and earns nothing. Interest on a sum is the sum of the interests, so the parts can be followed one by one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Call the bracket $S$ and multiply it by $q$.**
+
+$$
+\begin{aligned}
+S &= 1 + q + \cdots + q^{n-1} \\
+qS &= \phantom{1 + {}} q + \cdots + q^{n-1} + q^n
+\end{aligned}
+$$
+
+<Why>
+
+Each term moves up by one power. The two rows now have almost all terms in common.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.**
+
+$$
+qS - S = q^n - 1 \quad\Rightarrow\quad S = \frac{q^n - 1}{q - 1}
+$$
+
+<Why>
+
+Only the last term of the second row and the first of the first row are left. The division is allowed because $q - 1 = i$ is not zero. If $i = 0$, every term of $S$ is 1, and $S = n$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Put $S$ back and the theorem is there.
+
+### The same rule with other signs
+
+**A loan** is an account with a negative balance and payments that bring it to zero. Setting $B_n = 0$ gives the payment. You will do this in problem 3.
+
+**A fee** changes the growth. If a fund grows by $g$ a year and takes a fee of $f$, so that you get $g - f$, each year you have $\frac{1+g-f}{1+g}$ of what you would have had without the fee. After $n$ years a single investment has lost the share
+
+$$
+1 - \Bigl(\frac{1+g-f}{1+g}\Bigr)^{n}.
+$$
+
+</Maths>
+
+<Animation title="A small number, many times">
+
+A loop has no feeling for what is small. It does the same thing again, and small things done often become large.
+
+<SceneBySlug slug="small-fee" />
+
+Compare the solid curve on the right with the dashed line, which adds the fee up year by year. For the first ten years you can hardly tell them apart. Later the curve stays below the line, because each new fee is taken from money that earlier fees have already shrunk. The simple sum is a good first guess, and it is always too high.
+
+</Animation>
+
+<QuantUse title="A backtest is this loop">
+
+**A researcher** tests a trading idea on past prices. The program is called a backtest, and at its heart stands the savings account of this lesson:
+
+$$
+W_{k+1} = W_k\,(1 + R_k)(1 - c).
+$$
+
+$W_k$ is the wealth after $k$ days, $R_k$ the return of day $k$ before costs, and $c$ the cost of trading, as a share of the wealth. Suppose the idea earns 10% in a year before costs. It sells everything and buys something else once a day, and that costs $c = 0.05\%$ each time. A year has 252 trading days here, so the costs leave
+
+$$
+0.9995^{252} = 0.8816
+$$
+
+of the money. They take 11.8%. In all, $1.10 \times 0.8816 = 0.970$. An idea that earns 10% on paper loses 3%.
+
+**A pension fund** uses the theorem in the other direction. It knows what it must pay out in thirty years, and asks which deposit gets it there. The deposit is a division. The rate that gets it there has no formula, and lesson 1.8 finds it by searching.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="How often does it run?">
+
+<Compare title="Choosing a fund">
+
+<Without>
+
+"Both funds hold the same shares. One costs 1% a year. I will pay in 72,000 over thirty years, and 1% of that is 720. The app of the expensive fund is much nicer. I take that one."
+
+</Without>
+
+<With>
+
+"The fee is charged in every one of the thirty years, on everything I have by then. I end with 138,810 and not 166,452. The nice app costs 27,642, or 16.6% of the result. I take the cheap fund."
+
+</With>
+
+</Compare>
+
+It is less than the 25% of the animation, because most of the deposits come later and pay the fee fewer times.
+
+<Compare title="Launching a strategy">
+
+<Without>
+
+"The backtest earns 10% a year. Costs are 0.05% per trade, which is next to nothing. Trade it daily, so that we never miss a signal."
+
+</Without>
+
+<With>
+
+"At one full trade a day, 0.05% runs 252 times and takes 11.8%. We would lose 3% a year. Once a week the costs run 52 times and leave $0.9995^{52} = 0.9743$. If the idea still earns 10% at that pace, 7.2% is left. Test it weekly before anybody trades it daily."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: teach the account to a computer">
+
+In module 0 most of the code was there already. From here on you learn to write it, so every word is explained where the model needs it, also those you have seen before. Press **Run** in each cell. Then change a number and run it again. You cannot break anything.
+
+Sooner or later an error message will stand below a cell. That happens to everybody who writes programs. It names a line, so look there first, and then at the line above. Most often a name is misspelled, a bracket or a colon is missing, or the line begins at the wrong place. Correct one thing and run the cell again. If you are lost, **Reset** brings the original back.
+
+<ModelStep step="modelling">
+
+We are modelling the balance of a savings account over many years. The decision is where to save and for how long. So we care most about *differences*: with a fee and without, ten years earlier or later.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Interest is added once a month, before the new deposit. Your contract may say something else, and it is one line of code to change.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The deposit arrives every month. Over thirty years there will be months without one.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rate never changes. We test in step 7 what happens when it does.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Money keeps its value. If prices rise by 2% a year, 166,452 in thirty years buys what 91,893 buys today.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+i &= r/12 \\
+B_{k+1} &= B_k\,(1 + i) + d
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value | Code |
+|---|---|---|---:|---|
+| $B_k$ | Balance, month $k$ | currency | answer | `balance` |
+| $d$ | Deposit | currency | 200 | `deposit` |
+| $r$ | Interest rate | per year | 0.05 | `rate` |
+| $i$ | Interest rate | per month | 0.004167 | `i` |
+| $n$ | Number of deposits | none | 360 | `360` |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+**Names and numbers.** The line `rate = 0.05` stores 0.05 under the name `rate`. The sign `=` is not an equation. It means: work out the right side, then store it under the name on the left. So `balance = balance * (1 + i) + deposit` makes sense. It reads the old balance, works out the new one, and stores it under the same name.
+
+`*` is times, `/` is divided by, and `**` is "to the power of". `print(…)` shows something on the screen. Text stands in quotation marks, and commas separate the things to show.
+
+<PythonCell cell={cells.names} />
+
+The last digits of 602.50347 come from interest that is not rounded to whole cents. A real bank rounds.
+
+**A loop.** Nobody wants to write that line 360 times. `for month in range(360):` runs the block below it 360 times. `range(360)` counts 0, 1, 2 and so on up to 359. That is 360 numbers, and 360 itself is not one of them. The animation writes `range(1, 13)`, which starts at 1 and stops before 13.
+
+Which lines are repeated? The ones that are moved to the right by four spaces. The first line back at the left edge runs once, when the loop is finished.
+
+<PythonCell cell={cells.loop} before={[cells.names]} />
+
+The `f` before the quotation mark lets you put a value or a small calculation into the text, inside curly brackets. After the colon you say how it should look. `12,.2f` means: twelve places wide, commas between the thousands, two digits after the point.
+
+Here is the formula beside its code. Point at a piece to see its partner.
+
+<EquationCode
+  tex={[
+    String.raw`i = \htmlData{term=monthly}{r/12}`,
+    String.raw`B_0 = \htmlData{term=start}{0}`,
+    String.raw`\htmlData{term=next}{B_{k+1}} = \htmlData{term=grow}{B_k\,(1 + i)} + \htmlData{term=add}{d}`,
+  ]}
+  terms={[
+    { id: 'monthly', label: 'Interest rate per month' },
+    { id: 'start', label: 'Empty at the start' },
+    { id: 'grow', label: 'Old balance with interest' },
+    { id: 'add', label: 'The deposit' },
+    { id: 'next', label: 'New balance' },
+  ]}
+  lines={[
+    { code: 'i = rate / 12', term: 'monthly' },
+    { code: 'balance = 0', term: 'start' },
+    { code: 'for month in range(360):' },
+    { code: '    grown = balance * (1 + i)', term: 'grow' },
+    { code: '    new = grown + deposit', term: 'add' },
+    { code: '    balance = new', term: 'next' },
+  ]}
+/>
+
+**A function.** To compare two accounts we would have to copy the loop and change a number. It is better to give the loop a name and leave the numbers open. That is a <Term id="python-function">function</Term>. `def` starts it, the names in brackets are its inputs, and `return` gives the answer back. An input such as `rate=0.05` has a value that is used if you do not say anything else.
+
+Writing a function runs nothing. It runs when you call it, as in `final_balance(rate=0.04)`. With empty brackets, every input keeps its usual value. The names inside belong to the function alone: its `balance` is not the one of the cell above.
+
+The text between three quotation marks says what the function is for, and Python does nothing with it. `round` gives a whole number, because `range` accepts no other.
+
+<PythonCell cell={cells.account} before={[cells.names, cells.loop]} />
+
+The last lines are Lena's account. The answer of one call goes into the next one as its `start`. Nothing had to be written twice.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A program that runs is not yet a program that is right. Compare it with cases you know. Two of them need no computer: after one month only the deposit is there, and without interest the balance is 360 times 200. The others are compared with the theorem.
+
+`if i == 0:` runs its block only if the condition is true. Two equal signs ask a question. One gives an order. A `return` ends the function at once, so after the first one the lines below it are not reached.
+
+`cases` is a **list**, written in square brackets, and the loop takes its items one after the other. Here each item is a group of three numbers, and `for d, r, y in cases` gives each of the three a name. `final_balance(d, r, y)` hands them over in the order in which the function lists its inputs. `abs` drops the sign of a number, and `max` picks the largest. In the curly brackets, `.3g` keeps three digits, and `+.1e` shows the sign and uses powers of ten.
+
+<PythonCell cell={cells.check} before={[cells.names, cells.loop, cells.account]} />
+
+`+5.8e-10` is a short way to write 0.00000000058. The two ways agree to 14 digits, and yet the last line says that they are not equal. A computer keeps about 16 digits of a number and rounds the rest away. The loop and the formula round at different places. So **never ask whether two computed numbers are equal. Ask whether their difference is tiny.** Lesson 1.3 is about these last digits.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now change one input at a time and leave the others alone. `import matplotlib.pyplot as plt` loads a package, which is code that others have written, under the short name `plt`. A point means "belonging to": `plt.show()` is the `show` of that package. The lines from `fig, axes` on draw three charts side by side. Lesson 1.5 explains such lines, and until then you can copy them.
+
+`by_deposit = []` makes an empty list, and `append` puts one more item at its end. The line with `for` inside square brackets does the same thing in one go.
+
+<PythonCell cell={cells.sensitivity} before={[cells.names, cells.loop, cells.account, cells.check]} />
+
+The first chart is a straight line: three times the deposit gives three times the money. The other two bend upwards. Twice the years give 3.7 times the money. **Of the things you can decide, the years matter most.** The rate has a large effect too, but you do not choose it. What you do choose is the fee, which is a piece of the rate.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A saver has a bank statement with 120 balances and has forgotten the rate. The program below tries 161 rates and keeps the one whose account comes closest to the statement. The statement is <strong>synthetic</strong>, so we know the truth: the bank paid 5% for five years and then cut the rate to 2%.
+
+`import numpy as np` loads a package for numerical work, under the short name `np`. We only need its random numbers and its standard deviation `np.std` here, and lesson 1.2 is about the rest. `default_rng(seed=5)` makes a source of random numbers, and the same seed always gives the same ones.
+
+Three short forms are new. `0.05 if month < 60 else 0.02` is 0.05 in the first 60 months and 0.02 after that. `best, smallest = 0, misfit(0, balances)` fills two names in one line. And `.2%` writes 0.0295 as 2.95%.
+
+<PythonCell cell={cells.fit} before={[cells.names, cells.loop, cells.account, cells.check, cells.sensitivity]} />
+
+- The best single rate is 2.95%. When the statement is made again with other random deposits, about 95 of 100 results lie within ± 0.21%.
+- **Neither 5% nor 2% is inside that range.** The spread only knows about the luck in the deposits. It cannot know that the question "which one rate?" was wrong.
+- The chart does know. If only luck were left, the misses would be far smaller and wander around zero. Here they climb for five years to 539 and then fall. A pattern in the misses means that the model lacks something, and the peak shows when it happened.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust comparisons.** The cost of a fee, or of starting ten years later, holds for a wide range of rates.
+
+**Do not trust the final amount.** It assumes one rate for thirty years, and the misses in step 7 show what a single change does.
+
+**What I would do differently because of this:** ask of every small percentage how many times it will be applied. And test each new program on one case that I can do in my head.
+
+<SaveModel id="1.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.1 Variables, functions and loops: the compound interest model" file="1-1-compound-interest" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four mistakes that raise no alarm">
+
+**A percentage typed as a number.** Write `rate = 5` where you meant `0.05`, and the program answers with a number of 58 digits. No warning appears. The computer did what you said. Only you know that the answer is absurd, so look at every answer and ask whether it can be true.
+
+**One round too many.** With `range(361)` there is one more deposit and one more month of interest, and the answer is 893.55 too high. That is half a percent, small enough to be missed. The case with one month finds it at once, because it shows two deposits.
+
+**A line in the wrong place.** If the deposit line is not indented, it is not in the loop. It runs once, at the end, and the balance is 200 after thirty years. In Python the empty space at the left is part of the meaning.
+
+**Dividing by zero.** The formula has $i$ below the line. At a rate of zero Python stops with `ZeroDivisionError`. The loop has no such trouble. The formula is not wrong there, it was never meant for that case: the theorem says $i \ne 0$. Conditions of a theorem turn into `if` lines in a program.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Be the computer">
+
+What does this program print? Work it out on paper, one line at a time, with a box for each name.
+
+```python
+total = 0
+for k in range(5):
+    total = total + k
+print(total)
+```
+
+What would it print if the last line were indented by four spaces?
+
+<Hint>
+
+Write down the values that `k` takes. The first one is not 1.
+
+</Hint>
+
+<Solution>
+
+`k` takes the values 0, 1, 2, 3, 4. So `total` is 0, 1, 3, 6, 10, and the program prints 10. If you said 15, you counted 1 to 5.
+
+With the last line indented, it belongs to the loop and runs in every round. It prints five lines: 0, 1, 3, 6, 10.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `months_to_goal(goal, deposit, rate)`. It gives back the number of monthly deposits until the balance reaches the goal. You do not know in advance how many rounds you need, so `for` with a fixed number will not do. Use `while`: the block under `while balance < goal:` is repeated for as long as the condition is true.
+
+The line `raise NotImplementedError` only says that nothing is written yet. Put your own lines in its place. The underscore in `100_000` is there for the eye, and Python reads 100000.
+
+The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.goal} />
+
+<Hint>
+
+You need two names before the loop starts, one for the balance and one for the count. Both change inside the loop.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.goal.solution} />
+
+It takes 271 deposits, which is 22 years and 7 months. One deposit earlier there are 99,505 in the account.
+
+A `while` loop can run for ever, for example if the deposit is 0. If a cell does not stop, press Stop and look at the condition.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A loan for an oven">
+
+A bakery borrows 12,000 for an oven, at 6% a year with interest added every month. It pays back the same amount at the end of each month for three years. How much is it, and what does the loan cost in all?
+
+<Hint>
+
+Treat the debt as an account that starts at $B_0 = 12{,}000$, with a deposit of $-a$ every month. After 36 months the balance must be zero.
+
+</Hint>
+
+<Solution>
+
+The monthly rate is $i = 0.005$. The theorem with $d = -a$ and $B_{36} = 0$ gives
+
+$$
+\begin{aligned}
+0 &= B_0\,(1+i)^{n} - a\,\frac{(1+i)^{n} - 1}{i} \\
+a &= \frac{B_0\,i}{1 - (1+i)^{-n}}
+\end{aligned}
+$$
+
+For the second line, solve for $a$ and divide the top and the bottom by $(1+i)^n$. With the numbers: $a = \frac{60}{1 - 1.005^{-36}} = 365.06$.
+
+In all the bakery pays $36\,a = 13{,}142.28$, with $a$ not rounded. The part above 12,000 is 1,142.28. A first guess of 6% for three years would be 2,160. It is about half of that, because the debt shrinks all the time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Two ways to pay a manager">
+
+You invest 10,000 for twenty years, and the investment grows by 7% a year before fees. Manager A takes 2% of your money every year, so you get 5%. Manager B takes nothing until the end, and then 20% of the profit. Whom do you choose? When would you change your mind?
+
+<Hint>
+
+Work out the final amount for each. Then ask the same question for an investment that does not grow at all.
+
+</Hint>
+
+<Solution>
+
+A leaves you $10{,}000 \times 1.05^{20} = 26{,}533$.
+
+B: the investment grows to $10{,}000 \times 1.07^{20} = 38{,}697$. The profit is 28,697, and you keep 80% of it. You end with 32,957.
+
+B is better by more than 6,000, although "20%" sounds ten times worse than "2%". The 2% runs twenty times, on the whole sum. The 20% runs once, on the profit.
+
+A strong answer goes on. Without growth, A still takes $1 - 0.98^{20} = 33\%$ and B takes nothing. Only above a growth of about 80% a year does it turn around. There the 2% is small beside the growth and takes less than 20% in all, while almost the whole sum is profit for B. And B has a reason to take risks with your money: B shares in the gains and not in the losses. That is a <Term id="payoff">payoff</Term> with a corner in it, and module 11 puts a price on such things.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Halfway there?">
+
+A loan $L$ is paid back in $n$ equal payments, with interest $i > 0$ per month. Show that after half of the payments **more than half** of the loan is still owed, whatever the rate. How much is it for a house loan over 30 years at 5%?
+
+<Hint>
+
+What is owed after $k$ payments is the loan that the remaining $n-k$ payments could pay off. Use the formula from problem 3 the other way round, with $v = (1+i)^{-1}$.
+
+</Hint>
+
+<Solution>
+
+From problem 3, $n$ payments of $a$ pay off $L = a\,\frac{1 - v^{n}}{i}$. After $n/2$ payments there are $n/2$ left, and they can pay off $a\,\frac{1 - v^{n/2}}{i}$. The share still owed is
+
+$$
+\begin{aligned}
+\frac{1 - v^{n/2}}{1 - v^{n}} &= \frac{1 - v^{n/2}}{(1 - v^{n/2})(1 + v^{n/2})} \\
+&= \frac{1}{1 + v^{n/2}}.
+\end{aligned}
+$$
+
+Since $i > 0$, $v^{n/2}$ is less than 1, so the share is more than one half.
+
+For 360 payments at $0.05/12$ a month, $v^{180} = 0.473$ and the share is $1/1.473 = 68\%$. After fifteen years of payments, about two thirds of the debt is still there. The early payments are mostly interest.
+
+You can check it with a loop: start with the loan, and let the deposit be $-a$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A variable** is a name for a value. `x = x + 1` works out the right side and stores it under the same name.
+- **A loop** repeats the indented block. `range(n)` counts from 0 to $n-1$.
+- **A function** is a piece of code with open inputs. Write it once and call it often.
+- **One month:** $B_{k+1} = B_k(1+i) + d$. **All of them:** $d\,\frac{(1+i)^n - 1}{i}$ if you start from zero.
+- **Small percentages** are harmless once and serious when they run in a loop. Ask how many times.
+- **Check every program** on a case you can do in your head.
+
+This lesson builds on 0.1 (compounding). Lesson 1.2 does whole columns of numbers at once, without a loop. Lesson 1.3 looks at the digits that get lost, and 1.8 finds the rate that reaches a given goal.
+
+<FinishLesson id="1.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

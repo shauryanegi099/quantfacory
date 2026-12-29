@@ -1,0 +1,594 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The same index, the same day. An option 3% below the forward has an implied volatility of 15.6% if it expires in a week, and 14.5% if it expires in three months. Which of the two expiries has the steeper smile?
+
+</Question>
+
+<Intuition title="How far is ten kilometres?">
+
+It depends on who travels. For a person on foot it is a morning, for a van it is a quarter of an hour. If you want to compare what two couriers charge, kilometres can mislead you, and hours may do better.
+
+For options, the distance is the one between the strike and the forward price. A strike 3% away is close if the option has three months to live, and far if it has a week. The traveller is the price, and it needs time to get there.
+
+In Black-Scholes all strikes and all expiries have one volatility. In real option prices they do not. Implied volatility drawn against the strike is called the <Term id="smile">smile</Term>. Before anybody can say that one smile is steeper than another, or steeper today than yesterday, there must be a ruler for the distance. This lesson is about the choice of that ruler, and about what becomes visible or invisible with it.
+
+</Intuition>
+
+<RealWorld title="Three price lists that are one">
+
+A firm in our example sends parcels on foot (5 km an hour), by bicycle (15) and by van (45). These are its fees:
+
+| Distance | On foot | Bicycle | Van |
+|---:|---:|---:|---:|
+| 5 km | 15 | 7 | 4.33 |
+| 15 km | 39 | 15 | 7 |
+| 45 km | 111 | 39 | 15 |
+
+Three lists, and the first one is steep. Now divide each distance by the speed. An hour costs 15 on every list, three hours cost 39 on both lists that have them. The firm charges 3 and 12 for every hour. In hours there is only **one** list.
+
+A second firm charges 3 and 1 per kilometre, whoever carries the parcel. In kilometres its three lists are one. In hours they are three different lines.
+
+So neither ruler is the right one. **The ruler on which the lists agree tells you how the firm thinks.** With option prices it is the same, and nobody hands you the rule.
+
+</RealWorld>
+
+<Maths title="Rulers, numbers and expiries">
+
+Take one day. $F_T$ is the forward price for expiry $T$, and $\sigma(K,T)$ is the implied volatility of the option with strike $K$.
+
+### Four rulers
+
+| Ruler | Formula | Two expiries agree if |
+|---|---|---|
+| Strike | $K$ | only the index price itself matters |
+| <Term id="log-moneyness">Log-moneyness</Term> | $k = \log(K/F_T)$ | percent matter |
+| <Term id="typical-moves">Typical moves</Term> | $d = \dfrac{k}{\sigma_{\text{ATM}}\sqrt T}$ | only the chance to get there matters |
+| Delta | $N\Bigl(-\dfrac{k}{\sigma\sqrt T} + \dfrac{\sigma\sqrt T}{2}\Bigr)$ | as above, nearly |
+
+$\sigma_{\text{ATM}}$ is the volatility at the forward, $\sigma(F_T, T)$. "At the money" can also mean the strike at today's price, or the strike at which call and put have deltas of the same size. For short expiries they lie close together, but a chart should say which one it uses.
+
+The delta in the table is the one with respect to the forward. For short expiries $\sigma\sqrt T/2$ is small. Then, on a smile that is nearly flat, the put with a delta of −0.25 sits near $d = -0.67$, the one with −0.16 near $d = -1$, and the one with −0.10 near $d = -1.28$. Delta uses each strike's *own* volatility, so a new smile also moves the points along the axis.
+
+<SceneBySlug slug="one-market-four-rulers" />
+
+The step from one ruler to the next changes every slope. By the chain rule
+
+$$
+\frac{\partial\sigma}{\partial d} = \sigma_{\text{ATM}}\sqrt T\;\frac{\partial\sigma}{\partial k} .
+$$
+
+If the slope per percent is the same at all expiries, the slope per typical move shrinks with $\sqrt T$. Both sentences describe the same prices: "short smiles are as steep as long ones" and "short smiles are flatter".
+
+### Three numbers for one smile
+
+Write the smile as a function of $d$. A common choice is
+
+$$
+\begin{aligned}
+\text{level} &= \sigma(0), \\
+\text{skew} &= \sigma(-1) - \sigma(+1), \\
+\text{curvature} &= \tfrac12\bigl(\sigma(-1) + \sigma(+1)\bigr) - \sigma(0) .
+\end{aligned}
+$$
+
+The <Term id="skew">skew</Term> says how much dearer low strikes are than high ones. The <Term id="smile-curvature">curvature</Term> says how far the two sides stand above the middle. It is a definition and not a law. Others use a slope in $k$, or the difference between the 0.25-delta call and the 0.25-delta put, called a <Term id="risk-reversal">risk reversal</Term>, which has the other sign.
+
+Here is the answer to the opening question, for the market of the animation (random volatility):
+
+| Days | Slope: 3% below, minus the middle | Skew over two typical moves |
+|---:|---:|---:|
+| 7 | 1.70 points | 2.2 points |
+| 30 | 1.65 points | 4.0 points |
+| 91 | 1.38 points | 5.1 points |
+
+The week is a little steeper by one ruler. The three months are more than twice as steep by the other.
+
+### A maturity that does not age
+
+The other direction of the picture is time. Implied volatility against $T$, at the same relative strike, is the <Term id="vol-term-structure">term structure</Term>. It has a trap of its own: expiries are dates. Tomorrow every option has one day less, so a series "of the nearest expiry" compares a different maturity every day.
+
+The cure is to ask each day for the volatility at a **fixed** number of days, and to make it from the expiry before and the one after. The quantity that adds up over time is variance. So work with the <Term id="total-implied-variance">total implied variance</Term>
+
+$$
+w(k,T) = \sigma(k,T)^2\,T .
+$$
+
+<Statement kind="Theorem" name="Between two expiries">
+
+Let there be no jumps, and let the volatility under $\mathbb Q$ be known in advance. If the variance arrives at an even speed between $T_1$ and $T_2$, then for every $T$ between them
+
+$$
+\begin{aligned}
+w(T) = {}& w(T_1) \\
+&+ \frac{T - T_1}{T_2 - T_1}\bigl(w(T_2) - w(T_1)\bigr) .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Total implied variance is the variance that arrives until $T$.** $w(T) = \int_0^T \sigma(t)^2\,dt$.
+
+<Why>
+
+This is case 2 of lesson 14.1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At an even speed it grows on a straight line.** If $\sigma(t)$ is constant between $T_1$ and $T_2$, so is the slope of $w$.
+
+<Why>
+
+The slope of the integral is $\sigma(t)^2$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With a smile the line is drawn at each $k$ separately, each expiry with its own forward. This is then a rule for filling a gap and no longer a theorem. One condition must hold in any case:
+
+$$
+w(k, T_2) \ge w(k, T_1) .
+$$
+
+If the longer expiry holds less total variance at the same $k$, the two prices do not fit together. (With known interest rates, and dividends that are a known share of the price, that is an arbitrage. Lesson 14.4 proves it.) Then do not interpolate. Look for the bad quote.
+
+**An example.** 14 days at 16% and 42 days at 14%. We want 30 days. With days in place of years:
+
+$$
+\begin{aligned}
+w_{14} &= 0.16^2 \times 14 = 0.3584 \\
+w_{42} &= 0.14^2 \times 42 = 0.8232 \\
+w_{30} &= 0.3584 + \tfrac{16}{28} \times 0.4648 = 0.6240
+\end{aligned}
+$$
+
+So the volatility is $\sqrt{0.6240/30} = 14.42\%$. A straight line between the two *volatilities* would say 14.86%. And the days in between must have $\sqrt{0.4648/28} = 12.88\%$, less than either quote. This is the <Term id="forward-volatility">forward volatility</Term>.
+
+### What bends a smile
+
+A flat smile is a sign of one thing only: a price at expiry that is lognormal under $\mathbb Q$. Two causes of a smile are well understood. The results below are about models, under $\mathbb Q$.
+
+**Random volatility.** If the volatility is random and independent of the price's own moves, and there are no jumps, then the smile is symmetric in $k$ and lowest at the forward. (Problem 5 proves both.) If volatility tends to rise when the price falls, low strikes get the higher volatility.
+
+**Jumps.** If the price can jump far, distant strikes are dearer than any bell curve says. If the jumps go down more often than up, the low side is dearer.
+
+The two differ most when expiry is near. Hold $k$ fixed, and let $T \to 0$:
+
+| | Heston's model: random volatility, no jumps | Merton's model: jumps at a finite rate |
+|---|---|---|
+| Fixed $k \ne 0$ | $\sigma(k,T)$ tends to a finite value | $\sigma(k,T)$ grows without limit |
+| Slope in $k$ at the forward | tends to $\dfrac{\rho\,\xi}{4\sqrt{v_0}}$ | tends to $\dfrac{\lambda m}{\sigma}$ |
+| Skew over two typical moves | tends to 0, like $\sqrt T$ | tends to 0, like $\sqrt T$ |
+
+In Heston's model (lesson 14.7) $v_0$ is today's variance, $\xi$ the volatility of the variance and $\rho$ its correlation with the price. In Merton's (14.9) $\lambda$ is the number of jumps a year, $m$ the average relative size of a jump, and $\sigma$ the volatility between jumps.
+
+The first row needs a condition on the right side: a jump must be able to carry the price past the strike. The reason is in lesson 8.1. Within a short time $T$ the chance of a jump is about $\lambda T$. The chance that a continuous path gets there falls much faster than $T$. So the price of a jump-side option is too high for any fixed volatility, and the implied one grows like $\lvert k\rvert/\sqrt{2T\log(1/T)}$. That is only the leading term, and it is far from exact a few days before expiry. In the jump market of the next animation it says 34% for a strike 6% below with one day left, and the model says 44%.
+
+**Where the entries come from.** Heston's limits are theorem 4.2 and corollary 4.3 of [Forde, Jacquier and Lee](https://kclpure.kcl.ac.uk/ws/files/5198061/1_HestonSmallTimeCorrection.pdf). The growth with jumps is proposition 17 in [Tankov's lecture notes](https://impan.pl/images/Notatki-z-wykadw/Skrypty/tankov2.pdf). The last row we only checked with numbers, for the two markets of the next animation.
+
+The jump slope can be found from the chance of ending above the forward, written in two ways. From option prices, along a smile, it is (lesson 14.5)
+
+$$
+\begin{aligned}
+\mathbb Q(S_T > F_T) = {}& N\bigl(-\tfrac12\sigma_{\text{ATM}}\sqrt T\bigr) \\
+&- \varphi\bigl(\tfrac12\sigma_{\text{ATM}}\sqrt T\bigr)\sqrt T\;\frac{\partial\sigma}{\partial k} .
+\end{aligned}
+$$
+
+In Merton's model there is most likely no jump before a near expiry. Between jumps the price drifts by $-\lambda m$ a year, to make up for them on average. So the same chance is about $N(-\tfrac12\sigma\sqrt T - \lambda m\sqrt T/\sigma)$. For small $T$ the two agree only if the slope is close to $\lambda m/\sigma$. This is a sketch. It leaves out everything that is small compared with $\sqrt T$.
+
+In these two models both smiles flatten in $k$ for long expiries. And there is a third cause, rough volatility (14.11). There the slope at the forward can itself grow without limit although nothing jumps, if the volatility is correlated with the price ([Fukasawa](https://arxiv.org/abs/1501.06980)).
+
+</Maths>
+
+<Animation title="The calendar runs down">
+
+Two made-up markets, 91 days before expiry. In one the volatility is random, in the other the price can jump. Their smiles look much alike. Watch a strike 6% below the forward as the days pass.
+
+<SceneBySlug slug="jumps-or-random-volatility" />
+
+The two curves on the left are whole smiles, and the dots mark the chosen strike. On the right you see how far each dot stands above the middle of its smile. Move the strike closer in **Explore**: at 2% below, the two markets are much harder to tell apart. The distance decides what can be seen.
+
+</Animation>
+
+<QuantUse title="From a screen of quotes to one number a day">
+
+A desk that follows the skew over months needs a number that means the same thing every day. The usual steps are:
+
+1. **Forward.** Take $F_T$ for each expiry from the options themselves (<Term id="put-call-parity">put-call parity</Term>, lesson 9.7), and not from the index price.
+2. **Volatility.** Use the <Term id="out-of-the-money">out-of-the-money</Term> side: puts below the forward, calls above.
+3. **Ruler.** Turn strikes into $k$, and into $d$ with that expiry's own $\sigma_{\text{ATM}}$.
+4. **Maturity.** At each $k$, a straight line in total variance to 30 days, or any other fixed number.
+5. **Three numbers.** Level, skew, curvature.
+
+Leave out step 4, and this happens in a market in which nothing changes at all:
+
+<SceneBySlug slug="nothing-happened-here" />
+
+Which ruler for which job? A trader who holds a certain contract thinks in strikes, because the contract does. A dealer quotes in delta, because the hedge does. Somebody who compares days or expiries needs $k$ or $d$, and has to say which. The answer can depend on it.
+
+**When the index moves,** two short descriptions are in use. *Sticky strike* says that each strike keeps its volatility. *Sticky delta* says that the smile moves along with the forward, so that each delta keeps its volatility. Both describe what a smile did over some days. Neither is a law, and a market can do something in between, or something else.
+
+<InYourPapers>
+
+For every measure you plan to use: what would it do in a market where nothing changes? How many days are left to the expiries on either side of your fixed maturity, on the days before your date and after it? Does one typical move to each side lie inside the strikes that were really traded, on every day? And if somebody used another ruler, which of your sentences would they have to rewrite?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Steeper, or only nearer?">
+
+<Compare title="The skew that jumped overnight">
+
+<Without>
+
+"The skew of the front expiry was 0.9 points yesterday and is 4.0 today. The market is suddenly afraid of a fall. We buy protection before it gets dearer."
+
+</Without>
+
+<With>
+
+"Yesterday the front expiry had one day left, today it has thirty. That is the roll. At a fixed 30 days the skew was 4.0 on both days. Nothing has happened, and we buy nothing."
+
+</With>
+
+</Compare>
+
+<Compare title="A bid for thirty days">
+
+<Without>
+
+"Fourteen days are at 16%, forty-two at 14%. Thirty days are in between, at 14.9%. Somebody bids 14.6% for them. Too low. We do not sell."
+
+</Without>
+
+<With>
+
+"Variance adds up, volatility does not. The line in total variance gives 14.42%. There is no event between the two dates, so that is my price. A bid of 14.6% is above it. We sell."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a measure that survives the calendar">
+
+<ModelStep step="modelling">
+
+We are modelling the shape of a smile by three numbers at a fixed maturity. The decision is whether a change in such a number is a change in the market, or only a change of the days that are left.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The smile is smooth between two neighbouring strikes, so a curve through the quotes can be read at any point between them.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Between two expiries, variance arrives at an even speed. An announcement on a known date breaks this.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The forward is known exactly. It has to be measured, and its error moves every strike at once.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Three numbers describe a smile. They say nothing about strikes beyond one typical move.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+k &= \log(K/F_T) \\
+d &= k \,/\, (\sigma_{\text{ATM}}\sqrt T) \\
+\text{skew} &= \sigma(d=-1) - \sigma(d=+1) \\
+w(k,T) &= \sigma(k,T)^2\,T
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F_T$ | Forward for this expiry | index points | per expiry |
+| $k$ | Log-moneyness | none | −0.10 to 0.08 |
+| $d$ | Distance in typical moves | none | −1, 0, 1 |
+| $\sigma$ | Implied volatility | percent a year | data |
+| $T$ | Time to expiry | years | days/365 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`k = \htmlData{term=log}{\log(K/F)}`,
+    String.raw`\text{move} = \htmlData{term=move}{\sigma_{\text{ATM}}\sqrt{T}}`,
+    String.raw`d = \htmlData{term=distance}{k / \text{move}}`,
+  ]}
+  terms={[
+    { id: 'log', label: 'Percent from the forward' },
+    { id: 'move', label: 'One typical move until expiry' },
+    { id: 'distance', label: 'How many of them' },
+  ]}
+  lines={[
+    { code: 'k = np.log(strike / forward)', term: 'log' },
+    { code: 'atm = smile(0) / 100' },
+    { code: 'move = atm * np.sqrt(days / 365)', term: 'move' },
+    { code: 'd = k / move', term: 'distance' },
+  ]}
+/>
+
+`CubicSpline` draws a smooth curve through the quotes. It can then be read at one typical move to each side, which is seldom exactly a strike.
+
+<PythonCell cell={cells.rulers} />
+
+Three smiles, two rulers, two answers. Reading down the third column, the short expiry is steepest. Reading down the fourth, the long one is, by far.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Does the straight line in total variance hit the volatility at 30 days? First where the theorem holds, then in two markets where it does not have to.
+
+<PythonCell cell={cells.check} before={[cells.rulers]} />
+
+With volatility known in advance the line is exact, and the line in volatility misses by 0.44 points. In the two markets with a smile neither line is exact. In the market with random volatility both are good to 0.1 points. In the market with jumps, the line in volatility is off by 0.69 points at 6% below the forward. **An error of the method can be as large as the effect somebody looks for.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+A forward that is 0.3% too high makes every strike look 0.3% lower than it is. What does that do to the three numbers?
+
+<PythonCell cell={cells.sensitivity} before={[cells.rulers]} />
+
+- The **level** takes most of it. On a sloping smile, looking in the wrong place gives the wrong height.
+- The skew of the 7-day smile hardly moves. This smile is nearly a straight line over two typical moves, and a line has the same slope everywhere.
+- The skew of the 91-day smile moves more, because that smile is curved over the range that is used.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> market of 120 days. Nothing changes. The quotes carry an error of 0.15 points. A colleague compares the skew in the 15 days before and after a date, once with the nearest expiry and once at 30 days.
+
+<PythonCell cell={cells.fit} before={[cells.rulers, cells.sensitivity]} />
+
+- With the nearest expiry, day 60 brings a "rise" of 1.47 points at 8 standard errors. Day 75 brings a "fall" of the same size. The date decides the story.
+- At 30 days both changes are a hundredth of a point, well within the error.
+- **What the model cannot say:** whether a real change at a fixed maturity has the cause that you have in mind. It only removes one false cause.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** a change in level or skew at a fixed maturity, on a ruler that is stated.
+
+**Do not trust** a chart of the nearest expiry, or a comparison of slopes between expiries without the ruler.
+
+**What I would do differently because of this:** run every measure first on a made-up market in which nothing happens. If it moves there, it measures the calendar.
+
+<SaveModel id="14.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.3 Smile, skew and term structure" file="14-3-smile-skew-term-structure" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the measures go wrong">
+
+**An event between the two expiries.** If a known announcement falls on day 40, the variance between day 20 and day 50 does not arrive evenly. The line spreads the event over all thirty days. You see it as a forward volatility far above both neighbours. Problem 2 shows the size.
+
+**Total variance that falls.** Then a quote is old or wrong at that strike. A program that takes the root of a negative number gives `nan`, and a careless one hides it.
+
+<Look at="nothing-happened-here" step={0}>
+
+**The last days.** With one day left and a volatility of 14%, a typical move on an index at 25,000 is 183 points. If strikes are 50 points apart (an assumption of this example), three or four of them must carry the whole measurement. If you leave out the last days, say so, and say how many.
+
+</Look>
+
+**A forward that does not fit.** If the forward is wrong, puts and calls disagree where they meet. You see a step in the smile at the forward. Repair the forward and leave the volatilities alone.
+
+**One typical move is beyond the last strike.** Then the skew is read from a curve that no quote supports. Count these days, and say what you did with them. To drop a day is a choice too, because such days are not a random sample (14.2).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Find the strikes">
+
+The forward is 25,000 and the volatility at the money is 14%. Which strike lies one typical move below the forward with 30 days left? With 7 days left? How many typical moves away is the strike 24,000 in each case?
+
+<Hint>
+
+$K = F\,e^{d\,\sigma\sqrt T}$ with $T$ in years of 365 days.
+
+</Hint>
+
+<Solution>
+
+30 days: $\sigma\sqrt T = 0.14 \times \sqrt{30/365} = 0.0401$, so $K = 25{,}000\,e^{-0.0401} = 24{,}016$.
+
+7 days: $0.14 \times \sqrt{7/365} = 0.0194$, so $K = 24{,}520$.
+
+For the strike 24,000, $k = \log(0.96) = -0.0408$. That is $-1.02$ moves with 30 days left and $-2.11$ with 7. The same contract travels outwards on this ruler as it gets older, with no change in the market.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. An announcement between the dates">
+
+20 days are at 12% and 50 days at 15%. What does the straight line in total variance say for 30 days? Now you learn that an announcement comes on day 40, and that all other days have a volatility of 12%. What is the right volatility for 30 days? What does the line give away?
+
+<Hint>
+
+For the second part, ask how much of the announcement falls into the first 30 days.
+
+</Hint>
+
+<Solution>
+
+$w_{20} = 0.12^2 \times 20 = 0.288$ and $w_{50} = 0.15^2 \times 50 = 1.125$. The line gives $w_{30} = 0.288 + \frac{10}{30} \times 0.837 = 0.567$, so $\sqrt{0.567/30} = 13.75\%$.
+
+The announcement comes after day 30. The first 30 days are ordinary, and the volatility is **12%**. The line is wrong by 1.75 points, because it spread the variance of one day over thirty.
+
+A seller who quotes 13.75% is too dear and sells nothing. A buyer who believes it pays for an announcement that will not come before expiry. The sign to look for was the forward volatility: $\sqrt{0.837/30} = 16.7\%$, above both quotes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `vol_between(days1, vol1, days2, vol2)`: the volatility of the days between two expiries that fits both. The check looks at the case in which there is none.
+
+<PythonCell cell={cells.between} />
+
+<Hint>
+
+How much variance do the longer days hold that the shorter ones do not? How many days is it spread over? What if it is negative?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.between.solution} />
+
+The `nan` is a finding. It says that the two quotes do not fit together, and somebody should look at them.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The steep front">
+
+"One-week options 6% below the forward trade 9 points above the at-the-money volatility. Three-month options 6% below trade only 1 point above. So the market expects a crash next week." What do you say?
+
+<Hint>
+
+How many typical moves is 6% for each? And what does a constant chance of a jump do to a short option?
+
+</Hint>
+
+<Solution>
+
+"Not from this. First, the two options are not the same distance away. At a volatility of 13%, 6% is more than three typical moves in a week and less than one in three months. In typical moves I am comparing a far strike with a near one.
+
+Second, a jump that is equally likely on every day of the year gives this picture too. A short option far away has almost no chance without a jump, so its whole price is the jump, and the implied volatility must be large to produce it. In a model with one jump a year on average, at a rate that never changes, I get about this: 9 points at a week and 0.6 at three months.
+
+To say something about *next week*, I would compare next week's options with those that had one week left a month ago, on the same ruler."
+
+A strong answer also says that the prices are averages under $\mathbb Q$. A high price for the far strike is a chance multiplied by what protection is worth to its buyers, and not a real-world probability.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why the smile is symmetric when nothing is related">
+
+Let $C(F, K, \sigma)$ and $P(F, K, \sigma)$ be Black's undiscounted prices for the forward $F$. Show that for every $k$ and every $\sigma$
+
+$$
+C(F, Fe^{k}, \sigma) = e^{k}\,P(F, Fe^{-k}, \sigma) .
+$$
+
+Then let the volatility be random, independent of the price's own moves, with no jumps. Show that $\sigma(k) = \sigma(-k)$, and that no strike has a lower implied volatility than the one at the forward.
+
+<Hint>
+
+Write $s = \sigma\sqrt T$ and compute the two arguments of $N$ on each side. For the second part, average over the paths of the volatility as in lesson 14.1. For the third, ask how $N(d_2)$ changes when the price of the call changes, and use Jensen's inequality.
+
+</Hint>
+
+<Solution>
+
+Put $a = -\frac ks + \frac s2$. For the call with strike $Fe^k$ the two arguments are $a$ and $a - s$, so
+
+$$
+C = F\bigl(N(a) - e^{k}N(a - s)\bigr) .
+$$
+
+For the put with strike $Fe^{-k}$ they are $d_1 = \frac ks + \frac s2 = s - a$ and $d_2 = -a$. The put price is $K\,N(-d_2) - F\,N(-d_1)$, which is
+
+$$
+P = F\bigl(e^{-k}N(a) - N(a - s)\bigr) .
+$$
+
+Multiply by $e^k$ and the two agree.
+
+Now fix a path of the volatility. By lesson 14.1 the price is Black's with $\bar\sigma = \sqrt{\bar V}$. The identity holds for each $\bar\sigma$ with the same factor $e^k$. So it survives the average: the market prices satisfy it too. Let $\sigma^*$ be the implied volatility of the put at $-k$. Then the call at $k$ is worth $e^k$ times that put, and by the identity this is Black's price with the same $\sigma^*$. So both have the same implied volatility.
+
+**Lowest at the forward.** Take a call with $k > 0$ and let $s$ grow. Its price $C$ grows by $F\varphi(d_1)$ per unit of $s$, and $N(d_2)$ by $\varphi(d_2)\bigl(\frac{k}{s^2} - \frac12\bigr)$. Because $F\varphi(d_1) = K\varphi(d_2)$,
+
+$$
+\frac{dN(d_2)}{dC} = \frac1K\Bigl(\frac{k}{s^2} - \frac12\Bigr) .
+$$
+
+This gets smaller when $s$, and with it $C$, gets larger. So $N(d_2)$ bends downwards as a function of $C$. The market price is an average of Black prices. By Jensen the average of $N(d_2)$ is then at most the $N(d_2)$ that belongs to the implied volatility.
+
+For each path, $-N(d_2)$ is the slope of the price in the strike. So the market price falls no faster with the strike than Black's price does at a fixed volatility. The implied volatility must make up the difference: for $k > 0$ it never falls when $k$ grows. By symmetry it never falls on the way down from the forward either.
+
+A check with lesson 14.1, where the volatility was 15% or 25%: the strikes 80 and 125 lie at $k = \mp 0.223$, and both have 20.76%. The strikes 80 and 120 did not agree, because they are not at the same distance on this ruler.
+
+If the volatility is related to the price, the first step fails: given its path, the price no longer has a lognormal law with the same forward. That is where skew comes from in a model without jumps.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Name the ruler.** Strike, $k = \log(K/F)$, $d = k/(\sigma_{\text{ATM}}\sqrt T)$ and delta order the same prices differently. A slope in $d$ is $\sigma_{\text{ATM}}\sqrt T$ times the slope in $k$.
+- **Three numbers:** level, skew and curvature at $d = 0$ and $\pm1$. One common choice, not a law.
+- **Fixed maturity:** a straight line in total variance $\sigma^2T$ at the same $k$. Exact if volatility is known in advance and arrives evenly. Only if total variance does not fall.
+- **The nearest expiry ages.** Its skew moves every day in a market where nothing happens.
+- **Near expiry, at fixed $k \ne 0$:** in Heston's model, without jumps, the implied volatility settles. In Merton's, with jumps that can pass the strike, it grows without limit. Both are results about models under $\mathbb Q$.
+- **At a fixed number of typical moves,** the skew goes to 0 in both models.
+
+This lesson builds on 14.1 (what an implied volatility is, and why random volatility bends the smile) and on 14.2 (how to get it from a price). Lesson 14.4 puts one curve through all strikes without giving away free money, 14.5 reads the whole distribution from a smile, and 14.7 and 14.9 build the two models of this lesson.
+
+<FinishLesson id="14.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

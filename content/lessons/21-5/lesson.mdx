@@ -1,0 +1,614 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A hundred offers come one after another. You must say yes or no at once, and only the very best counts. How often can you win? And what do you say aloud during the first minute, while you do not know the answer yet?
+
+</Question>
+
+<Intuition title="The answer is the smaller half">
+
+Whoever asks you a <Term id="brain-teaser">brain teaser</Term> in an interview most likely knows the answer. Use it to show how you work when you do not. So treat a puzzle as two tasks: getting somewhere, and letting the other person see how.
+
+There is a routine that works for most of them.
+
+1. **Ask back.** What exactly is random? What do I win? May I stop?
+2. **Take a small case.** Three offers in the place of a hundred.
+3. **Look for symmetry.** Which cases differ only by their names?
+4. **Condition.** What can happen in the next step, and what then?
+5. **Check.** Extreme cases, the right size, a quick simulation in words.
+
+Try it. Make a guess before you calculate, and say why.
+
+<SceneBySlug slug="best-of-a-hundred" />
+
+This lesson goes through seven classic puzzles with this routine. Two of them have their proof elsewhere, and there you find a link in the place of a repetition.
+
+</Intuition>
+
+<RealWorld title="Three buyers for an old car">
+
+Somebody sells an old car. On Saturday, three buyers come one after the other. Each makes a bid that is good only on the spot. Whoever is sent away does not come back. The seller knows nothing about prices and wants the highest of the three bids.
+
+Taking the first bid wins one time in three. Now a small rule: **send the first buyer away, remember the bid, and take the next one that is higher.** If none is higher, the last one gets the car.
+
+Call the bids 1 (the highest), 2 and 3. There are six orders, all equally likely.
+
+| Order | What the rule takes | The highest? |
+|---|---|---|
+| 1, 2, 3 | the last one, 3 | no |
+| 1, 3, 2 | the last one, 2 | no |
+| 2, 1, 3 | 1 | yes |
+| 2, 3, 1 | 1 | yes |
+| 3, 1, 2 | 1 | yes |
+| 3, 2, 1 | 2 | no |
+
+Three of six: the chance rises from 1/3 to **1/2**. The first bid was given up, and it paid for itself with information.
+
+This is the small case. It shows the rule, and it shows the two ways to lose.
+
+</RealWorld>
+
+<Maths title="Seven puzzles and one routine">
+
+### The first ace: symmetry
+
+*You turn over the cards of a shuffled deck. How many until the first ace?*
+
+A quick guess is 13, because an ace comes once in 13 cards. **Small case:** two cards, one ace. It is first or second, so 1.5 on average and not 2.
+
+<Statement kind="Theorem" name="The place of the first ace">
+
+In a shuffled deck of $n$ cards with $k$ aces, the first ace stands at place $\frac{n+1}{k+1}$ on average. For 52 cards and 4 aces, this is 10.6.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+The aces cut the other $n - k$ cards into $k + 1$ gaps: before the first ace, between the aces, and after the last.
+
+<Why>
+
+A gap may be empty, if two aces stand side by side.
+
+</Why>
+
+</Step>
+
+<Step>
+
+Every other card falls into each gap with the same probability $\frac{1}{k+1}$.
+
+<Why>
+
+Look at this card and the $k$ aces only. All orders of these $k + 1$ cards are equally likely, so the card has each place among them with the same chance. This is a <Term id="symmetry-argument">symmetry argument</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+The first gap holds $\frac{n-k}{k+1}$ cards on average, and the ace is the next one: $1 + \frac{n-k}{k+1} = \frac{n+1}{k+1}$.
+
+<Why>
+
+Add up the probabilities of all $n - k$ cards. Expectations add even if the cards depend on each other (lesson 2.4).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### The broken stick: ask back
+
+*A stick breaks into three pieces at random. Do they make a triangle?*
+
+**Ask back:** how does it break? If both breaks are chosen at once, anywhere on the stick, the answer is 1/4. The pieces fail if one of them is longer than half. The left piece does this if both breaks lie in the right half, with probability $\frac12 \cdot \frac12 = \frac14$. By symmetry, the same holds for the other two. No two pieces can both be longer than half, so the chances add up to 3/4.
+
+If the stick breaks once, and then the **longer** piece breaks again, it is another puzzle. Let the longer piece have the length $x$, spread evenly between $\frac12$ and 1. It must break so that both parts are shorter than $\frac12$. This leaves a stretch of $1 - x$ out of $x$:
+
+$$
+\int_{1/2}^{1} \frac{1 - x}{x}\, 2\, dx = 2 \ln 2 - 1 = 0.386 .
+$$
+
+And if a coin decides which of the two pieces breaks again, the shorter one is chosen in half of the cases. Then no triangle is possible, and the chance is half of that, 0.193.
+
+### HTH or HTT: condition on the next step
+
+*You toss a fair coin until a pattern comes up. How long does it take?*
+
+Write down where you stand, and what the next toss does. This is called <Term id="first-step-analysis">first-step analysis</Term>. Let $m_0$, $m_1$, $m_2$ be the mean number of tosses that are still to come, if nothing, H or HT is already there. All three are finite, because any three tosses in a row give the pattern with probability 1/8.
+
+$$
+\begin{aligned}
+m_0 &= 1 + \tfrac12 m_1 + \tfrac12 m_0 \\
+m_1 &= 1 + \tfrac12 m_1 + \tfrac12 m_2
+\end{aligned}
+$$
+
+Both patterns share these lines. Only the last one is different:
+
+$$
+\begin{aligned}
+\text{HTT:} \quad m_2 &= 1 + \tfrac12 m_1 + \tfrac12 \cdot 0 \\
+\text{HTH:} \quad m_2 &= 1 + \tfrac12 \cdot 0 + \tfrac12 m_0
+\end{aligned}
+$$
+
+If you want HTT and get H, you still have an H. If you want HTH and get T, you have nothing. The first two lines give $m_0 = 2 + m_1$ and $m_1 = 2 + m_2$. So for HTT, $m_2 = 4$ and $m_0 = 8$. For HTH, $m_2 = 6$ and $m_0 = 10$.
+
+The pair HH and HT is in lesson 2.10.
+
+### The best of n offers: condition on where the best one is
+
+The <Term id="look-then-leap">look-then-leap rule</Term> looks at $r$ offers and then takes the first that beats them all.
+
+<Statement kind="Theorem" name="Best of n offers">
+
+If all orders of the $n$ offers are equally likely, the rule ends with the best one with probability
+
+$$
+P(r) = \frac{r}{n} \sum_{k=r+1}^{n} \frac{1}{k-1}, \qquad r \ge 1 .
+$$
+
+For large $n$ this is largest near $r = n/e$, and there it is about $1/e = 0.368$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+The best offer stands at place $k$ with probability $1/n$, for each $k$.
+
+<Why>
+
+All orders are equally likely.
+
+</Why>
+
+</Step>
+
+<Step>
+
+If $k \le r$, the rule loses.
+
+<Why>
+
+The best one was only looked at, and nothing after it can beat it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+If $k > r$, the rule wins exactly when the best of the first $k - 1$ offers is among the first $r$. This has probability $\frac{r}{k-1}$.
+
+<Why>
+
+Otherwise, an offer between $r$ and $k$ beats the mark and is taken too early. The best of the first $k - 1$ is at each of their places with the same chance.
+
+</Why>
+
+</Step>
+
+<Step>
+
+$P(r) = \sum_{k=r+1}^{n} \frac1n \cdot \frac{r}{k-1}$
+
+<Why>
+
+Add up over the places of the best one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+With $x = r/n$, the sum goes to $x \int_x^1 \frac{dt}{t} = -x \ln x$. This is largest at $x = 1/e$, with the value $1/e$.
+
+<Why>
+
+The derivative is $-\ln x - 1$, and it is zero at $x = 1/e$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For 3 offers, $P(1) = \frac13\left(1 + \frac12\right) = \frac12$, as in the table of the car. For 10 offers, skip 3 and win with 0.399. For 100, skip 37 and win with 0.371.
+
+### Two you have met already
+
+- **The full set of stickers:** with six different ones it takes 14.7 packs on average. The idea is to add up the waits for each new one. Lesson 2.5 has it.
+- **The gambler's ruin:** with 3 coins and the goal of 10, a fair game succeeds with 3/10. Lesson 4.2 has the proof and the unfair game.
+
+</Maths>
+
+<Animation title="Two animations and two traps">
+
+<SceneBySlug slug="stick-in-three" />
+
+The second trap is quieter. An average wait and a race sound like the same question.
+
+<SceneBySlug slug="hth-against-htt" />
+
+</Animation>
+
+<QuantUse title="What the puzzles are about at work">
+
+Nobody trades broken sticks. But each puzzle has a cousin at a desk.
+
+**The first ace** is a waiting time without replacement. A desk has to find 4 bad records among 52 and checks them in a random order. The first turns up after 10.6 on average, and not after 13. All four are found only at place $4 \times 10.6 = 42.4$.
+
+**HTH and HTT** is a trading rule that starts again after a failure. Two signals can be equally rare in any three days and still come at a different pace.
+
+**The best offer** is a block of shares for which buyers call one by one. The answer of the puzzle does not carry over as it is. The desk does not need the very **best** price. It needs a good one, on average. Suppose that 20 offers have a quality spread evenly between 0 and 1.
+
+- Skip 7 and wait for the best: you get the very best in 38% of the cases, and the average quality is 0.76.
+- Skip only 4: the best in 34%, and an average of 0.80.
+- If you know how good offers can be, use a limit that falls as the offers run out. Then the average is 0.92.
+
+**So ask first what counts.** If somebody in an interview asks "how would you use this for a real order?", say this before you name a rule.
+
+<InYourPapers>
+
+A sceptical reader asks questions like an interviewer. For each claim that you want to make: which small case would you show them first? Which word in the claim would they ask back about?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same puzzle, another decision">
+
+<Compare title="A game with cards">
+
+<Without>
+
+"I get 1 for each card that I turn over, up to and including the first ace. There is one ace in 13 cards, so the game is worth 13. At a price of 12, I play."
+
+</Without>
+
+<With>
+
+"Two cards with one ace give 1.5, not 2, so 'one in 13' is not the answer. Four aces make five equal gaps: $53/5 = 10.6$. At a price of 12, **I do not play**. I would sell you the game at 12."
+
+</With>
+
+</Compare>
+
+<Compare title="Three for one on a triangle">
+
+<Without>
+
+"A broken stick makes a triangle with probability 1/4. You pay me 3 for a stake of 1. That is worth 0.75, so no."
+
+</Without>
+
+<With>
+
+"Before I answer: how does the stick break? If you break it once and then the longer piece, the chance is 0.386, and the bet is worth 1.16 for a stake of 1. **Then I play.** If both breaks are chosen at once, it is 0.75 and I do not."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the offers, from formula to real life">
+
+The first cell simulates the answers to six of the puzzles, and the offers follow after it. In an interview you do the same in words: "I would shuffle a deck ten thousand times and note the place of the first ace."
+
+<PythonCell cell={cells.puzzles} />
+
+Now the offers as a full model.
+
+<ModelStep step="modelling">
+
+<Look at="best-of-a-hundred" step={0}>
+
+We are modelling a search in which each offer must be answered at once. The decision is how many offers to look at before you begin to choose.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+You can compare any two offers, and you never think two are equal.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+You know beforehand how many offers will come.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All orders are equally likely. Good offers may come early because others see them too, or late because you learn to search.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P(0) &= \frac1n \\
+P(r) &= \frac1n \sum_{k=r+1}^{n} \frac{r}{k-1}, \quad r \ge 1
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $n$ | Number of offers | none | 3 to 100 |
+| $r$ | Offers that are only looked at | none | chosen |
+| $k$ | Place of the best offer | none | random |
+| $P(r)$ | Chance to end with the best | none | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`P(r) = \htmlData{term=place}{\frac1n}\sum_{k=r+1}^{n} \htmlData{term=mark}{\frac{r}{k-1}}`,
+    String.raw`\htmlData{term=take}{\text{take the first } x_k > \max_{i \le r} x_i}`,
+  ]}
+  terms={[
+    { id: 'place', label: 'The best is at place k' },
+    { id: 'mark', label: 'Nobody was taken before' },
+    { id: 'take', label: 'The rule itself' },
+  ]}
+  lines={[
+    { code: 'k = np.arange(r + 1, n + 1)' },
+    { code: 'reached = r / (k - 1)', term: 'mark' },
+    { code: 'P = np.sum(reached) / n', term: 'place' },
+    { code: 'mark = x[:, :r].max(axis=1)' },
+    { code: 'better = x[:, r:] > mark[:, None]', term: 'take' },
+    { code: 'taken = r + better.argmax(axis=1)', term: 'take' },
+  ]}
+/>
+
+`argmax` on a row of true and false gives the place of the first true.
+
+<PythonCell cell={cells.offers} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+For few offers, nothing has to be random. The cell goes through all orders, up to 5,040 of them, and counts.
+
+<PythonCell cell={cells.check} before={[cells.offers]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.offers]} />
+
+**What matters most is what you count as a success.** The exact number of skipped offers matters little: between 5 and 10 of 20, the chance of the best stays above 0.35. But the average quality is highest at 3 or 4, and much higher still if you know the range of the offers and let your limit fall step by step. The die game in lesson 2.10 has the same idea.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Do offers come in a random order? The cell has <strong>synthetic</strong> records of 400 searches with ten offers each. In these made-up data, good offers tend to come early. The fit asks at which place the best one stood, with a chance that falls like $e^{-ck}$.
+
+<PythonCell cell={cells.fit} before={[cells.offers]} />
+
+- In a random order, the tilt $c$ is zero. The fit gives 0.217, with a range from 0.179 to 0.256. A random order is out of the question.
+- The model promises 0.398 for skipping four, and the records give 0.290 ± 0.044. **It fails to explain why patience does not pay here.** By the time you begin to choose, the best is often gone.
+- In the records, the best numbers are 1 to 3, and they cannot tell them apart.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the idea:** first look, then choose, and expect to win about one time in three.
+
+**Do not trust the number 37** if the offers do not come in a random order, or if a good offer would do.
+
+**What I would do differently because of this:** in an interview I would give the answer and then name the one assumption that I would check first. That shows more than the number.
+
+<SaveModel id="21.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.5 Interview probability and brain teasers" file="21-5-brain-teasers" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where good answers go wrong">
+
+**An average that does not exist.** *Two envelopes. One holds twice as much as the other. You open yours and see 100. The other has 50 or 200, so 125 on average. Should you always change?* If that were right, you should change before you look, and then change back. The mistake is the "or": it takes for granted that 50 and 200 are equally likely, **whatever** you see. Problem 4 shows that this cannot be, if the average amount in the envelopes is finite.
+
+**A pattern is not a race.** HTH has the longer wait and wins half of the races. If a question says "on average", "more often" or "first", ask which one is meant.
+
+**Symmetry that is not there.** The three pieces of the stick have the same chances if both breaks are chosen at once. With "break the longer piece again" they do not. Say aloud **why** two cases are the same.
+
+**A memorised answer.** Do not begin with "37%". Change one word of the question, for example "a good one" in the place of "the best", and the answer is gone.
+
+**Silence.** Two minutes without a word look the same as two minutes without an idea. Say what you are trying, and also when it does not work: "The sum does not simplify. I go back to three cards."
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.5" />
+
+Solve these aloud, with a clock. Five minutes each, and then the hint.
+
+<Problem level="Easy" title="1. Four aces, three questions">
+
+A shuffled deck of 52 cards has 4 aces. (a) At which place is the last ace, on average? (b) Which card is more likely to be an ace, the first one or the one that comes right after the first ace? (c) How many cards lie between the first and the second ace, on average?
+
+<Hint>
+
+Use the five gaps. For (b): how likely is it that a gap is empty? You can also take one ace out, for example the ace of spades, and shuffle the other 51 cards. At how many places can it go back so that it comes right after the first ace?
+
+</Hint>
+
+<Solution>
+
+(a) The gap after the last ace has 9.6 cards on average, like the others. So the last ace is at place $52 - 9.6 = 42.4$.
+
+(b) Both have the chance $4/52 = 1/13$. For the second one, take the ace of spades out and shuffle the other 51 cards. There is exactly one place where it comes right after the first ace. So $51!$ of the $52!$ decks have the ace of spades there, which is a chance of $1/52$. The same holds for each of the four aces.
+
+(c) 9.6 cards, like every gap.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `expected_wait(pattern)`. It gives the mean number of tosses until any pattern of H and T comes up. The hidden check tries eleven patterns.
+
+<PythonCell cell={cells.waiting} />
+
+<Hint>
+
+If the pattern has length $n$, there are $n$ states: 0, 1, …, $n - 1$ signs are already there. For each state and each toss, find the longest start of the pattern that the tosses now end with. This gives $n$ linear equations for `np.linalg.solve`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.waiting.solution} />
+
+The function `state` does the work. After a wrong toss, it looks for what can still be used. For HTT after HTH this is one sign, and for HTH after HTT it is none.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="3. How long is the longer piece?">
+
+"A stick breaks at one random place. How long is the longer piece, on average? And what is the average of the shorter one divided by the longer one?"
+
+<Hint>
+
+The longer piece is spread evenly between which two lengths? The average of a ratio is not the ratio of the averages.
+
+</Hint>
+
+<Solution>
+
+**Ask back:** is every place on the stick equally likely? Yes.
+
+The longer piece $x$ is spread evenly between 1/2 and 1, so its mean is **3/4**, and the shorter one has 1/4.
+
+It is tempting to say that the ratio is 1/3. But
+
+$$
+\int_{1/2}^{1} \frac{1 - x}{x}\, 2\, dx = 2 \ln 2 - 1 = 0.386 .
+$$
+
+**Check:** the ratio lies between 0 and 1, and 0.386 is a little above 1/3. This is as it should be, because $1/x$ bends upwards (Jensen, lesson 2.12).
+
+The same integral stood at the broken stick. That is no accident: if the longer piece breaks again, the ratio is the chance of a triangle. A strong answer notices this and says so.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Two envelopes">
+
+"One envelope holds twice as much as the other. You open one and see an amount. You may change once." (a) Why is "the other has 1.25 times as much on average" wrong? (b) Is there a rule that ends with the larger amount in more than half of the cases, whatever the amounts are?
+
+<Hint>
+
+(a) Compare the average of all first envelopes with the average of all second ones. (b) Invent a number before you look, and compare.
+
+</Hint>
+
+<Solution>
+
+(a) You chose your envelope by chance. So both have the same average amount $m$ before you look. Suppose that $m$ is finite. If the other one held 1.25 times as much for **every** amount that you can see, its average would be $1.25\,m$. But it is $m$. So for some amounts, changing must be bad. Seeing a very large amount is a sign that you have the larger one.
+
+(b) Yes. Draw a random number $Z$ that can fall anywhere above zero, for example an exponential one. If your amount is smaller than $Z$, change. Otherwise keep it. Let the amounts be $a < b$.
+
+- If $Z$ lies between them, with probability $q > 0$, you always end with $b$.
+- If not, the rule does the same with both, and you have $b$ in half of the cases.
+
+Together that is $q + \frac{1-q}{2} = \frac{1+q}{2}$, which is more than 1/2. In the first cell of this lesson, the amounts are 1 and 2 and $Z$ is exponential with mean 2. Then $q = 0.239$, and the rule ends with the 2 in 62% of the cases. Always changing gives 1.5 on average, the same as never changing.
+
+A strong answer adds how large $q$ is. It depends on the amounts, and it may be tiny. The rule is always better than nothing, and nobody can say by how much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Second best is good enough">
+
+There are $n$ offers in a random order. Now you win with the best **or** the second best. You look at $r$ offers and take the first one after them that beats them all. If none does, you end with nothing. (a) Solve $n = 3$, $r = 1$ by hand. (b) Find the chance to end with the second best. (c) For large $n$ with $x = r/n$, find the best $x$ and the chance to win.
+
+<Hint>
+
+For (b), let the second best be at place $k > r$. What must be true of the offers before $k$, and where must the best one be?
+
+</Hint>
+
+<Solution>
+
+(a) In the table of the car, the rule takes offer 1 in three orders and offer 2 in the order 3, 2, 1. In the first two orders nothing beats the mark. So the chance is $\frac36 + \frac16 = \frac23$.
+
+(b) The second best is at place $k$ with probability $1/n$. It is taken if two things hold. The best one comes later, which has probability $\frac{n-k}{n-1}$. And the best of the first $k - 1$ is among the first $r$, with probability $\frac{r}{k-1}$. If the best one came earlier, it was either in the mark, which the second best cannot beat, or something was taken before $k$. So
+
+$$
+P_2(r) = \frac1n \sum_{k=r+1}^{n} \frac{n-k}{n-1} \cdot \frac{r}{k-1} .
+$$
+
+The two things are independent, because the order among the first $k-1$ says nothing about what comes after.
+
+(c) The sum goes to $x \int_x^1 \frac{1-t}{t}\,dt = -x \ln x - x(1 - x)$. Together with the best one:
+
+$$
+-2x \ln x - x + x^2 .
+$$
+
+The derivative is zero where $\ln x = x - \frac32$, at $x = 0.302$. The chance to win is 0.512. So you look at fewer offers than before, 30 of 100, and win every second time.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The routine:** ask back, small case, symmetry, condition on the next step, check.
+- **First ace:** $(n+1)/(k+1)$, here 10.6. The aces cut the deck into equal gaps.
+- **Broken stick:** 1/4 for two breaks at once, 0.386 if the longer piece breaks again.
+- **Patterns:** HTT takes 8 tosses and HTH takes 10, because a failure costs a different amount. Each comes first in half of the games.
+- **Best of $n$:** look at 37%, then take the first that beats them. It wins with about 37%.
+- **Two envelopes:** if the average amount is finite, the other one cannot be better for every amount.
+
+This lesson builds on 2.10 (conditional expectation) and 4.2 (random walks). Next, 21.6 does the same for stochastic calculus and derivatives, and 21.7 for mental arithmetic and market-making games.
+
+<FinishLesson id="21.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

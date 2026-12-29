@@ -1,0 +1,503 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You think a share will rise with a chance of 90%. Your colleague says 30%. Both of you must name a price for the same option on it. How can both of you be right with the same number?
+
+</Question>
+
+<Intuition title="Do not guess the option, build it">
+
+Your first idea is probably the average: 90% times what the option pays if the share rises. Your colleague does the same with 30%. You get three times as much, and you argue.
+
+There is another way. Look for things that already have a price, and put them together so that they end up paying exactly what the option pays. Then ask what those things cost.
+
+<SceneBySlug slug="build-the-copy" />
+
+The copy pays the same as the option, whether the share rises or falls. So it does not matter how often it rises. This is called <Term id="replication">replication</Term>. **An option costs what it costs to build it.**
+
+</Intuition>
+
+<RealWorld title="A price for a pack that is not on the board">
+
+A cinema sells two packs:
+
+| Pack | Tickets | Popcorn | Price |
+|---|---:|---:|---:|
+| Pair | 2 | 1 | 26 |
+| Family | 1 | 3 | 28 |
+
+A group asks for 4 tickets and 5 bags of popcorn. What should that cost?
+
+You could ask how much the group likes popcorn. You could also look at the board. $1.4$ Pairs and $1.2$ Families contain
+
+$$
+\begin{aligned}
+1.4\times 2 + 1.2\times 1 &= 4 \text{ tickets}, \\
+1.4\times 1 + 1.2\times 3 &= 5 \text{ bags},
+\end{aligned}
+$$
+
+and cost $1.4\times 26 + 1.2\times 28 = 70$. For five such groups that is 7 Pairs and 6 Families, so nobody has to cut a pack in two. If the cinema asks 80, the group buys packs. If it asks 60, somebody orders the group offer and sells packs outside.
+
+There is a second way to the same number. The two packs only fit together if a ticket costs 10 and a bag costs 6. Then $4\times10 + 5\times6 = 70$.
+
+Now read "tickets" as *what I get if the share rises* and "popcorn" as *what I get if it falls*. The two packs are the share and the bank. The group offer is an option.
+
+</RealWorld>
+
+<Maths title="One period, two outcomes">
+
+This is a <Term id="one-period-model">one-period model</Term>: there is today, there is the time $T$, and nothing in between.
+
+- The **bank** turns 1 into $e^{rT}$.
+- The **share** costs $S_0$ and ends at $S_u$ ("up") or at $S_d$ ("down"), with $S_d < S_u$.
+- Both outcomes are possible. In the real world, up has some chance $p$ strictly between 0 and 1. We call these real chances P, and nobody has to agree on them.
+- A <Term id="claim">claim</Term> pays $V_u$ in the first outcome and $V_d$ in the second.
+
+Our example: $S_0 = 100$, $S_u = 120$, $S_d = 90$, $r = 5\%$, $T = 1$. The call with <Term id="strike">strike</Term> 100 has $V_u = 20$ and $V_d = 0$.
+
+<Statement kind="Theorem" name="Pricing by replication">
+
+Suppose the share pays no dividend, and shares and money can be traded in any amount, also in parts and below zero, without costs and at one interest rate.
+
+1. For every claim there is exactly one number of shares $\Delta$ and one amount of cash $B$ that end as $V_u$ and $V_d$:
+
+$$
+\begin{aligned}
+\Delta &= \frac{V_u - V_d}{S_u - S_d}, \\
+B &= e^{-rT}\,(V_u - \Delta S_u).
+\end{aligned}
+$$
+
+2. Share and bank allow no arbitrage exactly when $S_d < S_0e^{rT} < S_u$.
+
+3. In that case the only price of the claim that allows no arbitrage is
+
+$$
+V_0 = \Delta S_0 + B.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Part 1: two equations, two unknowns.**
+
+$$
+\begin{aligned}
+\Delta S_u + B e^{rT} &= V_u \\
+\Delta S_d + B e^{rT} &= V_d
+\end{aligned}
+$$
+
+<Why>
+
+Subtract the second from the first. The bank cancels, because it pays the same in both. That leaves $\Delta(S_u - S_d) = V_u - V_d$. We may divide, since $S_u \neq S_d$. Then the first line gives $B$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Part 2: the bank must lie in the middle.** Buy $x$ shares with borrowed money. That costs nothing today, and it ends as $x\,(S_u - S_0e^{rT})$ or $x\,(S_d - S_0e^{rT})$.
+
+<Why>
+
+If $S_0e^{rT}$ lies strictly between the outcomes, one bracket is positive and the other negative. Every $x \neq 0$ then loses in one of them, so there is no <Term id="arbitrage">arbitrage</Term>. If the bank pays as much as $S_u$ or more, both brackets are zero or negative, and $x = -1$ never loses and gains at the lower outcome. If it pays $S_d$ or less, $x = 1$ never loses and gains at the upper outcome. A trade that also hands you money today owes more at $T$, which makes both results worse.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Part 3: any other price is free money.**
+
+<Why>
+
+If the claim costs more than $\Delta S_0 + B$, sell it and buy the copy. The difference is yours today, and at $T$ the copy pays what you owe. If it costs less, buy it and sell the copy. At exactly $\Delta S_0 + B$, adding the claim gives you nothing that share and bank did not offer, and they allow no arbitrage by part 2.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**For the call:** $\Delta = 20/30 = 2/3$ and $B = e^{-0.05}(20 - 80) = -57.07$, a loan. So
+
+$$
+V_0 = 66.67 - 57.07 = 9.59.
+$$
+
+$\Delta$ is the <Term id="hedge-ratio">hedge ratio</Term>: how much the claim moves when the share moves by 1. The shares and the cash together are the <Term id="replicating-portfolio">replicating portfolio</Term>.
+
+**Where is $p$?** It appears in no line of the proof. All we used is that both outcomes are possible. That does not mean that chances do not count. If everybody becomes more optimistic, the *share* gets dearer, and the option follows the share. The opinions are already inside the 100.
+
+### The price of one outcome
+
+Take the simplest claim of all: it pays 1 if the share rises, and nothing otherwise. Its price is called a <Term id="state-price">state price</Term>. In our example it is 0.4796, and for the lower outcome 0.4716. These are the 10 for a ticket and the 6 for a bag of popcorn. Every claim is now a shopping list:
+
+$$
+V_0 = V_u \times 0.4796 + V_d \times 0.4716.
+$$
+
+For the call, $20 \times 0.4796 = 9.59$ again. The two numbers look a little like chances. Lesson 10.2 finds out what they are.
+
+</Maths>
+
+<Animation title="A seller who does not care">
+
+A seller gets 10 for the call, a little more than the 9.59. What happens then depends on whether they also hold the copy.
+
+<SceneBySlug slug="sold-and-covered" />
+
+The first seller is in the business of guessing the share. The second is in the business of building options and charging for the work.
+
+</Animation>
+
+<QuantUse title="How a desk earns 407">
+
+A client buys 1,000 calls at 10.00. The desk receives 10,000 and buys the copy: 667 shares for 66,700. The missing 56,700 is borrowed, and after a year the debt is 59,607.
+
+| | Share at 120 | Share at 90 |
+|---|---:|---:|
+| 667 shares | 80,040 | 60,030 |
+| Paid to the client | −20,000 | 0 |
+| Debt | −59,607 | −59,607 |
+| **Left** | **433** | **423** |
+
+The two results differ a little only because 667 is not exactly 1,000 × 2/3. In today's money this is 1,000 × (10.00 − 9.59), or about 407. The desk was paid for a service. It never had to say what it thinks of the share.
+
+This is why banks can sell options worth far more than they could afford to lose. It is also why the first question about a new product is not "What will happen?" but "What do we hold against it?"
+
+<InYourPapers>
+
+If a type of option looks expensive in your data, ask who could sell it and hold the copy. How often would that person have to trade, and what did a trade cost on your days? How large is the part of the price that no copy can explain, compared with that cost? If the time to expiry is only a day or two, are "two outcomes" a better or a worse description of what can happen than for a month?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Whose opinion is in the price?">
+
+<Compare title="A call for 11">
+
+<Without>
+
+"A rise has a chance of 70%, so the call pays 14 on average. Discounted that is 13.32. Somebody offers it at 11. Buy it."
+
+</Without>
+
+<With>
+
+"The copy costs 9.59 and pays the same. If I want this bet, I build it and save 1.41. If somebody really pays 11, I sell the call, hold the copy, and keep 1.41 without any bet."
+
+</With>
+
+</Compare>
+
+<Compare title="Against the client?">
+
+<Without>
+
+"The bank has sold us 1,000 calls. So the bank must believe that the share will fall."
+
+</Without>
+
+<With>
+
+"The bank holds 667 shares against them. It makes 433 or 423. It has no reason to care where the share goes, and I learn nothing about its view."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price it by building it">
+
+<ModelStep step="modelling">
+
+<Look at="build-the-copy" step={0} />
+
+We are modelling a claim on a share with two outcomes. Two decisions depend on it: what to charge, and how many shares to hold after the sale.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+No arbitrage. If there were one, others would have taken it before us.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Any amount of the share can be bought or sold short, at one price and without a fee.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We borrow at the same rate at which we lend.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There are only two outcomes. This is the one that needs watching, and step 7 measures what it costs.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Delta &= \frac{V_u - V_d}{S_u - S_d} \\
+B &= D\,(V_u - \Delta S_u) \\
+V_0 &= \Delta S_0 + B
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$, $S_u$, $S_d$ | Share today, and in the two outcomes | currency | 100, 120, 90 |
+| $V_u$, $V_d$ | What the claim pays | currency | 20, 0 for the call |
+| $D$ | Value today of 1 at $T$, $e^{-rT}$ | none | 0.9512 |
+| $\Delta$ | Shares in the copy | shares | computed |
+| $B$ | Cash in the copy, a loan if negative | currency | computed |
+| $V_0$ | Price of the claim today | currency | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=shares}{\Delta = \frac{V_u - V_d}{S_u - S_d}}`,
+    String.raw`\htmlData{term=cash}{B = D\,(V_u - \Delta S_u)}`,
+    String.raw`V_0 = \htmlData{term=price}{\Delta S_0 + B}`,
+  ]}
+  terms={[
+    { id: 'shares', label: 'Shares: the slope' },
+    { id: 'cash', label: 'Cash: the height' },
+    { id: 'price', label: 'Cost of the copy' },
+  ]}
+  lines={[
+    { code: 'shares = (V_up - V_down) / (S_up - S_down)', term: 'shares' },
+    { code: 'cash = D * (V_up - shares * S_up)', term: 'cash' },
+    { code: 'return shares, cash, shares * S0 + cash', term: 'price' },
+  ]}
+/>
+
+<PythonCell cell={cells.copy} />
+
+The last two columns are what the copy is worth in the end. They are the payoffs of the claim. The copy of the share is one share and no cash, as it should be.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.copy]} />
+
+The third check is the most telling. Nobody told the function about put-call parity. It comes out because parity is a statement about copies too.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.copy]} />
+
+**The distance between the two outcomes matters most.** Moving them from 115 and 95 out to 130 and 80 doubles the price, from 7.22 to 14.34. The real chance of a rise does nothing to the cost of the copy. The two lines meet at a chance of about 50%. That crossing point is worth remembering for the next lesson.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the false assumption. A <strong>synthetic</strong> share has moved for five years by a different amount each month. We set the two outcomes to one <Term id="standard-deviation">standard deviation</Term> up and down, sell a one-month call, and hold the copy through 100,000 new months.
+
+<PythonCell cell={cells.fit} before={[cells.copy]} />
+
+- The monthly swing is known to about ±0.010, almost a fifth of its size. The true value lies inside.
+- The copy fits at two prices and nowhere else. Between them it leaves a gain, and outside a loss.
+- Still, it cuts the spread of the result from 3.74 to 1.76, about half. In the worst 1% of months the loss is at least 4.82 instead of 12.06.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the principle:** the price of a claim is the cost of its hedge.
+
+**Doubt the number** whenever much can happen before you next adjust the shares. With one look a month, half of the risk is still there.
+
+**What I would do differently because of this:** when someone names a price, ask what they would hold after selling at it. Lesson 10.3 lets the desk trade more often, and the gap gets smaller.
+
+<SaveModel id="10.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.1 One period: pricing by replication" file="10-1-replication" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When two outcomes are not enough">
+
+**Three outcomes.** Shares and cash can only draw straight lines. The payoffs of a call at 90, 100 and 120 do not lie on one.
+
+<SceneBySlug slug="third-outcome" />
+
+So one price turns into a range. Inside the range, opinions and tastes do count. There are two ways out. One is to let the share take many small steps with two outcomes each, and to adjust the copy after each step (lesson 10.3). The other is to add another traded option, as in Problem 5.
+
+**A copy needs a market.** If the share cannot be borrowed, the copy of the put does not exist. If only 1,000 shares of a company change hands on a normal day, buying 667 of them moves the price.
+
+**Costs.** Each purchase of the copy costs half a spread. In one period that is a small extra. When you adjust every day it adds up. Lesson 12.5 looks at hedging at separate dates and the error it leaves.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.1" />
+
+Try each problem in your notes before you open the hint. Rates are continuously compounded, and no share pays a dividend.
+
+<Problem level="Easy" title="1. A put on another share">
+
+A share costs 50 and will be at 60 or 45 in a year. The rate is 4%. What are the shares and the cash in the copy of a put with strike 52, and what does the put cost?
+
+<Hint>
+
+The put pays 0 at 60 and 7 at 45. The slope is negative.
+
+</Hint>
+
+<Solution>
+
+$\Delta = (0-7)/(60-45) = -0.4667$. $B = e^{-0.04}(0 + 0.4667\times60) = 26.90$.
+
+Price: $-0.4667\times 50 + 26.90 = 3.57$.
+
+Test at 45: $-0.4667\times45 + 28 = 7$. Correct.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A share that cannot lose">
+
+"This share costs 100 and will be at 110 or at 106 in a year. The bank pays 5%." Find the arbitrage and what it earns in each outcome. What would happen to the share price, and between which values would it have to end?
+
+<Hint>
+
+What do 100 in the bank become? Compare that with the *worse* outcome.
+
+</Hint>
+
+<Solution>
+
+Borrow 100 and buy the share. You owe $100e^{0.05} = 105.13$. At 110 you keep 4.87, at 106 you keep 0.87.
+
+Everybody would buy, so the price would rise until $106 < S_0e^{0.05} < 110$, that is until $S_0$ lies between $106\,e^{-0.05}$ and $110\,e^{-0.05}$: between 100.83 and 104.64.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `state_prices(S0, S_up, S_down, r, T)`. It gives back what 1 costs today if it is paid only in the up outcome, and only in the down outcome. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.statePrices} />
+
+<Hint>
+
+The first claim has $V_u = 1$ and $V_d = 0$. For the second you can build another copy, or ask what both claims together pay.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.statePrices.solution} />
+
+Both claims together pay 1 for certain, so together they cost $D$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Good news overnight">
+
+A share stands at 100 and will be at 120 or 90. Overnight, good news arrives, and everybody now thinks that a rise has a chance of 80% instead of 50%. You sell calls with strike 100. Do you change your price?
+
+<Hint>
+
+Two answers are needed: one if the share still stands at 100 in the morning, and one for what is more likely to happen.
+
+</Hint>
+
+<Solution>
+
+If the share still costs 100 and the outcomes are still 120 and 90, the copy costs 9.59 as before. So does the call.
+
+But would the share still cost 100? People who now expect more from it will buy. Say it opens at 105 with the same two outcomes. The copy still holds 2/3 of a share and the same loan, and costs $70 - 57.07 = 12.93$. So the call has become dearer, by 2/3 of the move of the share.
+
+A strong answer says it in one sentence: **the news reaches the option only through the price of the share** (and through how far apart the outcomes are).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Three outcomes, three instruments">
+
+The share costs 100 and can end at 90, 105 or 120. The rate is 5% for one year. A call with strike 110 is traded at 3.80. Find the only price without arbitrage for the call with strike 100. Why was there only a range before?
+
+<Hint>
+
+You now have three things to combine: shares, cash, and the traded call, which pays 0, 0 and 10. Start with the two lower outcomes, where the traded call pays nothing.
+
+</Hint>
+
+<Solution>
+
+The call with strike 100 pays 0, 5 and 20.
+
+At 90 and 105 the traded call pays nothing, so shares and cash must do it alone: $\Delta = 5/15 = 1/3$ and cash of $-30\,e^{-0.05} = -28.54$. At 120 these are worth $40 - 30 = 10$. Another 10 is missing, which is exactly one traded call.
+
+Price: $33.33 - 28.54 + 3.80 = 8.60$ (with unrounded numbers). It lies inside the range of 4.88 to 9.59.
+
+Three outcomes give three equations. Shares and cash are only two unknowns, so most claims could not be met. A third instrument that is not a mixture of the other two closes the gap. Lesson 10.4 calls such a market complete. In practice this is how desks work: they hedge options with shares *and* with other options.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Replication:** hold shares and cash that end like the claim. The claim costs what they cost.
+- **Shares:** change of the claim divided by change of the share. **Cash:** what is then missing, discounted.
+- **The real chance P** of a rise is not in the formula. It works through the price of the share.
+- **No arbitrage** in the model means that the bank lies between the two outcomes.
+- **With three outcomes** and only share and bank, a claim whose three payoffs are not in line has a range of prices.
+
+This lesson builds on 9.7. Next, 10.2 rewrites the cost of the copy as an average, with strange chances that belong to nobody. Lesson 10.3 puts many periods in a row, and 11.2 makes them infinitely short.
+
+<FinishLesson id="10.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

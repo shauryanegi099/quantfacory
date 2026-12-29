@@ -1,0 +1,638 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You know the whole history of a random path. How much of it do you need for the best possible forecast?
+
+</Question>
+
+<Intuition title="Two machines at the same point">
+
+A machine fills bottles. Its setting wanders a little every day, at random. Today it gives 3 ml too much.
+
+Its keeper has a record. "It has been creeping up for sixteen days," they say. "It was at −3. By the end of the month it will be at 9."
+
+In the next hall stands a second machine. It also gives 3 ml too much today. But it has come *down* from +9. Its keeper expects it to be back at −3 soon.
+
+<SceneBySlug slug="two-pasts-one-present" />
+
+If each day's move is drawn fresh, both keepers are wrong. The two machines face the same chances. Their pasts have done only one thing: they brought them to +3.
+
+This does not mean that the past is useless in life. It means that a Brownian path has packed everything useful about its past into one number, the present one.
+
+</Intuition>
+
+<RealWorld title="A forecast from one number">
+
+Say that the setting moves by 1 ml in a typical day, up or down. What can we say about day 16 from now?
+
+| Question | Answer | Why |
+|---|---:|---|
+| Error on average | 3 ml | the moves have mean 0 |
+| Spread around it | 4 ml | $\sqrt{16}$ |
+| Chance that it is below 0 | 22.7% | 0 is 0.75 spreads below 3 |
+| Average of the *squared* error | 25 | $3^2 + 16$ |
+
+The last line is the important one. The waste of a filling machine often depends on the square of its error. The error stays level on average, but its square climbs by 1 every day, like a clock.
+
+The sixteen days of records are not in the table. Nothing would change if they were lost.
+
+</RealWorld>
+
+<Maths title="One property and three fair games">
+
+Let $\mathcal F_s$ stand for all that is known from watching the path up to time $s$. This growing list is the <Term id="filtration">filtration</Term> of the path (lesson 4.5).
+
+<Statement kind="Theorem" name="Markov property of Brownian motion">
+
+Let $s < t$, and let $f$ be a function for which $\mathbb E\lvert f(B_t)\rvert$ is finite. Then
+
+$$
+\begin{aligned}
+&\mathbb E[f(B_t) \mid \mathcal F_s] \\
+&\quad = \int_{-\infty}^{\infty} f(y)\,p(t-s, B_s, y)\,dy,
+\end{aligned}
+$$
+
+$$
+p(u,x,y) = \frac{1}{\sqrt{2\pi u}}\,e^{-(y-x)^2/(2u)} .
+$$
+
+</Statement>
+
+On the left stands the whole past. On the right, only $B_s$ is left of it. This is the <Term id="markov-property">Markov property</Term>. The function $p$ is the <Term id="transition-density">transition density</Term>: a normal bell around the present value, with the time ahead as its variance.
+
+<Derivation>
+
+<Step>
+
+**Split off what is new.** Write $B_t = B_s + \Delta$ with $\Delta = B_t - B_s$.
+
+<Why>
+
+By the definition in lesson 6.2, $\Delta$ is normal with mean 0 and variance $t - s$, and it is independent of everything up to time $s$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Treat the present as a known number.** Given $\mathcal F_s$, the value $B_s = x$ is known. So the forecast is the average of $f(x + \Delta)$ over $\Delta$ alone.
+
+<Why>
+
+Knowing the past does not change the distribution of $\Delta$, because $\Delta$ is independent of it. So we may average over $\Delta$ as if nothing were known, and put in $x = B_s$ afterwards.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Write the average as an integral.** $x + \Delta$ is normal with mean $x$ and variance $t - s$. Its density is $p(t-s, x, y)$.
+
+<Why>
+
+This is the rule for the average of a function of a random variable with a density.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+The time $s$ in this theorem is fixed in advance. Often you want to start afresh at a *random* moment, such as the first visit to a level. That works too, if you can tell at every moment, without the future, whether it has come. This is the strong Markov property. We use it here without proof, and lesson 6.6 builds on it. It fails for a moment such as "the highest point of the day": right after it, the path cannot rise above it.
+
+</Aside>
+
+### Three quantities that stay level
+
+A forecast needs only the present. When is the forecast *equal* to the present?
+
+<Statement kind="Definition" name="Martingale in continuous time">
+
+A process $M$ is a <Term id="martingale">martingale</Term> if it is <Term id="adapted">adapted</Term>, $\mathbb E\lvert M_t\rvert$ is finite for every $t$, and
+
+$$
+\mathbb E[M_t \mid \mathcal F_s] = M_s \quad\text{for all } s \le t .
+$$
+
+</Statement>
+
+In lesson 4.6 it was enough to look one step ahead. Here there is no next step, so we ask for every later time.
+
+<Statement kind="Theorem" name="The three key martingales">
+
+These are martingales, the last one for every number $\sigma$:
+
+$$
+B_t, \qquad B_t^2 - t, \qquad e^{\sigma B_t - \sigma^2 t/2} .
+$$
+
+</Statement>
+
+All three are adapted, because they are calculated from $B_t$ and the clock. All three have finite averages, because a normal variable has all moments and finite exponential averages. The third condition always follows the same recipe: write $B_t = B_s + \Delta$, take $B_s$ as known, average over $\Delta$.
+
+<Derivation>
+
+<Step>
+
+**The path.**
+
+$$
+\mathbb E[B_s + \Delta \mid \mathcal F_s] = B_s + 0
+$$
+
+<Why>
+
+$B_s$ is known at time $s$, and the average of $\Delta$ is 0 whatever has happened.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The square.**
+
+$$
+\begin{aligned}
+&\mathbb E[(B_s + \Delta)^2 \mid \mathcal F_s] \\
+&\quad = B_s^2 + 2B_s \cdot 0 + (t - s)
+\end{aligned}
+$$
+
+Take $t$ away on both sides: the forecast of $B_t^2 - t$ is $B_s^2 - s$.
+
+<Why>
+
+$\mathbb E[\Delta] = 0$ and $\mathbb E[\Delta^2] = t - s$. The mixed term vanishes because $B_s$ is known and can be taken out of the average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The exponential.** Its value at $t$ is its value at $s$ times one new factor:
+
+$$
+M_t = M_s \cdot e^{\sigma\Delta} \cdot e^{-\sigma^2(t-s)/2} .
+$$
+
+<Why>
+
+$e^{a+b} = e^a e^b$, applied to $\sigma(B_s + \Delta)$ and to $\sigma^2 s/2 + \sigma^2(t-s)/2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The new factor has the average 1.** So the forecast of $M_t$ is $M_s$.
+
+<Why>
+
+For a normal variable with mean 0 and variance $v$, $\mathbb E[e^{X}] = e^{v/2}$ (lesson 2.6). Here $X = \sigma\Delta$ and $v = \sigma^2(t-s)$. The correction in the exponent cancels exactly this.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The second martingale is an old friend. Lesson 6.4 found that the sum of squared moves tends to $t$ as the cuts get finer. So $B_t^2$ is a fair game plus its quadratic variation. The clock is the part of the square that can be known in advance.
+
+### Two properties that are often confused
+
+| Process | Is the present enough? | Is it fair? |
+|---|---|---|
+| $B_t$ | yes | yes |
+| $B_t + t$ | yes | no, it grows |
+| Gain from fair bets, stake 1 after a win and 2 after a loss | no, you need the last result | yes |
+| Path whose moves keep a part of the last move | no | no |
+
+The Markov property says that the forecast *needs* only the present. Being a martingale says that the forecast *is* the present.
+
+<Aside>
+
+There is a theorem in the other direction, by Lévy. Take a continuous process that starts at 0. If it is a martingale, and its square minus the clock is a martingale too, both for the same filtration, then it must be a Brownian motion. We state this without proof. Lesson 7.7 comes back to it.
+
+"Continuous" is needed. Take the Poisson count of lesson 4.4 with one event per unit of time on average, and subtract the clock. It passes both tests, and it jumps.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Freeze, and let the futures out">
+
+Nine days have passed and the path stands at 3. Now 1,200 futures leave this point. Choose what to calculate from them. The thick line is their average.
+
+<SceneBySlug slug="which-of-these-is-fair" />
+
+In **Explore**, compare $e^{B/4}$ with and without its correction. Then draw new paths. The past changes, the futures change, and the average of the three fair quantities returns to the level line.
+
+</Animation>
+
+<QuantUse title="A test that every price simulator must pass">
+
+Take a stock price without growth and volatility $\sigma$. The model of lesson 8.2 is the third martingale times today's price:
+
+$$
+S_T = S_0\, e^{\sigma B_T - \sigma^2 T/2} .
+$$
+
+So the average of all simulated prices must be $S_0$. That is a free test. With $S_0 = 100$, $\sigma = 20\%$, one year and 10,000 paths, the standard error is 0.20. An average of 100.15 is fine.
+
+It is an easy mistake to forget the correction. Then the average is 102.02, about 10 standard errors too high. A plot of some paths would not show it. An option desk needs the test even more. Its prices are averages under the pricing probabilities, and there every price without dividends, divided by the growth of cash, must be a martingale (lesson 10.4).
+
+The Markov property saves work. In a tree of 20 steps, each up or down by the same size, there are $2^{20}$ histories, more than a million. If only the present price matters, there are 231 points to calculate. For an option on the *average* price the present price is not enough. But the pair (price, average so far) is. Such a list of numbers is called a <Term id="state">state</Term>, and choosing it is half the work of building a model.
+
+### When the right simulator fails the test
+
+<SceneBySlug slug="few-carry-the-average" />
+
+The exponential is fair, and still most of its paths sink. With $\sigma = 1$, only 6.7% are above 1 at time 9, and the largest hundredth should hold 75% of the total. A sample can miss those few. Then the average is too low, although the simulator is right.
+
+What counts is the total variance $\sigma^2 T$. For a stock with a volatility of 20% over one year it is 0.04, and 46% of the paths end above the average. There the test is safe. The last step of the animation shows such a stock.
+
+<InYourPapers>
+
+Which numbers must you know today, so that the past adds nothing to the distribution of the price at expiry? Write the list for each comparison model of paper 2, first Merton, then Heston. Which entries of the list can you observe? For paper 1: the test must allow for days that are linked. Which linked quantity do you have there, and what would its state be?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What the present and the average decide">
+
+<Compare title="After a climb">
+
+<Without>
+
+"The gap in our hedge has crept from −3 to +3 in sixteen days. The trend goes on for another sixteen, so it will be 9. I correct by 9 today, to be ahead of it."
+
+</Without>
+
+<With>
+
+"If the moves are independent, the forecast is 3, not 9. Correcting by 9 would create a gap of −6. I test for memory first. If there is none, I correct by 3."
+
+</With>
+
+</Compare>
+
+<Compare title="The simulator's free lunch">
+
+<Without>
+
+"I set the growth to zero, and buying and holding still earns 2% a year in the simulation. That must be a gain from volatility. We trade it."
+
+</Without>
+
+<With>
+
+"Without growth the average price must be today's price. 102.02 with a standard error of 0.2 fails the test. The correction $-\sigma^2/2$ is missing. We repair the simulator, the gain is gone, and we do not trade."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when should a wandering gap be corrected?">
+
+<ModelStep step="modelling">
+
+A hedge is never perfect. The gap between what you hold and what you should hold wanders. We are modelling this gap, in units of its typical move in one day. The decision: correct it by the calendar, or when it has reached a certain size?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The next move is independent of the past. This is what the fit will test.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every day has the same variance. In wild weeks the gap moves faster.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The gap has no direction on average. A steady direction would be known and corrected.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The cost of a gap grows with its square. That holds for the variance of the loss it causes.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+B_t &= B_s + \Delta, \quad \Delta \sim N(0, t-s) \\
+\mathbb E[M_t \mid \mathcal F_s] &= M_s
+\end{aligned}
+$$
+
+A correction costs $K$, and a gap $B$ costs $c B^2$ per day.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $B_t$ | Gap | typical daily moves | 3 today |
+| $t - s$ | Time ahead | days | 16 |
+| $\sigma$ | Number in the exponential | none | 0.25 |
+| $K$ | Cost of one correction | € | 40 (assumed) |
+| $c$ | Cost of a gap of 1 | € a day | 0.5 (assumed) |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`M^{(1)}_t = \htmlData{term=path}{B_t}`,
+    String.raw`M^{(2)}_t = \htmlData{term=square}{B_t^2 - t}`,
+    String.raw`M^{(3)}_t = \htmlData{term=exp}{e^{\sigma B_t - \sigma^2 t/2}}`,
+  ]}
+  terms={[
+    { id: 'path', label: 'The path itself' },
+    { id: 'square', label: 'Square minus clock' },
+    { id: 'exp', label: 'Exponential, corrected' },
+  ]}
+  lines={[
+    { code: 'M1 = B', term: 'path' },
+    { code: 'M2 = B**2 - t', term: 'square' },
+    { code: 'G = sigma * B', term: 'exp' },
+    { code: 'M3 = np.exp(G - sigma**2 * t / 2)', term: 'exp' },
+  ]}
+/>
+
+The code uses the Markov property in one line. To draw the gap on day 25 it needs the gap of today and one normal number. The history is not an input.
+
+<PythonCell cell={cells.futures} />
+
+The square climbs from 9 to about 25. The three martingales stay where they are, up to chance.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+"Up to chance" must be measured. We divide each distance by its standard error, and start from five different points.
+
+<PythonCell cell={cells.check} before={[cells.futures]} />
+
+The largest of the fifteen is 2.3. With fifteen tries that is no surprise: luck alone gets that far in about one run in four. The last line shows that the test has teeth: without the correction, the exponential fails by more than 100 standard errors.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now the decision. By the calendar, every $N$ days: since $B_t^2 - t$ is fair, the squared gap is $u$ on average, $u$ days after a correction. That is $N/2$ over the whole period, and the cost per day is
+
+$$
+\frac{K}{N} + \frac{c\,N}{2} .
+$$
+
+By size: correct when the gap reaches $\pm a$. This takes $N = a^2$ days on average (lesson 6.6 shows it with the same martingale). The running cost is then $cN/6$ instead of $cN/2$. The reason is one more martingale:
+
+$$
+\frac{B_t^4}{6} - \int_0^t B_u^2\,du .
+$$
+
+By the recipe, both parts are expected to gain $B_s^2(t-s) + (t-s)^2/2$ between $s$ and $t$. When the gap reaches $\pm a$, the first part is $a^4/6$. So the squared gaps of one round add up to $a^4/6$ on average. Over $a^2$ days that is $a^2/6 = N/6$ a day.
+
+This uses that a martingale stays fair when it is stopped at the band, which lesson 6.6 also needs. And it holds for this model only: moves without direction, a variance of 1 a day, somebody who looks all the time, and corrections that go back to 0. The simulation looks 8 times a day.
+
+<PythonCell cell={cells.sensitivity} before={[cells.futures]} />
+
+- The simulated points lie close to both curves.
+- **The best calendar** by the formula corrects every 12.6 days and costs 6.32 a day.
+- **The best band** corrects at a gap of 4.7, every 22 days on average, and costs 3.65. That is 42% less.
+- Both curves are flat near their lowest point. The exact band matters little. The choice between the two rules matters a lot.
+
+Why does the band win? The calendar often corrects a gap that is close to 0. The band looks at the present value, and in this model nothing else is worth looking at.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+All this rests on moves without memory. Here is a <strong>synthetic</strong> record of 500 days. We made it so that each move keeps 0.3 of the last one, and now pretend not to know. The test: does anything besides the present help to predict the next move?
+
+<PythonCell cell={cells.fit} before={[cells.futures, cells.sensitivity]} />
+
+- The last move helps, by 0.278 with a standard error of 0.044. The true value is 0.3.
+- The level of the gap does not help. There is no pull back to 0.
+- The squared gap grows faster than a clock: 17.3 after ten days instead of 10. Theory for a memory of 0.3 says the same.
+- **What the model cannot say:** the rule above is wrong for this gap. The state must be the pair (gap, last move), and a gap that is still moving away should be corrected sooner.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the three martingales** as a test for any simulator, with the standard error beside the average.
+
+**Do not trust the Markov property** of real data before you have asked if the last move helps to predict the next one.
+
+**What I would do differently because of this:** correct a gap by its size, not by the calendar, and check for memory first.
+
+<SaveModel id="6.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.5 The Markov property and the three key martingales" file="6-5-markov-and-martingales" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the present is not enough">
+
+**Moves with memory.** Suppose that a large order is split over several days. It may push the price the same way each time. You see it when the last move predicts the next, or when squared moves grow faster than the time.
+
+**A state that is too small.** Volatility comes in clusters (lesson 3.11): after wild days, more wild days are likely. Then two stocks at the same price have different futures, because one is calm and the other is not. The cure is a longer list: the price and today's volatility. You see it when large moves follow large moves, even if their direction cannot be predicted.
+
+**Somebody who knows more.** A martingale is fair *for a given list of what is known*. For a person who has seen next week's order, the same price is not a martingale. You see it when one group of traders wins on average against a price that looks fair to everyone else.
+
+<Look at="few-carry-the-average" step={1}>
+
+**Averages that few paths carry.** When $\sigma^2T$ is large, a simulation of the exponential gives an average that is usually too low. You see it when the average jumps up each time a new giant appears. More paths help only slowly.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A forecast from one number">
+
+A Brownian path stands at −2. Give the mean and the spread of its value nine days from now, the average of its square, and the chance that it is above 0. Then you learn that it stood at −8 a week ago. What changes?
+
+<Hint>
+
+$B_t = -2 + \Delta$ with $\Delta \sim N(0, 9)$.
+
+</Hint>
+
+<Solution>
+
+Mean −2, spread 3. The average square is $(-2)^2 + 9 = 13$. The chance of being above 0 is $\mathbb P(Z > 2/3)$, about 25%.
+
+The news changes nothing. The climb from −8 to −2 is already contained in the value −2.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Fair or not?">
+
+Which of these are martingales? Give the reason in one line each: (a) $5 - 2B_t$, (b) $t\,B_t$, (c) $(B_t + 1)^2 - t$, (d) $e^{B_t}$.
+
+<Hint>
+
+A sum of martingales, each times a fixed number, is a martingale. For the others, use the recipe.
+
+</Hint>
+
+<Solution>
+
+(a) Yes. It is a fixed number plus a fixed number times $B_t$.
+
+(b) No. The forecast is $t\,B_s$, and today's value is $s\,B_s$. If $B_s > 0$, it is expected to grow.
+
+(c) Yes. Expand it: $(B_t^2 - t) + 2B_t + 1$, a sum of martingales.
+
+(d) No. The forecast is $e^{B_s}\,e^{(t-s)/2}$, more than today's value.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `fair_score(now, later)`: how many standard errors the average of simulated future values lies above today's value. The hidden check explains the usual mistakes, and tries your function on $B_t^2$ with and without the clock.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The standard error of an average is the spread of the values divided by the root of their number.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+A score within ±2 is what a fair process gives most of the time. A score of 10 is a bug. If you test many quantities at once, expect a few beyond 2.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A contract on the square">
+
+A stock stands at 100, has a volatility of 20% and no growth, and interest is zero: $S_T = 100\,e^{\sigma B_T - \sigma^2T/2}$. A contract pays $S_T^2$ in one year. What is its average payoff? A colleague says 10,000, "because the stock is a martingale".
+
+<Hint>
+
+$S_T^2 = 100^2\,e^{2\sigma B_T - \sigma^2T}$. Which correction would make this exponential a martingale?
+
+</Hint>
+
+<Solution>
+
+The number in front of $B_T$ is $2\sigma$, so the fair correction is $(2\sigma)^2T/2 = 2\sigma^2T$. The square has only $\sigma^2T$. So
+
+$$
+S_T^2 = 100^2 \cdot e^{\sigma^2T} \cdot e^{2\sigma B_T - 2\sigma^2T},
+$$
+
+and the last factor has the average 1. The average payoff is $10{,}000 \cdot e^{0.04} = 10{,}408$.
+
+The colleague mixed up two things. The stock is a martingale, its square is not. The square is a curved function, and movement adds to its average. The extra 408 is the value of the movement. With a volatility of 10% it would be 101. A strong answer adds this last step: a contract with a curved payoff is a contract on volatility.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The next one in the family">
+
+Show that $B_t^3 - 3t\,B_t$ is a martingale. Then find out where it comes from: expand $e^{\sigma B_t - \sigma^2t/2}$ in powers of $\sigma$ up to $\sigma^3$. What does this say about the three key martingales?
+
+<Hint>
+
+For the first part, $\mathbb E[\Delta^3] = 0$. For the second, use $e^x = 1 + x + x^2/2 + x^3/6 + \dots$ with $x = \sigma B_t - \sigma^2t/2$, and collect equal powers of $\sigma$.
+
+</Hint>
+
+<Solution>
+
+With $B_t = B_s + \Delta$ and $u = t - s$:
+
+$$
+\mathbb E[B_t^3 \mid \mathcal F_s] = B_s^3 + 3B_s\,u .
+$$
+
+The terms with $\Delta$ and $\Delta^3$ have the average 0, and $3B_s\Delta^2$ has the average $3B_su$. The forecast of $3t\,B_t$ is $3t\,B_s$. The difference is $B_s^3 + 3(t-s)B_s - 3tB_s = B_s^3 - 3sB_s$, today's value.
+
+Now collect the powers of $\sigma$:
+
+$$
+\begin{aligned}
+1 &+ \sigma\,B_t + \frac{\sigma^2}{2}\,(B_t^2 - t) \\
+&+ \frac{\sigma^3}{6}\,(B_t^3 - 3t\,B_t) + \dots
+\end{aligned}
+$$
+
+For $\sigma^3$, the cube gives $B_t^3/6$, and the mixed term of $x^2/2$ gives $-t\,B_t/2$.
+
+The exponential is a martingale for *every* $\sigma$. So the factor of each power must be one by itself. The path and the square minus the clock are the first two members of the family, and the exponential contains them all. That is why it can describe the whole distribution, and why it returns in Girsanov's theorem (lesson 7.8).
+
+(To separate the powers strictly, one takes derivatives in $\sigma$ at 0 and exchanges them with the average. The normal distribution allows this. The first part of the solution proves the third power without it.)
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The Markov property:** given the present, the past adds nothing. The later value is normal around the present one, with the time ahead as its variance.
+- **The recipe:** write $B_t = B_s + \Delta$, take $B_s$ as known, average over $\Delta$.
+- **The three:** $B_t$, $\;B_t^2 - t\;$ and $\;e^{\sigma B_t - \sigma^2t/2}$.
+- **Not the same:** the Markov property says what a forecast needs. Being a martingale says what the forecast is.
+- **The use:** a free test for every simulator, and rules that look only at the state.
+- **The traps:** memory in the moves, a state that is too small, and averages that few paths carry.
+
+This lesson builds on 6.2 (independent moves) and 4.6 (martingales step by step). Lesson 6.6 starts the path anew at a random moment and uses all three martingales to find hitting times. Lesson 7.3 shows that Itô integrals are martingales, and 8.2 turns the third one into the standard model of a stock price.
+
+<FinishLesson id="6.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

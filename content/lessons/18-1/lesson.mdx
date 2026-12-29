@@ -1,0 +1,588 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A concert brings 60,000 on average. Its organiser sells it for 50,000 and is happy. The buyer is happy too. Who has made the mistake?
+
+</Question>
+
+<Intuition title="Money you need, and money you do not">
+
+You organise an open-air concert. In the rain it brings 10,000, in dry weather 110,000, and both are equally likely. Your savings are 40,000.
+
+The average counts each extra 1,000 the same. You do not. After a rainy evening another 1,000 pays the musicians. After a dry one it buys a slightly better car. So what the rain takes from you is worth more to you than what the sun adds.
+
+<SceneBySlug slug="sure-price" />
+
+The curve in the picture is a **<Term id="utility">utility</Term>**: a number for how good an amount of wealth is for one person. It rises, because more is better. It bends, because each further piece is worth less. The bend alone explains the deal. A sure 50,000 is better for you than the gamble, and for a rich buyer the gamble is better than 50,000.
+
+Nobody made a mistake. They have the same concert and the same forecast, and different savings.
+
+</Intuition>
+
+<RealWorld title="One concert, three owners">
+
+All owners use the logarithm of their wealth as utility.
+
+| Owner | Savings | Sure price of the concert | Lost to risk |
+|---|---:|---:|---:|
+| Organiser | 40,000 | 46,603 | 13,397 |
+| Family | 200,000 | 55,147 | 4,853 |
+| Insurer | 10,000,000 | 59,876 | 124 |
+
+You can check the first row by hand. The wealth will be 50,000 or 150,000. The average of the two logarithms is the logarithm of $\sqrt{50{,}000 \times 150{,}000} = 86{,}603$. Subtract the savings, and 46,603 is left.
+
+There is a second way to shrink the 13,397, without a rich buyer. **Share the risk.** If ten organisers with 40,000 each own a tenth of the concert, it is worth 57,275 to them together. Each of them has a tenth of the swing, and the loss to risk goes with the *square* of the swing. So all ten together lose 2,725 to risk, and not 13,397. This is one reason why companies have many owners.
+
+</RealWorld>
+
+<Maths title="From a bend to a price">
+
+### The rule
+
+Let $W$ be the wealth after a decision, a random number. A person with utility $u$ prefers the decision with the larger **<Term id="expected-utility">expected utility</Term>** $\mathbb E[u(W)]$.
+
+Two facts about $u$ save much confusion.
+
+- **Its size means nothing.** If you replace $u$ by $a + b\,u$ with $b > 0$, every comparison stays the same. So "utility 7" has no meaning, and neither has "twice as useful".
+- **Its bend means a lot.** A concave $u$ describes somebody who dislikes risk.
+
+Why should anybody follow this rule? Because it follows from four conditions on choices. Write $A \succeq B$ if a person finds the gamble $A$ at least as good as $B$. Write $pA + (1-p)C$ for the gamble that gives $A$ with probability $p$ and $C$ otherwise.
+
+<Statement kind="Theorem" name="Von Neumann and Morgenstern">
+
+Take all gambles with finitely many outcomes, and suppose that for all $A$, $B$, $C$ the choices are
+
+1. **complete:** $A \succeq B$ or $B \succeq A$, or both,
+2. **transitive:** if $A \succeq B$ and $B \succeq C$, then $A \succeq C$,
+3. **continuous:** if $A \succeq B \succeq C$, then for some $p$ between 0 and 1 the gamble $pA + (1-p)C$ is exactly as good as $B$,
+4. **independent:** for $0 < p \le 1$, $A \succeq B$ holds exactly if $pA + (1-p)C \succeq pB + (1-p)C$.
+
+Then there is a function $u$ of the outcomes such that $A \succeq B$ holds exactly if $\mathbb E[u(A)] \ge \mathbb E[u(B)]$. It is unique up to $a + b\,u$ with $b > 0$.
+
+</Statement>
+
+We use the theorem without a proof. It does not say that $u$ rises or bends. Those are assumptions of their own.
+
+**Do people choose like this?** Offer a sure 1 million, or 5 million with 10%, 1 million with 89% and nothing with 1%. Then offer 1 million with 11%, or 5 million with 10%. Many people take the sure million first and the 5 million second. No $u$ allows both: the first choice says $0.11\,u(1) > 0.10\,u(5) + 0.01\,u(0)$, and the second says the opposite. The two pairs differ only in what happens with the same 89%, so it is condition 4 that is broken. This is the paradox of Allais. How often it shows up depends on the amounts and on how the gambles are presented (Blavatskyy, Ortmann and Panchenko, 2022, on 81 experiments).
+
+### The sure amount that is as good
+
+<Statement kind="Definition" name="Certainty equivalent">
+
+Let $u$ be continuous and strictly increasing, and let $\mathbb E[u(W)]$ be finite. The <Term id="certainty-equivalent">certainty equivalent</Term> $C$ of $W$ is the sure wealth with
+
+$$
+u(C) = \mathbb E[u(W)].
+$$
+
+The difference $\pi = \mathbb E[W] - C$ is the <Term id="risk-discount">risk discount</Term>.
+
+</Statement>
+
+<Statement kind="Theorem" name="A bend costs money">
+
+Let $u$ be as in the definition and concave, and let $\mathbb E[W]$ be finite. Then $C \le \mathbb E[W]$. If $u$ is strictly concave and $W$ is not constant, then $C < \mathbb E[W]$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Jensen.** $u(C) = \mathbb E[u(W)] \le u(\mathbb E[W])$.
+
+<Why>
+
+For a concave function the average of the values is at most the value of the average (lesson 2.12, with the sign turned round).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Undo the utility.** So $C \le \mathbb E[W]$.
+
+<Why>
+
+$u$ is increasing: a smaller utility belongs to a smaller wealth.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Half the variance
+
+How large is the discount? For small risks there is a short answer. Write $m = \mathbb E[W]$ and define the absolute <Term id="risk-aversion">risk aversion</Term>, also called the measure of Arrow and Pratt:
+
+$$
+A(m) = -\frac{u''(m)}{u'(m)}.
+$$
+
+<Statement kind="Theorem" name="Small risks">
+
+Let $u$ be three times continuously differentiable with $u' > 0$, and let $W = m + hZ$ with a bounded $Z$ of mean 0. Then for small $h$, with $O(h^3)$ for terms of the size of $h^3$,
+
+$$
+\pi = \tfrac12\,A(m)\operatorname{Var}(W) + O(h^3).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Left side of the definition.** $u(m - \pi) \approx u(m) - u'(m)\,\pi$.
+
+<Why>
+
+The discount is small if the risk is small, so a straight line is good enough here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Right side.** $\mathbb E[u(W)] \approx u(m) + \tfrac12 u''(m)\operatorname{Var}(W)$.
+
+<Why>
+
+This is a Taylor series with three terms (lesson 0.3). The middle one vanishes, because $W - m$ has the average 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set them equal** and solve for $\pi$.
+
+<Why>
+
+$u'(m) > 0$, so we may divide by it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Dividing by $u'$ also removes the free factor $b$ of the utility. That is why $A$ has a meaning and $u''$ alone has none.
+
+### Two families, and when half the variance is exact
+
+| | Exponential | Power |
+|---|---|---|
+| $u(w)$ | $-e^{-aw}$ | $\dfrac{w^{1-\gamma}}{1-\gamma}$, or $\ln w$ for $\gamma = 1$ |
+| Risk aversion | $A = a$, the same at every wealth | $A = \gamma/w$, less for the rich |
+| Allowed wealth | any | positive only |
+| Exact case | normal wealth: $C = m - \tfrac12 a\sigma^2$ | lognormal wealth: $C = m\,e^{-\gamma s^2/2}$ |
+
+Here $\sigma$ is the standard deviation of the wealth, and $s$ that of its logarithm. The number $\gamma$ is the *relative* risk aversion $w\,A(w) = -w\,u''(w)/u'(w)$. For power utility it is the same at every wealth: a person with 1,000 judges a bet on a tenth of it like a person with a million does.
+
+<Derivation>
+
+<Step>
+
+**The exponential case.** For normal wealth
+
+$$
+\begin{aligned}
+\mathbb E[-e^{-aW}] &= -e^{-am + a^2\sigma^2/2} \\
+&= -e^{-a(m - a\sigma^2/2)}.
+\end{aligned}
+$$
+
+<Why>
+
+This is the average of a lognormal number. The right side is the utility of the sure wealth in the bracket, so that bracket is $C$. Nothing was approximated.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In all other cases the rule is good if the risk is small against the wealth and the two sides are about equal. The next picture shows what happens if one side is much longer.
+
+</Maths>
+
+<Animation title="What the variance does not see">
+
+<SceneBySlug slug="same-variance" />
+
+For the coin the rule says 9.4% and the truth is 9.0%. For the crash it says the same 9.4%, and the truth is **35%**. The variance adds up squares and forgets their sign. A bent utility does not forget: near zero wealth the curve is very steep.
+
+</Animation>
+
+<QuantUse title="How much of a good thing?">
+
+**An investor** can hold a fund that earns $\mu = 6\%$ a year above cash with a volatility of $\sigma = 15\%$. Which share $x$ of the wealth should go into it?
+
+With the share $x$ the year brings $x\mu$ above cash on average, with the variance $x^2\sigma^2$. In shares of wealth the risk aversion is $\gamma$, so the holding is about as good as a sure
+
+$$
+x\mu - \tfrac12\gamma\,x^2\sigma^2.
+$$
+
+The slope $\mu - \gamma x\sigma^2$ is zero at
+
+$$
+x^* = \frac{\mu}{\gamma\,\sigma^2} = \frac{0.06}{3 \times 0.15^2} = 89\%.
+$$
+
+<SceneBySlug slug="how-much-to-hold" />
+
+This small formula stands behind much of portfolio theory. Lesson 18.2 writes it for many shares at once. Lesson 18.7 finds the case $\gamma = 1$ from another side, as the rule of the fastest growth. Lesson 18.8 shows when it is exact for power utility. For one year and small shares of risk it is a good approximation.
+
+It also ranks funds. Fund A earns 8% with 20% volatility, fund B 6% with 12%. If the whole wealth goes into one of them, then for $\gamma = 2$ they are worth $8 - 4 = 4\%$ and $6 - 1.44 = 4.56\%$. The careful person takes B, and below $\gamma = 1.56$ a person takes A. Both choices are right.
+
+<InYourPapers>
+
+A seller of protection against a crash dislikes the loss it covers, and may ask for more than the average loss. If its price rises, what could have changed, the chance of a crash or the person who sells? Which of your sentences speak about chances, and which about prices? If you turn prices into a jump rate, does that rate describe how often jumps happen? What would you need to see to tell the two apart?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two offers">
+
+<Compare title="50,000 for the concert">
+
+<Without>
+
+"The concert brings 60,000 on average. They offer 50,000. That is 10,000 below its value. Decline."
+
+</Without>
+
+<With>
+
+"With my savings the gamble is as good as a sure 46,603. The offer is 3,397 better than that. Sell. If I had 200,000 in the bank I would keep it, since then it would be worth 55,147 to me."
+
+</With>
+
+</Compare>
+
+<Compare title="Two funds with equal numbers">
+
+<Without>
+
+"Both funds have the same average and the same volatility of 25%. One moves up and down, the other rises steadily and has a rare crash. The numbers are equal, so take the steady one."
+
+</Without>
+
+<With>
+
+"With the whole wealth in it and a risk aversion of 3, the first costs us 9% in comfort, and the second 35%. Equal volatility does not mean equal risk. If we hold the second at all, then a small share."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: prices for comfort">
+
+<ModelStep step="modelling">
+
+<Look at="sure-price" step={1} />
+
+We are modelling what a risky amount is worth to one person. The decision is at which price to sell the risk, or how much of it to hold.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The person prefers more to less and dislikes risk. So the utility rises and is concave.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The chances are known. For the weather there is a forecast. For a crash there is an opinion.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Only final wealth counts, not the way to it or what the neighbours have.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One number $\gamma$ describes the person in small and in large bets. Step 7 shows how this fails.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+u(C) &= \mathbb E[u(W)] \\
+C &\approx \mathbb E[W] - \frac{\gamma}{2}\,\frac{\operatorname{Var}(W)}{\mathbb E[W]}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $W$ | Wealth after the concert | money | 50,000 or 150,000 |
+| $u$ | Utility, here the logarithm | none | increasing, concave |
+| $\gamma$ | Relative risk aversion | none | 1 for the logarithm |
+| $C$ | Sure wealth that is as good | money | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`C = \htmlData{term=back}{u^{-1}}\bigl(\htmlData{term=mean}{\mathbb E}[\htmlData{term=u}{u(W)}]\bigr)`,
+    String.raw`C \approx \mathbb E[W] - \htmlData{term=half}{\tfrac{\operatorname{Var}(W)}{2\,\mathbb E[W]}}`,
+  ]}
+  terms={[
+    { id: 'u', label: 'Utility of each outcome' },
+    { id: 'mean', label: 'Average over the outcomes' },
+    { id: 'back', label: 'Back to money' },
+    { id: 'half', label: 'Half the variance' },
+  ]}
+  lines={[
+    { code: 'wealth = savings + concert' },
+    { code: 'utility = np.log(wealth)', term: 'u' },
+    { code: 'level = utility.mean()', term: 'mean' },
+    { code: 'c = np.exp(level)', term: 'back' },
+    { code: 'half = wealth.var() / wealth.mean() / 2', term: 'half' },
+    { code: 'quick = wealth.mean() - half', term: 'half' },
+  ]}
+/>
+
+<PythonCell cell={cells.sure} />
+
+The quick rule says 47,500 for the organiser, where the truth is 46,603. For the insurer the two agree, since the swing is tiny against 10 million.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.sure]} />
+
+The first two lines are the exact cases of the table, and the simulation agrees with them. In the third, half the variance says 90.62 and the truth is 65.00. **The rule is not wrong, it is used outside its conditions:** a loss of 75% is not a small risk.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.sure]} />
+
+**The average return matters most, because we know it least.** Between 3% and 9% the best share goes from 44% to 133%. Many years of data cannot settle that (lesson 3.1). The volatility can be measured much better, and a tenth more of it changes the share from 89% to 73%.
+
+The right picture has some comfort in it. If you hold 89% and the true average is 4%, you lose only about 0.3% a year against the best share. Near its top the curve is flat. Small errors are cheap, and large ones are not.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can one read $\gamma$ from a person's answers? Here are two made-up people. Both say yes or no to coin flips: lose $L$ or gain $G$. The answers are <strong>synthetic</strong>. Person A follows a power utility with $\gamma = 3$. Person B counts every loss twice, large or small.
+
+<PythonCell cell={cells.fit} before={[cells.sure]} />
+
+- **Large bets show A's $\gamma$ well,** 2.9 with a narrow range. Small bets show almost nothing about it. A person with a smooth utility takes nearly every small bet with a positive average, so the answers are the same for many values of $\gamma$.
+- **Person B looks like two people.** Small bets give $\gamma = 48$, large ones 2.0. No single number fits, because B looks at gains and losses and not at final wealth.
+
+If a questionnaire from a bank asks about losing 100, and the answer is used for a pension, this is the mistake it makes.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** risk costs more when it is large against the wealth, and when the bad side is long.
+
+**Do not trust a $\gamma$ with a decimal.** It depends on the size of the bet, on the question, and on the day.
+
+**What I would do differently because of this:** I ask how much a risk is of the whole wealth of the one who carries it, before I ask whether its average is positive.
+
+<SaveModel id="18.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.1 Utility and risk aversion" file="18-1-utility" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What utility cannot tell you">
+
+**Which curve is yours.** The theory takes $u$ as given. It checks whether your choices agree with each other, not whether they are wise.
+
+**Who is happier.** The numbers of two people cannot be compared or added. If you double all of mine, nothing I do changes.
+
+**What the chances are.** Utility starts after the probabilities are known. If the crash has a chance of 20% and not 10%, no curve will notice.
+
+<Look at="same-variance" step={2}>
+
+**What to do near zero.** A power utility with $\gamma \ge 1$ gives minus infinity to a wealth of 0. So a model with normal returns, in which wealth can fall below 0, has no answer at all with it. If a program gives you one, it has cut the tail somewhere.
+
+</Look>
+
+**Why people refuse small bets.** Suppose that somebody refuses a coin flip "lose 100 or gain 110" at every wealth. If this came from a bent curve, the bend would have to be so strong that the same person refuses "lose 1,000 or gain any amount". Problem 5 shows it for exponential utility. Whoever refuses such small bets follows something else than a utility of wealth.
+
+**Whose utility it is.** A fund manager with a bonus has a different curve from the owners of the money. With a bonus for gains and no penalty for losses, it can even bend the other way.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A square root">
+
+A person has 900 and the utility $u(w) = \sqrt w$. A coin decides between a gain of 700 and a loss of 500. What is the average of the bet? Does the person take it?
+
+<Hint>
+
+The wealth will be 1,600 or 400. Take the roots.
+
+</Hint>
+
+<Solution>
+
+The average gain is $+100$, so the average wealth is 1,000.
+
+The average utility is $(40 + 20)/2 = 30$, and $30 = \sqrt{900}$. The certainty equivalent is 900, which is what the person already has. **The two choices are equally good.** The risk discount is 100, the whole average gain of the bet.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How good is the rule?">
+
+Use the square root and the bet of problem 1. Find the absolute risk aversion at the average wealth of 1,000, and the risk discount by the rule with half the variance. Compare with the truth.
+
+<Hint>
+
+For a power utility $A = \gamma/w$. The square root has $1 - \gamma = \tfrac12$.
+
+</Hint>
+
+<Solution>
+
+$\gamma = 0.5$, so $A = 0.5/1{,}000 = 0.0005$. The outcomes are 600 above and below the average, so the variance is 360,000.
+
+The rule gives $\tfrac12 \times 0.0005 \times 360{,}000 = 90$. The truth is 100. The risk is 60% of the wealth, which is far from small, and the rule is off by a tenth.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `certainty_equivalent(wealth, chances, gamma)` for power utility. The hidden check knows the usual mistakes, among them unequal chances and the special case $\gamma = 1$.
+
+<PythonCell cell={cells.equivalent} />
+
+<Hint>
+
+For $\gamma \ne 1$ the factor $1/(1-\gamma)$ cancels. Average the numbers $w^{1-\gamma}$ with their chances, then take the power $1/(1-\gamma)$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.equivalent.solution} />
+
+`np.sum(chances * ...)` is the average with weights. `1.0 - gamma` makes the exponent a decimal number, because NumPy refuses a negative whole power of whole numbers.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The generous coin">
+
+A coin is thrown until heads comes for the first time. If that is throw number $n$, you get $2^n$. What is the average payment? What would a person with no other money and logarithmic utility pay for the game? And what is the average if the bank owns only $2^{20}$, a little over a million?
+
+<Hint>
+
+$\mathbb P(n) = 2^{-n}$. For the second question you need $\sum n\,2^{-n} = 2$.
+
+</Hint>
+
+<Solution>
+
+**The average** is $\sum 2^{-n}\,2^n = 1 + 1 + 1 + \dots$, which is infinite.
+
+**The logarithm** gives $\sum 2^{-n}\, n\ln 2 = 2\ln 2 = \ln 4$. The game is as good as a sure 4.
+
+**With a real bank** the payment stops at $2^{20}$. The first 20 terms give 20. Later throws have the total chance $2^{-20}$ and pay $2^{20}$, which adds 1. The average is 21.
+
+A strong answer gives both reasons why nobody pays a fortune for this game: the utility bends, and no bank can pay. It adds that the average of 21 still comes from payments you will almost never see.
+
+(Strictly, 4 is the certainty equivalent for a player who starts with nothing. A player with savings would pay more, and the price solves an equation with the savings in it.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Small bets, large bets">
+
+A person with the utility $-e^{-aw}$ refuses a coin flip "lose 100 or gain 110". Show that $a$ is at least about 0.0009. Then show that the same person refuses "lose 1,000 or gain $G$" for every $G$, however large.
+
+<Hint>
+
+For exponential utility the wealth cancels. A bet is refused if $\tfrac12 e^{aL} + \tfrac12 e^{-aG} \ge 1$.
+
+</Hint>
+
+<Solution>
+
+**The first bet.** Let $f(a) = \tfrac12 e^{100a} + \tfrac12 e^{-110a} - 1$. We have $f(0) = 0$ and a negative slope $\tfrac12(100 - 110)$ there. Since $f$ is convex, it falls first and then crosses zero once. By trying values: $f(0.0009) < 0$ and $f(0.00091) > 0$, so the crossing is near 0.00091. The bet is refused only if $a$ is at least that.
+
+**The second bet.** For any $G$,
+
+$$
+\tfrac12 e^{1000a} + \tfrac12 e^{-aG} > \tfrac12 e^{0.9} = 1.23 > 1.
+$$
+
+So it is refused, even if $G$ is a billion.
+
+Hardly anybody would refuse that. So the refusal of the small bet cannot come from the bend of a utility of wealth. It must have another reason, such as a dislike of any loss. (For other concave curves the argument needs more care, but it goes the same way if the small bet is refused at every wealth.)
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Utility** is a rising curve that bends. Its size means nothing, its bend is the dislike of risk.
+- **Certainty equivalent:** the sure $C$ with $u(C) = \mathbb E[u(W)]$. For a concave curve it is at most the average.
+- **Half the variance:** the discount is about $\tfrac12 A \operatorname{Var}(W)$ for small risks. It is exact for exponential utility with normal wealth. A long bad side makes it far too small.
+- **How much to hold:** $x^* = \mu/(\gamma\sigma^2)$. Twice that share is as good as cash.
+- **It cannot tell you** which curve is yours, who is happier, or what the chances are.
+
+This lesson builds on 2.12 (Jensen's inequality). Next, lesson 18.2 uses average minus half the variance for many shares, lesson 18.7 compares it with the fastest growth, and lesson 18.10 looks for risk measures that see the bad side.
+
+<FinishLesson id="18.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

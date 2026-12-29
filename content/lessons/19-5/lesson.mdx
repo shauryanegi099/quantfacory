@@ -1,0 +1,559 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two shares have moved together for a year. Today one of them is 2% cheaper than usual, compared with the other. You buy the cheap one and sell the dear one. When do you take your money? And at which loss do you admit that the two no longer belong together?
+
+</Question>
+
+<Intuition title="Three petrol stations">
+
+Two petrol stations stand on the same road. When one is dearer, drivers turn into the other, and within days the dearer one lowers its price. The gap between the two has a reason to close.
+
+A third station, in another town, buys from the same supplier. Each time the supplier moves the price, all three move. So the third station moves with the first like its shadow. But no driver compares the two, and if its rent goes up, the gap opens and stays open.
+
+From a table of daily changes the third station looks like the better partner. **Moving together is not the same as belonging together.**
+
+<SceneBySlug slug="same-moves-other-gap" />
+
+A bet on a gap needs a gap that comes back. The correlation of the daily moves says how similar two days are. It does not say what happens to the distance that is left over each day.
+
+</Intuition>
+
+<RealWorld title="Six weeks of prices">
+
+All three stations start at 180 cents a litre. The numbers are made up.
+
+| Week | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| A, change | +3 | +1 | −2 | +4 | −3 | +1 |
+| B, on the same road, change | +1 | +4 | −4 | +5 | −1 | −1 |
+| C, in the other town, change | +4 | +2 | −1 | +5 | −2 | +2 |
+| Gap B − A | −2 | +1 | −1 | 0 | +2 | 0 |
+| Gap C − A | +1 | +2 | +3 | +4 | +5 | +6 |
+
+The changes of A and C have a correlation of exactly 1. Each week C moves by one cent more, and after six weeks it is 6 cents dearer. The changes of A and B have a correlation of 0.74, and their gap never leaves the range from −2 to +2.
+
+If you may bet on one gap, you want B. A search for the highest correlation gives you C.
+
+</RealWorld>
+
+<Maths title="A gap, its bands and its bill">
+
+### Correlation of moves is not cointegration
+
+<Statement kind="Proposition" name="Twins that drift apart">
+
+Let two shares have daily moves with spread $\sigma$ and correlation $\rho$, and let different days be independent and alike. Then the gap between their log prices is a random walk, and after $n$ days its change has the spread
+
+$$
+\sigma\sqrt{2(1-\rho)\,n}.
+$$
+
+</Statement>
+
+The variance of a difference is $\sigma^2 + \sigma^2 - 2\rho\sigma^2$, and independent days add their variances. With $\sigma = 1.5\%$ and $\rho = 0.9$ that is 0.67% a day and 10.6% after 250 days. Only $\rho = 1$ stops it, and for unequal spreads not even that.
+
+What a trade needs is <Term id="cointegration">cointegration</Term> (lesson 3.10): a slope $\beta$ for which the gap
+
+$$
+u_t = Y_t - \beta X_t - m
+$$
+
+is stationary, with a level $m$ and a finite width $d$. $Y$ and $X$ are log prices, so holding the gap means to buy 1 of $Y$ and to sell $\beta$ of $X$, counted in money. We measure the gap in spreads: $z_t = u_t/d$.
+
+### Only the past may choose the slope
+
+$\beta$, $m$ and $d$ must be known before the trade. Fit them on a stretch that ends the evening before, the **<Term id="formation-period">formation period</Term>**, and trade the days after it.
+
+This is more than tidiness. Least squares chooses $\beta$ and $m$ so that the gap looks as calm as possible in the days it was given. In those days the gap tends to cross its level many times, even if the two shares are strangers. Fit and trade in the same year, and strangers make you rich, on paper.
+
+### How far out should you enter?
+
+The rule: enter when the gap is $a$ spreads from its level, on either side. Leave when it is back at the level. A round trip costs $c$ spreads. It has four trades, two to open and two to close. If each unit of money traded costs 0.15%, $\beta = 1$ and the gap has a width of 2%, then $c = 4 \times 0.15/2 = 0.3$.
+
+A far band earns more per trade and trades less often. The exact answer needs a model of the gap.
+
+<Statement kind="Theorem" name="The cycle of a gap trade">
+
+Let the gap, measured in its stationary spreads, be an <Term id="ornstein-uhlenbeck">Ornstein-Uhlenbeck process</Term> $dz = -\kappa z\,dt + \sqrt{2\kappa}\,dB$. It is watched all the time. One cycle runs from the level out to a band at $\pm a$ and back to the level. Its average length is
+
+$$
+C(a) = \frac{1}{\kappa}\sqrt{\frac{\pi}{2}}\int_0^a e^{x^2/2}\,dx ,
+$$
+
+and in the long run the rule earns $(a-c)/C(a)$ per day. For a cost $c > 0$ the band with the largest gain is the only $a > c$ that solves
+
+$$
+\int_0^a e^{x^2/2}\,dx = (a-c)\,e^{a^2/2},
+$$
+
+and **$\kappa$ is not in this equation.**
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A time that satisfies an equation.** Let $T(x)$ be the average time until the gap, now at $x$, reaches a given place. Then
+
+$$
+\kappa\,T'' - \kappa x\,T' = -1.
+$$
+
+<Why>
+
+Wait a short moment $dt$. The average time left falls by exactly $dt$, and by Itô's lemma it changes by $\bigl(-\kappa x\,T' + \tfrac12\cdot 2\kappa\,T''\bigr)dt$ on average. This is the generator of lesson 8.5.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Way out,** from 0 to $\pm a$. By symmetry $T'(0) = 0$, which gives
+
+$$
+\kappa\,T'(x) = -e^{x^2/2}\int_0^x e^{-y^2/2}\,dy.
+$$
+
+<Why>
+
+Multiply the equation by $e^{-x^2/2}$. The left side becomes the derivative of $\kappa e^{-x^2/2}T'$. Integrate from 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Way back,** from $a$ to 0, with nothing above to stop the gap:
+
+$$
+\kappa\,T'(x) = e^{x^2/2}\int_x^\infty e^{-y^2/2}\,dy.
+$$
+
+<Why>
+
+The same integral, now from $x$ to infinity. The other solutions grow like $e^{x^2/2}$ and cannot be an average time here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add both.** Integrate each from 0 to $a$. The two inner integrals together are $\int_0^\infty e^{-y^2/2}dy = \sqrt{\pi/2}$, and this constant leaves the integral.
+
+<Why>
+
+The way out lasts $\int_0^a (-T')\,dx$ and the way back $\int_0^a T'\,dx$. The parts from 0 to $x$ and from $x$ to infinity make one whole.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Gain per day.** Each cycle earns $a - c$ and lasts $C(a)$ on average. Set the derivative of $(a-c)/C(a)$ to zero.
+
+<Why>
+
+At the level the process starts afresh (Markov property), so cycles are independent and alike. By the law of large numbers for gains and for times, the long-run gain per day is the ratio of the averages.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a half-life of 10 days and $c = 0.3$:
+
+| Entry band $a$ | 0.5 | 1.0 | 1.5 | 2.0 |
+|---|---:|---:|---:|---:|
+| Net gain of one trade, spreads | 0.2 | 0.7 | 1.2 | 1.7 |
+| Days of one cycle | 9 | 22 | 42 | 86 |
+| Gain in 252 days, spreads | 5.3 | 8.2 | 7.2 | 5.0 |
+
+The best band is 1.03. Waiting for two spreads earns 39% less here.
+
+</Maths>
+
+<Animation title="Many small trades or a few good ones">
+
+The same kind of gap, traded with different bands. Orange means sold, blue means bought, and grey is waiting.
+
+<SceneBySlug slug="wait-for-the-band" />
+
+The band depends on the cost, and the gain depends on the speed. So the half-life does not tell you *where* to enter. It tells you *whether* the trade is worth your money and how long you will hold it.
+
+</Animation>
+
+<QuantUse title="A desk that trades gaps">
+
+**A <Term id="pairs-trading">pairs</Term> desk** puts 1 million on each side. The gap of its pair has a width of 2%, so one spread is 20,000. With the numbers from above the model promises $8.2 \times 20{,}000 = 163{,}000$ a year before anything goes wrong. Spread over hundreds of pairs and baskets of shares, with the market hedged away, this is called <Term id="statistical-arbitrage">statistical arbitrage</Term>. The word arbitrage promises too much: each single trade can lose.
+
+What did the simple version earn in the past? Two studies of US shares:
+
+- Gatev, Goetzmann and Rouwenhorst (*Review of Financial Studies*, 2006) matched shares by the distance between their price paths, 1962 to 2002. The average yearly excess returns of their portfolios of pairs reached up to 11%.
+- Do and Faff (*Financial Analysts Journal*, 2010) followed the rule on, to June 2009. For the 20 best pairs the average monthly excess return was 0.86% in 1962 to 1988, 0.37% in 1989 to 2002 and 0.24% in 2003 to 2009.
+
+These are averages of their samples. They do not say what the rule earns now, and the second study shows a gain that shrank.
+
+Before the money goes in, the desk writes down five things: the reason why the gap should close, the test on days before the trade, the cost of a round trip in spreads, the stop, and **how many pairs it looked at**.
+
+<InYourPapers>
+
+Is any number that you use on a given day fitted with later days? If you subtract a level or a slope before you compare two stretches of time, from which days does it come? And how many comparisons have you made in all, counting those that you will not report?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Which gap to trade, and which finds to keep">
+
+<Compare title="A gap of 5% between twins">
+
+<Without>
+
+"The daily moves have a correlation of 0.9. Now there is a gap of 5%. That is more than three daily moves. We buy the cheap one and wait."
+
+</Without>
+
+<With>
+
+"A pair with this correlation and no pull is typically 10.6% apart after a year. A gap of 5% is nothing unusual. In the test of lesson 3.10 the ratio is −1.9, and the limit is −3.36. We have no evidence of a pull and no reason for one. No trade."
+
+</With>
+
+</Compare>
+
+<Compare title="Ten finds in twenty shares">
+
+<Without>
+
+"We tested all 190 pairs of our 20 shares at the 5% limit. Ten pass. We trade all ten."
+
+</Without>
+
+<With>
+
+"Strangers alone would give us $190 \times 5\% = 9.5$ finds. So ten finds are what nothing looks like. We go back and write down the pairs for which we can name a reason, such as two share classes of one company. There are eight. We test only these, on new data, and expect at most $8 \times 5\% = 0.4$ false finds on average."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: bands, stops and 190 pairs">
+
+<ModelStep step="modelling">
+
+<Look at="wait-for-the-band" step={0} />
+
+We are modelling the gain of a rule that enters a gap at a band and leaves at the level, after costs. The decisions are where to enter, and which of many gaps to trade at all.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The gap has one level, one width and one speed. In a real pair all three may drift.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We can trade both shares at once at the price we see, and can borrow the one we sell for as long as we like.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+A round trip costs the same each time. For small orders in quiet times.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A pair that belonged together in the formation period always will.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\text{gain per day} = \frac{a - c}{C(a)}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $z_t$ | Gap from its level | spreads | made up |
+| $a$ | Entry band | spreads | 0.5 to 2 |
+| $c$ | Cost of a round trip | spreads | 0.3 |
+| $\kappa$ | Speed, $\ln 2$ divided by the half-life | per day | 0.069 |
+| $C(a)$ | Average length of a cycle | days | 22 at $a = 1$ |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`z_t = \frac{Y_t - \htmlData{term=slope}{\beta} X_t - \htmlData{term=level}{m}}{\htmlData{term=width}{d}}`,
+    String.raw`H_t = \begin{cases} -\operatorname{sign} z_t & \htmlData{term=enter}{\lvert z_t\rvert \ge a} \\ 0 & \htmlData{term=leave}{\text{back at the level}} \\ H_{t-1} & \text{otherwise} \end{cases}`,
+  ]}
+  terms={[
+    { id: 'slope', label: 'Slope from the past' },
+    { id: 'level', label: 'Level from the past' },
+    { id: 'width', label: 'Width from the past' },
+    { id: 'enter', label: 'Beyond the band' },
+    { id: 'leave', label: 'Back at the level' },
+  ]}
+  lines={[
+    { code: 'gap = y - beta * x', term: 'slope' },
+    { code: 'gap = gap - level', term: 'level' },
+    { code: 'z = gap / width', term: 'width' },
+    { code: 'home = now * z[t] >= 0', term: 'leave' },
+    { code: 'if home: now = 0', term: 'leave' },
+    { code: 'if now == 0 and abs(z[t]) >= a:', term: 'enter' },
+    { code: '    now = -np.sign(z[t])', term: 'enter' },
+  ]}
+/>
+
+<PythonCell cell={cells.trade} />
+
+Follow the last trade. The rule buys at −1.3. Without a stop it sits through −3.1 and leaves at +0.3 with a profit. With a stop at 3 it sells at −3.1, near the worst price. In this example the stop was wrong. Whether it is wrong in general depends on how often gaps break, and this lesson comes back to that.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem is for a gap that is watched all the time. The cell compares it with a gap that is looked at 20 times a day, and with one that is looked at once a day.
+
+<PythonCell cell={cells.cycle} before={[cells.trade]} />
+
+- **With 20 looks a day, the bands from 1 to 2 agree with the formula** within their errors.
+- **At a band of 0.5 the rule earns more than the formula says.** Between two looks the gap jumps past the band and past the level. So the trade opens a little later and closes a little later than written, which works like a wider band.
+- **With one look a day this matters.** The narrow band of 0.5 now earns as much as the band of 1, and the band of 2 falls from 5.0 to 4.2. If you look once a day, write down a nearer band than the formula gives.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.bands} before={[cells.trade, cells.cycle]} />
+
+**The cost decides the band.** From a cost of 0.1 to 0.8 spreads the best band moves from 0.69 to 1.55, and the gain falls by 62%. Half as much speed leaves the band where it is and halves the gain.
+
+Each curve is flat near its top. At a cost of 0.3, any band between 0.8 and 1.3 earns within 5% of the best. So do not tune the band. Spend the time on the cost and on the question whether the gap has a pull.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the search, on <strong>synthetic</strong> shares. In each market 20 shares wander, and three pairs have a real pull. We test all 190 pairs on one year, fit slope, level and width there, and trade the next year.
+
+<PythonCell cell={cells.search} before={[cells.trade, cells.cycle]} />
+
+- **The test finds 1.6 of the 3 real pairs, and 8.6 false ones.** Five of six finds are strangers.
+- **The real pairs earn** $9.5 \pm 1.2$ spreads in the next year. **The strangers lose** $1.1 \pm 0.5$, which is their costs. Taken together, a found pair earns 0.6 spreads. The search has diluted a good idea almost to nothing.
+- **In hindsight the same strangers earn 4.7 spreads each.** Only the fit has changed: slope, level and width now come from the year that is traded. This is the look into the future that a careless backtest hides.
+
+In this market no rope breaks. Real ones do, and the fit cannot show it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shape of the answer:** a band nearer than two spreads, set by the cost, and a flat top.
+
+**Do not trust a pair because it passed a test** if you do not know how many pairs were tested with it.
+
+**What I would do differently because of this:** I write the reason for the rope next to each pair before I look at its chart, and I fit nothing on the days I trade.
+
+<SaveModel id="19.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.5 Pairs trading and statistical arbitrage" file="19-5-pairs" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the rope breaks">
+
+One of the two companies is bought. A law changes. From that day on there is no pull, and nobody rings a bell.
+
+<SceneBySlug slug="when-the-rope-breaks" />
+
+**A stop earns nothing, and you may still want it.** After the break the gap is a random walk, and no rule changes its average (lesson 19.2). The stop cuts the tail: one gap in twenty loses more than 9 spreads without it and more than about 4 with it. In a gap that holds, the stop costs about 0.7 spreads in 250 days, 7% of the gain.
+
+**Where to put it is a question for <Term id="bayes-rule">Bayes' rule</Term>.** A healthy gap goes from 1 spread to 3 before it returns to 0 in only 3.4% of the cases. A broken one does so in one case of three. If you gave a break a chance of 5% when you entered, at 3 spreads it is 34%, and at 4 spreads 90%. The Interview problem works this out. A wider gap is a better price *and* a worse sign.
+
+**If the break has a direction,** for example because a buyer offers a fixed price for one of the two, the gap drifts away on average. Then the stop also saves money on average.
+
+**You cannot borrow the share.** To sell a share you do not own, somebody must lend it to you, and may want it back at the worst moment. The other half of your trade is then alone.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The bill in spreads">
+
+You buy 1 of $Y$ and sell 0.8 of $X$. Each unit of money traded costs 0.1%. The gap has a width of 1.5%. What does a round trip cost in spreads? What does a trade from 1 spread to the level earn, in percent of the money in $Y$?
+
+<Hint>
+
+Opening trades 1.8 units, and closing 1.8 again.
+
+</Hint>
+
+<Solution>
+
+$2 \times 1.8 \times 0.1\% = 0.36\%$, and $0.36/1.5 = 0.24$ spreads.
+
+The trade earns $1 - 0.24 = 0.76$ spreads, or $0.76 \times 1.5\% = 1.14\%$. About a quarter of the way back pays the bill.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Fifty shares">
+
+You test all pairs of 50 shares at the 5% limit. Suppose that ten pairs are real, that the test finds a real pair with probability 60%, and that a false pair passes in 5% of the cases. How many finds do you expect, and which share of them is false? Now use a limit that a false pair passes in 0.1% of the cases, and suppose it finds a real pair with probability 25%.
+
+<Hint>
+
+There are $50 \times 49/2$ pairs.
+
+</Hint>
+
+<Solution>
+
+There are 1,225 pairs, 1,215 of them false. The test finds $10 \times 0.6 = 6$ real and $1{,}215 \times 0.05 = 60.75$ false pairs. **91% of the finds are false.**
+
+With the strict limit: 2.5 real and 1.2 false pairs, so 33% are false. You lose more than half of the real pairs, and what is left is worth a look. This is Bayes' rule with a prior of 10 in 1,225.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `past_gap(y, x, w)`: the gap of each day in spreads, with slope, level and width from the $w$ days before it. The hidden check looks for a window that contains the day itself.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+For day `t` the past is `x[t-w:t]` and `y[t-w:t]`. `np.polyfit(px, py, 1)` gives the slope first and then the constant.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+With the day itself inside the window the line bends a little towards it, so large gaps look smaller than they were. The error is small for a long window, and it is a look at a price that you did not have when you fitted the line.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Better price or worse sign?">
+
+You sold a gap at 1 spread. It is now at 3 and has not been back at its level. A colleague says: "If it was good at 1, it is three times as good at 3. Double the position." What do you answer?
+
+<Hint>
+
+How likely is this path if the pull is there? How likely if the gap has become a random walk? Start from a small prior.
+
+</Hint>
+
+<Solution>
+
+A strong answer compares two stories.
+
+**The pull is there.** Let $h(x)$ be the chance to reach 3 before 0. It satisfies $h'' = x\,h'$, so $h' \propto e^{x^2/2}$ and
+
+$$
+h(1) = \frac{\int_0^1 e^{x^2/2}dx}{\int_0^3 e^{x^2/2}dx} = \frac{1.195}{35.4} = 3.4\%.
+$$
+
+**The pull is gone.** For a random walk the chance is $1/3$ (lesson 4.2).
+
+With a prior of 5% for a break, Bayes' rule gives
+
+$$
+\frac{0.05 \times 0.333}{0.05 \times 0.333 + 0.95 \times 0.034} = 34\%.
+$$
+
+The colleague is right about the healthy case: if the pull is there, 3 spreads is a better price. But the chance that it is there has fallen from 95% to 66%. So nobody should double the position on the strength of the price alone. First look for the news that would explain a break. If you find none, a position of the old size may be right. If you cannot say what your prior was, take the stop.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Always in the market">
+
+Another rule never waits. It sells the gap at $+a$ and holds until the gap is at $-a$. There it turns the position round and holds until $+a$. Compare its long-run gain per day with that of the rule of this lesson, without and with costs.
+
+<Hint>
+
+The average time from $-a$ up to $a$ uses $\kappa\,T'(x) = -e^{x^2/2}\int_{-\infty}^x e^{-y^2/2}dy$. Then use the symmetry of the bell curve.
+
+</Hint>
+
+<Solution>
+
+The time from $-a$ to $a$ is
+
+$$
+\frac1\kappa\int_{-a}^{a} e^{x^2/2}\int_{-\infty}^{x} e^{-y^2/2}\,dy\,dx .
+$$
+
+Take $x$ and $-x$ together. Their inner integrals add up to the whole bell, $\sqrt{2\pi}$. So the time is $\frac{\sqrt{2\pi}}{\kappa}\int_0^a e^{x^2/2}dx = 2\,C(a)$.
+
+In this time the rule earns $2a$. **Without costs both rules earn $a/C(a)$ per day, at every band.** That is a surprise, because the second rule holds something all the time.
+
+With costs, turning round trades each share twice, as much as one round trip. The new rule pays $c$ once in $2C(a)$, the old one twice. So it earns $(a - c/2)/C(a)$: it works like the old rule at half the cost, and its best band is nearer.
+
+What does it cost you? It is never flat. It carries the risk of the gap all the time, and if the link breaks, it is certain to be in the trade.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Correlation of the moves is not a pull on the gap.** With a correlation of 0.9 and no pull, two shares that move by 1.5% a day are typically 10.6% apart after a year.
+- **Slope, level and width come from days before the trade.** Fitted on the traded days, even strangers seem to pay.
+- **The entry band** weighs gain per trade against waiting. For a gap with a steady pull it depends on the cost in spreads and not on the speed.
+- **Search many pairs and most finds may be false.** Count the tests, and start from pairs with a reason.
+- **A wider gap is a better price and a worse sign.** Bayes' rule turns this into a place for the stop.
+- **A stop does not earn money after a break without direction.** It limits what one broken pair can cost.
+
+This lesson builds on 3.10 (is there a pull?), 8.3 (how fast?) and 19.4 (fading a gap). Next, lesson 19.6 measures a signal across many shares at once, and lesson 19.9 looks at what large orders really pay.
+
+<FinishLesson id="19.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

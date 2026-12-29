@@ -1,0 +1,589 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You see five taxis, with the numbers 61, 202, 288, 371 and 419. How many taxis does the city have, and how wrong could your answer be?
+
+</Question>
+
+<Intuition title="A rule, tried many times">
+
+<SceneBySlug slug="estimate-cloud" />
+
+You will only ever see one sample. From it you make one estimate, and you cannot know whether you were lucky. So we judge the *rule* and not the answer. An <Term id="estimator">estimator</Term> is a rule that turns data into a guess. Imagine using it on many samples, and look at the heap of guesses.
+
+A heap can be bad in two ways.
+
+- **It sits in the wrong place.** That is <Term id="bias">bias</Term>. Reporting the largest number is always too low or exactly right, never too high.
+- **It is wide.** Then single answers are far from the truth, even if they are right on average. The width of the heap is the <Term id="standard-error">standard error</Term>.
+
+A larger sample usually makes the heap narrower. It does not move a heap that sits in the wrong place for a reason, such as a scale that shows 2 kg too much.
+
+And there is a surprise. If you may trade one fault for the other, the best rule is often one that is wrong on average.
+
+</Intuition>
+
+<RealWorld title="Five taxis on the way to the station">
+
+Here are three rules for the five numbers 61, 202, 288, 371 and 419.
+
+**The largest.** At least 419 taxis exist, so say 419.
+
+**Twice the average.** The numbers run from 1 to $N$, so their average is close to the middle, $(N+1)/2$. Turn that round: $N$ is about twice the average, minus 1. The average here is $1{,}341/5 = 268.2$, which gives
+
+$$
+2 \times 268.2 - 1 = 535.
+$$
+
+**The largest, scaled up.** Five numbers leave gaps: before the first, between them, and one after the last. The five gaps up to 419 have an average length of about $419/5$. The gap after 419 should be about as long. So add one more:
+
+$$
+419 \times \Bigl(1 + \tfrac15\Bigr) - 1 = 502.
+$$
+
+Which answer would you trust? With one sample you cannot tell. But for a city with $N = 500$ taxis we can work out what each rule does over all possible samples of five:
+
+| Rule | Average answer | Bias | Standard error | Typical error |
+|---|---:|---:|---:|---:|
+| Largest | 417.5 | −82.5 | 70.1 | 108.3 |
+| Twice the average | 500 | 0 | 128.6 | 128.6 |
+| Largest, scaled up | 500 | 0 | 84.2 | 84.2 |
+
+The largest number is biased, and it is *still* better than twice the average. The third rule wins. But its answer should be read as "502, give or take 84", and not as 502.
+
+The same reasoning works for anything with serial numbers: tickets sold, invoices sent, machines built.
+
+</RealWorld>
+
+<Maths title="Bias, variance, and what they add up to">
+
+Let $\theta$ be the number we want, and $\hat\theta$ the estimator. $\hat\theta$ depends on random data, so it is random. $\theta$ is not.
+
+$$
+\begin{aligned}
+\operatorname{bias}(\hat\theta) &= \mathbb E[\hat\theta] - \theta \\
+\operatorname{SE}(\hat\theta) &= \sqrt{\operatorname{Var}(\hat\theta)}
+\end{aligned}
+$$
+
+An estimator with bias 0 for every possible $\theta$ is called <Term id="unbiased">unbiased</Term>. The <Term id="mean-squared-error">mean squared error</Term> is $\mathbb E[(\hat\theta - \theta)^2]$, and its square root is what we call the <Term id="root-mean-squared-error">typical error</Term>.
+
+<Statement kind="Proposition" name="Error is bias and variance">
+
+If $\hat\theta$ has a finite variance, then
+
+$$
+\mathbb E\bigl[(\hat\theta - \theta)^2\bigr] = \operatorname{bias}(\hat\theta)^2 + \operatorname{Var}(\hat\theta).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Put the average answer $m = \mathbb E[\hat\theta]$ in between.**
+
+$$
+\hat\theta - \theta = (\hat\theta - m) + (m - \theta)
+$$
+
+<Why>
+
+We add and take away the same number. The first part is the luck of the sample. The second part is the bias, and it is not random.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Square and average.**
+
+$$
+\begin{aligned}
+\mathbb E\bigl[(\hat\theta - \theta)^2\bigr] = {}&\mathbb E\bigl[(\hat\theta - m)^2\bigr] \\
+&+ 2(m-\theta)\,\mathbb E[\hat\theta - m] \\
+&+ (m - \theta)^2
+\end{aligned}
+$$
+
+<Why>
+
+$(a+b)^2 = a^2 + 2ab + b^2$. The number $m - \theta$ is fixed, so it can leave the average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The middle term is zero.**
+
+<Why>
+
+$\mathbb E[\hat\theta - m] = m - m = 0$. The first term is the variance and the last one the squared bias.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Check it with the table: $\sqrt{82.5^2 + 70.1^2} = 108.3$.
+
+If both parts go to zero as $n$ grows, Chebyshev's argument from lesson 2.12 shows that the estimate settles on the truth. Such an estimator is <Term id="consistent">consistent</Term>. That is the least one should ask.
+
+### Why the variance is divided by n − 1
+
+Take <Term id="iid">independent draws from one distribution</Term> with mean $\mu$ and variance $\sigma^2$. We want $\sigma^2$, but we do not know $\mu$ and use the average $\bar X_n$ in its place.
+
+<Derivation>
+
+<Step>
+
+**Measure from the true mean, and correct.**
+
+$$
+\begin{aligned}
+\sum_{i=1}^n (X_i - \bar X_n)^2 = {}&\sum_{i=1}^n (X_i - \mu)^2 \\
+&- n(\bar X_n - \mu)^2
+\end{aligned}
+$$
+
+<Why>
+
+Write $X_i - \mu = (X_i - \bar X_n) + (\bar X_n - \mu)$, square, and add up. The mixed term drops out because the distances from $\bar X_n$ add up to zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average both sides.**
+
+$$
+\begin{aligned}
+\mathbb E\Bigl[\sum_{i=1}^n (X_i - \bar X_n)^2\Bigr] &= n\sigma^2 - n \cdot \frac{\sigma^2}{n} \\
+&= (n-1)\,\sigma^2
+\end{aligned}
+$$
+
+<Why>
+
+Each squared distance from $\mu$ averages $\sigma^2$. The variance of the average is $\sigma^2/n$, from lesson 2.13.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So $s^2 = \frac{1}{n-1}\sum (X_i - \bar X_n)^2$ is unbiased for $\sigma^2$. The bell curve was not needed, only independence and a finite variance. In NumPy this is `ddof=1`.
+
+But the square root $s$ is *not* unbiased for $\sigma$. The square root is concave, so by Jensen's inequality (lesson 2.12) $\mathbb E[s] \le \sigma$. Being unbiased does not survive a curved function.
+
+### The standard error of almost anything
+
+For an average, the standard error is $\sigma/\sqrt n$. For a function of an estimate we can use the slope.
+
+<Statement kind="Proposition" name="Delta method">
+
+Let $\hat\theta$ be close to normal around $\theta$ with a small standard error that shrinks like $1/\sqrt n$. Let $g$ be differentiable at $\theta$ with $g'(\theta) \ne 0$. Then for large $n$, $g(\hat\theta)$ is close to normal around $g(\theta)$, and
+
+$$
+\operatorname{SE}\bigl(g(\hat\theta)\bigr) \approx |g'(\theta)|\,\operatorname{SE}(\hat\theta).
+$$
+
+</Statement>
+
+The reason is the first step of the Taylor series from lesson 0.3: close to $\theta$, $g$ is almost a straight line.
+
+**The volatility.** For normal returns, the variance of $s^2$ is $2\sigma^4/(n-1)$. With $g(v) = \sqrt v$ the slope at $\sigma^2$ is $1/(2\sigma)$. Multiply:
+
+$$
+\operatorname{SE}(s) \approx \frac{1}{2\sigma}\,\sigma^2\sqrt{\frac{2}{n-1}} \approx \frac{\sigma}{\sqrt{2n}}.
+$$
+
+For 20 days this is 16% of the volatility. A volatility of 20% is measured as 20 ± 3.2 points, and the 95% range is about ±6.2.
+
+</Maths>
+
+<Animation title="See the missing third">
+
+<SceneBySlug slug="n-minus-one" />
+
+The average of a group is the point from which its squares have the smallest total area. The true mean cannot do better, and usually does worse. That is why the lower squares are always smaller, in every single group, and not only on average.
+
+</Animation>
+
+<QuantUse title="What five years of prices can tell you">
+
+Take a stock with a true average return of 6% a year and a <Term id="volatility">volatility</Term> of 20%. You have five years of daily prices, 1,260 returns. What do you know?
+
+| | Standard error | From five years | Useful? |
+|---|---|---:|---|
+| Average yearly return | $\sigma/\sqrt T$, with $T$ in years | 8.9 points | hardly |
+| Volatility | $\sigma/\sqrt{2n}$, with $n$ in days | 0.4 points | yes |
+
+The two behave very differently. More frequent prices help the volatility, because $n$ counts days. They do nothing for the average return: only the first and the last price enter it, so only the years count. To know the average return to ±2 points, you would need $(1.96 \times 20/2)^2 = 384$ years.
+
+So what should you do with a measured average? The unbiased answer is to believe it. Try something else and turn it down.
+
+<SceneBySlug slug="bias-variance-dial" />
+
+With five years of data, the plain average has a typical error of 8.9 points. Always saying "zero" has 6. Believing 31% of the average has 5.0. This is called <Term id="shrinkage">shrinkage</Term>: a small bias, taken on purpose, buys a large cut in variance.
+
+There is a catch. The best share is
+
+$$
+c = \frac{\mu^2}{\mu^2 + \operatorname{SE}^2} = \frac{6^2}{6^2 + 8.94^2} = 0.31,
+$$
+
+and it needs the true $\mu$, which is what we are looking for. In practice the share comes from outside: from what is typical for many stocks, or from economic reasoning. Lesson 3.4 gives this a proper form, and 3.12 uses it for covariance matrices.
+
+<InYourPapers>
+
+Every number in your main table is an estimate. What is the rule behind each one, and over which imaginary repetitions do you take its standard error: other days, or other expiry cycles? You have only a handful of cycles after the reform. If you counted cycles and not rows, how wide would the range be? And which of your choices could shift the estimate in one direction, so that more data would not help?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that need the second number">
+
+<Compare title="Are the options too expensive?">
+
+<Without>
+
+"Options are priced at a volatility of 23%. I measured 20% over the last 20 days. They are too expensive, so I sell."
+
+</Without>
+
+<With>
+
+"My 20% has a standard error of 3.2 points, and the 95% range runs from 14% to 26%. 23% is inside it, less than one standard error away. The data do not say that these options are expensive."
+
+</With>
+
+</Compare>
+
+<Compare title="Planning with a good track record">
+
+<Without>
+
+"This stock made 15% a year over the last five years. I put 15% into the portfolio optimiser."
+
+</Without>
+
+<With>
+
+"With 20% volatility, that average has a standard error of 8.9 points. Anything from −3% to 33% fits. If I believe a third of it, I plan with about 5%, and the optimiser will not put most of the money into this one stock."
+
+</With>
+
+</Compare>
+
+In both cases the estimate stays the same. The standard error decides whether it is a reason to act.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how many days for a volatility estimate?">
+
+<ModelStep step="modelling">
+
+We are modelling the error of a volatility that is estimated from the last $n$ days. The decision is the length of the window. If it is too short, we trade on noise. If it is too long, we use a volatility that no longer exists.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Daily returns are independent of each other, apart from their size.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Returns are normal. They have fat tails, and the third cell shows what that costs.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is constant. If it were, the longest window would always be best.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat\sigma &= \sqrt{\frac{252}{n-1}\sum_{i=1}^n (r_i - \bar r)^2} \\
+\operatorname{SE}(\hat\sigma) &\approx \frac{\hat\sigma}{\sqrt{2n}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_i$ | Log return of day $i$ | none | random |
+| $n$ | Days in the window | days | 20 |
+| $\hat\sigma$ | Estimated volatility | per year | random |
+| $\sigma$ | True volatility | per year | 20% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\hat\sigma = \htmlData{term=daily}{s}\;\htmlData{term=year}{\sqrt{252}}`,
+    String.raw`\operatorname{SE} = \frac{\hat\sigma}{\htmlData{term=root}{\sqrt{2n}}}`,
+    String.raw`\text{bias} = \htmlData{term=bias}{\mathbb E[\hat\sigma] - \sigma}`,
+  ]}
+  terms={[
+    { id: 'daily', label: 'Spread of one day' },
+    { id: 'year', label: 'From days to a year' },
+    { id: 'root', label: 'Error of a volatility' },
+    { id: 'bias', label: 'Wrong on average by' },
+  ]}
+  lines={[
+    { code: 's = r.std(axis=-1, ddof=1)', term: 'daily' },
+    { code: 'estimate = s * np.sqrt(per_year)', term: 'year' },
+    { code: 'se = estimate / np.sqrt(2 * days)', term: 'root' },
+    { code: '' },
+    { code: 'bias = many.mean() - true_vol', term: 'bias' },
+  ]}
+/>
+
+`ddof=1` divides by $n-1$. `many` holds 50,000 estimates, each from its own month.
+
+<PythonCell cell={cells.window} />
+
+The bias is −0.26 points and the spread is 3.22 points. The variance does nearly all the damage, and the typical error is 3.23. In one month out of 20, a volatility of 20% shows up as less than 14.6%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.window]} />
+
+- Squared bias and variance add up to the mean squared error, to the last digit.
+- The variance is right on average: 0.9999 ± 0.0028.
+- The volatility is too low by 1.3% of itself for 20 days, and by 6% for 5 days, just as the exact result for normal data says. The short formula $1/\sqrt{2n}$ is good from about 20 days on.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.window]} />
+
+With constant volatility the error keeps falling. When volatility moves, it falls, reaches its lowest point at about 20 days, and rises again. The valley is flat: between 12 and 30 days the error hardly changes, so another seed may name another day. **Short windows have variance, long windows have bias.** This is the same trade as on the dial above.
+
+Two things are worth noting. The bottom is flat: anything from 12 to 30 days is almost as good. And even the best window is off by 5.7 points on a volatility of about 20. The column "fat tails" keeps the volatility constant and only makes the tails fat, with a made-up shape: Student's $t$ with 5 degrees of freedom. In that model the error of a 20-day estimate rises from 3.2 to 5.0 points. Other tails give other numbers.
+
+The best window depends on how fast the volatility moves in this made-up world. Change `keep` and `size` and it changes too.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+You see monthly volatility estimates jump up and down. Is that the market, or only the noise of the estimate? We can compare. Add a CSV with your own prices, or use the <strong>synthetic</strong> returns in the code.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.window, cells.sensitivity]} />
+
+For the synthetic returns:
+
+- The monthly estimates have a spread of 8.2 points. Luck alone, with a constant volatility of 21.8%, would give 3.4.
+- 44% of the months are outside a band that should hold 95% of them. A constant volatility with normal returns cannot explain this.
+- Part of the extra spread comes from fat tails and not from a moving volatility. This comparison cannot separate the two. Lesson 3.11 has models that can.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the formula** $\hat\sigma/\sqrt{2n}$ as the smallest error you can hope for.
+
+**Do not trust it** as the real error. The fat tails of our made-up model make it more than half as large again, and a moving volatility adds a bias that no formula in this lesson shows.
+
+**What I would do differently because of this:** never write a volatility without "± so much" next to it, and never call an option expensive because of a difference smaller than that.
+
+<SaveModel id="3.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.1 Estimators: bias, variance and standard error" file="3-1-estimators" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Errors that the standard error does not show">
+
+**The sample is not from the population you mean.** If you only count taxis at the airport, and the airport is served by one company, all your numbers may come from one block. The standard error looks fine and the answer is wrong. It looks like an estimate that does not improve when you double the sample.
+
+**Survivors only.** The average return of the funds that exist today leaves out those that closed. That is a bias, always in the same direction, and more data of the same kind make you more certain of the wrong number.
+
+**The draws depend on each other.** With overlapping or neighbouring data, $n$ is smaller than the number of rows, and $\sigma/\sqrt n$ is too small. Lesson 3.6 shows how to repair it.
+
+<Look at="estimate-cloud" step={0}>
+
+**The unknown sits at an edge.** The delta method and the bell curve fail for rules like "the largest number". Its errors are all on one side and shrink like $1/n$, not like $1/\sqrt n$. Look at the shape of the heap: nothing about it is a bell.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The kitchen scale">
+
+A scale shows 5 g too much on average, and single readings vary with a standard deviation of 2 g. You weigh the flour four times and take the average. What are the bias, the standard error and the typical error? What changes with 100 weighings?
+
+<Hint>
+
+Averaging shrinks one of the two parts. Which one?
+
+</Hint>
+
+<Solution>
+
+The bias stays 5 g. The standard error is $2/\sqrt4 = 1$ g. The typical error is $\sqrt{5^2 + 1^2} = 5.1$ g.
+
+With 100 weighings the standard error is 0.2 g and the typical error still 5.0 g. Weighing more often is a waste of time. Put a known weight on the scale and correct it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many days?">
+
+You want to know a volatility of 20% to within ±1 point, with 95% confidence. How many days do you need, if returns are normal and the volatility is constant? What is the problem with that plan?
+
+<Hint>
+
+Set $1.96 \times 20/\sqrt{2n} = 1$.
+
+</Hint>
+
+<Solution>
+
+$\sqrt{2n} = 39.2$, so $n = 39.2^2/2 = 768.3$. You need 769 days, about three years.
+
+Over three years the volatility will not stay the same. You would get a precise estimate of an average volatility, which is not the volatility of today. The precision would be real, and useless.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `vol_with_error(returns, per_year)`, which returns the yearly volatility and its standard error.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`std(ddof=1)`, then the square root of the days per year. The error is the result divided by the square root of $2n$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The factor for the year belongs in both numbers. If you forget it in the second one, a volatility of 21.6% gets an error of 0.1%, and looks far better than it is.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Unbiased, or close?">
+
+Forecaster A is unbiased with a standard error of 10. Forecaster B is always 3 too high on average, with a standard error of 5. Which one do you prefer? Does your answer change if you can average 100 independent forecasts from the same person?
+
+<Hint>
+
+Compare the mean squared errors. Then ask what averaging does to each part.
+
+</Hint>
+
+<Solution>
+
+For one forecast: A has a typical error of 10, B has $\sqrt{3^2 + 5^2} = 5.8$. B is much better.
+
+For the average of 100: the standard errors shrink by 10. A has 1.0, B has $\sqrt{3^2 + 0.5^2} = 3.04$. Now A is better.
+
+A strong answer goes one step further. **Bias does not average out.** So one-off decisions should tolerate some bias, and anything that is averaged over many cases should not. And if B's 3 is known, subtract it: then B beats A in both cases.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The taxi rule is unbiased">
+
+You see $n$ different numbers, drawn at random from $1, \dots, N$. Let $M$ be the largest. Show that $\mathbb E[M] = \frac{n(N+1)}{n+1}$, and that $M\bigl(1 + \frac1n\bigr) - 1$ is unbiased for $N$.
+
+<Hint>
+
+If the largest is $k$, the other $n-1$ numbers are chosen from the $k-1$ below it. Then use $k\binom{k-1}{n-1} = n\binom kn$ and add up the binomial coefficients.
+
+</Hint>
+
+<Solution>
+
+There are $\binom Nn$ possible samples, all equally likely. Those with largest number $k$ are $\binom{k-1}{n-1}$. So
+
+$$
+\begin{aligned}
+\mathbb E[M] &= \sum_{k=n}^N k\,\frac{\binom{k-1}{n-1}}{\binom Nn} \\
+&= \frac{n}{\binom Nn}\sum_{k=n}^N \binom kn.
+\end{aligned}
+$$
+
+The sum is $\binom{N+1}{n+1}$: to choose $n+1$ numbers from $1,\dots,N+1$, first fix the largest as $k+1$, then choose the other $n$ from the $k$ below it. Therefore
+
+$$
+\mathbb E[M] = n\,\frac{\binom{N+1}{n+1}}{\binom Nn} = \frac{n(N+1)}{n+1}.
+$$
+
+Now $\mathbb E\bigl[M\frac{n+1}{n} - 1\bigr] = (N+1) - 1 = N$. For $N = 500$ and $n = 5$ the average largest number is $5 \times 501/6 = 417.5$, the number from the animation.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Judge the rule, not the answer.** Imagine the same rule on many samples.
+- **Total error:** squared bias plus variance. Unbiased is not the same as good.
+- **Variance:** divide by $n - 1$. The own mean of a sample is always too close to it.
+- **Volatility:** standard error $\sigma/\sqrt{2n}$. The average return: $\sigma/\sqrt T$, and only years count.
+- **The habit:** no estimate without its standard error, and one question more: what would push it in one direction?
+
+This lesson builds on 2.13 and 2.14. Next, 3.2 gives a general way to find good estimators, 3.3 turns standard errors into tests, 3.4 explains shrinkage, and 3.7 finds standard errors when there is no formula.
+
+<FinishLesson id="3.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

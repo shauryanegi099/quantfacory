@@ -1,0 +1,594 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A coin knows two moves, one up and one down. A grain of pollen in water draws one unbroken, rough line. How does the first turn into the second?
+
+</Question>
+
+<Intuition title="Hundreds of small hits">
+
+<SceneBySlug slug="pollen-in-water" />
+
+Put a grain of pollen in still water and look at it through a microscope. It never rests. Nothing in the grain is alive. The water does it: tiny particles hit the grain from all sides, all the time.
+
+Each hit is a small push in a random direction. The pushes cancel on average, but after 400 of them a little more has come from one side than from the other. That is a <Term id="random-walk">random walk</Term>, the one from lesson 4.1, with two differences. The steps are far too small to see, and they come far too fast to count.
+
+What you see is what is left when single steps disappear: a line without breaks that is rough everywhere. It is called <Term id="brownian-motion">Brownian motion</Term>.
+
+A price is moved in the same way, by thousands of small trades. So the question of this lesson is practical. If the steps become smaller and come more often, **how small must they be for how often**, so that something is left? And does it matter what a single step looks like?
+
+</Intuition>
+
+<RealWorld title="Three blood banks, counted differently">
+
+Three hospitals each keep a store of blood. Say that every movement is a delivery or a withdrawal with equal chances, independent of the others.
+
+- **A** moves single bags, 900 movements a day.
+- **B** moves boxes of ten bags, 9 movements a day.
+- **C** moves boxes of ten bags, 90 movements a day.
+
+How far does the level typically move in a day? One movement of size $a$ has the variance $a^2$. Independent movements add their variances, so $m$ of them have the variance $a^2 m$.
+
+| | Bags moved | $a^2 \times m$ | Typical change in a day | In 16 days |
+|---|---:|---:|---:|---:|
+| A | 900 | $1 \times 900 = 900$ | 30 | 120 |
+| B | 90 | $100 \times 9 = 900$ | 30 | 120 |
+| C | 900 | $100 \times 90 = 9{,}000$ | 95 | 379 |
+
+A and C handle the same number of bags. Yet C's level swings three times as much, and it needs three times the reserve. Suppose that some blood should be left at the end of 16 days in about 97.5 cases of 100. Then A must start with $1.96 \times 120 = 235$ bags and C with 744. (Never running out on the way asks for more. Lesson 6.6 has the tool for that.)
+
+A and B are the surprise. Their traffic has nothing in common. But draw both levels over a year, from far enough away, and nobody can tell you which is which.
+
+**From far away, one number is left: size squared times how often.** Everything else about the steps is forgotten.
+
+(A real blood bank orders more when it runs low. Then the movements depend on the level, and this model is wrong. Lesson 8.3 has one for that case.)
+
+</RealWorld>
+
+<Maths title="Squeeze the time, shrink the steps">
+
+Let $X_1, X_2, \dots$ be independent steps with one distribution, mean 0 and variance 1. Coin flips with $\pm 1$ are the standard example. Write $S_k = X_1 + \cdots + X_k$ for the walk after $k$ steps.
+
+Now make $n$ steps in one unit of time and look for a divisor that leaves something to see. After the whole unit, $S_n$ has variance $n$. Divide the height by $n^a$, and the variance is
+
+$$
+\frac{n}{n^{2a}} = n^{1-2a}.
+$$
+
+For $a > \frac12$ this goes to 0. For $a < \frac12$ it grows without limit. Only $a = \frac12$ is left.
+
+<SceneBySlug slug="one-divisor-works" />
+
+<Statement kind="Definition" name="Rescaled walk">
+
+$$
+W_n(t) = \frac{S_{\lfloor nt \rfloor}}{\sqrt n}, \qquad 0 \le t \le 1.
+$$
+
+$\lfloor nt \rfloor$ is $nt$ rounded down: the number of steps made by time $t$. For drawing, and in the theorem below, the points are joined by straight lines.
+
+</Statement>
+
+So a <Term id="rescaled-walk">rescaled walk</Term> makes a step of size $1/\sqrt n$ every $1/n$ of time. **A step over a short time $h$ has size $\sqrt h$.** Remember this sentence. It is behind nearly everything in modules 6 to 8.
+
+What does $W_n$ look like for large $n$?
+
+<Derivation>
+
+<Step>
+
+**At one time $t$, it is close to normal with variance $t$.**
+
+$$
+W_n(t) = \sqrt{\frac{\lfloor nt\rfloor}{n}}\;\cdot\;\frac{S_{\lfloor nt\rfloor}}{\sqrt{\lfloor nt\rfloor}}
+\;\longrightarrow\; N(0, t)
+$$
+
+<Why>
+
+The first factor tends to $\sqrt t$. The second is a sum of independent steps divided by the square root of their number. By the central limit theorem of lesson 2.14, its distribution tends to a standard normal. This is where the shape of a step is forgotten.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Moves over separate time spans are independent.** For $s < t$, the move $W_n(t) - W_n(s)$ is made of the steps after number $\lfloor ns \rfloor$, and it tends to $N(0, t-s)$.
+
+<Why>
+
+$W_n(s)$ is made of the steps up to that number. The two groups share no step, and the steps are independent. For the limit, count the steps in the span and use the central limit theorem again.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The jumps vanish.** The largest single step, $\max_k \lvert X_k\rvert/\sqrt n$, tends to 0 in probability.
+
+<Why>
+
+For coin flips every step is exactly $1/\sqrt n$. In general, the chance that one of the $n$ steps is larger than $\varepsilon\sqrt n$ is at most $n\,\mathbb P(\lvert X\rvert > \varepsilon\sqrt n)$, and this goes to 0 when the variance is finite.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A limit that starts at 0, has independent normal moves with variance equal to the time passed, and never jumps: that is Brownian motion $B_t$. Lesson 6.2 makes this the definition.
+
+The three steps look at a few moments at a time. The theorem says more.
+
+<Statement kind="Theorem" name="Donsker's theorem">
+
+Let $X_1, X_2, \dots$ be <Term id="iid">independent and identically distributed</Term> with mean 0 and variance 1. Then, as $n \to \infty$, the rescaled walk on $[0,1]$ (with its points joined) <Term id="converge-in-distribution">converges in distribution</Term>, as a whole path, to Brownian motion.
+
+In practice this means: for every continuous <Term id="functional">functional</Term> $F$,
+
+$$
+F(W_n) \;\xrightarrow{\ d\ }\; F(B).
+$$
+
+</Statement>
+
+A functional is a question about the whole path with a number as its answer. "Continuous" means that a path which is close to another one at all times gets an answer close to the other's. Three examples:
+
+| Question | Answer for Brownian motion on $[0,1]$ |
+|---|---|
+| Where does the path end? | Normal, variance 1 |
+| What is its average height? | Normal, variance $\frac13$ |
+| How high does it get? | 0.798 on average (lesson 6.6) |
+
+The central limit theorem gives only the first row. <Term id="donsker">Donsker's theorem</Term> gives all of them at once. And it works in both directions. **You may answer a question for Brownian motion and use the answer for any such walk with many steps. Or answer it for a coin, and use it for Brownian motion.**
+
+<Aside>
+
+The part we have not shown is that the paths cannot wiggle more and more wildly *between* the moments we looked at. This is called tightness, and its proof is technical. The theorem is used here without it.
+
+There is a second gap. Convergence in distribution does not always carry averages and variances along, because rare huge values can hold a part of them. For steps with variance 1 it does so for every question in this lesson. We take that on trust too. Lesson 5.4 is about when an average may pass to a limit.
+
+</Aside>
+
+### A question answered with a coin
+
+What is the variance of the average height? Take the average of $W_n$ after steps $1$ to $n$.
+
+<Derivation>
+
+<Step>
+
+**Ask how often each step counts.** Step number $i$ is part of every position from $i$ to $n$. That is $n - i + 1$ positions, so
+
+$$
+\frac1n\sum_{k=1}^{n} \frac{S_k}{\sqrt n} = \sum_{i=1}^{n} \frac{n-i+1}{n}\cdot\frac{X_i}{\sqrt n}.
+$$
+
+<Why>
+
+Both sides add the same numbers in a different order. An early step moves the rest of the path and has a weight near 1. A step at the end has a weight near 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add the variances.**
+
+$$
+\sum_{j=1}^{n} \frac{j^2}{n^3} = \frac{(n+1)(2n+1)}{6n^2}
+$$
+
+<Why>
+
+The steps are independent with variance 1, so variances add, each with its weight squared. We wrote $j = n-i+1$. The formula for $1 + 4 + 9 + \cdots + n^2$ does the rest.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $n$ grow.** The result tends to $\frac26 = \frac13$.
+
+<Why>
+
+For 10 steps it is 0.385, for 100 steps 0.338. We used only independence, mean 0 and variance 1, so the coin can be replaced by any other step of this kind. By Donsker's theorem, $\frac13$ is also the answer for Brownian motion.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+</Maths>
+
+<Animation title="Watch the coin disappear">
+
+The steps are coin flips. A slider in **Explore** takes you from 10 flips to 10,000 in the same unit of time.
+
+<SceneBySlug slug="coin-flips" />
+
+With ten flips you can read off every single one, and the end points sit on eleven heights. With 10,000 the coin is gone. The width of the cloud never changed. That is the work of $\sqrt n$.
+
+</Animation>
+
+<QuantUse title="A claim on the average price of the day">
+
+A dairy sells milk powder all day long and gets the day's prices as they come. It is not interested in the closing price. It wants a contract that pays if the *average* price of the day ends above today's 100: the amount above 100, or nothing.
+
+A structurer at a bank has to name a price. In this made-up market the price moves by 0.02 per trade, up or down, and there are 10,000 trades a day. So a day has a spread of $0.02 \times \sqrt{10{,}000} = 2$. Interest for one day is left out, the average move is taken as 0, and the averages below use the real-world probabilities of this model.
+
+Nobody can list the paths of 10,000 trades. Donsker's theorem says that nobody has to. The price is close to $100 + 2B_t$, and so:
+
+- the closing price is normal with a standard deviation of 2,
+- the average price is normal with a standard deviation of $2 \times \sqrt{1/3} = 1.155$.
+
+For a normal quantity with mean 100 and standard deviation $s$, the average of "the amount above 100" is $s/\sqrt{2\pi} \approx 0.4\,s$. That gives
+
+| The claim looks at | Standard deviation | Fair price |
+|---|---:|---:|
+| the close | 2.000 | 0.798 |
+| the average | 1.155 | 0.461 |
+
+The theorem also told us what we did *not* need: how large the trades are one by one, whether they are lopsided, or in which order they came.
+
+<InYourPapers>
+
+Paper 2 asks whether the prices of options below the forward fade the way continuous movement predicts, or the way jumps predict. Go back to the derivation. Which of its three steps rules out jumps? What would the limit look like if one move in ten thousand did not shrink with the others?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about small steps">
+
+<Compare title="The dairy's contract">
+
+<Without>
+
+"The price has a spread of 2 a day, so a claim on it is worth 0.80. For 100,000 claims we ask 79,800."
+
+</Without>
+
+<With>
+
+"The average of the path has a third of the variance. The claim is worth 0.461, and 100,000 of them 46,100. At 79,800 we ask 73% too much, and the dairy goes to another bank."
+
+</With>
+
+</Compare>
+
+<Compare title="The exchange makes prices finer">
+
+<Without>
+
+"From Monday the price moves in steps of 0.01 instead of 0.02. Half the step, half the risk. We can halve the safety margin."
+
+</Without>
+
+<With>
+
+"Since Monday there are 40,000 trades a day instead of 10,000. Size squared times number was $0.02^2 \times 10{,}000 = 4$ and is $0.01^2 \times 40{,}000 = 4$. The spread of a day is still 2. The margin stays."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is a claim on the average worth?">
+
+<ModelStep step="modelling">
+
+We are modelling the price during one day. The decision is what to ask for a claim on its average. The danger is to use the spread of the close, which everybody knows, for a question about the whole path.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There are many trades, and each one moves the price only a little.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The moves are independent, with mean 0. A large order that is cut into pieces makes many moves in one direction.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Trades arrive evenly over the day. We test this in the fit.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+No single trade moves the price a lot. On a day with news, one does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P_t &= 100 + m\,W_n(t) \\
+\bar P &= \frac1n \sum_{k=1}^{n} P_{k/n} \\
+\text{claim} &= \mathbb E\bigl[\max(\bar P - 100,\ 0)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_t$ | Price at time $t$ | money | 100 at the start |
+| $t$ | Share of the day that has passed | days | 0 to 1 |
+| $n$ | Steps in the simulated day | none | 400 |
+| $m$ | Standard deviation of the move of a day | money | 2 |
+| $\bar P$ | Average price of the day | money | random |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`W_n(k/n) = \htmlData{term=sum}{\sum_{i=1}^{k} X_i} \Big/ \htmlData{term=root}{\sqrt n}`,
+    String.raw`\bar P = 100 + m\,\htmlData{term=average}{\frac1n\sum_{k=1}^{n} W_n(k/n)}`,
+    String.raw`\text{claim} = \mathbb E\bigl[\htmlData{term=pay}{\max(\bar P - 100,\,0)}\bigr]`,
+  ]}
+  terms={[
+    { id: 'sum', label: 'Add up the steps' },
+    { id: 'root', label: 'The only divisor that works' },
+    { id: 'average', label: 'Average over the path' },
+    { id: 'pay', label: 'What the claim pays' },
+  ]}
+  lines={[
+    { code: 'S = X.cumsum(axis=1)', term: 'sum' },
+    { code: 'W = S / np.sqrt(n)', term: 'root' },
+    { code: 'mean = W.mean(axis=1)', term: 'average' },
+    { code: 'P_bar = 100 + move * mean' },
+    { code: 'pay = np.maximum(P_bar - 100, 0)', term: 'pay' },
+    { code: 'claim = pay.mean()' },
+  ]}
+/>
+
+`X` is a table with one row per day and one column per trade. `axis=1` works along a row. `cumsum` gives the running total, so one line of code turns 10,000 rows of coin flips into 10,000 paths.
+
+<PythonCell cell={cells.day} />
+
+The simulation says 0.463 for the average, close to the 0.461 of the theory.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem claims that the shape of a trade does not matter. So we try four shapes: a coin, any size between two limits, a lopsided one, and one where nine trades in ten do nothing at all. All have mean 0 and variance 1.
+
+<PythonCell cell={cells.check} before={[cells.day]} />
+
+The variances agree with the exact values for 400 steps, with a largest miss of 1.5 standard errors. The claim costs the same each time, up to chance. One of the four is 2.1 standard errors off, which is no surprise among twelve numbers.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How many steps must a simulated day have? That depends on the question you ask of the path.
+
+<PythonCell cell={cells.sensitivity} before={[cells.day]} />
+
+- The typical distance from the start is within about 1% after 16 steps.
+- With 4 coin flips, the claim on the average is 19% too high. The exact variance for 4 steps is 0.469 in place of 0.333, and that explains it. After 64 steps the error is lost in the noise.
+- **The highest point needs the most steps.** With 1,024 it is still 2% to 3% too low. A walk that you look at only at its steps misses the peaks between them.
+
+So the question matters more than the shape of the steps. Remember this when a contract depends on the highest or lowest price of a period.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a <strong>synthetic</strong> market with a habit that real ones share: it is busy at the start and at the end of the day, and quiet in between.
+
+<PythonCell cell={cells.fit} before={[cells.day, cells.sensitivity]} />
+
+- The spread of a day can be measured in two ways: from the size and number of trades, or from 250 closing prices. They agree within the error.
+- On the left, the variance does **not** grow evenly. The quiet middle quarter of the day holds 12% of it and not 25%. By the clock on the wall this is not Brownian motion.
+- On the right, time is counted in trades, and the straight line is back. The model was right about the steps and wrong about the clock.
+- It matters for the dairy. With this pattern the average has 0.371 of the variance of the close, and not 0.333. Then the claim is worth 5.6% more.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the limit** for questions about the close and the average, when many small trades make the price. The shape of a trade is irrelevant.
+
+**Do not trust it** for the highest point with few steps, or on a day when one trade does most of the work.
+
+**What I would do differently because of this:** ask for each contract which part of the path it looks at. Then measure at what time of day the variance arrives, before I quote.
+
+<SaveModel id="6.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.1 From random walk to Brownian motion" file="6-1-donsker" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways the road is blocked">
+
+**Some steps are huge.** If the tail exponent of the steps is below 2 (lesson 2.7), their variance is infinite, and the largest one never becomes small beside the sum. Dividing by $\sqrt n$ is not enough, and what you get with a larger divisor has jumps. It looks like a calm path with sudden cliffs, at every scale.
+
+**The steps are linked.** If a move up makes the next move up more likely, the variance of a day is no longer size squared times number. There may still be a Brownian limit, but with another spread. It looks like a measured daily spread that does not fit the trades. Compare the two, as we did in the fit.
+
+**The clock runs unevenly.** The path is Brownian in trades and not in minutes. It looks like quiet hours and busy hours.
+
+<Look at="coin-flips" step={2}>
+
+**You expect the path to settle.** Draw $W_n$ for 100 flips, then go on flipping to 10,000 and draw it again. You get a different picture. No single path converges. What settles is the *chance* of each kind of path. Problem 5 shows how far the pictures stay apart.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Match the steps">
+
+A price moves up or down by 0.04 in each of 2,500 independent trades a day. What is the spread of a day? You want to simulate it with 100 steps a day. How large must a step be?
+
+<Hint>
+
+The variance of a day is size squared times number. Keep it the same.
+
+</Hint>
+
+<Solution>
+
+The spread is $0.04 \times \sqrt{2{,}500} = 2$.
+
+With 100 steps of size $a$: $a\sqrt{100} = 2$, so $a = 0.2$. The step is five times larger, because there are 25 times fewer of them. Taking $25 \times 0.04 = 1$ would give a spread of 10.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A little edge in every step">
+
+Now each step goes up with chance $p$ and down with chance $1-p$. There are $n$ steps of size $1/\sqrt n$ in one unit of time. How must $p$ depend on $n$, so that the end point has mean $c$ in the limit? What is $p$ for $c = 0.5$ and $n = 10{,}000$? What happens if $p$ stays at 0.51?
+
+<Hint>
+
+One step has mean $(2p-1)/\sqrt n$. There are $n$ of them.
+
+</Hint>
+
+<Solution>
+
+The mean of the end point is $n(2p-1)/\sqrt n = (2p-1)\sqrt n$. It equals $c$ if
+
+$$
+p = \frac12 + \frac{c}{2\sqrt n}.
+$$
+
+For $c = 0.5$ and $n = 10{,}000$ this is 0.5025. The variance is $1 - (2p-1)^2 = 1 - c^2/n$, which tends to 1. The limit is Brownian motion with a <Term id="drift">drift</Term>: $c\,t + B_t$.
+
+With $p = 0.51$ for all $n$, the mean is $0.02\sqrt n$: 0.2 for 100 steps, 2 for 10,000 and 20 for a million. The path runs away.
+
+So in a limit with randomness left in it, the edge of a single step must be tiny, even beside the step itself. The binomial tree of lesson 10.6 is built in this way.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `rescale(steps)`, which turns a list of steps into the rescaled walk at the times $0, 1/n, \dots, 1$. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`np.cumsum` gives the walk after 1, 2, 3, … steps. The path also has a value at time 0.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The divisor is the same for every point. If you divide the $k$-th value by $\sqrt k$, each point has variance 1, and the cloud no longer widens with time.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Hedging the average with the stock">
+
+You have sold a contract that pays the average price of the day. How strongly are the average and the close correlated? You may buy some stock in the morning and hold it until the close. How much reduces your risk the most, and how much risk is left?
+
+<Hint>
+
+Work with Brownian motion on $[0,1]$. A move at time $u$ has weight $1-u$ in the average and weight 1 in the close. So the covariance is the average of $1-u$.
+
+</Hint>
+
+<Solution>
+
+The covariance is $\int_0^1 (1-u)\,du = \frac12$. The variances are $\frac13$ and 1. So the correlation is
+
+$$
+\frac{1/2}{\sqrt{1/3}} = \frac{\sqrt3}{2} = 0.866.
+$$
+
+The best fixed amount is covariance over variance, half a share per contract. The variance that is left is $\frac13 - \frac14 = \frac1{12}$. The standard deviation falls from 0.577 to 0.289, exactly half.
+
+A strong answer goes on: nobody forces you to hold a fixed amount. At time $u$ a move changes the average by $1-u$. So hold $1-u$ shares and sell them evenly over the day. In this model no risk is left at all. This is a first example of hedging that follows time, as in lesson 11.2.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The path never settles">
+
+Flip one coin for ever. Compute the covariance of $W_n(1)$ and $W_{4n}(1)$, both made from the same flips. Then find the variance of their difference. Can $W_n(1)$ tend to one number as $n$ grows?
+
+<Hint>
+
+$W_n(1) = S_n/\sqrt n$ and $W_{4n}(1) = S_{4n}/(2\sqrt n)$. The two sums share the first $n$ flips.
+
+</Hint>
+
+<Solution>
+
+$\operatorname{Cov}(S_n, S_{4n}) = n$, because only the shared flips count. So
+
+$$
+\operatorname{Cov}\bigl(W_n(1), W_{4n}(1)\bigr) = \frac{n}{\sqrt n \cdot 2\sqrt n} = \frac12.
+$$
+
+The variance of the difference is $1 + 1 - 2 \times \frac12 = 1$, for every $n$.
+
+If $W_n(1)$ settled on one number, even a random one, the difference between the $n$-th and the $4n$-th value would have to shrink to 0. It does not. By the central limit theorem it stays close to a standard normal. So the sequence never settles, and yet the distribution of each member tends to $N(0,1)$.
+
+This is the difference between convergence in distribution and convergence of the numbers themselves. Lesson 5.4 sorts out the kinds of convergence.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The scaling:** a step over a time $h$ has size $\sqrt h$. Larger steps explode, smaller ones vanish.
+- **The one number that survives:** size squared times how often.
+- **Donsker's theorem:** rescaled walks whose steps are independent, with one distribution, mean 0 and variance 1, tend to Brownian motion as whole paths.
+- **The use:** answer a question for the easiest walk, and use the answer for all of them. The average of a path has a third of the variance of its end.
+- **The limits:** no huge steps, no memory, an even clock, and no single path that settles.
+
+This lesson builds on 4.1 (the simple random walk) and 2.14 (the central limit theorem). Next, 6.2 defines Brownian motion without mentioning a coin. Lesson 6.4 adds up its squared steps, 6.6 finds its highest point, and 10.6 takes the same road from a tree to Black-Scholes.
+
+<FinishLesson id="6.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

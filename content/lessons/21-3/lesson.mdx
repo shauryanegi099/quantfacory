@@ -1,0 +1,530 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two people ask the same database what the desk paid for its trades. One gets 5.0 cents a share, the other 2.0. Neither saw an error message. Which one is wrong, and how could they have noticed?
+
+</Question>
+
+<Intuition title="The database does what you say">
+
+A program in Python tells the computer what to do, step by step. <Term id="sql">SQL</Term> is different. You describe the table that you want, and the database finds a way to it. That is pleasant, and it has a dark side: **a wrong description also gives a table.** It has rows, columns and sensible numbers.
+
+The most common wrong description brings two tables together and counts something twice.
+
+<SceneBySlug slug="rows-that-multiply" />
+
+In this lesson, every question comes with a wrong query that returns a believable wrong number. With each of them comes the test that finds it.
+
+</Intuition>
+
+<RealWorld title="A flower shop at the end of the week">
+
+A flower shop has four orders in its book: 150, 60, 120 and 70. Together that is 400.
+
+The third order, a wedding, was too large for the van. It was delivered in two parts, so the delivery book has five lines. On Friday somebody writes both books side by side, one line for each delivery with the price of its order next to it, and adds up: $150 + 60 + 120 + 120 + 70 = 520$.
+
+Nobody made a mistake in adding. Each line is true. The wedding stands there twice because it was **delivered** twice, but it was only **sold** once. The price belongs to an order, and the lines belong to deliveries.
+
+The test takes ten seconds: how many lines are there, and how many should there be? Five lines for four orders is the alarm, before any money is added up.
+
+</RealWorld>
+
+<Maths title="How many rows, and which one?">
+
+### Reading a query
+
+| Question | pandas | SQL |
+|---|---|---|
+| Which columns? | `t[["sym", "qty"]]` | `SELECT sym, qty FROM t` |
+| Which rows? | `t[t.qty > 100]` | `WHERE qty > 100` |
+| One row per share | `t.groupby("sym")` | `GROUP BY sym` |
+| Which groups? | `g[g.n > 5]` | `HAVING COUNT(*) > 5` |
+| Bring together | `t.merge(q, on="id")` | `JOIN q USING (id)` |
+| Keep every row | `….transform("sum")` | `OVER (PARTITION BY sym)` |
+| In which order? | `sort_values("at")` | `ORDER BY at` |
+
+You write `SELECT` first, but it is worked out late. Read a query in this order: `FROM` and `JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `SELECT`, `ORDER BY`. A table has no order of its own. If the order matters, say so.
+
+### How many rows come out of a join
+
+A <Term id="join-tables">join</Term> returns one row for **every pair** of rows that match.
+
+<Statement kind="Theorem" name="Rows after a join">
+
+Let the key $k$ appear in $a_k$ rows of the first table and in $b_k$ rows of the second. A row with an empty key matches nothing and does not count. Then a plain `JOIN` has $\sum_k a_k b_k$ rows. If row $i$ of the first table has the key $k(i)$ and the value $x_i$, the sum of that column after the join is
+
+$$
+\sum_i x_i\, b_{k(i)} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+For one key, there are $a_k b_k$ pairs.
+
+<Why>
+
+Each of the $a_k$ rows meets each of the $b_k$ rows.
+
+</Why>
+
+</Step>
+
+<Step>
+
+Rows with different keys never form a pair, so the numbers for the keys add up.
+
+<Why>
+
+The condition of the join asks for equal keys.
+
+</Why>
+
+</Step>
+
+<Step>
+
+Row $i$ stands in $b_{k(i)}$ of the pairs, each time with its full $x_i$.
+
+<Why>
+
+The join copies the row for each partner. It does not share the value among the copies.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the sum is right if every row finds exactly one partner. A key with two partners counts twice, and a key without one disappears. **The cure is to make the second table have one row for each key before you join**, with <Term id="group-by">`GROUP BY`</Term>.
+
+<PythonCell cell={cells.join} />
+
+The last table has a second trap. The plain average of the fill prices of AAA is 50.33. But 100 of the 150 shares were bought at 50.10, so the average price paid is 50.21. An average over rows is an average over **rows**, and not over shares.
+
+### The last value that was known
+
+A trade and a quote almost never have the same time stamp. So we do not ask for an equal time. We ask for the newest quote that already existed.
+
+<Statement kind="Definition" name="As-of join">
+
+Let the quotes have the times $s_1 \le s_2 \le \dots$ The trade at time $t$ is joined with the quote
+
+$$
+q(t) = \max\{\, j : s_j \le t \,\} .
+$$
+
+If there is no such $j$, the trade stays in the table with an empty value.
+
+</Statement>
+
+An <Term id="as-of-join">as-of join</Term> has two good properties, both by definition. It returns **one row for each trade**, so nothing multiplies. And it uses no quote with $s_j > t$, so it never looks into the future, as far as the time stamps are right.
+
+Stamps in whole seconds need care. A quote from the same second may be younger than the trade. And if two quotes have the same stamp, the `ORDER BY` needs a second column, so that the later one is taken.
+
+An empty value in SQL is called <Term id="sql-null">NULL</Term>. It is not zero. `AVG` leaves it out, and a comparison with it is neither true nor false.
+
+</Maths>
+
+<Animation title="Three ways to find a quote">
+
+<SceneBySlug slug="last-known-quote" />
+
+### A look at the neighbours
+
+Often a row needs its neighbours: a running position, the change since the last trade, the last price of the day. `GROUP BY` would melt the rows into one. A <Term id="window-function">window function</Term> keeps them all.
+
+<PythonCell cell={cells.windows} before={[cells.join]} />
+
+Two columns are wrong, and both for the same reason. If you write `ORDER BY` in a window, it reaches by default from the first row [up to the current row and its peers](https://sqlite.org/windowfunctions.html). Peers are rows with the same value in the `ORDER BY`.
+
+- **`position_wrong`:** trades 3 and 4 have the same second. They are peers, so trade 3 already shows 350 shares, a position that nobody had at that moment. With `ORDER BY at, id` there are no ties.
+- **`last_wrong`:** the window ends at the current row. So the "last" price of the day is the price of the row itself. The last value needs a window that reaches to the end.
+
+</Animation>
+
+<QuantUse title="What did the execution cost?">
+
+A desk bought in 1,500 pieces of 200 shares each. It wants to know what it paid above the <Term id="mid-price">middle price</Term>, which lies halfway between bid and ask. This cost decides which broker gets the next order.
+
+**With the last quote before each trade:** 5.0 cents a share. For 300,000 shares that is 15,000 in money.
+
+**With the first quote after each trade:** 2.0 cents, or 6,000.
+
+Another broker offers the same service for a cost of 3.5 cents. With the first number the desk changes the broker and saves $300{,}000 \times 0.015 = 4{,}500$. With the second number it stays, and believes that it is saving that much.
+
+The second query is not absurd. "The quote at the time of the trade" sounds like the nearest one. But a purchase moves the price, and the quote after it already contains the move. This is a case of <Term id="look-ahead">look-ahead</Term>. **The more the desk pushes the price, the cheaper its trades seem.**
+
+<InYourPapers>
+
+For each table that you join: which columns make a row unique, and have you counted? For each number: from which minute on could a trader have known it? If an option and a future stand in one row, do both prices come from the same moment?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two numbers that were believed">
+
+<Compare title="Did the broker charge too much?">
+
+<Without>
+
+"The fees for our orders come to 170, and the contract says 100. Send the broker a complaint and stop the payment."
+
+</Without>
+
+<With>
+
+"The query returned six rows for three orders. The fee belongs to an order, and I joined it to the fills. With one row for each order it is 100. **The payment goes out.** And one order was missing altogether, because it had no fill."
+
+</With>
+
+</Compare>
+
+<Compare title="A strategy that never loses">
+
+<Without>
+
+"Buying the 15 firms with the highest growth gained 1.9% a month over five years. Every year was good. Put money into it."
+
+</Without>
+
+<With>
+
+"The table holds one row for each firm and quarter, so the first reports were overwritten by the corrections. I asked for the versions that were known on the day of each trade. The gain is 0.1% a month, within chance. **No money.** From now on we keep every version."
+
+</With>
+
+</Compare>
+
+<SceneBySlug slug="what-was-known" />
+
+A table that keeps every version, with the moment from which it was known, is called a <Term id="point-in-time">point-in-time table</Term>. The as-of join works on it as on quotes. A report is a quote that comes four times a year.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the cost of a trade, asked in SQL">
+
+Python brings a small database along, SQLite. `sqlite3.connect(":memory:")` opens an empty one that disappears when the page is closed.
+
+<ModelStep step="modelling">
+
+<Look at="last-known-quote" step={1}>
+
+We are modelling the cost of a purchase against the middle that stood before it. The decision is which broker gets the next order.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The table of quotes is complete, so the last quote in it is the one that stood in the market.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trades and quotes were stamped by clocks that agree. If they come from two systems, somebody has to measure this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The cost of a share does not depend on the size of the trade. Step 7 shows how this looks in the data.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+q(t) &= \max\{\, j : s_j \le t \,\} \\
+c_i &= p_i - m_{q(t_i)} \\
+\bar c &= \frac1n \sum_{i=1}^{n} c_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $t_i$ | Time of trade $i$ | s | data |
+| $s_j$ | Time of quote $j$ | s | data |
+| $m_j$ | Middle of quote $j$ | cents | data |
+| $p_i$ | Price paid in trade $i$ | cents | data |
+| $c_i$ | Cost of trade $i$ | cents | computed |
+| $n$ | Number of trades | none | 1,500 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=known}{s_j \le t}`,
+    String.raw`q(t) = \htmlData{term=last}{\max}\,\{\, j \,\}`,
+    String.raw`c = \htmlData{term=cost}{p - m_{q(t)}}`,
+  ]}
+  terms={[
+    { id: 'known', label: 'Known at the time' },
+    { id: 'last', label: 'The newest of them' },
+    { id: 'cost', label: 'Price minus middle' },
+  ]}
+  lines={[
+    { code: 'SELECT t.price - (', term: 'cost' },
+    { code: '  SELECT q.mid FROM quotes AS q' },
+    { code: '  WHERE q.at <= t.at', term: 'known' },
+    { code: '  ORDER BY q.at DESC', term: 'last' },
+    { code: '  LIMIT 1) AS cost', term: 'last' },
+    { code: 'FROM trades AS t' },
+  ]}
+/>
+
+The inner question is asked once for each trade. `ORDER BY q.at DESC` puts the newest first, and `LIMIT 1` takes it. The index on `quotes (at)` lets the database jump to the right place in the table, as you do in a dictionary.
+
+<PythonCell cell={cells.asof} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.asof]} />
+
+pandas has the same join under the name [`merge_asof`](https://pandas.pydata.org/docs/reference/api/pandas.merge_asof.html). Its setting `direction="nearest"` is the third choice of the animation, and it looks into the future.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.asof]} />
+
+**What matters most is the clock, and only in one direction.** If the quotes are stamped one second too early, a quote from after the trade slips in, and the cost falls from 5.0 to 4.0 cents. If they are stamped too late, the quote is a little old. That adds noise, but in these data the average stays. So when in doubt, take the older quote, and test on your own data what it changes.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Does the cost for a share depend on the size of the trade? The cell makes 3,000 <strong>synthetic</strong> purchases and fits a straight line, with sums that the database works out in one pass.
+
+<PythonCell cell={cells.fit} before={[cells.asof]} />
+
+- The slope is 0.0042 ± 0.0002 cents for each share. It is far from zero, so larger trades cost more.
+- What the line leaves over is **not** random. It is negative for the small trades, positive for the middle and larger ones, and falls again in the last group. The true curve is bent, and a line cannot follow it.
+
+In these made-up data, the cost grows with the square root of the size. Lesson 19.9 is about the cost of large orders.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the cost** if the query returns one row for each trade, and if both tables use one clock.
+
+**Do not trust a cost that is much lower than the spread.** First ask whether a quote from the future has slipped in.
+
+**What I would do differently because of this:** I would move the quotes by one second in both directions and print all three costs. If they differ a lot, the clock decides the result, and not the broker.
+
+<SaveModel id="21.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.3 SQL and market data" file="21-3-sql-and-market-data" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four more numbers that look right">
+
+### Rows that came twice
+
+Files are sent again, and programs start again in the middle of a load. So tables have duplicates. Taking them out is dangerous too: two trades can have the same second, price and size, and still be two trades.
+
+### Two clocks
+
+India is [5 hours and 30 minutes](https://data.iana.org/time-zones/tzdb/asia) ahead of <Term id="utc">UTC</Term>, the common time of the world. If trades are stamped in local time and quotes in UTC, then "the last quote before 09:30" is a quote from the afternoon.
+
+<PythonCell cell={cells.cleaning} />
+
+- **310, 180 or 220 shares?** As loaded, the table counts two trades twice. `DISTINCT` without the number of the trade also throws away a real one. Only the number of the trade can tell the two cases apart.
+- **0.2 or 0.5?** Both are possible costs. The wrong one compares morning trades with a quote from 14:45 local time.
+
+A test for the clocks: count the quotes of each hour. A market that seems to open at 03:45 is stamped in another zone.
+
+### One share becomes more
+
+When a company gives out one new share for every four, each share is worth a fifth less on the next morning. Nobody has lost anything. In the raw prices it looks like a crash. The same goes for splits.
+
+### A past that was corrected
+
+The last table of the cell has two versions of the same quarter.
+
+<PythonCell cell={cells.history} />
+
+- **29.4% or 19.4%?** The raw prices contain one false loss of 20%. That is enough to raise the volatility of the whole year by half.
+- **36.1%:** here the prices were adjusted, but with `<=` in the place of `<`. The day of the change already had the new price, and it was divided once more. An adjustment that is wrong by one day is worse than none.
+- **2.5 or 6.5?** Today's table says that growth was 2.5%. On 10 May everybody read 6.5%.
+
+**A habit that finds most of this:** before you use the result of a query, write down how many rows you expect. Then count.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Count before you join">
+
+The table `trades` has 1,000 rows for 20 shares, 50 for each. The table `names` has the columns `sym` and `name` and should have 20 rows. It has 21, because one share was renamed and stands there under both names. (a) How many rows does the join on `sym` have? (b) The trades have a total volume of 80,000 shares, and the renamed share has 6,000 of them. What does the volume add up to after the join?
+
+<Hint>
+
+Use $\sum_k a_k b_k$. For which key is $b_k$ not 1?
+
+</Hint>
+
+<Solution>
+
+(a) For 19 shares, $50 \times 1$. For the renamed one, $50 \times 2$. Together $950 + 100 = 1{,}050$ rows.
+
+(b) The 6,000 count twice, so the sum is 86,000. That is 7.5% too much, which nobody would notice from the number alone. The 1,050 rows give it away.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write the query inside `known(db, day)`. For each firm it gives the value of the newest quarter, in the version that was known on that day. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.known} />
+
+<Hint>
+
+First keep only the rows that were known. Then number the rows of each firm with `ROW_NUMBER() OVER (PARTITION BY … ORDER BY …)` so that the one you want gets the number 1. A `?` in the question is filled in by `db.execute(question, (day,))`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.known.solution} />
+
+The order inside the window has two parts. The newest quarter comes first, and among its versions the newest one. If you sort only by `known_from`, a late correction of an **old** quarter wins. Look at Elm in June.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Nobody is missing">
+
+You want all shares that did **not** trade today, and write
+
+<CodeBlock code={String.raw`SELECT sym FROM shares
+WHERE sym NOT IN (SELECT sym FROM trades)`} />
+
+The result is empty. You conclude that every share has traded. One trade in the table has no symbol, so its `sym` is NULL. What happened, and how do you write the question?
+
+<Hint>
+
+`x NOT IN (a, b)` means $x \ne a$ **and** $x \ne b$. What is $x \ne$ NULL?
+
+</Hint>
+
+<Solution>
+
+A comparison with NULL is neither true nor false. So for a share that did not trade, "$x \ne$ NULL and all the others" is unknown, and `WHERE` keeps only what is true. For a share that did trade, the answer is false. No row is left. SQLite's page on [IN and NOT IN](https://sqlite.org/lang_expr.html) has the full table.
+
+Two repairs: write `WHERE sym IS NOT NULL` in the inner question, or ask
+
+<CodeBlock code={String.raw`SELECT s.sym FROM shares AS s
+WHERE NOT EXISTS (SELECT 1 FROM trades AS t
+                  WHERE t.sym = s.sym)`} />
+
+This is a wrong query with a very comfortable answer. An empty list of problems is a reason to test the query with a case that must show up.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The backtest is too good">
+
+"Your backtest joins daily signals with daily prices on the date, and it earns 40% a year. You suspect the data. Which queries do you run, and in which order?"
+
+<Hint>
+
+At what time of the day is the signal known, and at what time could you buy at the price in the same row?
+
+</Hint>
+
+<Solution>
+
+**1. Rows.** Count the rows before and after each join, and the rows for each pair of share and date. More than one is a duplicate, and gains are counted twice.
+
+**2. Time.** If the signal uses the closing price of a day and the backtest buys at the same close, the signal looks into the future by a few minutes. Join with the price of the **next** day. If the gain disappears, this was it.
+
+**3. Versions.** Are there numbers in the signal that were corrected later? Is the list of shares the list of today? Then the ones that went bankrupt are missing (lesson 19.2).
+
+**4. Jumps.** List the 20 largest daily gains with their dates. Bonus shares and splits show up here at once.
+
+A strong answer starts with the cheapest query that can kill the result. It names the expected answer before it runs. And it does not stop at the first mistake, because data with one of these faults often have a second one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Ten million trades">
+
+There are $n$ trades and $m$ quotes. (a) How many rows does the database look at, if the inner question of our as-of query has to read all quotes? (b) How many steps with an index? (c) Describe a method that needs one walk through both tables, if both are sorted by time. (d) Compare the three for $n = 10^7$ and $m = 10^8$, with 100 million steps a second.
+
+<Hint>
+
+(b) Looking up a word in a sorted list halves the rest with each look. (c) What can you say about the quote of the next trade, if you know the quote of this one?
+
+</Hint>
+
+<Solution>
+
+(a) $n\,m$ rows.
+
+(b) About $n \log_2 m$ steps.
+
+(c) Keep one finger on the trades and one on the quotes. For the next trade, move the finger on the quotes forward as long as the next quote is not later than the trade. It never has to go back, because the next trade is not earlier than this one. So each finger walks through its table once, which makes $n + m$ steps. With shares, sort by share and time, and start again at each new share.
+
+(d) All rows: $10^{15}$ steps, which take $10^7$ seconds or 116 days. With an index: $10^7 \times 26.6 = 2.7 \times 10^8$ steps, about 3 seconds. The walk: $1.1 \times 10^8$ steps, about 1 second.
+
+On paper the last two are close. In practice the walk is better than that, because it reads neighbours in memory, and the index jumps around (lesson 21.1).
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A join returns every pair that matches.** Make the second table have one row for each key first, and count the rows after it.
+- **As-of join:** the last value that was known, `at <= t.at ORDER BY at DESC LIMIT 1`. Never the nearest one.
+- **Windows** end at the current row by default, and ties are counted together. Write a second column into the `ORDER BY`.
+- **Clean with care:** duplicates by the number of the trade, times in UTC, prices adjusted before the day of the change.
+- **Keep every version** of a number that can be corrected, with the moment from which it was known.
+
+This lesson builds on 1.4 (tables in pandas). Lesson 19.2 tests strategies without fooling yourself, and 19.7 looks at the order book behind the quotes.
+
+<FinishLesson id="21.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

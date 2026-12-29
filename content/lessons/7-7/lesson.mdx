@@ -1,0 +1,758 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A path has no jumps, favours neither side, and its squared moves add up to the time that has passed. Must it be a Brownian motion? And if a price is a fair game at every instant, is it also fair to hold it for a year?
+
+</Question>
+
+<Intuition title="Three checks, and one impostor">
+
+Suppose someone hands you a random path $X$ and claims that it is a Brownian motion. You check what you can. The average is 0. The average square after time $t$ is $t$. There are no jumps, and no move favours a side.
+
+All of that can be true, and the claim can still be false.
+
+<SceneBySlug slug="change-the-moves" />
+
+The impostor in the first step makes moves that are too large half of the time and none at all in the other half. Its average square is right only because the two errors cancel over many paths. Look at one path alone, and its clock runs at double speed or stands still.
+
+Here the *clock* of a path is what its squared moves add up to, when the time is cut ever finer: the quadratic variation $[X]_t$ of lesson 6.4. Paul Lévy's theorem says that this is the only thing you missed. **Without jumps, fair at every instant, and a clock that shows $t$ on every path: then it is Brownian motion.** Nobody has to check for a bell curve. It comes by itself.
+
+The words "fair at every instant" hide a second surprise. They promise less than you think.
+
+</Intuition>
+
+<RealWorld title="Double or nothing until the hour">
+
+A quiz show gives each of 1,024 players 100. In every round a player either doubles or loses everything, with equal chances. The first round is at minute 30, the second at minute 45, the third at 52 and a half. Each wait is half the one before.
+
+| After round | Clock | Still in | Each of them has | Average of all |
+|---:|---:|---:|---:|---:|
+| 1 | 30:00 | 512 | 200 | 100 |
+| 2 | 45:00 | 256 | 400 | 100 |
+| 3 | 52:30 | 128 | 800 | 100 |
+| 10 | 59:56.5 | 1 | 102,400 | 100 |
+| all | 60:00 | 0 | | **0** |
+
+Every round is fair. After any fixed number of rounds the average is 100. But infinitely many rounds fit into the hour, and nobody wins infinitely many tosses in a row. When the hour is over, everyone has 0.
+
+<SceneBySlug slug="double-until-the-hour" />
+
+The money did not disappear in some unfair round. The average rested on fewer and fewer players, who held more and more, and at the end on nobody.
+
+Now let the show stop every player after five wins and pay out. Then 32 players leave with 3,200, and the average is 100 to the end. The same is true for eight wins, or eighty. **With any limit the game is fair, and without one it is not.** A game of this kind is called a local martingale.
+
+</RealWorld>
+
+<Maths title="Fair with a stop, fair without one, and Lévy's theorem">
+
+All averages are under one probability P. $\mathcal F_s$ is everything known at time $s$. We use one statement of lesson 5.7, optional stopping in continuous time: *a martingale $M$ with right-continuous paths, frozen at a stopping time $T$, is still a martingale, and so $\mathbb E[M_{t\wedge T}] = \mathbb E[M_0]$ for every fixed $t$.* Here $t \wedge T$ is the earlier of the two times.
+
+<Statement kind="Definition" name="Local martingale">
+
+Let $M$ be adapted, with right-continuous paths and a fixed start $M_0$. It is a <Term id="local-martingale">local martingale</Term> if there are stopping times $T_1 \le T_2 \le \dots$ that grow to infinity with probability one, such that for each $n$ the frozen process
+
+$$
+M_{t \wedge T_n}, \qquad t \ge 0,
+$$
+
+is a <Term id="martingale">martingale</Term>. The $T_n$ are called a <Term id="localising-sequence">localising sequence</Term>.
+
+On a finite period $[0,T]$ it is enough that, with probability one, $T_n \ge T$ from some $n$ on.
+
+</Statement>
+
+In the quiz show, $T_n$ is the moment of the $n$-th win. A player who loses first never has an $n$-th win, and then $T_n$ is infinite. Since everybody loses at some point, the $T_n$ end up beyond the hour, as they must.
+
+Every martingale is a local martingale: take $T_n = n$. And every gain $\int_0^t H\,dB$ is one, if $H$ is known at time $t$ and $\int_0^T H_t^2\,dt$ is finite on every path. Take for $T_n$ the first time at which $\int_0^t H_s^2\,ds$ reaches $n$. Up to that time the conditions of lesson 7.3 hold.
+
+### When is fair at every instant really fair?
+
+<Statement kind="Theorem" name="From local martingale to martingale">
+
+Let $M$ be a continuous local martingale on $[0,T]$ with a fixed start.
+
+1. If $\mathbb E\,[M]_T < \infty$, then $M$ is a martingale on $[0,T]$.
+2. If $\lvert M_t\rvert \le Y$ for all $t \le T$, with one random variable $Y$ of finite average, then $M$ is a martingale on $[0,T]$.
+3. If $M_t \ge 0$ for all $t$, then $\mathbb E[M_t \mid \mathcal F_s] \le M_s$ for $s \le t$. It is a martingale on $[0,T]$ exactly if $\mathbb E[M_T] = M_0$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Start from the frozen game.** For $s \le t \le T$ and each $n$,
+
+$$
+\mathbb E[M_{t\wedge T_n} \mid \mathcal F_s] = M_{s \wedge T_n} .
+$$
+
+As $n$ grows, $M_{t\wedge T_n} \to M_t$ and $M_{s\wedge T_n} \to M_s$.
+
+<Why>
+
+The first line is the definition. For the second, $T_n$ passes $t$ on every path from some $n$ on, and from there the two values are equal.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The question is whether the limit may be taken inside the average.** With a lid $Y$ it may. This is the second statement.
+
+<Why>
+
+Dominated convergence (lesson 5.4). It holds for averages given $\mathcal F_s$ as well.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With a clock of finite average it may as well.** The frozen gains satisfy
+
+$$
+\begin{aligned}
+\mathbb E\bigl[(M_{t\wedge T_n} - M_0)^2\bigr] &= \mathbb E\,[M]_{t\wedge T_n} \\
+&\le \mathbb E\,[M]_T .
+\end{aligned}
+$$
+
+<Why>
+
+This is the isometry of lesson 7.3, for $T_n$ chosen so that the frozen path is bounded. The average squares stay below one common number for all $n$. Then no part of the average can escape to ever higher values.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $M \ge 0$, one direction is left.** $\mathbb E[M_t \mid \mathcal F_s] \le M_s$.
+
+<Why>
+
+Fatou's lemma (lesson 5.4): on the way to the limit mass can get lost, and none can appear. If in addition $\mathbb E[M_T] = M_0$, all averages in between are $M_0$ too, and an inequality between two quantities with the same average is an equality.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A local martingale that is not a martingale is called <Term id="strict-local-martingale">strict</Term>. The average can also rise, if the losses on the way have no limit. That was the player of lesson 7.3 who bets more and more towards the end and always wins 1.
+
+### Lévy's theorem
+
+<Statement kind="Theorem" name="Lévy's characterisation of Brownian motion">
+
+Let $M$ be adapted to $(\mathcal F_t)$ and let
+
+1. its paths be continuous,
+2. $M$ be a local martingale with $M_0 = 0$,
+3. $[M]_t = t$ for all $t$, with probability one.
+
+Then $M$ is a <Term id="brownian-motion">Brownian motion</Term>, and each move $M_t - M_s$ is independent of $\mathcal F_s$.
+
+</Statement>
+
+For continuous paths, condition 3 can be written without the clock: $M_t^2 - t$ is a local martingale.
+
+<Derivation>
+
+<Step>
+
+**Choose a number $u$ and follow** $Z_t = e^{iuM_t + u^2t/2}$.
+
+<Why>
+
+If $M$ is what we hope, $\mathbb E[e^{iuM_t}] = e^{-u^2t/2}$, the characteristic function of a normal variable with variance $t$ (lesson 2.11). The second factor makes up for it, so $Z$ should be fair.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use Itô's formula.**
+
+$$
+\begin{aligned}
+dZ_t ={}& iuZ_t\,dM_t + \tfrac12(iu)^2 Z_t\,d[M]_t \\
+&+ \tfrac12u^2Z_t\,dt \\
+={}& iuZ_t\,dM_t
+\end{aligned}
+$$
+
+<Why>
+
+Condition 3 says $d[M]_t = dt$, and $(iu)^2 = -u^2$. So the last two terms cancel. The formula was derived in lesson 7.4 for $B$, from two facts: no jumps, and squared moves that add up to the clock. Both hold here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$Z$ is a martingale on every $[0,T]$.**
+
+<Why>
+
+A gain from fair moves is a local martingale. And $\lvert Z_t\rvert = e^{u^2t/2} \le e^{u^2T/2}$, so there is a lid. This is statement 2 of the theorem above.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read off the law of the next move.** $\mathbb E[Z_t \mid \mathcal F_s] = Z_s$ means
+
+$$
+\mathbb E\bigl[e^{iu(M_t - M_s)} \mid \mathcal F_s\bigr] = e^{-u^2(t-s)/2} .
+$$
+
+<Why>
+
+Divide by $Z_s$, which is known at time $s$. The right side is the characteristic function of $N(0, t-s)$, whatever has happened before. So the move is normal with variance $t - s$, and independent of $\mathcal F_s$. With continuous paths from 0, that is the definition of lesson 6.2.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+Two things are taken on trust here: that the Itô integral can be built against any continuous local martingale $M$ in place of $B$, and that it is a local martingale again.
+
+</Aside>
+
+Each condition is needed.
+
+| Left out | Impostor | Why it gets past the other checks |
+|---|---|---|
+| Continuous | $N_t - t$, with a <Term id="poisson-process">Poisson process</Term> $N$ of rate 1 | It is a martingale, and so is its square minus $t$ |
+| Fair | $\lvert B_t\rvert$, or $B_t + t$ | No jumps, and the clock shows $t$ |
+| Start at 0 | $3 + B_t$ | A Brownian path in the wrong place |
+| Clock on **every** path | $\sqrt2\,dB$ while $B > 0$, else 0 | Fair, no jumps, and $\mathbb E\,[X]_t = t$ |
+
+And what passes: $dX = H\,dB$ with any $H$ that is $+1$ or $-1$ and known at time $t$. Its clock is $\int_0^t H_s^2\,ds = t$. So flipping moves by a rule never changes the law of the path.
+
+### Every clock can be set right
+
+What if the clock of $M$ does not run at speed 1? Then read $M$ on its own clock.
+
+<Statement kind="Theorem" name="Time change (Dambis, Dubins and Schwarz)">
+
+Let $M$ be a continuous local martingale with $M_0 = 0$, and let $[M]_t$ grow to infinity with probability one. Let $\tau_s$ be the first time at which $[M]$ passes $s$. Then
+
+$$
+\beta_s = M_{\tau_s}
+$$
+
+is a Brownian motion, and $M_t = \beta_{[M]_t}$.
+
+</Statement>
+
+The idea is Lévy's theorem: at time $\tau_s$ the clock shows $s$. We leave out the full proof. If $[M]$ stops at a finite value, $M$ gives only the first piece of the path $\beta$. The rest must come from an extra Brownian motion that is independent of $M$. Then $M_t = \beta_{[M]_t}$ still holds.
+
+### A price that leaks
+
+Let $X_0 = 1$ and
+
+$$
+dX_t = \sigma X_t^2\,dB_t .
+$$
+
+It is a fair move at every instant, with a size that grows with the square of the price. It has a hidden form. Let $W$ be a Brownian motion in three dimensions that starts at $(1,0,0)$, and let $X_t = 1/\lvert W_{\sigma^2t}\rvert$, one over its distance from the origin.
+
+<Derivation>
+
+<Step>
+
+**The function $f(w) = 1/\lvert w\rvert$ has no $dt$ term.** Its second derivatives add up to 0:
+
+$$
+\sum_{i=1}^3\Bigl(-\frac{1}{\lvert w\rvert^3} + \frac{3w_i^2}{\lvert w\rvert^5}\Bigr) = 0 .
+$$
+
+<Why>
+
+By Itô's formula with several variables (lesson 7.5), the $dt$ term is half of this sum. The path never meets the point $w = 0$, where $f$ is not defined. In three dimensions that has probability one, which we take on trust.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its clock runs at the speed $X^4$.** For $\sigma = 1$,
+
+$$
+\begin{aligned}
+d[X]_t &= \sum_{i=1}^3\Bigl(\frac{W^i_t}{\lvert W_t\rvert^3}\Bigr)^2dt \\
+&= \frac{dt}{\lvert W_t\rvert^4} = X_t^4\,dt .
+\end{aligned}
+$$
+
+<Why>
+
+The first derivatives are $-w_i/\lvert w\rvert^3$, and the three Brownian motions are independent, so only the squares count.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The three noises are one noise.** Put $dB_t = X_t^{-2}\,dX_t$. This $B$ is a Brownian motion, and $dX_t = X_t^2\,dB_t$.
+
+<Why>
+
+$B$ is continuous, starts at 0 and is a local martingale. Its clock is $\int X^{-4}\,d[X] = t$. That is Lévy's theorem at work. For another $\sigma$, let the time run $\sigma^2$ times as fast.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Frozen at the first time it reaches a cap $n > 1$, this $X$ stays between 0 and $n$, and is a martingale. So $X$ is a local martingale. But its average can be computed (Problem 6), and it is
+
+$$
+\mathbb E[X_T] = 2\,\Phi\Bigl(\frac{1}{\sigma\sqrt T}\Bigr) - 1 \;<\; 1,
+$$
+
+where $\Phi$ is the normal distribution function. For $\sigma = T = 1$ this is 0.683.
+
+</Maths>
+
+<Animation title="Where the missing third is">
+
+<SceneBySlug slug="average-that-leaks" />
+
+Compare the second and the third step. A cap at 5 is reached by 8.5% of the paths, a cap at 20 by 1.7%. Five times fewer paths arrive, and each of them brings four times as much. What the frozen paths hold settles near 0.317, and this is the amount that is missing without a cap.
+
+So nothing unfair happens at any moment. The missing part is carried by spikes that are too high and too short to be met at a fixed time.
+
+</Animation>
+
+<QuantUse title="One noise from many, and a price above its own average">
+
+**Lévy's theorem replaces many noises by one.** A basket holds two shares, half and half, kept at these shares at every moment. The volatilities are 20% and 30%, and the correlation is 0.5. The random part of its return is $0.10\,dB^1 + 0.15\,dB^2$. Its clock runs at the constant speed
+
+$$
+\begin{aligned}
+&0.10^2 + 0.15^2 \\
+&\quad + 2\times0.5\times0.10\times0.15 = 0.0475 .
+\end{aligned}
+$$
+
+Divide by the root, 0.218. What is left is continuous, fair, starts at 0 and has the clock $t$. So it is a Brownian motion $\beta$, and the basket has one noise term, $0.218\,d\beta$. You may treat it as one asset with a volatility of 21.8%. If the weights drift with the prices, the speed changes from path to path and this step is not allowed.
+
+**The other half of the lesson is about prices under Q.** In a model without jumps, a share that pays no dividend has a discounted price that is a local martingale under Q, the pricing probabilities of lesson 10.2. That is all that the absence of arbitrage gives you, for traders with a credit limit. Whether the discounted price is a true martingale has to be shown for each model.
+
+Take a share at 100, no interest, and a volatility that grows in line with the price: 60% at 100, 120% at 200.
+
+$$
+dS_t = 0.6\,S_t\,\frac{S_t}{100}\,dB_t \quad\text{under Q}
+$$
+
+| Years | Average of $S_T$ under Q |
+|---:|---:|
+| 1 | 90.4 |
+| 5 | 54.4 |
+
+The share costs 100 today, and by the model's own pricing average its value in five years is worth 54.4 today. Mathematicians call the difference a <Term id="price-bubble">bubble</Term>: the price is above the average of what it will be.
+
+Why does nobody in the model sell the share at 100, build a copy of its later value for 54.4, and keep the rest? Because the short share can climb to any height on the way. A trader with a credit limit is thrown out before the end. This use of the word says something about a model. It is not a test for whether a market has gone mad.
+
+<InYourPapers>
+
+Paper 2 separates two ways in which a price can move: without jumps and with them. Lévy's theorem has three conditions, and jumps violate only the first. Which of the three does your test look at? What would the prices of short-dated options look like if the path had no jumps and a clock that runs at random speed? Is that a case your comparison covers, or one you have to set aside, and how will you say so?
+
+And for every model curve you draw next to the data: where is it shown that the discounted price keeps its average under Q, for the parameters you use?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two checks that change a decision">
+
+A desk may buy tickets that pay 100 if $X$ ends the year above its start. Interest is left out, and the desk is content with a fair price. The file says about $X$: no jumps, average change 0, variance 1 after a year.
+
+<Compare title="A ticket on the end of the path">
+
+<Without>
+
+"The change has mean 0 and variance 1 and comes from many small fair moves. That is a Brownian motion, so half of the paths end above the start. The ticket is worth 50. At 45 we buy."
+
+</Without>
+
+<With>
+
+"Mean and variance over all paths do not settle it. The clock runs at double speed in some periods and stands still in others. With this rule only one path in three ends above the start. The ticket is worth 33. At 45 we do not buy."
+
+</With>
+
+</Compare>
+
+The second case is the share from above. A client wants to fix today the price at which to buy the share in five years.
+
+<Compare title="A price for delivery in five years">
+
+<Without>
+
+"There is no drift under Q, so the model is free of arbitrage. The simulation gives an average of 54.4 for the price in five years. We offer to deliver at 60."
+
+The client accepts, sells the share short at 100 today, and has locked in 40.
+
+</Without>
+
+<With>
+
+"The average should be 100. It is not, so the model leaks. I can buy the share today for 100 and keep it. That hedge needs no model, so I quote 100. For the options on this share I limit the growth of the volatility at high prices, and test the average again."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: does the model keep the average?">
+
+<ModelStep step="modelling">
+
+<Look at="average-that-leaks" step={0} />
+
+We are modelling a share whose volatility grows with its price. The decision is whether averages under Q may be used as prices in this model, and for how many years ahead.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+There is no direction at any instant. Under Q, and with prices in today's money, that is what the absence of arbitrage asks for.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price has no jumps.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility depends on the price and on nothing else. In the fit below it also has moods of its own.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rule holds at every price, however high. No history reaches those prices, and the leak happens exactly there.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+dX_t &= \sigma X_t^{\gamma}\,dB_t, \quad X_0 = 1 \\
+X_T &= 1/\lvert W_{\sigma^2T}\rvert \quad\text{for } \gamma = 2 \\
+\mathbb E[X_T] &= 2\,\Phi\bigl(1/(\sigma\sqrt T)\bigr) - 1 \quad\text{for } \gamma = 2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Price, as a multiple of today's | none | 1 at the start |
+| $\sigma$ | Volatility at today's price | per root year | 0.6 |
+| $\gamma$ | Power: how fast moves grow with the price | none | 2, later 1 to 3 |
+| $T$ | Time ahead | years | 1 and 5 |
+
+With $\gamma = 1$ the volatility is constant and we are back at the usual model.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=cloud}{W \sim (1,0,0) + \sigma\sqrt T\,N(0, I_3)}`,
+    String.raw`\htmlData{term=price}{X_T = \frac{1}{\lvert W\rvert}}`,
+    String.raw`\htmlData{term=exact}{\mathbb E[X_T] = 2\,\Phi\Bigl(\frac{1}{\sigma\sqrt T}\Bigr) - 1}`,
+  ]}
+  terms={[
+    { id: 'cloud', label: 'A point in three dimensions' },
+    { id: 'price', label: 'One over its distance' },
+    { id: 'exact', label: 'Exact average' },
+  ]}
+  lines={[
+    { code: 'W = sd * rng.standard_normal((n, 3))', term: 'cloud' },
+    { code: 'W[:, 0] += 1', term: 'cloud' },
+    { code: 'X = 1 / np.sqrt((W**2).sum(axis=1))', term: 'price' },
+    { code: 'exact = 2 * norm.cdf(1 / sd) - 1', term: 'exact' },
+  ]}
+/>
+
+The hidden form pays off here. We can draw the price in five years directly, without small steps and without their errors.
+
+<PythonCell cell={cells.leak} />
+
+At 20% volatility and one year, nothing can be seen. At 60% and five years, almost half of the price is gone. The median is lower still: most paths fall, and few carry the average.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The formula rests on a chain of arguments. Two checks: does the hidden form really make fair moves of the size $x^2$, and does the average agree?
+
+<PythonCell cell={cells.check} before={[cells.leak]} />
+
+The first table tests the equation itself. From four starting prices the short move is fair, and its variance per unit of time is $x^4$. After that, 30 averages agree with the formula.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.leak]} />
+
+For powers up to 1 nothing leaks, for any volatility. Above 1 there is always a leak in theory. Whether you can see it depends on $\sigma\sqrt T$: at 0.2 it is invisible for the power 2, at 1.34 it takes 46%. **So a test over one month tells you nothing about five years.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can a history tell us the power? The size of a day's return, on a log scale, should rise with the log of the price, and the slope is $\gamma - 1$. The volatility is the same under P and Q (lesson 7.8), so real returns may be used. Without a file of your own, the cell makes a <strong>synthetic</strong> history whose power is 1.5.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} />
+
+- The estimate is 1.49, with the true 1.5 well inside its range.
+- The standard error doubles from 0.08 to 0.15 once we respect that the noise comes in moods. What the model leaves over in one month is linked to the next. That is the part it cannot explain.
+- Within the range, the five-year average lies anywhere between 80 and 100. The data cannot tell us whether this price leaks.
+
+More data of the same kind would narrow the slope and not settle the question. The leak depends on prices far above 367, the highest in this history.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** averages under Q when $\mathbb E^{\mathbb Q}[e^{-rT}S_T] = S_0$ has been proved, or the volatility has an upper limit (lesson 7.8 shows why that is enough).
+
+**Doubt** a long-dated price from a model whose volatility grows faster than in proportion to the price.
+
+**What I would do differently because of this:** before pricing anything, let the model price the share itself. If the answer is not today's price, stop there.
+
+<SaveModel id="7.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.7 Lévy's characterisation and local martingales" file="7-7-local-martingales" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Three ways to miss it">
+
+**The simulation hides it.** Most programs move the price in small steps, $X \to X + X^2\sqrt{h}\,Z$. Each such step is exactly fair, so the *true* average of the program's price is 1, however many steps it takes. Only a sample does not show it: the average rests on paths that run off to absurd values.
+
+<PythonCell cell={cells.hidden} />
+
+A tidy programmer removes the broken paths, and gets a stable 0.64 to 0.66. The exact answer is 0.683. Whoever removes them without asking has deleted the evidence.
+
+**Finitely many steps never leak.** In a model with a fixed number of trading days, a fair price that cannot fall below 0 keeps its average. You can see it in the quiz show, where ten rounds are fair. A strict local martingale that never falls below 0 needs infinitely many moves in a finite time. Whether that is a feature of markets or of our mathematics is a fair question.
+
+**The conditions of Lévy's theorem cannot be read off data.** A real price is seen at finitely many times. Its squared moves add up to roughly $t$ at best, and there may be jumps between two looks. The theorem tells you what is true inside a model. For data it gives you a list of things to test.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Which of them are Brownian motions?">
+
+$B$ and $B'$ are independent Brownian motions. Decide for each: (a) $-B_t$, (b) $B_t + 0.1\,t$, (c) $(B_t + B'_t)/\sqrt2$, (d) $\sqrt t\,Z$ with one standard normal $Z$ for all times, (e) $\int_0^t H\,dB$ with $H = 1$ before time 1 and $H = 2$ after.
+
+<Hint>
+
+Go through the three conditions. For (d) ask what you know about the path after one look.
+
+</Hint>
+
+<Solution>
+
+(a) Yes. Continuous, fair, clock $t$.
+
+(b) No. The clock is $t$, but it is not fair.
+
+(c) Yes. It is fair, and its clock is $\frac12(t + t) = t$, because the clocks of independent Brownian motions add up without a mixed term.
+
+(d) No, although at each single time its law is $N(0,t)$. The path is smooth after the start, so its clock stands still. And after one look at $Z$ you know the whole future, so it is not fair.
+
+(e) No. After time 1 the clock runs at speed 4.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A noise that turns">
+
+$B$ and $B'$ are independent, and $\varphi_t$ is an angle that is known at time $t$, however it depends on the past. Let $dX = \cos\varphi_t\,dB + \sin\varphi_t\,dB'$ and $dY = -\sin\varphi_t\,dB + \cos\varphi_t\,dB'$, both from 0. Show that $X$ and $Y$ are Brownian motions. What is their covariation $[X,Y]_t$?
+
+<Hint>
+
+$\cos^2 + \sin^2 = 1$. For the covariation multiply the two lines and use $dB\,dB' = 0$.
+
+</Hint>
+
+<Solution>
+
+Both are Itô integrals with positions between −1 and 1, so they are continuous martingales. The clock of $X$ runs at the speed $\cos^2\varphi + \sin^2\varphi = 1$, and so does that of $Y$. By Lévy's theorem each is a Brownian motion.
+
+The product of the two moves is $(-\cos\varphi\sin\varphi + \sin\varphi\cos\varphi)\,dt = 0$, so $[X,Y]_t = 0$.
+
+The theorem has a version for several processes: if all are continuous local martingales from 0 for the same information, each has the clock $t$ and all covariations are 0, they are *independent* Brownian motions. So a pair of independent noises looks the same from every angle, even if you keep turning.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Triple or nothing">
+
+A second show triples the money with chance 1/3 and takes all of it otherwise. The rounds come at the same times as before. Each player starts with 100.
+
+(a) What is the average after 4 rounds? (b) And when the hour is over? (c) Give a localising sequence. (d) Why does optional stopping from lesson 5.7 not say that the average at the hour is 100?
+
+<Hint>
+
+For (d): which process would have to be a martingale up to and including minute 60?
+
+</Hint>
+
+<Solution>
+
+(a) One player in 81 has 8,100, so the average is 100.
+
+(b) 0. The chance to win every round is $(1/3)^n$, which tends to 0.
+
+(c) $T_n$ is the time of the $n$-th win, or infinity if the player loses before. Stopped there, the holding is at most $100\times3^n$, and it is a martingale. Every player loses at some point with probability one, so $T_n$ is infinite from some $n$ on.
+
+(d) Optional stopping starts from a martingale. This process is a martingale on every period that ends before the hour, and not on a period that includes minute 60. It is only a local one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Freeze the paths">
+
+Write `freeze(M, cap)`. It stops each path when it first reaches the cap. This is the tool behind every localising sequence.
+
+<PythonCell cell={cells.freeze} />
+
+<Hint>
+
+Go through the columns from left to right. If the value before was already at the cap or above, copy it. Work on a copy of `M`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.freeze.solution} />
+
+`np.minimum(M, cap)` is a different thing. It lets the path come back down, and it pays the cap instead of the value reached. A fair game cut off in this way is no longer fair.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. Parity is broken">
+
+A colleague prices options on the share with $dS = 0.6\,S\,(S/100)\,dB$ under Q, without interest, as averages under Q. For the strike 100 and five years, the call minus the put comes out at −45.6. Put-call parity asks for 0. "So there is an arbitrage", says the colleague, "or a bug." What do you say?
+
+<Hint>
+
+What is $\mathbb E^{\mathbb Q}[(S_T-K)^+] - \mathbb E^{\mathbb Q}[(K-S_T)^+]$ for any model?
+
+</Hint>
+
+<Solution>
+
+The difference of the two averages is $\mathbb E^{\mathbb Q}[S_T] - K = 54.4 - 100 = -45.6$. There is no bug. The model's share price is a strict local martingale, so the average of the later price is below today's.
+
+Parity comes from a position that you buy and hold: long the share, short the call, long the put. That needs no model, so in a market one trusts parity and not these averages.
+
+A strong answer adds which price is at fault. The put is bounded by its strike, and its average can be hedged without wild losses. For the call the average is not the price at which one can trade safely. It leaves out the value that sits in the spikes. And it draws the conclusion: a model that cannot price the share should not price options on it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. The leak, computed, and a trap">
+
+(a) Show that $\mathbb E[X_T] = 2\,\Phi(1/s) - 1$ for $X_T = 1/\lvert W\rvert$, where $W$ is normal around $(1,0,0)$ with standard deviation $s = \sigma\sqrt T$ in each of the three directions. You may use that the average of $1/\lvert w\rvert$ over a sphere of radius $r$ around $(1,0,0)$ is 1 if $r \le 1$ and $1/r$ if $r > 1$.
+
+(b) The average square of $X_1$ is 0.72 for $\sigma = 1$, and it is finite at every time. Lesson 7.3 promises a martingale for "finite average squares". Where is the error?
+
+<Hint>
+
+(a) $W$ lies on a sphere of random radius $r = s\,c$, where $c$ has the density $\sqrt{2/\pi}\,c^2e^{-c^2/2}$. (b) Finite average square of *what*?
+
+</Hint>
+
+<Solution>
+
+(a) Given the radius, all directions are equally likely, so we average $\min(1, 1/r)$. With $a = 1/s$,
+
+$$
+\begin{aligned}
+\mathbb E[X_T] &= \sqrt{\tfrac2\pi}\int_0^a c^2e^{-c^2/2}\,dc \\
+&\quad + a\sqrt{\tfrac2\pi}\int_a^\infty c\,e^{-c^2/2}\,dc .
+\end{aligned}
+$$
+
+Integrate the first by parts. It is $2\Phi(a) - 1 - a\sqrt{2/\pi}\,e^{-a^2/2}$. The second is $a\sqrt{2/\pi}\,e^{-a^2/2}$. They add up to $2\Phi(a) - 1$.
+
+As long as the cloud is small, nearly all spheres have $r < 1$ and nothing leaks. When the cloud has spread past the origin, the average falls.
+
+(b) The condition of lesson 7.3 is about the *position*: here $H_t = X_t^2$, so $\mathbb E\int_0^T X_t^4\,dt$ must be finite. That is the average clock $\mathbb E\,[X]_T$. It is infinite. If it were finite, the first statement of the theorem would make $X$ a martingale, and it is not one. A finite average square of the gain, at every single time, is a weaker property and proves nothing.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Lévy:** continuous, a local martingale from 0, and a clock that shows $t$ on every path. Then it is Brownian motion.
+- **The clock must be right path by path.** A right variance is not enough.
+- **Local martingale:** fair whenever you stop it at one of a list of stopping times that grow beyond every limit.
+- **Never negative and local:** the average can fall and cannot rise.
+- **Before you price with a model,** let it price the share.
+
+This lesson builds on 5.7 (stopping a continuous game), 7.3 (when gains are fair) and 7.5 (several noises). Next, 7.8 uses Lévy's theorem to recognise a Brownian motion under new probabilities, and asks again whether a local martingale is a true one. Lesson 8.1 meets the path with flipped moves as an equation, and 10.4 asks when Q exists.
+
+<FinishLesson id="7.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

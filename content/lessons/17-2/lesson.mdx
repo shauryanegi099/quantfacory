@@ -1,0 +1,558 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Insurance against the default of a company costs 1% a year if you buy it for three years, and 1.4% a year for five. What should it cost to be insured in years four and five only?
+
+</Question>
+
+<Intuition title="The bike that stops paying">
+
+A shop insures cargo bikes against theft. The owner pays a fee every month. When the bike is stolen, the insurer pays its price, and the fees stop.
+
+<SceneBySlug slug="fee-until-theft" />
+
+The fee cannot be found by dividing the thefts by the years, because a stolen bike pays no more fees. But look at one short moment. A tenth of the bikes *that are left* is stolen per year, and the bikes *that are left* pay the fee. The number of bikes cancels.
+
+**So the fair fee per year is the hazard rate times the loss.** Insurance against the default of a company works the same way.
+
+</Intuition>
+
+<RealWorld title="One thousand bikes, month by month">
+
+A bike costs 3,000. The hazard rate is 10% a year. The fee is 25 a month, which is 300 a year, or 10% of the price. A bike that is stolen during a month pays for half of that month. These are averages, with made-up numbers.
+
+| Month | 1 | 12 | 24 |
+|---|---:|---:|---:|
+| Bikes at the start | 1,000.0 | 912.4 | 825.6 |
+| Stolen in the month | 8.30 | 7.57 | 6.85 |
+| Fees received | 24,896 | 22,716 | 20,554 |
+| Claims paid | 24,896 | 22,715 | 20,554 |
+
+The two last lines agree in every month, up to rounding, and not only in the end. Interest rates do not matter for this: whatever a payment in month 12 is worth today, it is the same for both lines.
+
+Now suppose that stolen bikes are found, and that a quarter of the price can be saved. The insurer pays 2,250, and the fee falls to 225 a year. That is $10\% \times 75\%$ of the price.
+
+</RealWorld>
+
+<Maths title="Two legs that must balance">
+
+A <Term id="credit-default-swap">credit default swap</Term>, or CDS, is this insurance for a loan or a bond. The buyer of protection pays a yearly premium $s$ on an amount $N$, usually each quarter. If the borrower defaults before the end $T$, the seller pays the loss $(1-R)\,N$, and the premiums stop. $R$ is the recovery rate. The buyer still owes the <Term id="accrued-premium">accrued premium</Term>, the piece since the last payment date.
+
+We set $N = 1$ and use the words of lesson 17.1. $\tau$ is the time of default, $\lambda(t)$ its hazard rate and $G(t) = e^{-\int_0^t\lambda}$ the survival curve. All of them are those **in prices**, under $\mathbb Q$. $D(t)$ is the value today of a sure 1 at time $t$. We assume throughout:
+
+1. $\tau$ is independent of interest rates under $\mathbb Q$.
+2. $R$ is a known constant.
+3. The seller of protection always pays.
+
+### The value of each leg
+
+The density of $\tau$ is $\lambda(u)G(u)$. So the <Term id="protection-leg">protection leg</Term> is worth
+
+$$
+P = (1-R)\int_0^T D(u)\,\lambda(u)\,G(u)\,du.
+$$
+
+Premiums of 1 a year, paid at $t_1, t_2, \dots$ with the distance $\Delta$, are worth
+
+$$
+\begin{aligned}
+A = {}&\sum_i \Delta\,D(t_i)\,G(t_i) \\
+&+ \int_0^T (u-u^-)\,D(u)\,\lambda(u)\,G(u)\,du,
+\end{aligned}
+$$
+
+where $u^-$ is the last payment date before $u$. The sum holds the regular payments, each one made only if the borrower is alive. The integral is the accrued part. $A$ is called the <Term id="risky-annuity">risky annuity</Term>, and $sA$ is the <Term id="premium-leg">premium leg</Term>.
+
+<Statement kind="Definition" name="Par spread">
+
+The <Term id="par-spread">par spread</Term> is the premium at which a new contract is worth nothing to both sides: $\;s = P/A$.
+
+</Statement>
+
+### When the short rule is exact
+
+<Statement kind="Theorem" name="The premium is an average of hazard rates">
+
+Let the premium be paid all the time, not in quarters. Then
+
+$$
+s = (1-R)\int_0^T w(u)\,\lambda(u)\,du,
+$$
+
+with the weights $w(u) = \dfrac{D(u)\,G(u)}{\int_0^T D(v)\,G(v)\,dv}$, which add up to 1. If the hazard rate is a constant $\lambda$, this is
+
+$$
+s = (1-R)\,\lambda,
+$$
+
+for every $T$ and every curve $D$.
+
+</Statement>
+
+The proof is one line: with a premium paid all the time, $A = \int_0^T D(u)G(u)\,du$. Divide $P$ by it. If $\lambda$ is constant, it comes out of the integral, and the rest cancels. This is the bike story.
+
+What do quarterly payments change? Write $D(t) = e^{-\int_0^t f}$ with the forward rate $f$, the interest rate agreed today for one short moment in the future.
+
+<Statement kind="Theorem" name="The error of the rule">
+
+Let $\lambda > 0$ be constant and $0 \le f(t) \le \bar f$, with $\bar f\Delta < 1$. Let the contract run for a whole number of periods. With payments at the end of each period and the accrued premium,
+
+$$
+1 \;\le\; \frac{s}{(1-R)\,\lambda} \;\le\; \frac{1}{1 - \bar f\Delta}.
+$$
+
+For $f = 0$ the rule is exact.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at one period, from $a$ to $a + \Delta$.** The slope of $(u-a)\,D\,G$ is $\;DG - (u-a)(f + \lambda)\,DG$.
+
+<Why>
+
+The product rule, with $D' = -fD$ and $G' = -\lambda G$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add it up over the period and sort the terms.** With $D$, $G$ and $f$ taken at $u$,
+
+$$
+\begin{aligned}
+\int DG\,du = {}&\Delta\,D(a+\Delta)\,G(a+\Delta) \\
+&+ \int (u-a)\,\lambda DG\,du \\
+&+ \int (u-a)\,f DG\,du.
+\end{aligned}
+$$
+
+<Why>
+
+The left side of the first step adds up to its value at the end, since it is zero at the start $u = a$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add all periods.** The first two terms on the right are exactly $A$. So $\int_0^T DG\,du = A + \int_0^T (u-u^-)\,f DG\,du$.
+
+<Why>
+
+The first is the payment at the end of the period, the second is the accrued premium.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Bound the last term.** It lies between 0 and $\bar f\Delta\int DG$. So $A$ lies between $(1-\bar f\Delta)\int DG$ and $\int DG$. Put this into $s = (1-R)\lambda\int DG\,/A$.
+
+<Why>
+
+$u - u^-$ is never larger than $\Delta$, and $f$ is never larger than $\bar f$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The difference has a meaning: **it is the interest that the seller loses while the premium waits for the end of the quarter.** On average a premium waits half a quarter. With an interest rate of 3% that is $0.03 \times 0.125$, or 0.4% *of the premium*.
+
+| Hazard rate | 2% | 10% | 30% |
+|---|---:|---:|---:|
+| Rule, $R = 40\%$ | 120 | 600 | 1,800 |
+| Fair, quarterly | 120.45 | 602.2 | 1,806.7 |
+| The same without the accrued part | 120.75 | 609.9 | 1,876.3 |
+
+The numbers are in <Term id="basis-point">basis points</Term>, hundredths of a percent, for five years. The rule is a much better one here than for the bond of lesson 17.1, where at a hazard rate of 30% it gave 18% instead of 12.6%. There the recovery came only at the end, and the spread was a yield.
+
+### From quotes to hazard rates
+
+If the hazard rate is not constant, the premium is an average of it. And quotes are averages over *nested* periods: three years are part of five. So take the hazard rate as constant between the quoted dates and work forward.
+
+1. The shortest quote fixes the first hazard rate, so that $P = sA$.
+2. Keep it. The next quote fixes the next hazard rate, by a search in one unknown.
+3. Go on to the last quote.
+
+This has the same name as for interest rates, bootstrapping the curve, and nothing to do with drawing samples from data.
+
+</Maths>
+
+<Animation title="Small payments, and one large one">
+
+<SceneBySlug slug="two-legs" />
+
+The right side is an average over futures that nobody will see all at once. A single contract gives you one of them. That is why sellers of protection look like good investors for a long time.
+
+</Animation>
+
+<QuantUse title="Reading the market, step by step">
+
+These four quotes are made up. The recovery rate is taken to be 40%.
+
+<SceneBySlug slug="quotes-to-hazard" />
+
+The hazard rate is an average again if you divide a quote by $1 - R$. The steps show the rate of each period. The question at the top asks for one of them. Protection for years four and five is the five-year contract without the three-year contract, so its fair premium is
+
+$$
+\frac{P_5 - P_3}{A_5 - A_3} = 208.9 \text{ bp}.
+$$
+
+Not 140, and not 120 either.
+
+**What is an old contract worth?** You bought protection at $s_{\text{old}}$, and the par spread is now $s_{\text{now}}$. Your contract is worth
+
+$$
+P - s_{\text{old}}A = (s_{\text{now}} - s_{\text{old}})\,A
+$$
+
+per 1 of notional, since $P = s_{\text{now}}A$. $A$ is the risky annuity *now*, at the present hazard rates.
+
+**Why do two people exchange money on the first day?** Because the premium in the contract is often not the fair one. The [Bank for International Settlements](https://www.bis.org/publ/qtrpdf/r_qt1012z.htm) reports that since April 2009 contracts carry one of a small number of standard premiums, and that the two sides settle the difference by an <Term id="upfront-payment">upfront payment</Term>. With a fair premium of 140 bp and a contract at 100 bp, the buyer of protection on 10 million pays $0.0040 \times 4.423 \times 10\text{m}$, about 176,900, on the first day. Contracts with the same premium are easier to net against each other.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Averages that hide the expensive years">
+
+A client wants protection on 10 million, but only for years four and five. They offer 160 bp a year. You would be the seller.
+
+<Compare title="160 bp for years four and five">
+
+<Without>
+
+"Five years cost 140 a year. The late years cannot cost much more than that. 160 is above every quote up to year seven. We sell."
+
+</Without>
+
+<With>
+
+"The first three years cost only 100, so the last two carry the average. The fair premium is 209. At 160 we would lose 79,400 in value on the first day. We ask for 209 or more."
+
+</With>
+
+</Compare>
+
+You bought five-year protection on 10 million at 140 bp. The next day bad news comes, and the par spread is 300 bp for all lengths. Somebody offers 700,000 for your contract.
+
+<Compare title="An offer of 700,000">
+
+<Without>
+
+"I am 160 bp a year better off than new buyers, for five years. That is $0.016 \times 5 \times 10\text{m} = 800{,}000$. 700,000 is too little. I keep it."
+
+</Without>
+
+<With>
+
+"The advantage ends when the borrower defaults, and later years count less today. The risky annuity is 4.107 and not 5. My contract is worth 657,000. I take the 700,000."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what do these quotes contain?">
+
+<ModelStep step="modelling">
+
+<Look at="quotes-to-hazard" step={2} />
+
+We are modelling the hazard rate that quoted premiums contain. The decision is what to charge for a period that nobody quotes.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The hazard rate is constant between the quoted dates. The quotes do not say so. Any other shape with the right average would fit too.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The recovery rate is known. Nobody knows it before the default. We assume 40%, and we shall see what depends on it.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+Default does not depend on interest rates. It is not true. Both legs are discounted with the same rates, so the level of the rates hardly matters for the premium. A link between rates and default does not cancel like this. But the change is small as long as rates and hazard rates move little during the contract.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The seller always pays. Lesson 17.5 is about what this is worth.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P(T) &= (1-R)\int_0^T D\,\lambda\,G\,du \\
+A(T) &= \sum_{t_i \le T}\Delta D(t_i)G(t_i) \\
+&\quad + \int_0^T (u-u^-)D\,\lambda\,G\,du \\
+P(T_k) &= s_k\,A(T_k), \quad k = 1,\dots,4
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $s_k$ | Quoted premiums for 1, 3, 5, 7 years | per year | 60, 100, 140, 155 bp |
+| $\lambda$ | Hazard rate in steps | per year | the answer |
+| $R$ | Recovery rate | none | 0.40 |
+| $r$ | Interest rate, constant | per year | 3% |
+| $\Delta$ | Time between premiums | years | 0.25 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`P = (1-R)\int \htmlData{term=disc}{D}\;\htmlData{term=dies}{\lambda\,G\,du}`,
+    String.raw`A = \htmlData{term=reg}{\textstyle\sum_i \Delta D(t_i) G(t_i)}`,
+    String.raw`\quad + \htmlData{term=acc}{\textstyle\int (u-u^-) D\lambda G\,du}`,
+  ]}
+  terms={[
+    { id: 'disc', label: 'Value today' },
+    { id: 'dies', label: 'Defaults in a short step' },
+    { id: 'reg', label: 'Regular premiums' },
+    { id: 'acc', label: 'Owed at the default' },
+  ]}
+  lines={[
+    { code: 'D = np.exp(-r * mid)', term: 'disc' },
+    { code: 'dies = -np.diff(np.exp(-area(t)))', term: 'dies' },
+    { code: 'P = (1 - R) * np.sum(D * dies)' },
+    { code: 'reg = np.sum(0.25 * D_pay * alive)', term: 'reg' },
+    { code: 'acc = np.sum(mid % 0.25 * D * dies)', term: 'acc' },
+  ]}
+/>
+
+`mid % 0.25` is the time since the last quarter day. `hazard_from_quotes` makes two tries for the next hazard rate, draws a straight line through the two gaps, and goes to the point where the line is zero. Six rounds are more than enough, because the gap is nearly a straight line.
+
+<PythonCell cell={cells.legs} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three tests: the curve must give back the quotes. Without interest the short rule must be exact. And contracts that are paid out one by one must agree with the formulas.
+
+<PythonCell cell={cells.check} before={[cells.legs]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Nobody knows the recovery rate. So fit the same quotes with eight different ones and look at three answers.
+
+<PythonCell cell={cells.sensitivity} before={[cells.legs]} />
+
+- **The probability of default depends on the assumption.** It goes from 6.9% to 21.6%.
+- **The premium for years four and five hardly does.** It stays between 207 and 214 bp.
+
+Both come out of the same model. The premium is again hazard rate times loss, and the quotes fix this product. The probability is only one factor of it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The quotes here are <strong>synthetic</strong>, with noise of 2 bp, so we know the truth.
+
+<PythonCell cell={cells.fit} before={[cells.legs]} />
+
+- With the right recovery rate the fit finds the hazard rates. The last steps are the least certain, and their errors pull in opposite directions.
+- **The recovery rate cannot be fitted.** With 0%, 25%, 40% or 60% all four quotes are met exactly.
+- A contract with a different payment on the same default would help. One that pays the full amount costs $\lambda$, the ordinary one $(1-R)\lambda$, and the ratio is $1-R$. The cell pretends that such a quote exists.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the curve for contracts like the quoted ones:** other lengths, later starts, old contracts.
+
+**Do not trust a default probability** without the recovery rate that was assumed beside it, and do not read it as a forecast (lesson 17.1).
+
+**What I would do differently because of this:** report the answer for recovery rates of 20%, 40% and 60%. If it hardly moves, the assumption does not matter. If it moves, I have to say so.
+
+<SaveModel id="17.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.2 Credit default swaps" file="17-2-credit-default-swaps" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the two legs leave out">
+
+**Quotes that do not fit together.** If the five-year quote is much lower than the three-year quote, a hazard rate below zero comes out. Do not repair it by hand. First ask whether the two quotes are about the same borrower, the same kind of debt and the same moment.
+
+<Look at="quotes-to-hazard" step={3}>
+
+**One bad quote spoils two steps.** The error goes into the step of the quote, and with the opposite sign into the next one.
+
+</Look>
+
+**The seller may fail too.** Protection is only as good as the one who sold it. If the seller is hurt by the same crisis as the borrower, the payment is missing exactly when it is due. Lesson 17.5 puts a number on this.
+
+**The default is a matter of definition.** The model has one clear moment $\tau$. A real contract has to say which events count as a default, and how the recovery rate is found afterwards. A holder of the bond can lose money without any payment from the swap.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A premium in your head">
+
+A borrower has a constant hazard rate of 3% a year in prices. A quarter of the loan would come back. What is a fair premium in basis points, and what does protection on 10 million cost a year?
+
+<Hint>
+
+How much is lost if a quarter comes back?
+
+</Hint>
+
+<Solution>
+
+$0.75 \times 3\% = 2.25\%$, or 225 bp. On 10 million that is 225,000 a year, until the end or the default. The quarterly payment adds less than half a percent *of that*, about one basis point.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The second year by hand">
+
+Protection costs 80 bp for one year and 120 bp for two. The recovery rate is 40%. Find the hazard rate of the second year, first with a plain average. Then say in which direction the true answer differs.
+
+<Hint>
+
+The premium for two years is about the average of those for year one and year two. Then ask which of the two years has the larger weight.
+
+</Hint>
+
+<Solution>
+
+$(80 + x)/2 = 120$ gives $x = 160$ bp for the second year, and $0.016/0.6 = 2.67\%$.
+
+The weights are discount factor times survival, and both fall with time. So the second year counts a little less than the first, and has to be a little more expensive to give 120. The exact search gives 2.69% with an interest rate of 3%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `fair_fee(alive, D, R, step)`, a simple version in which defaults count at the end of their period and nothing is owed for it. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The defaults of one period are the fall of the survival curve in it: `alive[:-1] - alive[1:]`. Both sides are weighted with `D[1:]`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With yearly payments, a hazard rate of 2% and $R = 40\%$ this gives 121.2 bp instead of 120. Nobody pays for the year in which the default falls, so the fee for the others has to be higher.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Five times five">
+
+"The five-year premium is 500 basis points. So there is a chance of 25% that the company is gone in five years." Correct this in two minutes.
+
+<Hint>
+
+There are three mistakes in it. One is about the recovery, one about adding up, and one about the kind of probability.
+
+</Hint>
+
+<Solution>
+
+First, the premium is hazard rate times loss. With 40% recovered, the hazard rate is $5\%/0.6 = 8.33\%$ a year. Second, yearly chances do not add. The company fails within five years with $1 - e^{-5 \times 0.0833} = 34.1\%$. Third, this is a probability in prices. It contains a payment for bearing the risk, so it is no forecast, and the true chance is probably lower.
+
+A strong answer also says how much the 34.1% depends on the 40%. With nothing recovered it would be 22%, from the same quote. So the honest answer is a range, and one assumption beside it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Without the accrued premium">
+
+Suppose the buyer owes nothing for the period in which the default falls. The hazard rate $\lambda$ and the interest rate $r$ are constant, and premiums come at $\Delta, 2\Delta, \dots$ up to $T$. Show that the fair premium is
+
+$$
+s = (1-R)\,\lambda\;\frac{e^{a\Delta}-1}{a\Delta}, \qquad a = r + \lambda,
+$$
+
+for every $T$. How large is the error of the short rule at a hazard rate of 30% with quarterly premiums?
+
+<Hint>
+
+$D(t)G(t) = e^{-at}$. The premiums form a geometric sum.
+
+</Hint>
+
+<Solution>
+
+The protection leg is $(1-R)\lambda\int_0^T e^{-au}du = (1-R)\lambda\,\dfrac{1-e^{-aT}}{a}$.
+
+The premiums are worth $\Delta\sum_{i=1}^{n}e^{-ai\Delta} = \Delta\,\dfrac{1-e^{-aT}}{e^{a\Delta}-1}$, with $T = n\Delta$.
+
+In the ratio $1-e^{-aT}$ cancels, and the claim is left. $T$ has gone.
+
+For $\lambda = 0.3$, $r = 0.03$ and $\Delta = 0.25$ we have $a\Delta = 0.0825$, and the factor is 1.042. The fair premium lies 4.2% above the rule, at 1,876 instead of 1,800 bp. For small $a\Delta$ the factor is about $1 + a\Delta/2$. With the accrued premium only $r\Delta/2$ is left of this. The missing part, $\lambda\Delta/2$, is the premium of half a quarter that those who default do not pay.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Contract:** small premiums until the end or the default, and the loss paid at the default.
+- **Par spread:** protection leg divided by risky annuity.
+- **Short rule:** hazard rate times loss given default. Exact for a constant hazard rate and a premium paid all the time, and too low by half a quarter of interest otherwise.
+- **Curve:** each quote is an average, so later hazard rates move more than the quotes.
+- **Old contract:** change of the spread times the risky annuity, not times the years.
+- **Recovery:** quotes fix hazard rate times loss. They hide each of the two.
+
+This lesson builds on 17.1 (hazard rates). Next, 17.3 asks where a default comes from and looks inside the firm, 17.4 puts many borrowers into one pool, and 17.5 lets the seller of protection fail.
+
+<FinishLesson id="17.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

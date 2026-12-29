@@ -1,0 +1,585 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Your parcel is "in this country", says the tracking page. Which questions about it can you now answer for certain? And is there a question so strange that it cannot even have a probability?
+
+</Question>
+
+<Intuition title="What you know is a list of questions">
+
+<SceneBySlug slug="parcel-questions" />
+
+Think of information as a list. Not a list of facts, but a list of yes-or-no questions that you are able to settle, whatever has happened.
+
+A tracking page shows one of four messages. Behind the message "In this country" there are four places. To you they look the same. So you can settle "is it in this country?" and you cannot settle "is it at customs?", because that question cuts through the four places and puts some of them on the yes side and some on the no side.
+
+Three things are always true of such a list. If you can answer a question, you can answer its opposite. If you can answer two questions, you can answer "is it one or the other?". And everybody can answer "did anything happen at all?".
+
+A list with these properties has a frightening name, <Term id="sigma-algebra">sigma-algebra</Term>. It means no more than this: **all the questions that your information can answer.**
+
+</Intuition>
+
+<RealWorld title="The customs form">
+
+Parcels from abroad can be held at customs. If yours is there, you must send a form the same day, or you pay a fee of 40. Filling in the form costs you time that you value at 6, and it is wasted if the parcel is somewhere else.
+
+Here is where 1,000 parcels are on an ordinary day (made-up numbers).
+
+| Place | Parcels | The page says |
+|---|---:|---|
+| Warehouse abroad | 100 | Abroad |
+| Airport abroad | 100 | Abroad |
+| Customs | 150 | In this country |
+| Import hub | 50 | In this country |
+| Sorting centre | 200 | In this country |
+| City depot | 200 | In this country |
+| Van | 100 | Out for delivery |
+| Delivered | 100 | Delivered |
+
+The best rule is "send the form exactly when the parcel is at customs". But you cannot follow it. Your page never tells you when that is. You can only follow rules that the page can trigger:
+
+- **Send it whenever the page says "In this country".** That happens for 600 of 1,000 parcels, and costs $0.6 \times 6 = 3.60$ per parcel.
+- **Never send it.** That costs $0.15 \times 40 = 6.00$ per parcel.
+
+Now the postal service adds the message "At customs". The best rule becomes possible, and costs $0.15 \times 6 = 0.90$. The new message is worth 2.70 per parcel to you. It did not change where any parcel is. It added the customs question to your list, and 15 others with it.
+
+And before the new message? The question "is it at customs?" still had a probability. Behind "In this country" the chance was $150/600 = 25\%$. **A question you cannot settle can still have a probability. It is the settling that needs information.**
+
+</RealWorld>
+
+<Maths title="The rules of the list">
+
+Write $\Omega$ for the set of all outcomes, here the eight places. A question is a set of outcomes: those for which the answer is yes. Such a set is an <Term id="event">event</Term> (lesson 2.1).
+
+<Statement kind="Definition" name="Sigma-algebra">
+
+A list $\mathcal F$ of subsets of $\Omega$ is a sigma-algebra if
+
+1. $\Omega$ is in $\mathcal F$,
+2. whenever $A$ is in $\mathcal F$, its opposite $A^c$ is in $\mathcal F$,
+3. whenever $A_1, A_2, A_3, \dots$ are in $\mathcal F$, their union $A_1 \cup A_2 \cup A_3 \cup \cdots$ is in $\mathcal F$.
+
+</Statement>
+
+Rule 3 is about a list of sets that has a first, a second, a third and so on, even if it never ends. Such a list is called <Term id="countable">countable</Term>. "Will the parcel ever arrive?" is a union like that: it arrives on day 1, or on day 2, or on day 3, and so on.
+
+"And" comes for free. "Both $A$ and $B$" is the opposite of "not $A$, or not $B$", so $A \cap B = (A^c \cup B^c)^c$ uses rules 2 and 3 only.
+
+### Few blocks, many questions
+
+When the list is finite, it always looks like the tracking page.
+
+<Statement kind="Theorem" name="A finite sigma-algebra is made of blocks">
+
+Let $\mathcal F$ be a sigma-algebra with finitely many events. Then $\Omega$ splits into blocks that do not overlap, called <Term id="atom">atoms</Term>, and the events of $\mathcal F$ are exactly the unions of atoms. With $m$ atoms there are $2^m$ events.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find the block of an outcome.** For an outcome $\omega$ (omega), let $A(\omega)$ be the intersection of all events that contain $\omega$.
+
+<Why>
+
+There are finitely many of them, so the intersection is an event too. It is the smallest event that contains $\omega$: the most exact thing you can say when $\omega$ happens.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Two blocks are either the same or do not touch.** Take an outcome $\omega'$ in $A(\omega)$. Then $A(\omega') = A(\omega)$.
+
+<Why>
+
+Suppose some event $E$ contains $\omega'$ but not $\omega$. Then "$A(\omega)$ and not $E$" would be an event that contains $\omega$ and is smaller than $A(\omega)$. But $A(\omega)$ was the smallest. So every event that contains $\omega'$ also contains $\omega$. This gives $A(\omega) \subseteq A(\omega')$. And $A(\omega)$ is an event that contains $\omega'$, so $A(\omega') \subseteq A(\omega)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Every event is a union of blocks, and $m$ blocks give $2^m$ unions.**
+
+<Why>
+
+If $\omega$ is in the event $E$, then the whole block $A(\omega)$ is in $E$, because the block is the smallest event around $\omega$. So $E$ is made of whole blocks. The other way round, every union of blocks is an event by rule 3. For each block there are two choices, in or out, and the choices multiply.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So a sigma-algebra can have 2, 4, 8 or 16 events, and never 6 or 100.
+
+### Starting from a few questions
+
+You rarely write down the whole list. You say what you observe, and take everything that follows from it.
+
+<Statement kind="Definition" name="Generated sigma-algebra">
+
+Let $\mathcal C$ be any collection of subsets of $\Omega$. The sigma-algebra <Term id="generated-sigma-algebra">generated</Term> by $\mathcal C$, written $\sigma(\mathcal C)$, is the smallest one that contains $\mathcal C$: the intersection of all sigma-algebras that contain it.
+
+</Statement>
+
+On the number line one starts from the intervals. Everything they generate is called the <Term id="borel-sets">Borel sets</Term>. This list holds all intervals, single points, all fractions together, and every set you will meet in practice. It does not hold *every* set of numbers. Why not?
+
+### A set that cannot have a size
+
+Spin a wheel on which every point is equally likely. "Equally likely" means that turning a set does not change its probability. Could we give a probability to every set of points?
+
+<Statement kind="Theorem" name="Not every set can have a size">
+
+There is no $\mathbb P$ that gives a number from 0 to 1 to **every** set of points of a circle such that
+
+1. the whole circle has probability 1,
+2. for $A_1, A_2, \dots$ that do not overlap, $\mathbb P(A_1 \cup A_2 \cup \cdots) = \mathbb P(A_1) + \mathbb P(A_2) + \cdots$,
+3. turning a set by any angle does not change its probability.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Sort the points into families.** Two points belong to the same family if a turn by a fraction of the full circle, such as $\frac13$ or $\frac{17}{40}$, takes one to the other.
+
+<Why>
+
+Every point is in exactly one family. A family has one member for each fraction from 0 up to 1. The fractions can be written as a list ($0, \frac12, \frac13, \frac23, \frac14, \dots$), so each family is countable.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Pick one point from each family.** Call the set of chosen points $V$.
+
+<Why>
+
+There are infinitely many families and no rule for the choice. That it can be made at all is an axiom of mathematics, the axiom of choice. This is why nobody can draw $V$ or write it down.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn $V$ by every fraction $q$.** The copies $V_q$ do not overlap, and together they are the whole circle.
+
+<Why>
+
+If two copies shared a point, two chosen points would differ by a fraction. Then they would be from one family, and we chose only one from each. And any point of the circle differs by some fraction $q$ from the chosen point of its family, so it lies in $V_q$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the sizes.**
+
+$$
+\begin{aligned}
+1 &= \mathbb P(V_{q_1}) + \mathbb P(V_{q_2}) + \cdots \\
+&= \mathbb P(V) + \mathbb P(V) + \cdots
+\end{aligned}
+$$
+
+<Why>
+
+The first line is rules 1 and 2, the second is rule 3. If $\mathbb P(V) = 0$, the right side is 0. If $\mathbb P(V)$ is above 0, the right side is infinite. It is never 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Something has to give. We want to keep adding up, and we want equally likely points. So we give up "every set". **We say in advance which sets count as events, and give a probability only to those.** That is the second job of a sigma-algebra. If $\Omega$ is a finite or countable list of outcomes, no such trouble exists, and every subset may be an event.
+
+</Maths>
+
+<Animation title="The piece that has no size">
+
+The proof is short, but it is hard to believe until you see the turned copies fall into place.
+
+<SceneBySlug slug="wheel-copies" />
+
+You will never meet such a set in practice. No price and no measurement produces one. What matters is the lesson that mathematicians drew from it: a model of chance must name its events first.
+
+</Animation>
+
+<QuantUse title="What closing prices cannot tell you">
+
+**A desk that trades <Term id="barrier-option">barrier options</Term>** lives with this problem. Take a contract that pays 10 at the end of the week, unless the price touched 90 at some moment during the week. The week is over. The desk has a file of closing prices: 93, 91.1, 90.8, 91.5, 92.2 and 93.
+
+<SceneBySlug slug="between-the-closes" />
+
+The closes generate a list of questions. "Was the lowest close below 91?" is on it. "Did the price touch 90?" is not, because two weeks with the same closes can differ in the answer. So the file cannot say what the contract is worth. It can only give a chance.
+
+For a price that moves like Brownian motion between a close at $a$ and the next at $b$, both above the level $H$, the chance of a touch is
+
+$$
+e^{-2(a-H)(b-H)/\sigma^2},
+$$
+
+where $\sigma$ is the size of an ordinary day's move, here 1.2. For the two closest closes this is $e^{-2 \times 1.1 \times 0.8/1.44} = 29.5\%$. For the whole week it comes to 44%, and the contract is worth $10 \times 0.56 = 5.60$.
+
+<Aside>
+
+**To take on trust for now.** Lesson 6.6 derives this formula by reflecting a path. Given both ends, the chance does not depend on the average direction of the price. So it makes no difference here whether we use real-world or risk-neutral probabilities.
+
+</Aside>
+
+**A developer of trading rules** asks the same question of each rule. After three days of up or down there are 8 paths and $2^8 = 256$ questions. After five days there are 32 paths and $2^{32} = 4{,}294{,}967{,}296$ questions. But on Tuesday only 4 blocks can be told apart, and a decision made on Tuesday must be one of Tuesday's 16 questions. Lesson 4.5 calls the growing lists a *filtration*.
+
+<InYourPapers>
+
+Your data has one row per contract and day. Write down three questions about a trading day that such a file cannot settle. For each of your cleaning rules, can the file answer the question that the rule asks? When you compare two prices of the same day, does the file tell you that they existed at the same moment?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Is the question on the list?">
+
+<Compare title="An offer for the contract">
+
+<Without>
+
+"The price never closed below 90.8, so it did not touch 90. The contract pays 10. Somebody offers 6.50 for it today. Refuse."
+
+</Without>
+
+<With>
+
+"The closes cannot answer that. In 44% of weeks with these closes the level was touched, so the contract is worth 5.60 to us. Ask for the low of each day. If nobody can supply it, sell at 6.50."
+
+</With>
+
+</Compare>
+
+<Compare title="A rule with a perfect record">
+
+<Without>
+
+"Every week we sell at the highest close. In a fair game, where each day moves the price by 1 up or down, this earns 1.19 a week on average. Start on Monday."
+
+</Without>
+
+<With>
+
+"'Today is the highest close of the week' is not a question that today's prices can settle. It is settled on Friday. No trader can follow this rule. Every rule that uses only each day's own list earns 0 on average in this game."
+
+</With>
+
+</Compare>
+
+The second case is the look-ahead mistake of lesson 2.10. Sigma-algebras give you a test for it: write each decision as an event, and ask in whose list it is.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is the contract worth if you only know the closes?">
+
+<ModelStep step="modelling">
+
+<Look at="between-the-closes" step={0} />
+
+We are modelling what may have happened between six known prices. The decision is what value to write into the books for a contract that pays 10 if the price never touched 90.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The six closes are correct, and they are prices at one moment each.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price moves without jumps. If it can jump, it may pass 90 and come back in a way that this model finds too unlikely.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The size of an ordinary move is the same every day and all day long. Markets have calm and wild days.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Write $A$ for the event "the price touched $H$ during the week". It is not in the sigma-algebra of the closes, so the best we can have is its probability, given the closes:
+
+$$
+\begin{aligned}
+p_i &= e^{-2\,(C_{i-1}-H)(C_i-H)/\sigma^2} \\
+\mathbb P(A) &= 1 - \prod_{i=1}^{5} (1 - p_i) \\
+V &= 10\,\bigl(1 - \mathbb P(A)\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $C_0, \dots, C_5$ | The closing prices | money | 93 to 90.8 |
+| $H$ | The level | money | 90 |
+| $\sigma$ | Size of an ordinary day's move | money per square root of a day | 1.2 |
+| $p_i$ | Chance of a touch between two closes | none | at most 0.295 |
+| $V$ | Value of the contract | money | the answer |
+
+The sign $\prod$ means "multiply all of them". Between fixed closes the days are independent, so the chances of no touch multiply.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p_i = e^{-2\,\htmlData{term=before}{(C_{i-1}-H)}\,\htmlData{term=after}{(C_i-H)}/\sigma^2}`,
+    String.raw`\mathbb P(A) = 1 - \htmlData{term=none}{\prod_{i=1}^{5} (1 - p_i)}`,
+  ]}
+  terms={[
+    { id: 'before', label: 'Distance at the start of the day' },
+    { id: 'after', label: 'Distance at its end' },
+    { id: 'none', label: 'No touch on any day' },
+  ]}
+  lines={[
+    { code: 'a = closes[:-1] - level', term: 'before' },
+    { code: 'b = closes[1:] - level', term: 'after' },
+    { code: 'p = np.exp(-2 * a * b / daily**2)' },
+    { code: 'no_touch = np.prod(1 - p)', term: 'none' },
+    { code: 'chance = 1 - no_touch' },
+  ]}
+/>
+
+First without the formula. The cell draws 20,000 weeks through the same closes. It starts a random walk at each close and then bends it, so that it ends at the next one.
+
+<PythonCell cell={cells.touch} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The simulation said 38%, and the animation said 44%. Which is right?
+
+<PythonCell cell={cells.check} before={[cells.touch]} />
+
+The formula is right, and the reason is this lesson. The simulation looks at each path 200 times a day. "Did it touch at one of my 200 looks?" is another question than "did it touch?", and touches between two looks are missed. The error is many standard errors large, and it shrinks slowly: four times as many looks halve it. So the value is 5.60 and not 6.17.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.touch, cells.check]} />
+
+The lowest close and the size of a day's move both take the chance from under 10% to more than 80%. The third chart is different in kind. It follows six true weeks while you learn more prices of each day. All lines start at 44%. Four of them reach 0 or 1, and two weeks, whose lowest price was very near 90, are still open after 256 prices a day. **Better estimates of the first two inputs give you a better chance. Only more information gives you an answer.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now 1,000 <strong>synthetic</strong> days for which we know the path in 400 steps and the size of each day's moves. For each day we ask whether the price touched the level that lies 1.0 below the lower of its two closes. A touch can fall between two steps, so the cell uses the formula for each small step as well. The model sees only the closes.
+
+<PythonCell cell={cells.fit} before={[cells.touch, cells.check, cells.sensitivity]} />
+
+- The size of a day's move, measured from the closes, comes out close to the true overall value of 1.20.
+- The model expects 101 touches, and 89 happened. That alone could be chance. But on quiet days it expects 92 and there were 62. After large moves it expects less than 1 and there were 9.
+- The reason is the false assumption. These days are a mix of calm and wild ones. A quiet close is a hint that the day was calm, and a large move is a hint that it was wild. The closes hold this information, and the model does not use it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the logic.** The closes cannot settle the question, and the chance of a touch is far from zero.
+
+**Do not trust the last digit of 5.60.** It depends on a volatility that changes from day to day.
+
+**What I would do differently because of this:** before I compute anything, I would write down the question and check that the data can settle it. If it cannot, I look for better data first and for a better model second.
+
+<SaveModel id="5.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.1 Sigma-algebras" file="5-1-sigma-algebras" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the picture of blocks misleads">
+
+**With infinitely many outcomes, blocks are not enough.** Take the points between 0 and 1, and all sets that are countable or whose opposite is countable. This is a sigma-algebra, and every single point is one of its events. So its blocks are single points, which looks like full information. Yet "is it below one half?" is not on the list, since neither that set nor its opposite is countable. For infinite spaces, trust the list and not the blocks.
+
+**The list you have today is not the list you had then.** Economic figures are revised, and files of old prices are corrected. A backtest that uses the corrected file answers questions that nobody could answer on the day.
+
+**The list can lie.** A tracking page that shows "In this country" for a parcel that is still abroad makes you certain and wrong. A sigma-algebra describes what perfect readings would settle. It says nothing about errors in the readings.
+
+<Look at="between-the-closes" step={1}>
+
+**A chance is not an answer.** After four prices a day the chance of a touch had fallen to 20%. In this week the price did touch. As long as the event is not on your list, both answers are possible.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Even or odd">
+
+A fair die is rolled behind a screen, and you are told only whether the number is even. List all events you can settle. Can you settle "it is at least 5"? What is the probability of a 6, once you hear "even"?
+
+<Hint>
+
+Which numbers look the same to you?
+
+</Hint>
+
+<Solution>
+
+The blocks are $\{2,4,6\}$ and $\{1,3,5\}$. There are $2^2 = 4$ events: the empty set, the two blocks, and $\{1,2,3,4,5,6\}$.
+
+"At least 5" is $\{5,6\}$. It cuts both blocks, so you can never settle it.
+
+Given "even", three equally likely numbers are left, so a 6 has a probability of $1/3$. It has a probability, and you cannot settle it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two questions that overlap">
+
+You learn the answers to two questions about a die: "is it 1, 2 or 3?" and "is it 3 or 4?". Which numbers can you tell apart? How many events can you settle?
+
+<Hint>
+
+Give each number its pair of answers, such as (yes, no). Numbers with the same pair look the same.
+
+</Hint>
+
+<Solution>
+
+| Numbers | At most 3? | 3 or 4? |
+|---|---|---|
+| 1, 2 | yes | no |
+| 3 | yes | yes |
+| 4 | no | yes |
+| 5, 6 | no | no |
+
+There are four blocks: $\{1,2\}$, $\{3\}$, $\{4\}$ and $\{5,6\}$. So the two questions generate $2^4 = 16$ events. Two answers let you settle 16 questions, among them "is it exactly 3?".
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `can_answer(info, event)`. The list `info` says what you see for each outcome, and `event` says for each outcome whether the answer is yes. Give back `True` if what you see always settles the question. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.answer} />
+
+<Hint>
+
+For each different thing you can see, collect the answers of all outcomes behind it. `set(...)` keeps each different value once, and `zip(info, event)` walks through both lists together.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.answer.solution} />
+
+If the set of answers behind one message holds both True and False, the message leaves the question open.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two analysts">
+
+Can a sigma-algebra have exactly 10 events? Then: one analyst can settle every question in $\mathcal F_1$ and another every question in $\mathcal F_2$. Is the list of questions that at least one of them can settle a sigma-algebra? What do they gain if they talk?
+
+<Hint>
+
+For the second part take three outcomes. The first analyst can tell outcome 1 from the rest, the second can tell outcome 2 from the rest.
+
+</Hint>
+
+<Solution>
+
+No. A finite sigma-algebra has $2^m$ events, and 10 is not a power of 2.
+
+With three outcomes, the first analyst settles $\{1\}$, $\{2,3\}$ and the two events everybody can settle. The second settles $\{2\}$, $\{1,3\}$ and the same two. Together these are 6 events, so the joint list is no sigma-algebra. "Is it 1 or 2?" is missing from it: neither can answer it alone.
+
+If they talk, they can tell all three outcomes apart and settle $2^3 = 8$ questions.
+
+A strong answer draws the conclusion: joining two sources of data can give more than both lists together. That is why the information of two sources is written as the sigma-algebra *generated by* both, and never as their union.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Will it ever stop?">
+
+A risk limit can be breached on any day $n = 1, 2, 3, \dots$ for ever. Let $B_n$ be the event "there is a breach on day $n$", and let $\mathcal F_k$ be the questions that can be settled after day $k$. Write "there are infinitely many breaches" with countably many steps of "and", "or" and "not". Is it an event? Can it be settled after some number of days?
+
+<Hint>
+
+"Infinitely many" means: whatever day $N$ you name, there is a breach on day $N$ or later.
+
+</Hint>
+
+<Solution>
+
+"A breach on day $N$ or later" is $\bigcup_{n \ge N} B_n$. This must hold for every $N$, so
+
+$$
+\{\text{infinitely many}\} = \bigcap_{N \ge 1}\; \bigcup_{n \ge N} B_n .
+$$
+
+Unions and intersections of countably many events are events. So it belongs to the sigma-algebra generated by all the $B_n$. Its opposite, "the breaches stop one day", is $\bigcup_N \bigcap_{n \ge N} B_n^c$.
+
+It is in none of the lists $\mathcal F_k$. The blocks of $\mathcal F_k$ are the patterns of the first $k$ days, and every pattern can go on in both ways.
+
+So there are questions with a clear meaning and a probability that no finite record can ever settle. It also shows that the union of all the $\mathcal F_k$ is not a sigma-algebra: it holds every $B_n$, and not this event. Long-run statements in probability, such as the strong law in lesson 2.13, are all of this kind.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A sigma-algebra** is the list of all yes-or-no questions that some information can settle. It is closed under "not" and under countable "or".
+- **Blocks:** outcomes that look the same to you. With $m$ blocks you can settle $2^m$ questions.
+- **Two jobs:** it says which sets may have a probability at all, and it says what somebody knows.
+- **Settled or likely:** an event outside your list can still have a probability. More data of the same kind sharpens the chance. Only new information settles the question.
+- **Look-ahead:** a decision made today must be an event in today's list.
+
+This lesson builds on 2.1 (events) and 2.3 (densities). Next, 5.2 puts a size on each event of the list. Lesson 5.3 asks which *numbers* your information settles, 5.5 finds the best guess for those that it does not, and 5.7 lets the list grow over time.
+
+<FinishLesson id="5.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

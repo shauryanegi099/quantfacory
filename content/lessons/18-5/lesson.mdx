@@ -1,0 +1,648 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Lesson 18.2 gives the best mix if you know the average returns. You never do. You have a few years of data and some opinions. How do you turn them into a portfolio that does not fall for its own errors?
+
+</Question>
+
+<Intuition title="The lowest offer is often a mistake">
+
+A town asks ten builders what a new bridge will cost. Each one estimates, and each is wrong by a bit. The town takes the lowest offer. That is often not the cheapest builder, but the one who made the largest mistake. The bill at the end is higher than the offer.
+
+An optimiser does the same with funds. It picks those with the highest *measured* averages, and some of them were only lucky.
+
+<SceneBySlug slug="promise-and-truth" />
+
+No single measurement in this animation is biased. The bias comes from **choosing** among them, and it grows with the number of funds to choose from.
+
+</Intuition>
+
+<RealWorld title="Two gauges on one river">
+
+There is another way to use uncertain numbers: combine them. A flood office has forecasts for two gauges on the same river. All numbers are made up, in centimetres.
+
+| | Forecast | Variance of the error |
+|---|---:|---:|
+| Upstream | 200 | 100 |
+| Downstream | 150 | 64 |
+
+The two errors have a covariance of 60, because the same rain reaches both places.
+
+Now a lock keeper reads the upstream level by eye: 225, with an error variance of 25. By lesson 3.4 the report gets the weight
+
+$$
+\frac{100}{100 + 25} = 0.8,
+$$
+
+so the new upstream level is $200 + 0.8 \times 25 = 220$.
+
+What about the gauge downstream? The lock keeper said nothing about it. But if the forecast was 20 too low upstream, it was probably too low downstream too. The slope of one error on the other is $60/100 = 0.6$. So the new level there is $150 + 0.6 \times 20 = 162$.
+
+**One report changes both numbers, because their errors belong together.** Later we put the four funds in the place of the gauges, and an opinion in the place of the lock keeper.
+
+</RealWorld>
+
+<Maths title="Errors, and three defences">
+
+As in lesson 18.2, $e$ holds the true averages above cash of $n$ assets, $\Sigma$ is their positive definite covariance matrix, and $S^2 = e^\top\Sigma^{-1}e$ is the squared best ratio.
+
+### What an estimated mix is worth
+
+The <Term id="plug-in">plug-in portfolio</Term> uses the estimate $\hat e$ as if it were the truth: $\hat w = \frac1\gamma\Sigma^{-1}\hat e$.
+
+<Statement kind="Theorem" name="Promise and truth">
+
+Let $\Sigma$ be known, and let $\hat e$ be the average of $T$ independent years, so that $\mathbb E[\hat e] = e$ and $\operatorname{Cov}(\hat e) = \Sigma/T$. Measure the worth of a portfolio by its average above cash minus $\frac\gamma2$ times its variance. Then
+
+$$
+\begin{aligned}
+\mathbb E[\text{promised worth}] &= \frac1{2\gamma}\Bigl(S^2 + \frac nT\Bigr), \\
+\mathbb E[\text{true worth}] &= \frac1{2\gamma}\Bigl(S^2 - \frac nT\Bigr).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The promise.** It is $\frac1{2\gamma}\hat e^\top\Sigma^{-1}\hat e$, and
+
+$$
+\mathbb E[\hat e^\top\Sigma^{-1}\hat e] = S^2 + \frac nT.
+$$
+
+<Why>
+
+Write $\hat e = e + u$. The mixed terms have average 0. The last one is $\mathbb E[u^\top\Sigma^{-1}u]$, the sum of the diagonal of $\Sigma^{-1}\operatorname{Cov}(u) = I/T$. That is $n/T$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The truth** uses the true $e$ for the average:
+
+$$
+\begin{aligned}
+&\hat w^\top e - \frac\gamma2\hat w^\top\Sigma\hat w \\
+&\quad = \frac1\gamma\hat e^\top\Sigma^{-1}e - \frac1{2\gamma}\hat e^\top\Sigma^{-1}\hat e.
+\end{aligned}
+$$
+
+<Why>
+
+Put in $\hat w$. The average of the first term is $S^2/\gamma$. Subtract half of the promise.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The perfect portfolio is worth $S^2/(2\gamma)$. On average, the computer promises more by exactly as much as it delivers less. **If $n/T > S^2$, the plug-in portfolio is worse than cash.** With $S = 0.4$ and four funds that is so for any history shorter than 25 years.
+
+### Defence 1: hold less of it
+
+Hold $c\,\hat w$. Its average worth is $\frac1\gamma\bigl(cS^2 - \frac{c^2}2(S^2 + \frac nT)\bigr)$, a parabola in $c$ with its top at
+
+$$
+c^* = \frac{S^2}{S^2 + n/T}.
+$$
+
+This is the <Term id="shrinkage">shrinkage</Term> of lesson 3.4 with a prior average of zero. $S$ is unknown as well, so in practice $c$ is a judgement.
+
+### Defence 2: assume the worst
+
+<Term id="robust-optimisation">Robust optimisation</Term> takes a set of averages that you still think possible, and prepares for the worst one. Let the set be an ellipsoid around the estimate, with a positive definite $\Omega_e$ and a size $\kappa \ge 0$.
+
+<Statement kind="Theorem" name="The worst average, exactly">
+
+For $w \ne 0$, over all $e$ with $(e - \hat e)^\top\Omega_e^{-1}(e - \hat e) \le \kappa^2$,
+
+$$
+\min_e\, w^\top e = w^\top\hat e - \kappa\sqrt{w^\top\Omega_e\,w}.
+$$
+
+</Statement>
+
+*Proof.* Let $u = e - \hat e$. By Cauchy and Schwarz $(w^\top u)^2 \le (w^\top\Omega_e w)(u^\top\Omega_e^{-1}u) \le (w^\top\Omega_e w)\kappa^2$. So $w^\top u$ cannot be below the claimed value. It is reached for $u = -\kappa\,\Omega_e w/\sqrt{w^\top\Omega_e w}$. $\square$
+
+Every position now pays a fee for being uncertain. What this does to the portfolio depends on the set.
+
+- **$\Omega_e = \Sigma/T$, the error of the average.** The fee is $\frac\kappa{\sqrt T}$ times the volatility. The mix stays the same and only its size changes. It is multiplied by $\bigl(1 - \frac{\kappa}{\sqrt T\,\hat S}\bigr)$, or to zero if that is negative. Here $\hat S$ is the promised ratio. This is defence 1 again.
+- **$\Omega_e$ diagonal.** Now a long position does not cancel the uncertainty of a similar short one. A long-short pair of near-twins pays the fee for both sides, although its own risk is small. So such pairs shrink.
+
+### Defence 3: rules about weights, and redrawing
+
+**A ban on short positions is shrinkage in disguise.** Look at the safest mix with $\mathbf 1^\top w = 1$ and $w \ge 0$, computed from a sample covariance matrix $S_n$. It need not have an inverse.
+
+<Statement kind="Proposition" name="A constraint is another matrix">
+
+Let $w$ be a safest mix without short positions, with variance $\nu = w^\top S_n w$. Set $\delta = S_n w - \nu\mathbf 1$. Then $\delta \ge 0$, with $\delta_i = 0$ for every fund that is held. And $w$ is a safest mix *with* short positions allowed for the matrix
+
+$$
+\tilde S = S_n - \delta\mathbf 1^\top - \mathbf 1\delta^\top.
+$$
+
+</Statement>
+
+*Proof.* Move a little money from a fund $i$ that is held to any fund $j$. The variance changes at the rate $2(S_n w)_j - 2(S_n w)_i$, and at the lowest point this cannot be negative. So $(S_n w)_i$ has the same, lowest value for all funds that are held. The average of these numbers with the weights $w$ is $w^\top S_n w = \nu$, so $\nu$ is that value. This gives $\delta \ge 0$ and $\delta^\top w = 0$.
+
+Then $\tilde S w = S_n w - \delta - 0 = \nu\mathbf 1$. By lesson 18.2 this is the equation of the safest mix of $\tilde S$. It is enough, because $\tilde S$ has no negative variances (problem 5). $\square$
+
+A fund is left out because its measured covariances are high. The ban acts as if they had been lower. High measured values are often high by luck, so this is often a move in the right direction. With this argument Jagannathan and Ma (2003) explain why a ban can lower the risk even if the true best mix has short positions.
+
+**Redrawing** means: draw new histories from the data, compute the best mix of each, and take the average mix. For $\hat w = \frac1\gamma\Sigma^{-1}\hat e$ with a fixed $\Sigma$ this changes nothing. The average of a linear function is the function of the average. It does change the result when short positions are forbidden, because then each redraw leaves out other funds, and the average holds a little of many.
+
+### Black-Litterman: begin with a portfolio, not with averages
+
+Defences 1 and 2 shrink towards holding nothing. Black and Litterman (1992) begin with a neutral portfolio, the one of a market in balance, and tilt it by the investor's opinions.
+
+**Step 1, the prior.** Turn lesson 18.2 round. Which averages would make the market weights $w_M$ the best portfolio? From $w_M = \frac1\gamma\Sigma^{-1}\Pi$ we get
+
+$$
+\Pi = \gamma\,\Sigma\,w_M.
+$$
+
+This is <Term id="reverse-optimisation">reverse optimisation</Term>. If the CAPM held, these would be the true averages (lesson 18.3).
+
+**Step 2, the opinions.** Each <Term id="investor-view">view</Term> is a statement about the average return of one portfolio.
+
+| Letter | Meaning | Size |
+|---|---|---|
+| $\Pi$ | Averages behind the market | $n$ |
+| $\tau\Sigma$ | How uncertain they are, with a number $\tau > 0$ | $n \times n$ |
+| $P$ | One row for each opinion: the weights of the portfolio it is about | $k \times n$ |
+| $q$ | What the opinions say | $k$ |
+| $\Omega$ | How uncertain the opinions are | $k \times k$ |
+
+"Property earns 8%" is the row $(0, 0, 1, 0)$ with $q = 8$. "Property earns 1 point more than shares" is $(-1, 0, 1, 0)$ with $q = 1$.
+
+**Step 3, Bayes.** The model is $e \sim N(\Pi, \tau\Sigma)$ and $q = Pe + \eta$, with an error $\eta \sim N(0, \Omega)$ that is independent of $e$.
+
+<Statement kind="Theorem" name="Black-Litterman">
+
+If $\Sigma$ and $\Omega$ are positive definite, then given $q$ the averages $e$ are normal with mean
+
+$$
+\begin{aligned}
+\bar e &= \Pi + G\,(q - P\Pi), \\
+G &= \tau\Sigma P^\top\bigl(P\,\tau\Sigma P^\top + \Omega\bigr)^{-1}.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add the logarithms**, as in lesson 3.4. Up to a constant, minus twice the logarithm of the belief about $e$ is
+
+$$
+\begin{aligned}
+&(e - \Pi)^\top(\tau\Sigma)^{-1}(e - \Pi) \\
+&\quad + (q - Pe)^\top\Omega^{-1}(q - Pe).
+\end{aligned}
+$$
+
+<Why>
+
+Lesson 3.4 had one number $\theta$, and squares divided by variances. Here are lists, and squares with inverse matrices between them.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Precisions add up.** The terms with two $e$ have the matrix
+
+$$
+M^{-1} = (\tau\Sigma)^{-1} + P^\top\Omega^{-1}P.
+$$
+
+<Why>
+
+This is "precision = $1/\tau^2 + 1/\mathrm{SE}^2$" for lists. $M$ is the covariance matrix of the new belief.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.** The new mean is
+
+$$
+\begin{aligned}
+\bar e &= M\bigl[(\tau\Sigma)^{-1}\Pi + P^\top\Omega^{-1}q\bigr] \\
+&= \Pi + MP^\top\Omega^{-1}(q - P\Pi).
+\end{aligned}
+$$
+
+<Why>
+
+The first line is the weighted average of lesson 3.4. For the second, replace $(\tau\Sigma)^{-1}$ by $M^{-1} - P^\top\Omega^{-1}P$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A shorter inverse.** $MP^\top\Omega^{-1} = G$.
+
+<Why>
+
+Multiply both sides by $M^{-1}$ from the left and by $P\tau\Sigma P^\top + \Omega$ from the right. Both give $P^\top\Omega^{-1}(P\tau\Sigma P^\top + \Omega)$. The matrix to invert in $G$ is only $k \times k$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now put $\bar e$ into $\frac1\gamma\Sigma^{-1}\bar e$. The matrix $\Sigma$ cancels:
+
+$$
+\begin{aligned}
+w &= w_M + P^\top\lambda, \\
+\lambda &= \tfrac\tau\gamma\bigl(P\tau\Sigma P^\top + \Omega\bigr)^{-1}(q - P\Pi).
+\end{aligned}
+$$
+
+The list $\lambda$ has $k$ numbers, one for each opinion.
+
+**The market portfolio, plus some of each opinion's portfolio.** An asset that appears in no opinion keeps its weight, although its average changes.
+
+### What $\tau$ does
+
+- **If you choose $\Omega$ in proportion to $\tau$, it does nothing.** It cancels in $G$. This is the case if you say "I trust my opinion as much as the market".
+- **If you give $\Omega$ in points,** say a standard error of 3, then $\tau$ decides how far the opinion pulls you.
+- So only the relation of $\Omega$ to $\tau\Sigma$ matters for $\bar e$. A reading for $\tau$ is $1/T$: the market knows as much as $T$ years of data would tell. It is not a volatility and not a risk aversion.
+
+</Maths>
+
+<Animation title="The lock keeper talks about property">
+
+The market holds 45% shares, 35% bonds, 15% property and 5% metals, and $\gamma = 4$. These are the four made-up funds of lessons 18.2 and 18.3.
+
+<SceneBySlug slug="one-opinion-moves-all" />
+
+In the first step, shares take the place of the downstream gauge. Their average rises because property and shares go together. Their *weight* does not change: the higher average is just what the larger holding of property asks for.
+
+</Animation>
+
+<QuantUse title="From a history to a position">
+
+**A quantitative team** can ask how much of an estimate is noise before the number goes into the formula.
+
+<SceneBySlug slug="how-much-to-believe" />
+
+**A pension fund** starts from its long-term mix, computes the averages behind it, and looks at them. "Our weights assume that metals earn 1% above cash. Do we believe that?" Reverse optimisation turns weights into statements about averages that people can discuss.
+
+**A manager with opinions** writes them down as rows of $P$, each with an uncertainty. After many opinions one can see whether the uncertainty was honest. A single one says little, because one year of returns is mostly noise.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Before the numbers go into the formula">
+
+<Compare title="More funds to choose from">
+
+<Without>
+
+"With four funds our mix promises a ratio of 0.7. We add eight more, and the promise rises to 1.1. More choice cannot hurt, because the optimiser may still ignore the new ones."
+
+</Without>
+
+<With>
+
+"It cannot hurt if the averages are known. Ours come from ten years. With twelve funds the noise term $n/T$ is 1.2, against 0.16 for the truth. The promise rises *because* there is more noise to pick from. In the animation the real ratio falls from 0.21 to 0.14. We add a fund only if there is a reason beyond its past return."
+
+</With>
+
+</Compare>
+
+<Compare title="A strong opinion about property">
+
+<Without>
+
+"I think property earns 8%, so I change that number and press the button. It says 138% property and 39% short in shares. That is a bit bold, so I cut both numbers in half."
+
+</Without>
+
+<With>
+
+"The formula read my change as 'property without shares'. I meant 'I am more hopeful about property, and I know that the two go together'. With the update, property goes from 15% to 36% and everything else stays. I can explain each number, and I can say what I would have to believe for more."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: opinions, worst cases and a contest">
+
+<ModelStep step="modelling">
+
+<Look at="one-opinion-moves-all" step={0} />
+
+We are modelling our own knowledge about average returns. The decision is how far to move away from the market portfolio.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The market portfolio is a sensible place to start.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The covariance matrix is known well enough, for a handful of funds.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The error of an opinion is independent of the error of the market. Often we got the opinion from the market.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We can state exactly how uncertain an opinion is.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Pi &= \gamma\,\Sigma\,w_M \\
+\bar e &= \Pi + G\,(q - P\Pi) \\
+w &= \tfrac1\gamma\,\Sigma^{-1}\bar e
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $w_M$ | Market weights | none | 5% to 45% |
+| $\Pi$ | Averages behind them | % a year | 0.78 to 5.87 |
+| $q$ | The opinion | % a year | 8 |
+| $\tau$ | Scale of the market's uncertainty | none | 0.05 |
+| $\Omega$ | Uncertainty of the opinion | %² | $\tau P\Sigma P^\top$ |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V = \htmlData{term=seen}{P\,\tau\Sigma P^\top + \Omega}`,
+    String.raw`G = \htmlData{term=gain}{\tau\Sigma P^\top V^{-1}}`,
+    String.raw`\bar e = \Pi + G\,(\htmlData{term=surprise}{q - P\Pi})`,
+  ]}
+  terms={[
+    { id: 'seen', label: 'How far the opinion may lie from the market' },
+    { id: 'gain', label: 'How much each average reacts' },
+    { id: 'surprise', label: 'Opinion minus market' },
+  ]}
+  lines={[
+    { code: 'V = P @ spread @ P.T + doubt', term: 'seen' },
+    { code: 'G = spread @ P.T @ inv(V)', term: 'gain' },
+    { code: 'gap = q - P @ prior', term: 'surprise' },
+    { code: 'new = prior + G @ gap' },
+  ]}
+/>
+
+<PythonCell cell={cells.views} />
+
+In the code, `spread` stands for $\tau\Sigma$ and `doubt` for $\Omega$.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Four statements of the maths part, each against a method that does not know the formula.
+
+<PythonCell cell={cells.check} before={[cells.views]} />
+
+The first check is Bayes by hand. It draws two million possible worlds, lets an opinion with an error look at each, and keeps those where the opinion came out near 8. Their average agrees with the formula.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.views]} />
+
+**The uncertainty of the opinion decides everything.** In the left column of the table it grows with $\tau$, and $\tau$ has no effect at all. In the right column it is fixed, and the holding of property runs from 22% to 55%. The plot shows the same from the other side. An opinion with a small error moves property to 57%, one with a large error leaves it near the market's 15%. The dashed line is where opinion and market count the same.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a contest on <strong>synthetic</strong> histories. Each rule sees ten years of data and is judged by the true averages. In world A the market is right. In world B it is far off.
+
+<PythonCell cell={cells.fit} before={[cells.views]} />
+
+- **The plug-in portfolio does worst in A and in B.** On average it is worse than cash, by more than 4% a year in A and by 2% in B.
+- **Every defence helps in both worlds.** A ban on short positions and the worst case with $\kappa = 1$ come out close to each other.
+- **The mix of prior and data** gives the data a third of the weight. It is worth 1.0% a year in A and 1.5% in B.
+- **The market alone** is best in A, where it is right by construction, and worth a little less than cash in B. No rule wins in both worlds. A prior is a bet that must be argued for.
+- **What the theory fails to explain:** for the plug-in portfolio in world A it predicts −3.2%, and we see −4.25%. The theorem takes $\Sigma$ as known. Here the covariances are estimated too, and that costs one more point.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction** of these repairs: hold less, demand more evidence for long-short pairs, begin with something sensible.
+
+**Do not trust the size** of a tilt more than the uncertainty that you put in, because that number was a judgement.
+
+**What I would do differently because of this:** I compute $n/T$ and compare it with the squared ratio that I hope for, before I estimate anything. And I write down how sure I am *before* I see the weights.
+
+<SaveModel id="18.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.5 Estimation error and Black-Litterman" file="18-5-estimation-error" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Repairs that can do harm">
+
+<Look at="promise-and-truth" step={1}>
+
+**Data used twice.** If you choose funds by their past returns, and then estimate their averages from the same years, the promise is too high before the optimiser starts.
+
+</Look>
+
+**The market as prior.** Which market? A world index, or the shares of one country? Lesson 18.3 showed that the true market cannot be seen in full. A different $w_M$ gives a different $\Pi$.
+
+**Opinions that agree with each other.** Five opinions from the same newspaper are one opinion. If $\Omega$ is diagonal, the method counts them as five.
+
+**Uncertainty turned until the weights look right.** Then $\Omega$ is no longer a belief. It is a detour to the portfolio you wanted from the start.
+
+**A worst case that is too bad.** With a large $\kappa$ the answer is to hold nothing. That is correct for the question asked, and useless.
+
+**A constraint that is right in one world only.** If the best portfolio really needs a short position, a ban costs something, however good the data are.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A less careful lock keeper">
+
+The lock keeper's error variance is 100 instead of 25. What are the new levels at both gauges?
+
+<Hint>
+
+First the weight of the report, then the upstream level, then the slope of 0.6.
+
+</Hint>
+
+<Solution>
+
+The weight is $100/200 = 0.5$. Upstream: $200 + 0.5 \times 25 = 212.5$. Downstream: $150 + 0.6 \times 12.5 = 157.5$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many years?">
+
+You believe that the best mix of ten assets has a ratio of 0.5. How many years of data does the plug-in portfolio need so that it beats cash on average? After twenty years, which part of it is best, and what is that worth compared with perfect knowledge?
+
+<Hint>
+
+Compare $S^2$ with $n/T$. The worth at $c^*$ is $\frac{1}{2\gamma}\,c^*S^2$.
+
+</Hint>
+
+<Solution>
+
+$10/T < 0.25$ needs more than 40 years.
+
+After twenty years $n/T = 0.5$, so $c^* = 0.25/0.75 = \frac13$. Put $c^*$ into the parabola: the worth is $c^*$ times $S^2/(2\gamma)$. So a third of what perfect knowledge would give.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `one_opinion(market, cov, gamma, pick, value, trust)`. It computes the averages behind the market and moves them by one opinion. The number `trust` replaces $\tau$ and $\Omega$: 0 ignores the opinion, 1 believes it fully. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+With one opinion, $P\tau\Sigma P^\top + \Omega$ is a single number. Call the row of $P$ $p$. Then $\text{trust} = \tau p^\top\Sigma p/(\tau p^\top\Sigma p + \Omega)$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+All averages move in proportion to their covariance with the portfolio of the opinion.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A ratio of 1.5">
+
+A colleague has optimised a mix of 30 strategies on ten years of data. On these ten years it has a ratio of 1.5. "Even if half of that is luck, it is great." What do you say?
+
+<Hint>
+
+What would the promised ratio be if none of the 30 strategies had any skill?
+
+</Hint>
+
+<Solution>
+
+**The number fits with no skill at all.** The average of the squared promised ratio is $S^2 + n/T = S^2 + 3$. With $S = 0$ that is a ratio of about $\sqrt3 = 1.7$. The colleague's $1.5^2 = 2.25$ is *less* than what pure luck brings on average.
+
+**So the data show nothing** about whether $S$ is above zero. This does not prove that the strategies are worthless.
+
+**What I would ask for:** years that were not used for the choice, a reason for each strategy, fewer strategies, a prior for their averages. And whether the 30 are what was left of 300, because then the luck is larger still.
+
+A strong answer names the assumption behind $n/T$: a known covariance matrix. If that was estimated too, the promise by luck is even higher.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Is the new table allowed?">
+
+Show that $\tilde S = S_n - \delta\mathbf 1^\top - \mathbf 1\delta^\top$ is positive semi-definite if $S_n$ is.
+
+<Hint>
+
+If $\mathbf 1^\top v = 0$, there is nothing to do. Otherwise scale $v$ so that $\mathbf 1^\top v = 1$ and write $v = w + h$ with $\mathbf 1^\top h = 0$.
+
+</Hint>
+
+<Solution>
+
+$v^\top\tilde S\,v = v^\top S_n v - 2(\delta^\top v)(\mathbf 1^\top v)$.
+
+If $\mathbf 1^\top v = 0$, this is $v^\top S_n v \ge 0$.
+
+Otherwise scale to $\mathbf 1^\top v = 1$ and write $v = w + h$. Since $S_n w = \nu\mathbf 1 + \delta$ and $w^\top S_n w = \nu$,
+
+$$
+\begin{aligned}
+v^\top S_n v &= \nu + 2h^\top(\nu\mathbf 1 + \delta) + h^\top S_n h \\
+&= \nu + 2\delta^\top h + h^\top S_n h.
+\end{aligned}
+$$
+
+Also $\delta^\top v = \delta^\top h$, because $\delta^\top w = 0$. The terms with $\delta$ cancel, and $v^\top\tilde S\,v = \nu + h^\top S_n h \ge 0$.
+
+So $\tilde S$ is a possible covariance matrix. The portfolio with a ban on short positions is an ordinary safest mix, for a table in which the entries of the funds left out are pulled down.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Choosing the best of noisy numbers gives a biased result.** The promise is too high by as much as the truth is too low.
+- **Compare $n/T$ with $S^2$.** If it is larger, the plug-in portfolio is worse than cash on average.
+- **Defences:** hold a part of it, prepare for the worst average, forbid short positions. All of them pull extreme answers in.
+- **Black-Litterman** starts from the averages behind the market, $\Pi = \gamma\Sigma w_M$, and updates them by Bayes' rule. All averages move, and only the portfolios of the opinions are added.
+- **$\tau$ alone means nothing.** What counts is the uncertainty of an opinion relative to that of the market.
+
+This lesson builds on 3.4 (Bayes and shrinkage), 3.12 (noisy tables), 18.2 (the best mix) and 18.3 (the market). Next, 18.6 leaves the averages out altogether and spreads the risk.
+
+<FinishLesson id="18.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

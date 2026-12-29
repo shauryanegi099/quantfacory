@@ -1,0 +1,668 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+If you know only how fast something is changing, how do you find the thing itself? And why does the price of an option obey the same equation as a hot metal bar?
+
+</Question>
+
+<Intuition title="A rule for the next moment">
+
+<SceneBySlug slug="coffee-rule" />
+
+Most laws of nature do not tell you where things are. They tell you where things go next.
+
+A cup of coffee follows such a law. The further it is above the temperature of the room, the faster it cools. That is all it "knows". It has no plan for the next hour, only a speed for this moment. But if you follow the speed from one moment to the next, a whole curve comes out, and there is only one.
+
+A rule of this kind is called a <Term id="differential-equation">differential equation</Term>. You are given the speed and the starting point. You want the path.
+
+You can always find the path by brute force: take the speed, move a little, look again. Sometimes there is a formula that does it in one stroke. This lesson does both, first for one cup and then for a whole row of them. The row of cups turns out to be the most important equation in this course.
+
+</Intuition>
+
+<RealWorld title="Milk now or milk later?">
+
+You pour coffee at 90° in a room of 20°. You will drink it in 10 minutes. The milk is cold, 5°, and will make up a fifth of the cup. When should you add it to have the warmer drink?
+
+At every instant, the coffee is losing 5% of its gap to the room per minute. The gap starts at 70 degrees and shrinks by the same *factor* in every equal stretch of time:
+
+$$
+T(t) = 20 + 70\,e^{-0.05\,t}
+$$
+
+$T(t)$ is the temperature after $t$ minutes.
+
+| Minutes | 0 | 10 | 20 | 30 | 60 |
+|---|---:|---:|---:|---:|---:|
+| Temperature | 90.0 | 62.5 | 45.8 | 35.6 | 23.5 |
+
+**Milk later.** The coffee cools alone to 62.46°. Then you mix: $0.8 \times 62.46 + 0.2 \times 5 = 50.97$.
+
+**Milk now.** Mixing gives $0.8 \times 90 + 0.2 \times 5 = 73$. The gap is 53 degrees, and after 10 minutes the drink is at $20 + 53\,e^{-0.5} = 52.15$. (We assume that the fuller cup cools at the same rate of 5% per minute.)
+
+Milk now wins by about 1.2 degrees. The cooler cup loses less heat on the way, because the speed depends on the gap. No table of temperatures would have told you this. The rule does.
+
+</RealWorld>
+
+<Maths title="From one cup to a whole bar">
+
+<Statement kind="Definition" name="Ordinary differential equation">
+
+An equation for an unknown function $y(t)$ that involves its derivative, such as
+
+$$
+\frac{dy}{dt} = f(y, t), \qquad y(0) = y_0.
+$$
+
+</Statement>
+
+$\frac{dy}{dt}$ is the speed at which $y$ changes, $f$ is the rule, and $y_0$ is the starting value. A solution is a function that obeys the rule at every moment.
+
+<Statement kind="Theorem" name="Constant pull towards a level">
+
+Let $k$ and $R$ be constants. For every starting value $T_0$, the equation $\frac{dT}{dt} = -k\,(T - R)$ has exactly one solution:
+
+$$
+T(t) = R + (T_0 - R)\,e^{-kt}.
+$$
+
+</Statement>
+
+$R$ is the level it is pulled to, such as the temperature of the room. $k$ is the strength of the pull, per unit of time.
+
+<Derivation>
+
+<Step>
+
+**Measure from the room.** Let $y = T - R$. Then
+
+$$
+\frac{dy}{dt} = -k\,y.
+$$
+
+<Why>
+
+$R$ is constant, so $T$ and $y$ change at the same speed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply by $e^{kt}$ and look at the speed of the product.**
+
+$$
+\frac{d}{dt}\bigl(y\,e^{kt}\bigr) = \frac{dy}{dt}e^{kt} + k\,y\,e^{kt} = 0
+$$
+
+<Why>
+
+This is the product rule. The derivative of $e^{kt}$ is $k\,e^{kt}$. Put in $\frac{dy}{dt} = -ky$, and the two terms cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What never changes is constant.** So $y(t)\,e^{kt} = y(0)$, and
+
+$$
+y(t) = y(0)\,e^{-kt}.
+$$
+
+<Why>
+
+A function whose derivative is zero everywhere on a stretch of time has the same value throughout. We started with *any* solution and ended with this formula, so there is no second one.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Turn the sign round and set the level to zero, and you have money: $\frac{dB}{dt} = rB$ gives $B(t) = B_0\,e^{rt}$. That is the continuous compounding of lesson 0.1.
+
+### When there is no formula: take steps
+
+Keep the speed for a short time $\Delta t$, move, and look again. This is <Term id="euler-method">Euler's method</Term>. For the gap $y$ each step gives
+
+$$
+y_{\text{new}} = y + (-k\,y)\,\Delta t = (1 - k\,\Delta t)\,y.
+$$
+
+After $n$ steps in a time $t$, the factor is $(1 - kt/n)^n$, which tends to $e^{-kt}$, by the limit in lesson 0.1. But look at one long step. If $k\,\Delta t$ is above 2, the factor is below $-1$, and the gap grows with every step.
+
+### A row of cups: the heat equation
+
+Now take a metal bar and call its temperature $u(x,t)$, at position $x$ and time $t$. Cut the bar into points a distance $\Delta x$ apart. Each point only feels its two neighbours, and moves part of the way towards their average.
+
+<Derivation>
+
+<Step>
+
+**Write down the rule for one step.** With $u_{\text{left}}$ and $u_{\text{right}}$ for the neighbours,
+
+$$
+\begin{aligned}
+u_{\text{new}} - u &= 2\lambda\Bigl(\frac{u_{\text{left}} + u_{\text{right}}}{2} - u\Bigr) \\
+&= \lambda\,(u_{\text{left}} - 2u + u_{\text{right}})
+\end{aligned}
+$$
+
+<Why>
+
+The bracket in the first line is the gap to the neighbours' average. $2\lambda$ is the share of this gap that is closed in one step. It is the rule of the coffee cup, with the neighbours in place of the room.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The sum of neighbours measures bend.**
+
+$$
+u_{\text{left}} - 2u + u_{\text{right}} \approx \frac{\partial^2 u}{\partial x^2}\,\Delta x^2
+$$
+
+<Why>
+
+Write each neighbour as a Taylor series around $x$, as in lesson 0.3. The slopes have opposite signs and cancel. The second-order terms are both $\frac12\frac{\partial^2 u}{\partial x^2}\Delta x^2$, and they add up. What is left out is of order $\Delta x^4$ for a smooth $u$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $\Delta t$ and let both steps shrink.** Keep $D = \lambda\,\Delta x^2/\Delta t$ fixed.
+
+$$
+\frac{\partial u}{\partial t} = D\,\frac{\partial^2 u}{\partial x^2}
+$$
+
+<Why>
+
+The left side becomes a speed. $\partial$ is the partial derivative of lesson 0.5: one input moves and the other stands still.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="heat-equation">heat equation</Term>. It says: **the speed of change equals $D$ times the bend.** Where the curve bulges, it sinks. Where it is hollow, it rises. Where it is straight, nothing happens. $D$ tells how fast heat spreads, in squared distance per unit of time. An equation like this, with derivatives in several inputs, is called a <Term id="pde">partial differential equation</Term>.
+
+### The bell curve solves it
+
+Take a bar without ends, and let one unit of heat start in one point, at $x = 0$. The solution is
+
+$$
+p(x,t) = \frac{1}{\sqrt{4\pi D t}}\;e^{-x^2/(4Dt)}.
+$$
+
+This is a normal density with mean 0 and variance $2Dt$. Check it with derivatives.
+
+<Derivation>
+
+<Step>
+
+**Bend in space.**
+
+$$
+\begin{aligned}
+\frac{\partial p}{\partial x} &= -\frac{x}{2Dt}\,p \\
+\frac{\partial^2 p}{\partial x^2} &= \Bigl(\frac{x^2}{4D^2t^2} - \frac{1}{2Dt}\Bigr)p
+\end{aligned}
+$$
+
+<Why>
+
+The exponent $-x^2/(4Dt)$ has the slope $-x/(2Dt)$ in $x$, and the chain rule multiplies $p$ by it. The second line is the product rule: the slope of $-x/(2Dt)$, and again the factor from $p$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Speed in time.**
+
+$$
+\frac{\partial p}{\partial t} = \Bigl(\frac{x^2}{4Dt^2} - \frac{1}{2t}\Bigr)p
+$$
+
+<Why>
+
+The exponent has the derivative $+x^2/(4Dt^2)$ in $t$. The factor in front is a constant times $t^{-1/2}$, and its derivative brings down $-\frac{1}{2t}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare.** The second line is $D$ times the first.
+
+$$
+\frac{\partial p}{\partial t} = D\,\frac{\partial^2 p}{\partial x^2}
+$$
+
+<Why>
+
+$D \times \frac{x^2}{4D^2t^2} = \frac{x^2}{4Dt^2}$ and $D \times \frac{1}{2Dt} = \frac{1}{2t}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Any other start is a row of hot points, some hotter than others. Sums of solutions are solutions, so each point sends out its own bell and the bells add up. That gives the result to remember.
+
+<Statement kind="Theorem" name="Solving the heat equation is averaging">
+
+Let the start $u_0(x)$ be given for every $x$, be continuous, and grow no faster than a straight line. Then
+
+$$
+u(x,t) = \mathbb E\bigl[u_0\bigl(x + \sqrt{2Dt}\;Z\bigr)\bigr]
+$$
+
+solves the heat equation for $t > 0$ and approaches $u_0(x)$ as $t \to 0$. Here $Z$ is a standard normal variable: a random number from the bell curve with mean 0 and variance 1.
+
+</Statement>
+
+In words: to know the temperature here at time $t$, average the *starting* temperatures around here, with bell-shaped weights. The bell has the width $\sqrt{2Dt}$. So **twice the width takes four times as long.**
+
+<Aside>
+
+Is it the only solution? Yes, if we ask for one thing more. Over any limited stretch of time, $0 < t \le t_{\max}$, the size of $u$ must stay below one and the same straight line: $|u(x,t)| \le A + B|x|$, with numbers $A$ and $B$ that do not depend on $t$. The average above does so. Without some limit on growth there are other solutions with the same start, which are strange and of no use to us. We take this on trust here. Lesson 8.6 turns the idea around and uses it for every random process: solving an equation by averaging over paths.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Watch the bend do the work">
+
+<SceneBySlug slug="heat-neighbours" />
+
+Look at the first step again and ignore the numbers. Nobody told the bar to form a bell curve. Each point only looks left and right. The bell is what is left when a very large number of small neighbourly adjustments have been made, and lesson 2.14 explains why it is always this shape.
+
+</Animation>
+
+<QuantUse title="A payoff is a hot bar">
+
+**An options quant** wants the value of a contract that pays the amount by which a price ends above 100. Suppose the price moves like a bell curve whose width after a time $\tau$, read "tau", is $\sigma\sqrt\tau$. The number $\sigma = 20$ is the typical move in one year. The average payout is then
+
+$$
+V(S,\tau) = \mathbb E[\max(S + \sigma\sqrt\tau\,Z - 100,\,0)].
+$$
+
+$S$ is the price today and $\tau$ is the time left. Compare this with the theorem. The payoff is the starting temperature. The time left is the time it has had to spread. The widths agree if $2D = \sigma^2$, so
+
+$$
+\frac{\partial V}{\partial \tau} = \frac{\sigma^2}{2}\,\frac{\partial^2 V}{\partial S^2}.
+$$
+
+<SceneBySlug slug="kink-melts" />
+
+Read the equation as a sentence about money. The left side is what one more unit of time is worth. The right side is the bend of the value curve, which traders call gamma, times a fixed number. **Where there is no bend, more time is worth nothing.** With one year left at a price of 100, the average payout is 7.98 and the bend is 0.01995. So the value melts away at $\frac{400}{2} \times 0.01995 = 3.99$ a year, or 0.016 per trading day. Near the end it goes much faster. With four days left the value is 1.01, with one day left it is 0.50, and all of that 0.50 goes on the last day.
+
+**A rates desk** uses the simpler equation. Money that grows at 4% obeys $\frac{dB}{dt} = 0.04B$. Solved backwards, 1,000 due in five years is worth $1{,}000\,e^{-0.2} = 818.73$ today.
+
+<Aside>
+
+**What to take on trust.** Real prices move in percentages and earn interest, so the real equation of Black and Scholes has more terms. Lesson 11.4 changes the variables until the plain heat equation appears. And for somebody who can trade the share every day, the average has to be taken with special probabilities, called Q. Lesson 10.2 explains them, and 11.2 shows why the price of a hedged option obeys this kind of equation.
+
+</Aside>
+
+<InYourPapers>
+
+An <Term id="implied-volatility">implied volatility</Term> answers a question about heat: how fast must value spread, so that this payoff becomes this price? One $\sigma$ means one speed for the whole bar. Suppose the speed really were the same everywhere. What would you see when you compute it from options at different strikes? What do you see instead, and at which strikes is the difference largest?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Four times the time, and half the step">
+
+<Compare title="A longer contract">
+
+<Without>
+
+"The one-month contract is worth 2.30. A four-month contract runs four times as long, so it is worth four times as much, 9.21. Somebody offers it at 5.50. Buy as many as you can."
+
+</Without>
+
+<With>
+
+"Value at the corner grows with the *width* of the bell, and the width grows with the square root of time. Four months are worth twice one month, 4.61. At 5.50 it is too expensive. Sell, or walk away."
+
+</With>
+
+</Compare>
+
+<Compare title="A finer grid">
+
+<Without>
+
+"My program uses price steps of 5 and weekly time steps, and says 7.94. I want more accuracy, so I halve the price step. Now it says −14 million. The program is broken. Start again with another method."
+
+</Without>
+
+<With>
+
+"The step size on the grid was $\lambda = 200 \times \frac{1}{52}/5^2 = 0.15$. With half the price step it is 0.62, above one half, and every point overshoots. Take four times as many time steps. Now it says 7.97, and the exact value is 7.98."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: let a payoff spread, and ask whether prices really do">
+
+The code rests on a **loop**, as in problem 3 of lesson 0.3. `for step in range(200):` repeats the indented lines below it 200 times. Lesson 1.1 takes loops slowly.
+
+<ModelStep step="modelling">
+
+<Look at="kink-melts" />
+
+We are modelling the average payout of a contract that pays what a price ends above 100. The decision is what an insurer should charge who sells the contract and then waits. A second decision hides behind it: how fine a grid the computer needs.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payoff is continuous and grows like a straight line, so the theorem applies.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The interest rate is zero. Over a few weeks this matters little, over years it does.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The typical move grows exactly with the square root of time. We test this in step 7.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Every move is a bell curve of the same size, today and in a crisis. The model also lets the price fall below zero, which a share cannot do.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\frac{\partial V}{\partial \tau} &= D\,\frac{\partial^2 V}{\partial S^2}, \qquad D = \frac{\sigma^2}{2} \\
+V(S, 0) &= \max(S - K,\ 0) \\
+\lambda &= D\,\frac{\Delta\tau}{\Delta S^2} \le \frac12
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V$ | Average payout | currency | the answer |
+| $S$ | Price today | currency | 100 |
+| $K$ | The contract pays above this price | currency | 100 |
+| $\sigma$ | Typical move | currency per square root of a year | 20 |
+| $\tau$ | Time left | years | 1 |
+| $D$ | Speed of spreading | currency² per year | 200 |
+| $\lambda$ | Step size on the grid | none | 0.25 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other. In the code, $S$ is called `x` and $V$ is called `u`.
+
+<EquationCode
+  tex={[
+    String.raw`V(S,0) = \htmlData{term=start}{\max(S - K,\,0)}`,
+    String.raw`\lambda = \htmlData{term=share}{D\,\frac{\Delta\tau}{\Delta S^2}}`,
+    String.raw`V_{\text{new}} = V + \htmlData{term=move}{\lambda}\,\bigl(\htmlData{term=bend}{V_{\text{left}} - 2V + V_{\text{right}}}\bigr)`,
+  ]}
+  terms={[
+    { id: 'start', label: 'The payoff, before any spreading' },
+    { id: 'share', label: 'Step size on the grid' },
+    { id: 'bend', label: 'Bend of the curve' },
+    { id: 'move', label: 'Move with the bend' },
+  ]}
+  lines={[
+    { code: 'u = np.maximum(x - K, 0)', term: 'start' },
+    { code: 'lam = D * dt / dx**2', term: 'share' },
+    { code: '' },
+    { code: 'for step in range(round(T / dt)):' },
+    { code: '    bend = u[:-2] - 2 * u[1:-1] + u[2:]', term: 'bend' },
+    { code: '    u[1:-1] = u[1:-1] + lam * bend', term: 'move' },
+  ]}
+/>
+
+`u[1:-1]` is the row without its two ends. `u[:-2]` is the same row shifted to the left neighbours and `u[2:]` to the right ones. So one line moves all 99 inner points at once.
+
+<PythonCell cell={cells.grid} />
+
+Two roads lead to the same place. 200 rounds of neighbourly adjustment give 7.9739. One average with a bell gives 7.9788.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+At a price of exactly 100 the average can be worked out by hand: $\sigma\sqrt{\tau/(2\pi)} = 7.978846$. Compare the grid with it while the grid gets finer. Then push $\lambda$ too far.
+
+<PythonCell cell={cells.check} before={[cells.grid]} />
+
+Half the distance between grid points gives a quarter of the error. That is what theory promises for this method, and seeing the 4 is a better check than seeing a small number. The second table is the cliff: at $\lambda = 0.50$ the answer is fine, and at 0.55 it is 296,676.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.grid, cells.check]} />
+
+Today's price has the largest effect, from 1.66 to 21.66. But anybody can look it up. **The typical move is the largest input that you have to estimate**, and the value rises almost in a straight line with it. Time bends over: the second year adds much less than the first.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+If a price spreads like heat, a move over $h$ days has $h$ times the variance of a one-day move. So the *yearly* move must come out the same, whether you measure it with daily or with 60-day steps. This cell tests it on <strong>synthetic</strong> prices with a hidden pull towards 100. You can load a CSV file of your own prices and run it again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.grid, cells.check, cells.sensitivity]} />
+
+- From daily moves the yearly move is 20.2 ± 0.4. That is right: the truth is 20.
+- From 60-day moves it is only 14.7 ± 2.2. The two ranges do not come near each other. The pull undoes part of every long move, and heat does not do that.
+- An insurer who sells 60-day contracts and waits should use the second number: an average payout of 2.85 and not 3.94. The daily number gives no hint of it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the square root of time** for a quick comparison of nearby maturities, and trust the grid once you have seen its error fall by four.
+
+**Do not trust one $\sigma$ at every horizon.** Measure it over the time you care about, if you will sit and wait. A desk that trades every day cares about daily moves, for reasons that come in lesson 11.2.
+
+**What I would do differently because of this:** compute $\lambda$ before I run any grid, and test the square root of time before I use it.
+
+<SaveModel id="0.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.8 Differential equations and a first look at the heat equation" file="0-8-heat-equation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four places where the heat stops flowing">
+
+**Backwards in time.** Heat smooths. Run the equation the other way and it sharpens, including every speck of dust in the data. A ripple of height 0.001 and length 1 cm on the bar of the animation would be 374,000 high after one minute backwards. This is why nobody can recover a sharp photo from a blurred one without extra knowledge. In lesson 11.4 the time *left* is what runs forwards, so an option gives no trouble.
+
+<Look at="heat-neighbours" step={2}>
+
+**The step is too long.** The saw appears suddenly and grows by a fixed factor each step. If a numerical answer is wild, look at $\lambda$ first and at the formula second.
+
+</Look>
+
+**The world jumps.** In this equation each point only feels the points right beside it. A price that can drop 10% between two trades reaches far places at once. Then an extra term is needed that looks at distant points, and lesson 8.8 builds it.
+
+**The speed depends on the place.** If the bar is made of two metals, $D$ changes along it. If a share moves more when its price is low, $\sigma$ changes with the price. The average with one bell is then no longer the answer. Lesson 8.5 writes down the equation for that case.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The next dose">
+
+A clinic gives a patient 80 mg of a drug. The body removes it at a rate of 20% per hour of whatever is left, all the time. Write down the differential equation. How much is left after 3 hours? The next dose is due when 10 mg are left. When is that?
+
+<Hint>
+
+The level it is pulled to is zero. Use the theorem with $R = 0$ and $k = 0.2$.
+
+</Hint>
+
+<Solution>
+
+$\frac{dy}{dt} = -0.2\,y$ with $y(0) = 80$, so $y(t) = 80\,e^{-0.2t}$.
+
+After 3 hours: $80\,e^{-0.6} = 43.9$ mg.
+
+For 10 mg: $e^{-0.2t} = 1/8$, so $t = \log(8)/0.2 = 10.4$ hours.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Small wiggles die first">
+
+Show that $u(x,t) = e^{-Dk^2t}\sin(kx)$ solves the heat equation for every number $k$. A bar starts with a slow wave plus a wave that wiggles three times as fast. Which one is visible after a while, and how do their speeds of dying compare?
+
+<Hint>
+
+Two derivatives of $\sin(kx)$ in $x$ give $-k^2\sin(kx)$.
+
+</Hint>
+
+<Solution>
+
+In time: $\frac{\partial u}{\partial t} = -Dk^2\,u$. In space: $\frac{\partial^2 u}{\partial x^2} = -k^2\,u$. So $\frac{\partial u}{\partial t} = D\frac{\partial^2 u}{\partial x^2}$.
+
+The fast wave has three times the $k$, so it dies $3^2 = 9$ times as fast. After a while only the slow wave can be seen. Fine detail goes first. It is the same fact as "width grows with the square root of time", seen from the other side.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `cool(start, room, k, minutes, steps)`. It follows the rule of the coffee cup in equal steps and gives back the last temperature. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.cool} />
+
+<Hint>
+
+First work out how long one step is. Then, inside the loop: find the speed at the temperature you have *now*, and move.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.cool.solution} />
+
+With 10 steps the answer is 61.912, and with 1,000 it is 62.452. The exact value is 62.457. Ten times more steps give about ten times less error.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The last four days">
+
+An option at the money (its strike equals the price of the share) has four trading days left and is worth 1.00. The price does not move and nobody changes their mind about volatility. What is it worth with one day left? On which of the days does it lose the most?
+
+<Hint>
+
+At the money, the value is a constant times $\sigma\sqrt{\tau}$.
+
+</Hint>
+
+<Solution>
+
+One day is a quarter of four days. The square root of a quarter is one half, so it is worth 0.50.
+
+With 4, 3, 2, 1 and 0 days left the values are $1.00$, $0.87$, $0.71$, $0.50$ and $0$. The losses are 0.13, 0.16, 0.21 and 0.50. Half of the value goes on the last day.
+
+A strong answer adds the reason and the limit. The bend at the corner gets sharper as time runs out, and the speed of change is proportional to the bend. And all this holds only at the money: far from the strike there is no bend left to pay for.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Why one half?">
+
+Put a saw on the grid: the values are $+1, -1, +1, -1$ and so on. What does one step of the neighbour rule do to it? For which $\lambda$ does the saw not grow? Then show that for $\lambda \le \frac12$ no start at all can produce a value above the highest one it began with. (Leave the ends of the bar aside.) What does halving $\Delta x$ cost in computing time?
+
+<Hint>
+
+For the second part, write $u_{\text{new}}$ as a weighted average of three numbers.
+
+</Hint>
+
+<Solution>
+
+At a $+1$ both neighbours are $-1$, so $u_{\text{new}} = 1 + \lambda(-1 - 2 - 1) = 1 - 4\lambda$. The saw is multiplied by $1 - 4\lambda$ in each step. It does not grow if $1 - 4\lambda \ge -1$, which means $\lambda \le \frac12$. Rounding errors always contain a little saw, so for a larger $\lambda$ it will appear sooner or later.
+
+For the second part,
+
+$$
+u_{\text{new}} = \lambda\,u_{\text{left}} + (1 - 2\lambda)\,u + \lambda\,u_{\text{right}}.
+$$
+
+The weights add up to 1, and for $\lambda \le \frac12$ none of them is negative. An average of three numbers cannot be larger than the largest of them.
+
+Halving $\Delta x$ doubles the number of points. To keep $\lambda$, the time step must shrink to a quarter, so there are four times as many steps. Together that is 8 times the work for a quarter of the error. Lesson 15.7 shows methods without this limit.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A differential equation** gives the speed and the start. You look for the path.
+- **Pull towards a level:** if the speed is $-k$ times the gap, the gap shrinks by the factor $e^{-kt}$.
+- **Heat equation:** speed of change is $D$ times the bend, $\frac{\partial u}{\partial t} = D\frac{\partial^2 u}{\partial x^2}$.
+- **Its solution** is an average of the start with a bell of width $\sqrt{2Dt}$. Twice the width takes four times as long.
+- **On a grid:** keep $\lambda = D\,\Delta t/\Delta x^2$ at one half or below.
+
+This lesson builds on 0.4 (averages as areas) and 0.5 (partial derivatives). In 6.1 a coin-flip path turns out to spread in just this way. Lesson 8.3 adds luck to the coffee cup, 8.5 follows a cloud of random particles with this equation, 11.4 uses it to solve Black-Scholes, and 15.6 returns to the grid.
+
+<FinishLesson id="0.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

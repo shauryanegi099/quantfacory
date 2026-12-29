@@ -1,0 +1,601 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A program needs one second for the price of a contract that depends on 100 inputs. You need its slope in every one of them. With a bump up and a bump down for each input that takes 201 seconds. Can it be done in about four, and without any bump?
+
+</Question>
+
+<Intuition title="Ask the result, not the inputs">
+
+A bump asks a question from the front: "If this input moves, what happens at the end?" With 100 inputs you ask 100 times, and each time the whole program runs again.
+
+You can ask from the back instead: "What did the result depend on, and how much?" The last step knows its own sources. Each source knows its own. So the answer walks back through the program once, and at the end it has reached all inputs.
+
+Two things make this possible.
+
+- **A program is a long list of small steps:** a sum, a product, an exponential. The slope of each small step is known.
+- **The chain rule** puts the small slopes together (lesson 0.5).
+
+No formula has to be derived for the whole program, and nothing is bumped. This is called <Term id="automatic-differentiation">automatic differentiation</Term>. Its results are as precise as the numbers in the computer. Whether they answer *your* question is another matter, and one section of this lesson is about that.
+
+</Intuition>
+
+<RealWorld title="Who made the trip so expensive?">
+
+A school plans a trip. The coach drives 200 km at 0.90 per km. The driver works 8 hours at 30 per hour. There are 30 pupils, and the museum on the way takes 6 from each.
+
+$$
+\begin{aligned}
+\text{fuel} &= 200 \times 0.90 = 180 \\
+\text{driver} &= 8 \times 30 = 240 \\
+\text{coach} &= 180 + 240 = 420 \\
+\text{share} &= 420 / 30 = 14 \\
+\text{price} &= 14 + 6 = 20
+\end{aligned}
+$$
+
+The parents ask what would make it cheaper. So you want to know how the price reacts to each of the six inputs.
+
+<SceneBySlug slug="trip-sheet-backwards" />
+
+**Forwards.** The cost per km rises by 0.10. Then the fuel rises by 20, the coach by 20, the share by $20/30 = 0.67$, and the price too. That is one answer. For the wage you start again.
+
+**Backwards.** If the coach costs 1 more, the price rises by $1/30$. The fuel and the driver both go into the coach one to one, so they have the slope $1/30$ as well. From there one more step:
+
+| Input | Slope on the last step back | Slope of the price |
+|---|---:|---:|
+| Kilometres | $0.90 \times \frac1{30}$ | 0.03 |
+| Cost per km | $200 \times \frac1{30}$ | 6.67 |
+| Hours | $30 \times \frac1{30}$ | 1.00 |
+| Wage | $8 \times \frac1{30}$ | 0.27 |
+| Pupils | $-\frac{420}{30^2}$ | −0.47 |
+| Entry | 1 | 1.00 |
+
+The number $1/30$ was worked out once and used four times. **That is where the time is saved.**
+
+</RealWorld>
+
+<Maths title="The chain rule, from both ends">
+
+### One path as a list of steps
+
+Take the call of lesson 15.4 on one path with the normal number $z = 0.5$. The inputs are $S = 100$, $\sigma = 0.2$ and $r = 0.05$. The strike is 100, and one year is left. A computer does not see one formula. It sees these lines:
+
+| Line | Step | Value | Slopes on its arrows |
+|---|---|---:|---|
+| $v_1$ | $r - \sigma^2/2$ | 0.03 | in $r$: 1, in $\sigma$: −0.2 |
+| $v_2$ | $v_1 + \sigma z$ | 0.13 | in $v_1$: 1, in $\sigma$: 0.5 |
+| $v_3$ | $e^{v_2}$ | 1.1388 | in $v_2$: 1.1388 |
+| $v_4$ | $S\,v_3$ | 113.88 | in $S$: 1.1388, in $v_3$: 100 |
+| $v_5$ | $\max(v_4 - 100,\ 0)$ | 13.883 | in $v_4$: 1 |
+| $v_6$ | $e^{-r}$ | 0.9512 | in $r$: −0.9512 |
+| $x$ | $v_5\,v_6$ | 13.206 | in $v_5$: 0.9512, in $v_6$: 13.883 |
+
+### Forwards: carry one slope along
+
+Choose one input, here $\sigma$. Write $\dot v$ for the slope of a line in this input. Start with $\dot\sigma = 1$ and $\dot S = \dot r = 0$. Each line gets its slope from its sources:
+
+$$
+\dot v_j = \sum_{i \to j} \frac{\partial v_j}{\partial v_i}\,\dot v_i .
+$$
+
+The arrow $i \to j$ means that line $j$ uses line $i$. For the volatility this gives
+
+$$
+\begin{aligned}
+\dot v_1 &= -0.2 \\
+\dot v_2 &= -0.2 + 0.5 = 0.3 \\
+\dot v_3 &= 1.1388 \times 0.3 = 0.342 \\
+\dot v_4 &= \dot v_5 = 34.16 \\
+\dot x &= 0.9512 \times 34.16 = 32.50 .
+\end{aligned}
+$$
+
+This is <Term id="forward-mode">forward mode</Term>. One walk gives the slopes of *all* lines in *one* input.
+
+**You can hide the second column in the numbers themselves.** A <Term id="dual-number">dual number</Term> is a pair $a + a'\varepsilon$ of a value and a slope, with the rule $\varepsilon^2 = 0$. Multiply two of them:
+
+$$
+\begin{aligned}
+&(a + a'\varepsilon)(b + b'\varepsilon) \\
+&\qquad = ab + (a'b + ab')\,\varepsilon .
+\end{aligned}
+$$
+
+The product rule comes out on its own, because the term $a'b'\varepsilon^2$ is zero. In a Taylor series (lesson 0.3) all terms from the square on vanish too, so $f(a + a'\varepsilon) = f(a) + f'(a)\,a'\varepsilon$. It looks like a bump $\varepsilon$ so small that its square is nothing. But it is never divided by, so no digits are lost.
+
+### Backwards: ask how much the result reacts
+
+Now turn the question around. Write $\bar v_i$ for the slope of the final result $x$ in line $i$: how much $x$ moves if you change this one value by hand and compute the lines after it again.
+
+<Statement kind="Theorem" name="The walk back">
+
+Let $x$ be computed in steps, each from inputs and earlier lines, and let every step be differentiable at the values that it gets. Set $\bar x = 1$. Going from the last line to the first, set
+
+$$
+\bar v_i = \sum_{i \to j} \bar v_j\,\frac{\partial v_j}{\partial v_i} .
+$$
+
+Then $\bar v_i = \partial x/\partial v_i$ for every line and every input.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at a line $i$, and suppose that all later lines have the right slope.**
+
+<Why>
+
+This is true at the start, because the slope of $x$ in itself is 1. We go on from there, one line at a time.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The line $v_i$ reaches the result only through the lines $j$ that use it.**
+
+<Why>
+
+No other line reads $v_i$. So if $v_i$ moves a little, only these $v_j$ move directly.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The chain rule adds up these ways:** $\dfrac{\partial x}{\partial v_i} = \displaystyle\sum_{i \to j} \frac{\partial x}{\partial v_j}\,\frac{\partial v_j}{\partial v_i}$ .
+
+<Why>
+
+This is the chain rule for several variables. It needs steps that are differentiable. The lines $j$ come after $i$, so their slopes are known already.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For our path, from the bottom of the table to the top:
+
+$$
+\begin{aligned}
+\bar v_6 &= 13.883 \\
+\bar v_5 &= \bar v_4 = 0.9512 \\
+\bar S &= 1.1388 \times 0.9512 = \mathbf{1.083} \\
+\bar v_3 &= 100 \times 0.9512 = 95.12 \\
+\bar v_2 &= 1.1388 \times 95.12 = 108.33 = \bar v_1 \\
+\bar\sigma &= (0.5 - 0.2) \times 108.33 = \mathbf{32.50} \\
+\bar r &= 108.33 - 0.9512 \times 13.883 = \mathbf{95.12}
+\end{aligned}
+$$
+
+**Look at $\bar\sigma$.** The volatility is used in two lines, so two parts are added, $0.5 \times 108.33$ and $-0.2 \times 108.33$. To forget one of them is the most common mistake in a walk back.
+
+This is <Term id="reverse-mode">reverse mode</Term>. One walk gives the slopes of *one* result in *all* lines. The three bold numbers are what lesson 15.4 called the slope along the path, $e^{-rT}S_T/S$ and its relatives. There we derived a formula for each input. Here nobody did.
+
+### What it costs
+
+Count one product and one sum for each arrow.
+
+- **Backwards:** each arrow is used once. A step with at most two sources has at most two arrows, so the walk costs at most two products and two sums per step. **The number of inputs does not appear.** In the program below there are about 1.6 arrows per step. If each step of the program counts as one piece of work, an exponential too, then price and walk back together cost about 4 times the price. This is a count and not a time. On a clock the factor can be another one, because fetching the kept values takes time as well.
+- **Forwards:** the same work, but once for *each input*.
+- **Bumps:** two runs of the program for each input.
+
+So count the ends. Many inputs and one result: walk back. One input and many results: walk forwards.
+
+**The walk back has a price of its own.** It needs the values of all lines, in the opposite order. They have to be kept in memory until the walk is over.
+
+### It is a question of order
+
+Lesson 0.6 had two cooks who worked out the same bill. One started with the shopping list, the other with the prices. Here is the general form.
+
+Put lines that are computed at the same stage side by side in a list. All the slopes from one stage to the next form a table. The chain rule multiplies the tables, and any order of the products gives the same result:
+
+$$
+\underbrace{J_{13}}_{1 \times 100}\ \underbrace{J_{12}}_{100 \times 100}\cdots \underbrace{J_1}_{100 \times 100} .
+$$
+
+A table of $a \times b$ times one of $b \times c$ costs $abc$ multiplications. From the left, each product is a row times a table, and that is $1 \times 100 \times 100$. All twelve cost 120,000. From the right, you first multiply table by table, eleven times $100^3$. With the row at the end that makes 11,010,000.
+
+**Walking back means multiplying from the side of the result, and walking forwards means starting from the inputs.** The thin end wins.
+
+</Maths>
+
+<Animation title="Start at the thin end">
+
+<SceneBySlug slug="which-end-first" />
+
+| | From the result | From the inputs |
+|---|---:|---:|
+| 100 inputs, 1 result | **120,000** | 11,010,000 |
+| 1 input, 100 results | 11,010,000 | **120,000** |
+| 100 inputs, 100 results | 12,000,000 | 12,000,000 |
+
+In a real program most tables are full of zeros, because a step uses one or two lines and not a hundred. Then nobody writes the tables down. The order still decides.
+
+</Animation>
+
+<QuantUse title="Twelve vegas in the place of one">
+
+A bank has sold calls on the average of twelve month ends, the contract of lesson 15.1. So far we used one volatility for the whole year. A desk has a different one for each month. So the program has 14 inputs: the share, the rate and twelve volatilities.
+
+<SceneBySlug slug="all-slopes-at-once" />
+
+Bumps need 29 prices for the 14 slopes. The walk back needs the work of about 4. With 1,000 inputs it would be 2,001 against about 4 again.
+
+The twelve <Term id="vega">vegas</Term> tell more than their sum. The volatility of the first month moves all twelve prices in the average. The volatility of the last month moves only one. So the first vega is 5.1 and the last one less than 0.1.
+
+### Where else a single number depends on many
+
+- **The value of a whole book** is one number. It depends on every point of every curve and surface that the desk uses. For 1,000 inputs and 3 seconds per value, bumps take 100 minutes. By the count above, a walk back takes about 13 seconds.
+- **The error of a fit** is one number too (lesson 15.9). The search for the lowest point needs its slope in each parameter, again and again.
+- **The other way round:** one share price moves 500 options. That is one input and 500 results, so walk forwards.
+
+<InYourPapers>
+
+Does any fit in your code search for a lowest point? If you did not hand it the slopes, how does it get them? If it uses bumps, how large are they compared with the last digit of your data? And how could you find out whether a wrong slope has stopped the search too early?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Which hedge, and which direction?">
+
+<Compare title="The vega of the average">
+
+<Without>
+
+"We sold 10,000 of these options. The vega is 23.0 per 1.00 of volatility, so one point costs us 2,300. We buy options that end in a year until their vega is 2,300 per point. Then we are safe."
+
+</Without>
+
+<With>
+
+"The twelve vegas add up to 23.0, but 56% of it belongs to the first three months and about 2% to the last three. An option that ends in a year depends on all twelve months alike. If only the volatility of the last months rises, that hedge moves a lot and our option hardly at all. We buy mostly options that end within the first months."
+
+</With>
+
+</Compare>
+
+<Compare title="500 options on one share">
+
+<Without>
+
+"Walking back is the fast way, everybody says so. Our program prices 500 options in 0.1 seconds. We walk back from each of the 500 prices. By the count above that takes 157 seconds, so we can show new deltas every three minutes."
+
+</Without>
+
+<With>
+
+"There is one input and 500 results. One walk forwards takes 0.4 seconds and gives all 500 deltas. We show them every second."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a small machine for slopes">
+
+<ModelStep step="modelling">
+
+<Look at="trip-sheet-backwards" step={1}>
+
+We model the price of a contract as the last line of a program, and its Greeks as slopes of that line. The decision is which months of volatility to hedge, and whether one walk back can replace 28 more prices.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Every step has a slope at the value that it gets. For sums, products and exponentials this is always true. For $\max(v, 0)$ it fails at $v = 0$ only, and a path ends there with probability 0.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The slope of the average payoff is the average of the slopes. This is the condition of lesson 15.4. It holds for the call on the average, and it fails for a payoff with a jump. No program for slopes checks it for you.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility of each coming month is a fixed number that is known today. The slopes tell what happens if it is another one. They do not tell how likely that is.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{forwards:}\quad & \dot v_j = \sum_{i \to j} \frac{\partial v_j}{\partial v_i}\,\dot v_i \\
+\text{back:}\quad & \bar v_i = \sum_{i \to j} \bar v_j\,\frac{\partial v_j}{\partial v_i}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---|
+| $v_i$ | One line of the program | of that line | computed |
+| $\partial v_j/\partial v_i$ | Slope on an arrow | line $j$ per line $i$ | known for each kind of step |
+| $\dot v_j$ | Slope of line $j$ in the chosen input | line $j$ per input | 1 at the input itself |
+| $\bar v_i$ | Slope of the result in line $i$ | result per line $i$ | 1 at the result itself |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+First forwards, with dual numbers. The class says how a pair of value and slope is added, multiplied and so on. The function `one_path` knows nothing about slopes. It is written like any other formula.
+
+<PythonCell cell={cells.dual} />
+
+The numbers are those of the table: 1.0833, 32.4986 and 95.1229. It took three walks for three inputs.
+
+Now the walk back. A `Var` remembers its sources and the slopes on the arrows. All lines are kept on a list that is called the tape.
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=add}{\bar v_i = \sum_{i \to j}}\ \htmlData{term=bar}{\bar v_j}\;\htmlData{term=slope}{\frac{\partial v_j}{\partial v_i}}`,
+  ]}
+  terms={[
+    { id: 'add', label: 'Add up over all uses' },
+    { id: 'bar', label: 'Slope of the result in line j' },
+    { id: 'slope', label: 'Slope on the arrow' },
+  ]}
+  lines={[
+    { code: 'result.bar = 1.0' },
+    { code: 'for step in reversed(Var.tape):', term: 'bar' },
+    { code: '  for source, slope in step.made_from:', term: 'slope' },
+    { code: '    part = step.bar * slope', term: 'bar' },
+    { code: '    source.bar = source.bar + part', term: 'add' },
+  ]}
+/>
+
+<PythonCell cell={cells.tape} before={[cells.dual]} />
+
+The class was a page of work, and the function did not change at all. Read the table from the bottom: 1, then 13.8828 and 0.9512, up to the three inputs. (The program splits some of our lines in two, so it has more of them.)
+
+Now the contract with 14 inputs. Each line may hold 100,000 numbers, one for each path. An input is one number that moves all the paths, so its parts are added up.
+
+<PythonCell cell={cells.asian} before={[cells.dual, cells.tape]} />
+
+The sum of the twelve vegas is 23.02. In lesson 15.4 the vega for one common volatility was 23.01 ± 0.19, from a formula that we had to derive.
+
+There are 127 steps and 198 arrows. The walk back costs $2 \times 198 = 396$ products and sums, 3.1 times the program. **And look at the memory:** 60 MB for a small contract, because every line keeps its 100,000 values.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+What is the error of a slope that nobody bumped? We compare with the formula for this one path.
+
+<PythonCell cell={cells.check} before={[cells.dual, cells.tape, cells.asian]} />
+
+- **The bumps** have a best size, as in lesson 1.3. Larger ones are wrong because of the bend, smaller ones because of rounding. The best in this list is off by about $10^{-9}$.
+- **The walk back** has no such choice. Its error is zero, or a few units in the last digit.
+- **All fourteen slopes** of the average call agree with bumps on the same paths.
+- **The bet** has a delta of 0.0000. The true one is 0.1876.
+
+**The last line is no bug.** The program for the bet contains the step "1 if above 100, else 0". That step is flat, so its slope is 0. The walk back gives the exact slope of the program on these paths. It is the average of the slopes, and lesson 15.4 showed why this is not the slope of the average here.
+
+And the order of the tables, with numbers that do not depend on the machine:
+
+<PythonCell cell={cells.order} />
+
+The two results agree to the last digits. NumPy has a function that finds the cheapest order for you, `np.linalg.multi_dot`.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+One repair for the bet: replace the jump by a steep ramp from $100 - w$ to $100 + w$. Then each path near the strike reports a slope. How wide should the ramp be?
+
+<PythonCell cell={cells.sensitivity} before={[cells.dual]} />
+
+**The width decides everything here.** With $w = 0.1$ the range is ±0.018, since few paths end on the ramp. With $w = 30$ the range is tiny and the delta wrong, 0.136. Around $w = 3$ both errors are small. It is the choice of the bump again: the walk back has removed it from smooth programs, and the jump has brought it back.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A fit is where slopes are needed most often. Lesson 3.11 fitted a GARCH model by the largest likelihood. Its variance of each day is made from the day before, so the program is a chain of 750 days. The returns here are <strong>synthetic</strong>, made with the parameters 0.05, 0.10 and 0.85. You can load a file of your own.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.dual, cells.tape]} />
+
+- **Both searches find the same point.** Compare the two counts of runs. Without slopes the search needs about four times as many, because at each point it runs the program once more for each of the three parameters.
+- **For three parameters that is no gain.** By the count above, one run with a walk back costs about as much as four runs without. With 30 parameters it would be 31 runs against 4.
+- **The uncertainty** comes from the bend of the loss at its lowest point, found from slopes at neighbouring points. The true values lie inside the ranges.
+- **What the model leaves over:** the shocks have an average fourth power of 6.1, and a bell has 3. The ranges assume bells, so with these tails they are too narrow.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the slopes as slopes of the program.** They are exact up to rounding, for as many inputs as you like.
+
+**Do not trust them as Greeks before you have looked at the payoff.** A jump, a condition or a loop that stops early gives an exact slope of the wrong thing.
+
+**What I would do differently because of this:** I would write the price once, let the machine find the slopes, and compare two or three of them with bumps before each use of a new contract.
+
+<SaveModel id="15.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.10 Automatic differentiation" file="15-10-automatic-differentiation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Exact slopes of the wrong thing">
+
+**A jump.** Each path reports 0, or the slope beside the jump. Use the weights of lesson 15.4, which never touch the payoff, or a ramp.
+
+**A second slope at a kink.** Walk through the walk itself, and you get gammas. For a call each path then reports 0, because its slope is flat on both sides of the strike. The gamma sits at the kink. The mixture of lesson 15.4 repairs it: multiply the payoff by its weight first, then take the slope along the path.
+
+**A loop that stops early.** A program finds the square root of $a$ by repeating $y \leftarrow \frac12\left(y + \frac ay\right)$ until $y^2$ is close to $a$. Start it at $y = 2$ for $a = 4$. It stops at once, with the right result. But $y$ was never computed from $a$, so the slope is 0. The true slope is $\frac1{2\sqrt4} = 0.25$. The value had arrived, and the slope had not.
+
+<Look at="all-slopes-at-once" step={0}>
+
+**The memory is full.** A long simulation with many paths does not fit on the tape. The paths are independent, so take them in batches: walk back after each batch and average the slopes. Batches also give you a standard error, which a single walk over all paths does not.
+
+</Look>
+
+**The formula exists.** For one call in a simple model the derived formula is faster. The walk back pays when there are many inputs, or when the program changes every month.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Both ways by hand">
+
+A program computes $v = a + b$ and then $x = v\,b$, with $a = 2$ and $b = 3$. (a) Find the slope in $b$ by walking forwards. (b) Find both slopes by walking back.
+
+<Hint>
+
+$b$ is used in two lines.
+
+</Hint>
+
+<Solution>
+
+The values are $v = 5$ and $x = 15$.
+
+(a) $\dot a = 0$ and $\dot b = 1$. Then $\dot v = 1$, and $\dot x = \dot v\,b + v\,\dot b = 3 + 5 = 8$.
+
+(b) $\bar x = 1$. Then $\bar v = b = 3$. The line $x$ gives $b$ the part $v = 5$, and the line $v$ gives it the part $\bar v \times 1 = 3$. So $\bar b = 5 + 3 = 8$ and $\bar a = 3$. One walk, both slopes.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Which way, and how long?">
+
+One run of a program takes 2 seconds. A walk in either direction costs 3 more runs of time. How long do all slopes take, with the best walk and with bumps up and down, for (a) 400 inputs and 1 result, (b) 1 input and 300 results, (c) 20 inputs and 20 results?
+
+<Hint>
+
+Forwards you need one walk for each input, backwards one for each result. The bumps never care about the number of results.
+
+</Hint>
+
+<Solution>
+
+(a) Back: $2 \times (1 + 3) = 8$ seconds. Bumps: $2 \times 801 = 1{,}602$ seconds.
+
+(b) Forwards: 8 seconds. Bumps: $2 \times 3 = 6$ seconds, about the same, but with the error of a bump.
+
+(c) Twenty walks either way: $2 \times (1 + 60) = 122$ seconds. Bumps: $2 \times 41 = 82$ seconds. With as many results as inputs, bumps can be faster. The walks are then worth it only if you need the precision.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `slopes_back(steps)`. It gets the arrows of a program as a list and gives back the slope of the last line in every line. The sheet of the school trip is the first test. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Begin with a list of zeros and a 1 at the end. Go through the steps from the last to the first. What does each step hand to its sources?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The `+=` is the sum over all uses. With `=` in its place the trip still comes out right, because no line of it is used twice. The hidden check has a line that is.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A gamma of zero">
+
+You take a library for automatic differentiation and let it find the second slope of a simulated call price in the share price. It says 0.0000. The library is widely used. What has happened, and what do you do?
+
+<Hint>
+
+What does the first slope of one path look like as a function of $S$? Where is its slope?
+
+</Hint>
+
+<Solution>
+
+**What happened:** on one path the first slope is $e^{-rT}S_T/S$ above the strike and 0 below. The ratio $S_T/S$ does not depend on $S$. So on both sides the second slope is 0. The whole gamma sits in the jump of the first slope at the strike, and no path reports a jump. The library has done what it should.
+
+**What to do:** give it something continuous to differentiate. Multiply the payoff by its score $\frac{Z}{S\sigma\sqrt T}$ with $Z$ held fixed. The average of this is delta. Its slope along the path is a proper gamma, and the library may take it.
+
+**Or bump the first slope:** delta at $S + h$ minus delta at $S - h$, with the same random numbers, divided by $2h$. It is noisier, and you choose an $h$.
+
+A strong answer names a test: a gamma bump of the price with common random numbers, and the known 0.01876 of the simple model.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Less memory for more time">
+
+A program has 10,000 steps in time. The walk back needs the state after each step, and one state fills 10 MB. (a) How much memory does the plain walk back need? (b) Keep only every $k$-th state. When the walk back reaches a block, run the program forwards again from the state at its beginning and keep the states of this block for a moment. How many states are in memory at most? (c) Which $k$ is best, and what does the method cost in time?
+
+<Hint>
+
+There are $10{,}000/k$ kept states, and one block of $k$ states. Find the lowest point of the sum.
+
+</Hint>
+
+<Solution>
+
+(a) $10{,}000 \times 10$ MB = 100 GB.
+
+(b) About $\frac{10{,}000}k + k$ states.
+
+(c) The slope in $k$ is $-\frac{10{,}000}{k^2} + 1$. It is zero at $k = \sqrt{10{,}000} = 100$. Then 200 states are enough, which is 2 GB in the place of 100 GB.
+
+Each block is run forwards one more time, so the program runs twice in all. If a run with its walk back cost 4 units, it now costs about 5. **A quarter more time for a fiftieth of the memory.**
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A program is a chain of small steps.** The chain rule turns their slopes into the slope of the whole, without a bump.
+- **Forwards**, for example with dual numbers: one walk for each input.
+- **Back**: one walk for each result. All slopes of one price cost about 3 more prices, for 14 inputs or for 1,000. The memory must hold every line.
+- **It is the order of matrix products.** Start at the thin end.
+- **The slopes are those of the program.** At a jump, a kink's second slope or an early stop they are exact, and not what you want.
+
+This lesson builds on 0.5 (the chain rule for several inputs), 0.6 (tables), 12.3 (vega) and 15.4 (when the average of the slopes is the slope of the average). Lesson 15.9 needs such slopes for its fits.
+
+<FinishLesson id="15.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

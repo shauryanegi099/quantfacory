@@ -1,0 +1,650 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+If one outcome is random, why can a business built on thousands of them be predictable?
+
+</Question>
+
+<Intuition title="Luck cancels, the average stays">
+
+<SceneBySlug slug="coin-luck" />
+
+Flip a coin once and you know nothing about the result. Flip it ten thousand times and you know a lot: close to half will be heads.
+
+Nothing made the coin behave. Each flip is as free as the first. What changed is that lucky flips and unlucky flips started to cancel. With ten flips, two extra heads move the share of heads by 20 percentage points. With ten thousand flips, two extra heads move it by 0.02 percentage points.
+
+So there are two forces at work as you collect more. The *total* amount of luck grows, but slowly. The number you divide by grows faster. The <Term id="sample-average">average</Term> is the total divided by the count, so the luck in it fades.
+
+One warning before we start. The coin does not remember. After a run of heads, tails is not "due". The run is not paid back. It is drowned.
+
+</Intuition>
+
+<RealWorld title="A car insurer that never knows who will crash">
+
+<SceneBySlug slug="insurer" />
+
+Each policy has a 5% chance of one claim that costs 40,000, and a 95% chance of no claim. The <Term id="expected-value">expected value</Term> of the cost is
+
+$$
+0.05 \times 40{,}000 = 2{,}000 \text{ per policy.}
+$$
+
+How far from 2,000 is a single policy likely to be? Its <Term id="standard-deviation">standard deviation</Term> is
+
+$$
+40{,}000 \times \sqrt{0.05 \times 0.95} \approx 8{,}718.
+$$
+
+That is more than four times the expected cost. One policy tells you nothing: you will pay either 0 or 40,000, and never 2,000.
+
+Now average over many policies. The typical error of the average is called the <Term id="standard-error">standard error</Term>. We will prove below that it is 8,718 divided by the square root of the number of policies.
+
+| Policies | Typical error of the average cost | As a share of 2,000 |
+|---:|---:|---:|
+| 1 | 8,718 | 436% |
+| 100 | 872 | 44% |
+| 10,000 | 87 | 4.4% |
+| 100,000 | 28 | 1.4% |
+
+With 100,000 policies the insurer can set a price of a little over 2,000 plus costs and be almost sure of covering the claims. It still has no idea who will crash. It does not need one.
+
+</RealWorld>
+
+<Maths title="The theorem, and a proof you can follow">
+
+Write $X_1, X_2, X_3, \dots$ for the draws: the cost of policy 1, policy 2 and so on. Their average after $n$ draws is
+
+$$
+\bar X_n = \frac{1}{n}\,(X_1 + X_2 + \cdots + X_n).
+$$
+
+Here $n$ is the number of draws, and $\bar X_n$, read "X bar n", is the sample average. Write $\mu$ for the mean of one draw and $\sigma^2$ for its <Term id="variance">variance</Term>.
+
+<MissDial />
+
+The chart shows every average cost an insurer could end up with, and how likely each one is. You decide how large an error counts as a miss. The orange part is the chance of one. Add policies and watch it vanish. That is what the theorem says.
+
+<Statement kind="Theorem" name="The weak law of large numbers">
+
+Let $X_1, X_2, \dots$ be <Term id="iid">independent and identically distributed</Term> with a finite mean $\mu$. Then for every error $\varepsilon > 0$, however small,
+
+$$
+\mathbb P\bigl(|\bar X_n - \mu| \ge \varepsilon\bigr) \longrightarrow 0 \quad\text{as } n \to \infty.
+$$
+
+</Statement>
+
+In words: name any error you like. The chance of missing by that much shrinks to zero. This is <Term id="converge-in-probability">convergence in probability</Term>. The symbol $\mathbb P$ means "the probability that".
+
+<Statement kind="Theorem" name="The strong law of large numbers">
+
+Under the same conditions,
+
+$$
+\mathbb P\Bigl(\lim_{n\to\infty} \bar X_n = \mu\Bigr) = 1.
+$$
+
+</Statement>
+
+The difference is about *when*. The weak law looks at one large $n$ at a time and says that most averages are close to $\mu$ then. The strong law follows a single average for ever and says that it settles on $\mu$ and stays there, <Term id="almost-surely">almost surely</Term>.
+
+### Proof of the weak law, when the variance is finite
+
+<Derivation>
+
+<Step>
+
+**The average is centred in the right place.**
+
+$$
+\mathbb E[\bar X_n] = \frac1n\bigl(\mu + \mu + \cdots + \mu\bigr) = \mu
+$$
+
+<Why>
+
+$\mathbb E$ means "the expected value of". The expected value of a sum is the sum of the expected values, and a constant such as $1/n$ can be moved outside. This holds even when the draws depend on each other.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its variance shrinks.**
+
+$$
+\begin{aligned}
+\operatorname{Var}(\bar X_n) &= \frac{1}{n^2}\bigl(\sigma^2 + \sigma^2 + \cdots + \sigma^2\bigr) \\
+&= \frac{n\sigma^2}{n^2} = \frac{\sigma^2}{n}
+\end{aligned}
+$$
+
+<Why>
+
+Variance is measured in squared units, so moving $1/n$ outside turns it into $1/n^2$. The variance of a sum equals the sum of the variances *when the draws are independent*. If they move together, extra terms appear and this step fails. That failure is important. You will meet it at the end of the lesson.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A small variance leaves little room for large errors.** Chebyshev's inequality says that for any variable $Y$ with mean $m$,
+
+$$
+\mathbb P\bigl(|Y - m| \ge \varepsilon\bigr) \le \frac{\operatorname{Var}(Y)}{\varepsilon^2}.
+$$
+
+<Why>
+
+Look at $(Y-m)^2$. Whenever $Y$ misses by at least $\varepsilon$, this square is at least $\varepsilon^2$. So its average, which is the variance, is at least $\varepsilon^2$ times the probability of such a miss. Divide both sides by $\varepsilon^2$. Lesson 2.12 looks at this more closely.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put the pieces together.** Use $Y = \bar X_n$ and $m = \mu$:
+
+$$
+\mathbb P\bigl(|\bar X_n - \mu| \ge \varepsilon\bigr) \le \frac{\sigma^2}{n\,\varepsilon^2} \longrightarrow 0.
+$$
+
+<Why>
+
+$\sigma^2$ and $\varepsilon$ are fixed numbers. Only $n$ grows, and it is in the denominator. A probability cannot be negative, so it is squeezed between 0 and something that goes to 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Which condition buys what
+
+These two are often mixed up, so keep them apart.
+
+| You know | You get |
+|---|---|
+| Independent draws with a finite **mean** | The average converges to $\mu$. Nothing is said about how fast |
+| Also a finite **variance** | The typical error is $\sigma/\sqrt n$ |
+
+Our proof used the finite variance because it makes the argument short. The theorem holds without it, but the proof is longer. The square root is the part to remember: **to halve the error, take four times as many draws.**
+
+</Maths>
+
+<Animation title="Watch the averages find the mean">
+
+Each orange line is one running average. The number of draws grows to the right on a log scale, so every step across the picture multiplies the sample size.
+
+<SceneBySlug slug="running-averages" />
+
+</Animation>
+
+<QuantUse title="Pricing an option by simulating it">
+
+A <Term id="call">call option</Term> gives its owner the right to buy a stock at a fixed price, the <Term id="strike">strike</Term>, on a set date. If the stock ends at 120 and the strike is 100, the option pays 20. If the stock ends below 100, it pays nothing.
+
+A pricing quant on a derivatives desk has to put a number on that right today. One way uses only this lesson:
+
+1. Simulate one possible future price of the stock.
+2. Work out what the option would pay, and <Term id="discount-factor">discount</Term> it to today.
+3. Do this many times and take the average.
+
+The law of large numbers promises that the average closes in on the expected discounted payoff, and that is the option's price. This method is called <Term id="monte-carlo">Monte Carlo</Term>.
+
+<SceneBySlug slug="option-paths" />
+
+<Aside>
+
+**Two things to take on trust for now.** The recipe for simulating the stock comes from lesson 8.2. The reason the price is an average under special <Term id="risk-neutral">risk-neutral</Term> probabilities, called Q, and not under real-world ones, comes from lesson 10.2. Here we only need this: the price is an average, so this lesson applies to it.
+
+</Aside>
+
+Take a stock at 100, a strike of 100, an interest rate of 5%, a <Term id="volatility">volatility</Term> of 20% and one year to run. The exact price is 10.4506. One discounted payoff has a standard deviation of 14.72, which is larger than the price itself. So the size of the 95% error is $1.96 \times 14.72/\sqrt n$:
+
+| Paths | 95% error |
+|---:|---:|
+| 10,000 | ±0.29 |
+| 1,000,000 | ±0.029 |
+| 8,300,000 | ±0.01 |
+
+The last row is the working quant's problem. If options trade in steps of 0.01, plain simulation needs millions of paths for one price. Lesson 15.2 shows how to get there with far fewer.
+
+Now let 30 desks price the same option, each with its own random numbers.
+
+<PriceDial />
+
+<InYourPapers>
+
+Your papers average things too: a daily gap between two smiles, or a slope on many days. The same question decides whether they can work: how many *independent* observations are there? Your Gate 1 notes count only about ten monthly expiry cycles after the reform. Thousands of rows from ten months are not thousands of draws. The last practice problem shows how much that costs.
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same numbers, two different conclusions">
+
+<Compare title="Pricing">
+
+<Without>
+
+"The simulation says 10.62. The other desk is quoting 10.45. They are too cheap, so buy from them."
+
+</Without>
+
+<With>
+
+"The simulation says 10.62 ± 0.29. That cannot be told apart from 10.45. There is no trade here. And since half the error costs four times the paths, a trick that shrinks $\sigma$ is worth more than buying more computers."
+
+</With>
+
+</Compare>
+
+<Compare title="Forecasting returns">
+
+<Without>
+
+"This stock returned 8% a year for 25 years, so expect 8%. If you doubt it, look: that is more than 6,000 daily returns."
+
+</Without>
+
+<With>
+
+"At 20% volatility, the standard error after 25 years is $20\%/\sqrt{25} = 4$ percentage points. The 95% range runs from about 0% to 16%. Daily data does not narrow it, because only the length of the history matters for the average."
+
+</With>
+
+</Compare>
+
+Why does daily data not help? Use log returns, which add up. The sum of all daily log returns is the log of the last price over the first. Everything in between cancels. So the average return uses two prices, however many you collected.
+
+Volatility is different. It is built from the *size* of the moves, and every new move adds information.
+
+<HistoryDial />
+
+This is why quants trust volatility estimates far more than return estimates.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a full analysis of the Monte Carlo price">
+
+Every Python section in this course asks the same eight questions about a model. The code is here because the questions need it. Press **Run** on each cell. You can change anything, and **Reset** brings the original back.
+
+<ModelStep step="modelling">
+
+<Look at="option-paths" />
+
+We are modelling today's value of a one-year call. The decision is what price to quote, and how many paths to run before quoting it. Too few, and the quote is a guess. Too many, and the client has gone elsewhere.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The simulated draws are independent. A good random number generator is built for this.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The discounted payoff has a finite mean and variance. In this model it does.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The interest rate is known and stays at 5% for the year. Over one year this matters little.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The option can be hedged at no cost, which is what lets us use the probabilities Q. Real trading has fees and spreads.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatility is constant, and log returns are normal with no jumps. Real markets have calm months, wild months and crashes.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T &= S_0\, e^{(r - \sigma^2/2)\,T + \sigma\sqrt{T}\,Z} \\
+X &= e^{-rT}\max(S_T - K,\, 0) \\
+\hat C_n &= \frac1n \sum_{i=1}^n X_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$, $S_T$ | Stock price today, and at expiry | currency | 100, random |
+| $K$ | Strike | currency | 100 |
+| $r$ | Interest rate, continuously compounded | per year | 0.05 |
+| $\sigma$ | Volatility | per square root of a year | 0.20 |
+| $T$ | Time to expiry | years | 1 |
+| $Z$ | One standard normal draw | none | random |
+| $X$ | One discounted payoff | currency | random |
+| $\hat C_n$ | Our estimate of the price from $n$ paths | currency | the answer |
+
+In this section $\sigma$ is the volatility of the stock. The spread of one payoff, which played the part of $\sigma$ in the theorem, is written $\hat\sigma_X$. Here it is about 14.72.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`S_T = S_0\, e^{\,\htmlData{term=drift}{(r - \sigma^2/2)\,T}\; +\; \htmlData{term=random}{\sigma\sqrt{T}\,Z}}`,
+    String.raw`X = \htmlData{term=discount}{e^{-rT}}\,\htmlData{term=payoff}{\max(S_T - K,\,0)}`,
+    String.raw`\hat C_n = \htmlData{term=average}{\frac{1}{n}\sum_{i=1}^{n} X_i} \;\pm\; 1.96\,\htmlData{term=error}{\frac{\hat\sigma_X}{\sqrt n}}`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Drift' },
+    { id: 'random', label: 'Randomness' },
+    { id: 'discount', label: 'Discounting' },
+    { id: 'payoff', label: 'Payoff' },
+    { id: 'average', label: 'Average' },
+    { id: 'error', label: 'Standard error' },
+  ]}
+  lines={[
+    { code: 'drift  = (r - sigma**2 / 2) * T', term: 'drift' },
+    { code: 'random = sigma * np.sqrt(T) * Z', term: 'random' },
+    { code: 'S_T = S0 * np.exp(drift + random)' },
+    { code: '' },
+    { code: 'discount = np.exp(-r * T)', term: 'discount' },
+    { code: 'payoff = np.maximum(S_T - K, 0)', term: 'payoff' },
+    { code: 'X = discount * payoff' },
+    { code: '' },
+    { code: 'price = X.mean()', term: 'average' },
+    { code: 'standard_error = X.std(ddof=1) / np.sqrt(n)', term: 'error' },
+  ]}
+/>
+
+New to Python? `Z` is not one number. It is a list of 10,000 numbers held in an *array*, and `S0 * np.exp(...)` works on all of them at once. `ddof=1` divides by $n-1$ when it measures the spread, which corrects for having estimated the mean from the same data.
+
+<PythonCell cell={cells.price} />
+
+Change `seed` a few times. The price moves, and nearly always by less than the error it reports.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A price with no check is a rumour. Here are three: against the exact answer, against a case you can do in your head, and against the promise that 95% ranges hold the truth 95% of the time.
+
+<PythonCell cell={cells.check} before={[cells.price]} />
+
+The first check shows the error and not only the answer. An error of one or two standard errors is ordinary. Five would mean a bug.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Move each input across a sensible range and see what the price does. We use the same random draws every time, so that any difference comes from the input and not from luck.
+
+<PythonCell cell={cells.sensitivity} before={[cells.price]} />
+
+The strike has the largest swing, and time to expiry and volatility come next, almost level. But the strike and the expiry are written in the contract. Nobody has to guess them. **Volatility is the only large one you must estimate**, which is why option traders spend their days arguing about it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+So where does volatility come from? One source is past prices. This cell uses <strong>synthetic</strong> prices, made in the code so that we know the true answer. They are given fat tails on purpose. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.price, cells.sensitivity]} />
+
+Read the three lines slowly.
+
+- The average return comes with an error of several percentage points after 25 years. You could not tell a good stock from a poor one with that.
+- The volatility comes with an error of less than one point.
+- The last line is what the model fails to explain. A normal model expects a move beyond four standard deviations less than once in 25 years. The data has many more.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the simulation error.** It is known, it is printed beside the price, and more paths shrink it as far as you like.
+
+**Do not confuse it with the model error.** A million paths of the wrong model give a very precise wrong price. This model has no jumps and no changing volatility, so be most careful with options that pay only after a large move.
+
+**What I would do differently because of this:** never quote a simulated price without its range, and spend effort on the volatility estimate before spending it on more paths.
+
+<SaveModel id="2.13" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.13 The law of large numbers" file="2-13-law-of-large-numbers" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways it fails, and what each looks like">
+
+<SceneBySlug slug="failures" />
+
+<Look at="failures" step={0}>
+
+**There is no mean.** Cauchy draws have none, and their averages never settle. In practice, be suspicious whenever one observation changes the average by a lot, late in a large sample.
+
+</Look>
+
+<Look at="failures" step={1}>
+
+**The variance is infinite.** The average still converges, but slower than $1/\sqrt n$, and the error bars you compute are too small. It looks like a long calm stretch, then a jump, then another calm stretch.
+
+</Look>
+
+<Look at="failures" step={2}>
+
+**The draws are not independent.** One hailstorm hits every car in the city. Shared risk does not cancel, so the error stops shrinking at some level and stays there. It looks like a funnel that ends in a tube.
+
+</Look>
+
+<Look at="failures" step={3}>
+
+**The world changes halfway.** The law assumes every draw comes from the same distribution. If the rules of a market change in the middle of your sample, the average converges to a blend of two worlds and describes neither. It looks like a running average that was flat and then starts to slope.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.13" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The casino's patience">
+
+A bet of 1 on red in European roulette wins 1 with probability 18/37 and loses 1 otherwise. What is the casino's average profit per bet, and after how many bets does its 95% range stop including a loss?
+
+<Hint>
+
+For the casino, one bet pays $+1$ with probability 19/37 and $-1$ with probability 18/37. Find the mean and the standard deviation. Then ask when 1.96 standard errors equal the mean.
+
+</Hint>
+
+<Solution>
+
+The mean is $19/37 - 18/37 = 1/37 \approx 0.0270$ per bet.
+
+The result squared is always 1, so the variance is $1 - (1/37)^2 \approx 0.9993$ and the standard deviation is about 0.9996.
+
+The range excludes a loss once $1.96 \times 0.9996/\sqrt n < 0.0270$. So $\sqrt n > 72.5$, which gives $n \approx 5{,}255$ bets.
+
+A casino takes many times that number. A player who makes 50 bets in an evening cannot tell which way the edge points.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Buying accuracy">
+
+The discounted payoff of an option has a standard deviation of 25. You need a 95% error of ±0.05. How many paths do you need? A colleague finds a trick that halves the standard deviation. How many now?
+
+<Hint>
+
+Set $1.96\,\sigma/\sqrt n$ equal to the error you want and solve for $n$.
+
+</Hint>
+
+<Solution>
+
+$$
+n = \Bigl(\frac{1.96 \times 25}{0.05}\Bigr)^2 = 980^2 = 960{,}400
+$$
+
+With the trick, $\sigma$ is 12.5 and $n = 490^2 = 240{,}100$, a quarter of the work. Halving the spread is worth four times the computers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. How cautious is Chebyshev?">
+
+The insurer has 100,000 policies. Use Chebyshev's inequality to cap the probability that the average claim misses 2,000 by 100 or more. Then estimate the same probability by treating the average as normal. Why are the two answers so different?
+
+<Hint>
+
+The standard error is about 27.57. How many standard errors is 100?
+
+</Hint>
+
+<Solution>
+
+Chebyshev gives
+
+$$
+\frac{\sigma^2}{n\varepsilon^2} = \frac{76{,}000{,}000}{100{,}000 \times 100^2} = 0.076,
+$$
+
+so at most 7.6%.
+
+The normal estimate: 100 is $100/27.57 \approx 3.63$ standard errors, and a normal variable is further out than that with probability about 0.0003.
+
+Chebyshev must hold for every distribution with that variance, including very odd ones, so it is cautious. An average of 100,000 independent claims is very close to normal, by the central limit theorem in lesson 2.14, and using that fact gives a much sharper answer. Chebyshev proves the law. It is not how you size an error bar.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Write it yourself">
+
+Write `running_average(x)`, which turns a list of draws into the orange line from the animation. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.running} />
+
+<Hint>
+
+You need the sum of the first 1, 2, 3, … values, and the numbers 1, 2, 3, … to divide by. NumPy has `np.cumsum` for the first and `np.arange` for the second.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.running.solution} />
+
+`np.arange(1, len(x) + 1)` starts at 1, so the first value is divided by 1 and not by 0.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="5. How long until you believe it?">
+
+A strategy has a true average return of 10% a year above the risk-free rate, with 15% volatility. How many years of results do you need before its average is 1.96 standard errors above zero? What if you record returns every minute?
+
+<Hint>
+
+The standard error of a yearly average after $Y$ years is $\sigma/\sqrt Y$.
+
+</Hint>
+
+<Solution>
+
+We need $0.10 = 1.96 \times 0.15/\sqrt Y$. So
+
+$$
+Y = \Bigl(\frac{1.96 \times 0.15}{0.10}\Bigr)^2 \approx 8.6 \text{ years.}
+$$
+
+Recording every minute changes nothing for the average. It would only sharpen the volatility.
+
+A strong answer adds two things. The ratio $0.10/0.15 \approx 0.67$ is the Sharpe ratio, and in general $Y = (1.96/\text{Sharpe})^2$. And after 8.6 years only about half of such strategies would have passed the bar, because the measured average is as likely to fall below its true value as above it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. When draws share a storm">
+
+Now every pair of policies has a small correlation $\rho$. Show that the variance of the average is
+
+$$
+\operatorname{Var}(\bar X_n) = \sigma^2\Bigl(\frac1n + \frac{n-1}{n}\,\rho\Bigr).
+$$
+
+With $\rho = 0.01$, what is the smallest error the insurer can ever reach? How many independent policies is that worth?
+
+<Hint>
+
+The variance of a sum is the sum of all the variances plus the sum of all the covariances. There are $n(n-1)$ ordered pairs, and each has covariance $\rho\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\operatorname{Var}(\bar X_n) &= \frac{1}{n^2}\Bigl(n\sigma^2 + n(n-1)\rho\sigma^2\Bigr) \\
+&= \sigma^2\Bigl(\frac1n + \frac{n-1}{n}\rho\Bigr)
+\end{aligned}
+$$
+
+As $n \to \infty$ the first part vanishes and the second tends to $\rho$. The error stops at $\sigma\sqrt\rho = 8{,}718 \times 0.1 \approx 872$.
+
+That is exactly the error of 100 *independent* policies. A correlation of 1%, which you would never notice in a chart, makes a million policies worth no more than $1/\rho = 100$.
+
+This is the most useful problem in the lesson. Neighbouring days in a market resemble each other in the same way, so a thousand days can hold far fewer than a thousand days' worth of evidence.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.13" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The law:** $\bar X_n \to \mathbb E[X]$ for independent draws from one distribution with a finite mean.
+- **The error:** $\sigma/\sqrt n$, when the variance is finite. Half the error costs four times the draws.
+- **The habit:** never report an average without its range.
+- **The trap:** dependent draws. Count independent pieces of evidence, not rows.
+
+This lesson builds on 2.7 (heavy tails), 2.8 (independence and covariance) and 2.12 (Chebyshev). Next, 2.14 explains why the spread of the averages turns into a bell curve, which is where 1.96 comes from. Later, 3.1 turns the standard error into a general tool, 6.4 uses this law to add up squared moves of a random path, and 15.1 builds a full Monte Carlo pricer.
+
+<FinishLesson id="2.13" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

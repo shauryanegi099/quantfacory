@@ -1,0 +1,621 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Everybody wants a high average return for little risk. If everybody acts on this, what average return must each investment offer so that somebody is willing to hold it?
+
+</Question>
+
+<Intuition title="Worth more because it pays in poor years">
+
+In a wine valley nearly all income hangs on the harvest. Two workshops have stakes for sale. The barrel maker is busy after a good harvest. The nursery sells young vines, and is busy after a frost.
+
+<SceneBySlug slug="barrels-and-vines" />
+
+Both bring in 20 on average, and both swing between 10 and 30. If you looked at each of them alone, you would pay the same for both.
+
+People in the valley do not look at them alone. The nursery pays when money is short, so they pay *more* than 20 for it. The barrel maker adds to a year that is good anyway, so it must be cheap to find a buyer. **An investment is judged by what it does to everything else you own.** That was lesson 18.2. If everybody thinks like that, it shows in the prices.
+
+</Intuition>
+
+<RealWorld title="Two prices, computed by hand">
+
+A good, a normal and a poor harvest are equally likely. All numbers are made up, and cash earns nothing.
+
+| | Good | Normal | Poor | Average |
+|---|---:|---:|---:|---:|
+| Whole valley | 120 | 90 | 60 | 90 |
+| Barrel maker | 30 | 20 | 10 | 20 |
+| Vine nursery | 10 | 20 | 30 | 20 |
+
+The covariance of the barrel maker with the valley is $\frac13(30 \times 10 + 0 + 30 \times 10) = 200$. For the nursery it is $-200$. Suppose that people take off 0.01 for each unit of covariance.
+
+| | Price | Average return | Beta |
+|---|---:|---:|---:|
+| Whole valley | $90 - 0.01 \times 600 = 84$ | 7.1% | 1 |
+| Barrel maker | $20 - 0.01 \times 200 = 18$ | 11.1% | 1.56 |
+| Vine nursery | $20 + 0.01 \times 200 = 22$ | −9.1% | −1.27 |
+
+The last column is the slope of each return on the return of the whole valley. Multiply the 7.14% of the valley by it: $1.556 \times 7.14 = 11.1$ and $-1.273 \times 7.14 = -9.1$. **Beta times the return of the whole gives the return of each part.** It is the theorem of this lesson.
+
+</RealWorld>
+
+<Maths title="From demand to a line">
+
+### The assumptions
+
+The <Term id="capm">CAPM</Term> describes a market in balance. It needs all of these.
+
+1. There is one period, and everybody plans for the same one.
+2. Everybody wants a high average and a low variance, as in lesson 18.2.
+3. Everybody has the same averages and covariances in mind, and $\Sigma$ is positive definite.
+4. Cash can be lent and borrowed at one rate $r$, without limit. Short sales are allowed.
+5. There are no taxes and no trading costs. Assets can be cut into pieces of any size.
+6. No one is large enough to move a price.
+7. All risky assets that people own can be traded, and their number is fixed.
+
+None is true to the letter.
+
+### The derivation
+
+Investor $j$ has the money $W_j$ and the risk aversion $\gamma_j$. Write $e = \mu - r\mathbf 1$ for the averages above cash. Let $M$ be the value of all risky assets, and $w_M$ the share of each in it. This list is the <Term id="market-portfolio">market portfolio</Term>.
+
+<Statement kind="Theorem" name="CAPM">
+
+Under the assumptions above, prices at which all assets have an owner satisfy
+
+$$
+\begin{aligned}
+\mu_i - r &= \beta_i\,(\mu_M - r), \\
+\beta_i &= \frac{\operatorname{Cov}(R_i, R_M)}{\operatorname{Var}(R_M)}.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Demand.** Investor $j$ wants to hold the amounts
+
+$$
+\frac{W_j}{\gamma_j}\,\Sigma^{-1}e.
+$$
+
+<Why>
+
+This is the best portfolio of lesson 18.2 times the money of the investor. Assumptions 1 to 6 are used here, and assumption 7 in the next step.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Demand meets supply.** Add up all investors and set the sum equal to what there is:
+
+$$
+\Bigl(\sum_j \frac{W_j}{\gamma_j}\Bigr)\Sigma^{-1}e = M\,w_M.
+$$
+
+<Why>
+
+Everybody wants the same mix, because $\Sigma^{-1}e$ is the same list for all. So this mix must be the market portfolio. If it were not, some asset would be wanted too much or too little, and prices would move.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve for the averages.** With $\bar\gamma = M / \sum_j \frac{W_j}{\gamma_j}$,
+
+$$
+e = \bar\gamma\,\Sigma\,w_M, \quad\text{so}\quad e_i = \bar\gamma\operatorname{Cov}(R_i, R_M).
+$$
+
+<Why>
+
+Multiply by $\Sigma$. The entry $i$ of $\Sigma w_M$ is the covariance of asset $i$ with the market portfolio.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Remove $\bar\gamma$.** For the market itself, $\mu_M - r = \bar\gamma\operatorname{Var}(R_M)$. Divide the two lines.
+
+<Why>
+
+Multiply the last equation by $w_i$ and add up over all assets. This gives the average and the variance of the market.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Drawn as a picture, average return against <Term id="beta">beta</Term>, all assets lie on one straight line, the <Term id="security-market-line">security market line</Term>. It starts at cash and passes through the market at a beta of 1.
+
+### What beta means
+
+- **A slope.** It is the slope of a regression of the asset's return on the market's (lesson 3.6).
+- **A share of the risk.** $\operatorname{Var}(R_M) = \sum_i w_i\operatorname{Cov}(R_i, R_M)$. Divide by the variance: $\sum_i w_i\beta_i = 1$. So $w_i\beta_i$ is the part of the market's risk that asset $i$ brings in.
+
+The <Term id="own-risk">own risk</Term> of an asset, which the market does not explain, earns nothing. Whoever holds the market does not feel it.
+
+### Alpha, and how badly it is measured
+
+The distance from the line is the <Term id="alpha">alpha</Term>:
+
+$$
+\alpha_i = \mu_i - r - \beta_i(\mu_M - r).
+$$
+
+The theory says that it is zero for every asset. Measured from $T$ years of data it has the standard error
+
+$$
+\operatorname{se}(\hat\alpha) = \frac{\sigma_e}{\sqrt T}\sqrt{1 + \frac{\bar r_M^2}{s_M^2}},
+$$
+
+if the residuals are independent with one variance. Here $\sigma_e$ is the own risk a year. $\bar r_M$ and $s_M$ are the average and the spread of the market's return in one period of the data. For monthly data the root is close to 1. This is the error of the constant in a regression (lesson 3.5). As for any average, only years help.
+
+### What a test of the line can show
+
+<Statement kind="Theorem" name="Every best mix has its own line">
+
+Let $\Sigma$ be positive definite, and let $p$ be a portfolio whose average above cash, $e_p$, is not zero. Then $e_i = \beta_i^p\,e_p$ holds for all assets, with betas measured against $p$, **if and only if** $p$ is a multiple of $\Sigma^{-1}e$.
+
+</Statement>
+
+*Proof.* The betas are $\beta^p = \Sigma p / \sigma_p^2$. If $e = \beta^p e_p$, then $\Sigma p$ is a multiple of $e$, and $p$ is one of $\Sigma^{-1}e$. For the other direction let $p = k\,\Sigma^{-1}e$. Then $\Sigma p = ke$ and $\sigma_p^2 = k\,e_p$, so $\beta^p e_p = e$. $\square$
+
+The last equation also shows that $k$ has the sign of $e_p$. With $e_p > 0$, such a $p$ has the best ratio of all. With $e_p < 0$ it has the worst one, and the line holds all the same.
+
+The line is therefore a statement about one portfolio only: the market, which earns more than cash, is a best mix. Roll (1977) drew the conclusion. To test the CAPM you must know the *whole* market, with every asset in it. If you test with an index of some shares, you learn whether that index is a best mix of the assets you looked at.
+
+### Arbitrage pricing, first without residuals
+
+The <Term id="arbitrage-pricing">arbitrage pricing theory</Term> needs no utility and no market portfolio. It assumes a <Term id="factor-model">factor model</Term>: $K$ common influences $f$ with average 0 move all $n$ returns,
+
+$$
+R = \mu + Bf,
+$$
+
+and nothing else does. The row $i$ of $B$, which is $n \times K$, holds the <Term id="exposure">exposures</Term> of asset $i$.
+
+<Statement kind="Theorem" name="Arbitrage pricing, exact case">
+
+If $R = \mu + Bf$, cash can be lent and borrowed at $r$, short sales are free and there is no <Term id="arbitrage">arbitrage</Term>, then there are numbers $\lambda_1, \dots, \lambda_K$ with
+
+$$
+\mu_i - r = B_{i1}\lambda_1 + \dots + B_{iK}\lambda_K
+$$
+
+for all assets.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at portfolios without exposure.** Let $w$ be amounts with $B^\top w = 0$, paid with borrowed cash. Their profit is $w^\top e$, a sure number.
+
+<Why>
+
+$w^\top(R - r\mathbf 1) = w^\top e + w^\top Bf$, and the last term is zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A sure profit without money must be zero:** $w^\top e = 0$ for every such $w$.
+
+<Why>
+
+If it were positive, you would have an arbitrage. If it were negative, $-w$ would be one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $e = B\lambda$.**
+
+<Why>
+
+Project $e$ on the columns of $B$ (lesson 3.5): $e = B\lambda + w$, and the rest $w$ has $B^\top w = 0$. By the step before, $0 = w^\top e = w^\top w$. So the rest is zero.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Each $\lambda_k$ is a <Term id="factor-premium">factor premium</Term>: the average return above cash of a portfolio with exposure 1 to factor $k$ and none to the others.
+
+An example with two factors. Fund A has exposures $(1, 0)$ and earns 5% above cash. Fund B has $(0, 1)$ and earns 2%. Then a fund C with $(1, 1)$ must earn 7%. If it earns 6%, buy 100 of A and 100 of B, and sell 100 of C. No exposure is left, and you earn 1 for sure.
+
+### With residuals, only an approximation
+
+In reality each asset has a residual $\varepsilon_i$ of its own. If it has a volatility of 8% for A, B and C, the trade above earns 1 with a risk of $8\sqrt3 = 13.9$. That is no arbitrage.
+
+Let the residuals be uncorrelated with each other and with the factors, with variances $\sigma_i^2 > 0$ in the diagonal matrix $D$. Choose $\lambda$ so that $\alpha = e - B\lambda$ satisfies $B^\top D^{-1}\alpha = 0$. This is a weighted regression of $e$ on $B$. Then hold $w_i = \alpha_i/\sigma_i^2$. This portfolio has no exposure, its average is $\sum_i \alpha_i^2/\sigma_i^2$, and so is its variance. Its ratio is the root of that number. So:
+
+$$
+\text{no ratio above } S \;\Longrightarrow\; \sum_{i=1}^n \frac{\alpha_i^2}{\sigma_i^2} \le S^2.
+$$
+
+**The bound does not grow with $n$.** Take $S = 1$ and an own risk of 20% for all. An alpha of 5% contributes $(5/20)^2 = 1/16$. So at most 16 assets can be that far from the line, whether there are 100 of them or 5,000. Most must be close to it. For *one* asset the theory promises little.
+
+| | CAPM | Arbitrage pricing |
+|---|---|---|
+| Rests on | Everybody holds the best mix | Few factors move all returns |
+| Which factors? | One, the market | It does not say |
+| The premium | $\bar\gamma\operatorname{Var}(R_M)$, positive | Any sign |
+| Holds | For every asset | Exactly without residuals. With them only nearly, for most assets |
+
+</Maths>
+
+<Animation title="Trading until every piece has an owner">
+
+The theorem describes the end of a process. Here is one that ends there. Four made-up funds are all there is to own, and everybody has the same information.
+
+<SceneBySlug slug="prices-find-the-line" />
+
+In Explore, let the metals move with the shares, and watch the dot travel along the line. Metals and shares have nearly the same volatility. Volatility alone does not tell you where the dot ends.
+
+</Animation>
+
+<QuantUse title="Judging a fund, pricing a plan">
+
+**Whoever pays a fund manager** wants to know what the manager adds. A fund with a beta of 1.4 beats the market in good years without any skill. Alpha takes this part away. What is left has an error bar.
+
+<SceneBySlug slug="alpha-and-its-error" />
+
+**A firm that weighs a new plant** needs a rate at which to discount its income. The CAPM gives one: cash plus beta times the premium of the market. The beta is that of the *plant*, not that of the firm. The weak point is the premium. With a volatility of 16% it has a standard error of 2.3 points, even after 50 years.
+
+**A trader who believes in an alpha** sells the market short, beta times the size of the position. Then the market's moves drop out, and the alpha is left together with the own risk.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two judgements that beta turns round">
+
+<Compare title="An offer for the nursery">
+
+<Without>
+
+"A family lives from its vineyard and holds a stake in the nursery. Somebody offers 20 for it, exactly what it brings on average. The barrel maker brings the same and costs 18. So 20 is a good offer, and the family accepts."
+
+</Without>
+
+<With>
+
+"The stake pays 30 in the years when the vineyard brings least. For this family it is worth 22, and 20 is too little. The buyer comes from a city that does not depend on wine. For the buyer the stake is no protection, so its own swing is all that counts there. The same paper has two values, because the two owners hold different things beside it."
+
+</With>
+
+</Compare>
+
+<Compare title="Five good years">
+
+<Without>
+
+"The fund earned 9.5% a year for five years, and the market 7%. That is 2.5% of skill every year. A fee of 1.5% is well spent."
+
+</Without>
+
+<With>
+
+"Cash earned 2% and the fund has a beta of 1.4. So the line asks for $2 + 1.4 \times 5 = 9\%$. The alpha is 0.5%, less than the fee. With an own risk of 8% its standard error is 3.6 points. Five years cannot tell this manager from one without skill, and an index fund with 40% borrowed money would have earned nearly the same."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a market that obeys, and one that seems not to">
+
+<ModelStep step="modelling">
+
+<Look at="prices-find-the-line" step={0} />
+
+We are modelling the average return that each asset must offer. The decision is whether a fund has earned more than its risk explains, and so whether to pay for it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Everybody has the same beliefs and holds the best mix.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+We can see the whole market. People also own homes, small firms and their own future wages.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Betas stay constant over the years of data.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+What all investors hold together is what there is.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\beta &= \frac{\Sigma w_M}{w_M^\top\Sigma\,w_M} \\[4pt]
+\mu - r\mathbf 1 &= \beta\,\bar\gamma\,w_M^\top\Sigma\,w_M
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $w_M$ | Share of each asset in the market | none | 5% to 45% |
+| $\Sigma$ | Covariances | %² a year | made up |
+| $\bar\gamma$ | Risk aversion of all together | none | 4 |
+| $\beta$ | Slope on the market | none | 0.21 to 1.60 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`c = \htmlData{term=cov}{\Sigma\,w_M}`,
+    String.raw`\beta = \frac{c}{\htmlData{term=var}{w_M^\top c}}`,
+    String.raw`\htmlData{term=premium}{\mu_M - r} = \bar\gamma\,w_M^\top c`,
+    String.raw`\mu - r\mathbf 1 = \htmlData{term=line}{\beta\,(\mu_M - r)}`,
+  ]}
+  terms={[
+    { id: 'cov', label: 'Covariance of each asset with the market' },
+    { id: 'var', label: 'Variance of the market' },
+    { id: 'premium', label: 'What the market earns above cash' },
+    { id: 'line', label: 'The security market line' },
+  ]}
+  lines={[
+    { code: 'c = cov @ supply', term: 'cov' },
+    { code: 'variance = supply @ c', term: 'var' },
+    { code: 'beta = c / variance' },
+    { code: 'premium = aversion * variance / 100', term: 'premium' },
+    { code: 'excess = beta * premium', term: 'line' },
+  ]}
+/>
+
+<PythonCell cell={cells.market} />
+
+Metals swing nearly as much as shares. They carry 1% of the risk of the whole and earn 1% above cash.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Five investors with different wealth and different risk aversion now choose their portfolios, each alone. Do they together want exactly what there is?
+
+<PythonCell cell={cells.check} before={[cells.market]} />
+
+They do. The slopes of a regression agree with the exact betas, and no mix has a better ratio than the market itself.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The market in this example obeys the line perfectly. What does a researcher see who measures it with something else?
+
+<PythonCell cell={cells.sensitivity} before={[cells.market]} />
+
+**Alphas appear out of nothing.** With an index of shares as the "market", bonds, property and metals all seem to earn about half a point too much. With equal weights the errors reach 1.7 points. No amount of data removes them, because they are not noise.
+
+The other input is the risk aversion of the crowd. It sets the steepness of the line. Twice the aversion means twice the premium for every fund.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now with noise: twenty years of <strong>synthetic</strong> monthly returns for forty funds without any alpha.
+
+<PythonCell cell={cells.fit} />
+
+- **With the right market** the measured alphas run from −5.6% to 3.7%. All true ones are zero. Two of forty lie beyond two standard errors, and that is what chance gives.
+- **With the wrong market** they run from −4.7% to 7.9%, and four of forty stand out. Here true errors of up to about 3.5 points are hidden in the noise. Twenty years are not enough to tell the two cases apart with certainty.
+- **What the model fails to explain** is in the last lines of each block. The residuals of two funds are correlated, with a middle size of 0.37 where chance alone gives 0.04. The CAPM is exactly true in these data, and still one factor does not describe how funds *move* together. A claim about averages and a claim about movements are two different things. Lesson 18.4 deals with the second.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the logic:** a price depends on what an asset does to the whole, and own risk that can be mixed away earns nothing in such a market.
+
+**Do not trust a measured alpha** without its error bar, or without asking what was used as the market.
+
+**What I would do differently because of this:** before I praise or blame a fund, I compute its beta, take that part out, and write the standard error beside the rest.
+
+<SaveModel id="18.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.3 CAPM and arbitrage pricing" file="18-3-capm-apt" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the evidence can and cannot say">
+
+**A review of the tests.** Fama and French (2004) call the record of the model in tests poor, and too poor for the way it is used in practice. They leave two explanations open: the theory may fail, or the tests may use poor stand-ins for the market. In the second case most uses suffer too, because they rely on the same stand-ins. By Roll's argument, a test with a stand-in cannot tell the two apart.
+
+<Look at="alpha-and-its-error" step={2}>
+
+**A wrong market gives firm wrong answers.** As the years pass, the bars get shorter and settle in the wrong place. A small standard error says nothing about whether you measured against the right thing.
+
+</Look>
+
+**Arbitrage pricing keeps its secret.** It does not tell you what the factors are, or how many. If you try enough of them, some will seem to earn a premium by luck.
+
+**No cash at one rate.** If borrowing is dear or forbidden, the line can still exist, but it need not start at the rate of cash. Problem 5 shows where it starts.
+
+**Limits on short sales.** Then people with a high opinion of an asset hold it, and those with a low opinion cannot act on theirs. The price need not show the average belief any more.
+
+**Betas that move.** A firm that borrows more usually gets a higher beta. Ten years of data then mix the old firm with the new one.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. From beta to a price">
+
+Cash earns 2% and the market 6% on average. An asset pays 108 on average in a year. What is its price if its beta is 1.5? And if its beta is 0.5?
+
+<Hint>
+
+First the average return from the line. Then divide.
+
+</Hint>
+
+<Solution>
+
+With a beta of 1.5 the return must be $2 + 1.5 \times 4 = 8\%$. The price is $108/1.08 = 100$.
+
+With 0.5 it must be 4%, and the price is $108/1.04 = 103.85$. The same average payment is worth more if it moves less with the market.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Who carries the risk?">
+
+A market has two assets. A makes up 60% of the value and has a beta of 1.4. Find the beta of B, and the share of the market's risk that each brings in.
+
+<Hint>
+
+The betas, weighted by value, add up to 1.
+
+</Hint>
+
+<Solution>
+
+$0.6 \times 1.4 + 0.4\,\beta_B = 1$, so $\beta_B = 0.4$.
+
+A carries 84% of the risk with 60% of the value, and B 16% with 40%. In a market not every asset can have a beta above 1.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `alpha_beta(fund, market)` for monthly returns above cash. It gives back alpha a year, beta, and the ordinary standard error of alpha. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Build a matrix with a column of ones and a column with the market. The variance of the constant is the first diagonal entry of $s^2(X^\top X)^{-1}$, where $s^2$ divides by $n - 2$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+In the example the true alpha is $12 \times 0.1 = 1.2\%$ a year. The measured one is −0.4%, with an error of 2.3 points. After ten years even the sign is open.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Why buy what loses on average?">
+
+An asset has an average return below cash. A colleague says that nobody can want it, so its price must be wrong. What do you answer? What would you check?
+
+<Hint>
+
+Think of the nursery, and of an insurance policy.
+
+</Hint>
+
+<Solution>
+
+**It can be right.** The line allows an average below cash if the beta is negative. Such an asset pays when the rest of the portfolio does badly. Holders accept a loss on average, because the asset lowers the risk of the whole. An insurance policy has a negative average return for the same reason.
+
+**What to check.** Is the beta really negative, and does it stay so in bad times? How large is the standard error of the average, or is this just a poor sample? Compared with which market? And would a smaller position in everything else reduce the risk more cheaply? For somebody who does *not* own the rest, the asset has no such use.
+
+A strong answer adds that "wrong price" needs a model of what is right, and that every test is a test of both together.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A line without cash">
+
+Suppose there is no cash. Let $p$ be a mix on the frontier of lesson 18.2, but not the safest one. Show that there is a number $z$ with $\mu_i = z + \beta_i(\mu_p - z)$ for all assets, with betas measured against $p$. What does $z$ mean?
+
+<Hint>
+
+On the frontier $\Sigma p = \lambda\mathbf 1 + \kappa\mu$. Read off entry $i$, and then multiply by $p$.
+
+</Hint>
+
+<Solution>
+
+Entry $i$ says $\operatorname{Cov}(R_i, R_p) = \lambda + \kappa\mu_i$. Multiplying by $p$ gives $\sigma_p^2 = \lambda + \kappa\mu_p$. For $p$ not the safest mix, $\kappa \ne 0$. Set $z = -\lambda/\kappa$. Then
+
+$$
+\beta_i = \frac{\kappa(\mu_i - z)}{\kappa(\mu_p - z)} = \frac{\mu_i - z}{\mu_p - z},
+$$
+
+which is the line. The division is allowed because $\sigma_p^2 = \kappa(\mu_p - z) > 0$.
+
+$z$ is the average return of every portfolio without cash that is uncorrelated with $p$. It takes the place of the rate of cash.
+
+The result holds for *every* such $p$. So a perfect straight line in the data shows only that the chosen portfolio lies on the frontier.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **If everybody holds the best mix, that mix is the market.** Then average returns above cash are beta times the premium of the market.
+- **Beta** is a slope, and weight times beta is a share of the risk. Own risk earns nothing in this theory.
+- **Alpha** is the distance from the line. Its standard error is own risk over the root of the years, and it is large.
+- **Roll:** the line holds for a portfolio that beats cash exactly if it is a best mix. The true market cannot be seen in full.
+- **Arbitrage pricing** needs factors instead of utility. It is exact without residuals. With them it nearly holds for most assets, and not for each.
+
+This lesson builds on 18.2 (the best mix), 3.6 (alpha and beta) and 9.4 (no arbitrage). Next, 18.4 uses several factors to describe how a whole portfolio moves.
+
+<FinishLesson id="18.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

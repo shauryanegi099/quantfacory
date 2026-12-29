@@ -1,0 +1,598 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The copy of an option is perfect if you trade at every moment. You trade once a day. By how much do you miss, and is that a cost?
+
+</Question>
+
+<Intuition title="A hundred small mistakes">
+
+<SceneBySlug slug="one-look-or-each-box" />
+
+Look at the cone of lines. Every single guess in it is bad. The total is good, because some guesses are too high and others too low.
+
+Two things decide how good. Small parts make **each error small**. Many parts let the **errors cancel**. And there is something the picture does not have: a slope. Nobody in it is wrong in one direction all the time.
+
+Somebody who hedges an option at separate dates does the same work. Between two dates the shares do not fit the option any more, and this leaves a small gain or a small loss. The whole life of the option is a sum of such pieces.
+
+So the first thing to ask about a <Term id="hedging-error">hedging error</Term> is not "how much does it cost?" but "how wide is it?"
+
+</Intuition>
+
+<RealWorld title="When to stop weighing">
+
+The movers of the animation, in numbers. The household weighs 4,000 kg, and each guess is typically off by 20%. A look at one part takes half a minute.
+
+| Parts | Off by, for one part | Off by, for the total | Time |
+|---:|---:|---:|---:|
+| 1 | 800 kg | 800 kg | half a minute |
+| 4 | 200 kg | 400 kg | 2 minutes |
+| 100 | 8 kg | 80 kg | 50 minutes |
+| 400 | 2 kg | 40 kg | 200 minutes |
+
+From the first row to the second, one and a half minutes save 400 kg. From the third to the fourth, two and a half hours save 40.
+
+Nobody would look at every teaspoon. Where to stop depends on what an hour costs and what a wrong truck costs. It does not depend on a wish to be exact.
+
+And one mistake would not go away with more parts: somebody who believes that every box is 10% heavier than it is. Such an error has a direction. We will meet it as a wrong volatility.
+
+</RealWorld>
+
+<Maths title="The width of what is left">
+
+You sell a European call or put at its Black-Scholes price. At $n$ evenly spaced dates, $\Delta t = T/n$ apart, you set the number of shares to the delta. In between you do nothing. The error $\varepsilon_n$ is what is in the account at expiry after the payoff, in money of today.
+
+### One step
+
+Lesson 12.2 has the result of one hedged step. Write the move of the share as $\sigma\sqrt{\Delta t}\,Z$ with a standard normal $Z$. For the seller of the option the main term is
+
+$$
+e = \tfrac12\,\Gamma S^2\sigma^2\Delta t\,\bigl(1 - Z^2\bigr) .
+$$
+
+It has the average 0, because $\mathbb E[Z^2] = 1$. Its variance is $\frac12\,(\Gamma S^2)^2\sigma^4\,\Delta t^2$, because $Z^2$ has the variance 2.
+
+One long step instead of four short ones makes the single error *four* times as large, and not twice. That is why the length of the steps matters at all.
+
+### All steps together
+
+<Statement kind="Theorem" name="The hedging error of n dates">
+
+Let the share follow the Black-Scholes model with the same constant $\sigma$ that is in the option's price. Let there be no dividends and no fees, and one rate $r$ for lending and borrowing.
+
+1. Under $\mathbb Q$, $\mathbb E^{\mathbb Q}[\varepsilon_n] = 0$ for every $n$. If the share grows with another constant rate $\mu$, the average is not exactly zero. It vanishes like $1/n$.
+2. For large $n$,
+
+$$
+\begin{aligned}
+&\operatorname{Var}^{\mathbb Q}(\varepsilon_n) \\
+&\quad\approx \frac{\sigma^4T}{2n}\int_0^T\mathbb E^{\mathbb Q}\Bigl[\bigl(e^{-rt}S_t^2\Gamma_t\bigr)^2\Bigr]dt .
+\end{aligned}
+$$
+
+3. For large $n$, a strike near the forward price and small $\sigma\sqrt T$, this is about
+
+$$
+\operatorname{SD}(\varepsilon_n) \approx \sqrt{\frac\pi4}\;\frac{\sigma\,\mathcal V}{\sqrt n} ,
+$$
+
+with the vega $\mathcal V$ of the option at the start.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The average is zero, step by step.** Between two dates you hold fixed shares and cash, and you owe one option. All three, discounted, have no drift under $\mathbb Q$.
+
+<Why>
+
+This is what $\mathbb Q$ is made for (lesson 11.3). The number of shares is fixed at the start of the step, so nobody looks ahead. Each step has the average 0, given all that came before.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With another growth rate a little is left.** The average of one step is then about $-\frac12(\mu-r)^2S^2\Gamma\,\Delta t^2$. There are $T/\Delta t$ steps, so the sum is of the size $1/n$.
+
+<Why>
+
+Each share that the seller holds too few misses $(\mu-r)S$ per year on average. At a time $s$ after the last trade, the missing shares are on average worth $(\mu-r)S^2\Gamma s$. (Use Itô's lemma for $S\,V_S$ and the slope of the Black-Scholes equation in $S$.) Multiply by $\mu-r$, add up over $s$ from 0 to $\Delta t$, and use that the average of $S^2\Gamma$ stays finite until expiry.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So under $\mathbb Q$ the variances add.** There is no term between two different steps.
+
+<Why>
+
+Take an earlier error and a later one. Given the past, the later one has the average 0. So the average of their product is 0 as well (the <Term id="tower-property">tower property</Term>).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the main terms.** Each step gives $\frac12\sigma^4\Delta t^2\,\mathbb E^{\mathbb Q}[(e^{-rt}S_t^2\Gamma_t)^2]$. One factor $\Delta t$ belongs to the integral, and the other one is $T/n$.
+
+<Why>
+
+A sum of values times $\Delta t$ is an integral for small $\Delta t$ (lesson 0.4). The integral is finite for calls and puts.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At the strike the integral can be done.** The average of the square is about $\dfrac{S^2}{2\pi\sigma^2\sqrt{T^2 - t^2}}$.
+
+<Why>
+
+$S^2\Gamma = S\varphi(d_1)/(\sigma\sqrt{T-t})$. At time $t$ the number $d_1$ is about normal with mean 0 and variance $t/(T-t)$. For such a variable $\mathbb E[\varphi(d_1)^2] = \frac1{2\pi}\sqrt{\frac{T-t}{T+t}}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rest is an angle.** $\displaystyle\int_0^T\frac{dt}{\sqrt{T^2-t^2}} = \frac\pi2$, so the variance is about $\dfrac{\sigma^2S^2T}{8n}$. With $\mathcal V \approx S\sqrt{T/2\pi}$ this is $\dfrac\pi4\cdot\dfrac{\sigma^2\mathcal V^2}{n}$.
+
+<Why>
+
+The integral is $\arcsin(t/T)$ between 0 and 1. The vega at the strike is $S\varphi(d_1)\sqrt T$ with $\varphi(d_1) \approx 1/\sqrt{2\pi}$ (lesson 12.3).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the call of module 11, $\sigma\mathcal V = 7.50$, and the rule says $6.65/\sqrt n$:
+
+| Dates in a year | Rule | Simulated |
+|---|---:|---:|
+| 4 | 3.33 | 3.05 |
+| 12 | 1.92 | 1.82 |
+| 52 | 0.92 | 0.90 |
+| 252 | 0.42 | 0.41 |
+
+The rule keeps only the leading term for many dates. With four it is 9% too high. It also needs a strike near the forward price: for strike 80 the error is a third larger than the rule says, and for strike 140 it is larger by more than half.
+
+The premium is 10.45. So with daily trading, one typical error is 4% of it.
+
+### Not a fee
+
+An error with the average zero is not a cost. You cannot find it in the yearly result of a large desk as a loss, only as a spread. Compared to the size of the business it gets smaller as contracts on other, independent shares are added.
+
+What *is* a cost is trading. Let each trade cost the part $c$ of the amount traded.
+
+<Statement kind="Theorem" name="The fees of n dates">
+
+Under the same conditions, apart from the fee, and for an option whose gamma has one sign, the average under $\mathbb Q$ of the discounted fees after the first purchase is for large $n$ about
+
+$$
+c\,\sqrt{\frac2\pi}\;\mathcal V\,\sqrt{\frac nT} .
+$$
+
+</Statement>
+
+At each date you trade about $\Gamma S\sigma\sqrt{\Delta t}\,\lvert Z\rvert$ shares, worth $S$ each, and $\mathbb E\lvert Z\rvert = \sqrt{2/\pi}$. The average of the discounted $S^2\Gamma$ is the same at all times (lesson 12.3), so $n$ dates cost $n$ times the first one. Put $S^2\Gamma = \mathcal V/(\sigma T)$ in, and you have the rule.
+
+The error falls with $\sqrt n$. The fees grow with $\sqrt n$. More trading does not end the problem, it changes one trouble into the other.
+
+</Maths>
+
+<Animation title="Try it by hand">
+
+You have sold 100 calls, and you may trade on four dates. First watch what happens to somebody who bought the right number of shares on day one and then forgot about them.
+
+<SceneBySlug slug="hedge-by-hand" />
+
+Now play. In **Explore**, press *New random paths* and pull the time back to the start. Choose your shares for the first quarter, move to month 3, look at the price, choose again. You only see the price up to the day on which you stand. Can you beat the rule with four dates? And can you do it three times in a row?
+
+You will win some rounds. A hand that keeps its shares after a fall wins when the price comes back, and loses heavily when it does not. The rule has no opinion, and its results lie closer together.
+
+</Animation>
+
+<QuantUse title="How often should you trade?">
+
+<SceneBySlug slug="fees-against-error" />
+
+Suppose you want to cover the average fees and $k$ typical errors. The sum has the form $A\sqrt n + B/\sqrt n$, and it is smallest where the two parts are equal. For a strike near the forward price,
+
+$$
+n^* \approx 1.11\,k\,\frac{\sigma\sqrt T}{c} .
+$$
+
+The vega has cancelled. The size of the option does not matter, only the volatility over its life against the fee. For the call of the lesson and $k = 1$:
+
+| Fee | Best number of trades | That is | Sum per call |
+|---:|---:|---|---:|
+| 0.02% | 1,111 | four or five times a day | 0.40 |
+| 0.05% | 444 | nearly twice a day | 0.63 |
+| 0.1% | 222 | nearly every day | 0.89 |
+| 0.5% | 44 | a little less than once a week | 2.00 |
+
+(The sum leaves out the first purchase, which costs the same at every rhythm.)
+
+**The valley is flat.** Half or twice the best number costs only 6% more. So do not search for the third digit, and be suspicious of anybody who has found it.
+
+**A book changes the answer.** For 100 options on shares that move independently, the errors add up like the movers' guesses, to 10 times one error. The fees add up to 100 times. So a large and varied book cares less about the error and may trade less often: its $k$ is smaller.
+
+**A clock is not the best trigger.** A <Term id="hedging-band">hedging band</Term> trades only when the shares are off by more than, say, 0.03 per call. On quiet days it saves the fee. The Python part compares the two.
+
+<InYourPapers>
+
+Suppose a reader of Paper 1 asks whether a gap between implied and realised volatility could have been *earned* by somebody. What would that person have to do each day, and with what error for one contract? How many contracts would it take until a gap of one point stands out from this error? And which fees, on which date, would you have to know before you answer?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What to charge for, and what not">
+
+<Compare title="The hedge lost 0.60">
+
+<Without>
+
+"We sold a one-year call and hedged it every week. The hedge ended 0.60 short. So hedging costs 0.60, and we add that to the next price."
+
+</Without>
+
+<With>
+
+"With 52 dates the typical error is 0.92, up or down. A loss of 0.60 is an ordinary result, and next time it may be a gain. I add nothing for it. What I do add is the fees: 0.22 for the trades and 0.06 for the first purchase, on average and every time."
+
+</With>
+
+</Compare>
+
+<Compare title="Four times as often">
+
+<Without>
+
+"The error halves if we trade four times a day and not once. Accuracy is good. Let us do it."
+
+</Without>
+
+<With>
+
+"With a fee of 0.1%, the error falls from 0.42 to 0.21. The fees rise from 0.48 to 0.95. The sum goes from 0.9 to 1.2. We stay with once a day, and we ask for a lower fee."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: copy one call, five thousand times">
+
+<ModelStep step="modelling">
+
+<Look at="one-look-or-each-box" step={1} />
+
+We are modelling the result of a seller who copies an option with trades at separate dates. The decision is how often to trade, and how much money to ask for and to set aside.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The seller can always trade at the closing price, in any size. For a liquid share and a small book.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Fees are a fixed part of the amount. Large trades also move the price against you.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Daily moves are normal. The fit replaces them with measured ones.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The seller knows the volatility, and it is constant. If it is wrong, the error gets a direction, and more dates do not help.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\operatorname{SD}(\varepsilon_n) &\approx \sqrt{\tfrac\pi4}\;\frac{\sigma\,\mathcal V}{\sqrt n} \\
+\text{fees} &\approx c\,\sqrt{\tfrac2\pi}\;\mathcal V\sqrt{\tfrac nT}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\varepsilon_n$ | Error of the hedge | money of today | average 0 |
+| $n$ | Trading dates | number | 4 to 252 |
+| $\mathcal V$ | Vega at the start | money per 1.00 | 37.52 |
+| $\sigma$ | Volatility | per root of a year | 0.20 |
+| $c$ | Fee | part of the amount | 0.001 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\varepsilon = \htmlData{term=premium}{V_0} + \sum_i \htmlData{term=held}{\Delta_i}\,\htmlData{term=move}{\bigl(\tilde S_{i+1} - \tilde S_i\bigr)} - \htmlData{term=payoff}{\widetilde{\text{payoff}}}`,
+  ]}
+  terms={[
+    { id: 'premium', label: 'Premium received' },
+    { id: 'held', label: 'Shares held in step i' },
+    { id: 'move', label: 'Move of the discounted price' },
+    { id: 'payoff', label: 'Payoff, discounted' },
+  ]}
+  lines={[
+    { code: 'result = premium', term: 'premium' },
+    { code: 'for i in range(n):' },
+    { code: '    held = delta[i]', term: 'held' },
+    { code: '    step = S[i + 1] - S[i]', term: 'move' },
+    { code: '    result += held * step' },
+    { code: 'result -= payoff', term: 'payoff' },
+  ]}
+/>
+
+A hedge needs the delta on each day and at each price. The cell builds a table of values from the end: the value today is the average of tomorrow's values under $\mathbb Q$, and `chance @ V` takes this average for all prices at once. The delta is the slope of each row.
+
+With discounted prices, marked by a tilde above, the bank account needs no line of its own.
+
+<PythonCell cell={cells.rhythm} />
+
+The rule was derived for many dates. It is right within about 5% from once a month on, and 9% too high for four dates.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.rhythm]} />
+
+- **No cost.** Whether the share grows by 5%, by 12% or falls by 10% a year, the average result is zero within its error. (By the derivation above it is −0.002 for 12% and −0.008 for −10%, too little to see here.)
+- **The hedge does its work.** Without it the spread is 14.1. With daily trading it is 0.41.
+- **The single day.** For a day in the middle of the year the rule $\frac12\Gamma S^2\sigma^2\Delta t\,(1 - Z^2)$ has the right size, and it follows the true error almost perfectly.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.rhythm, cells.check]} />
+
+**A wrong volatility matters more than the rhythm.** If the share moves with 25% and the call was priced and hedged with 20%, the average seller loses 1.90. Daily or weekly makes no difference to that. Dates shrink the spread and never the mistake.
+
+**The fee moves the best rhythm.** At 0.5% it is about every six days. For 0.1% daily trading is the best. For 0.05% it would be more often than daily, but the list ends there.
+
+**The band beats the clock.** A seller who trades when the shares are off by 0.03 needs 69 trades instead of 252. The spread is only a little larger than with daily trading, and a quarter of the fees is saved.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Real daily moves have fat tails. A one-step error contains $Z^2 - 1$, and its variance is the <Term id="kurtosis">kurtosis</Term> minus 1. For normal moves that is 2. So with kurtosis $\kappa$ the spread should grow by the factor $\sqrt{(\kappa-1)/2}$.
+
+The cell measures volatility and kurtosis, then builds new years from the measured days in a new order. The built-in prices are **synthetic**, with a true kurtosis of 4.5.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.rhythm]} />
+
+The spread is 0.49 and the corrected rule says 0.50. The bell curve alone would have said 0.41. One seller in a hundred loses more than 1.30, which is three times the spread that a normal model promised.
+
+The measured kurtosis is 4.0 and the true one is 4.5. Fourth powers need a lot of data. And drawing the days in a new order breaks up calm and wild periods. If yours come in clusters, the real spread is larger.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the root of n.** With many dates and the right volatility it holds for every European call and put, and it tells you what another rhythm would bring.
+
+**Do not trust the constant** with fat tails, for a strike far away or with only a few dates. Simulate.
+
+**What I would do differently because of this:** charge for fees and not for past errors, choose the rhythm only roughly, use a band, and spend the time that is left on the volatility.
+
+<SaveModel id="12.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.5 Hedging at discrete times" file="12-5-hedging-at-discrete-times" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the errors no longer cancel">
+
+**Near expiry, at the strike.** The variance of the error is not spread evenly over the year. By the integral above, 29% of it arises in the last tenth of the time. If the share ends near the strike, that is where the surprises are.
+
+**A payoff with a jump in it.** For a call the error halves with four times as many dates. For a digital option at the strike it falls only by a factor of about 1.4, from about 0.14 with 52 dates to 0.10 with 208 (for a payment of 1). Its gamma near expiry is too wild for the theorem. Lesson 13.1 is about this.
+
+**The share jumps.** If the price opens 10% lower, there was no date in between on which you could have traded. More dates do nothing about it (lesson 8.8).
+
+<Look at="hedge-by-hand" step={2}>
+
+**Moves that follow each other.** The variances added up because a move says nothing about the next one. If falls tend to be followed by falls, then a weekly hedger sees larger weekly moves than a daily one expects. The errors get a direction, and it depends on the rhythm. Problem 4 uses this.
+
+</Look>
+
+**A wrong volatility.** The most expensive case, and no rhythm helps. How this loss builds up along a path is the subject of lesson 12.6.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Five times as exact">
+
+A seller hedges 21 times a year and has a typical error of 1.45. How many dates bring it down to 0.29? With a fee of 0.1%, the average fees at 21 dates are 0.14. What are they then?
+
+<Hint>
+
+The error goes with $1/\sqrt n$, the fees with $\sqrt n$.
+
+</Hint>
+
+<Solution>
+
+Five times as exact needs $5^2 = 25$ times as many dates: 525, about twice a day.
+
+The fees grow by the factor 5, from 0.14 to about 0.69. The error has fallen by 1.16 and the fees have grown by 0.55. Here that is still worth it, if you count one typical error as much as the fees.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One point of profit">
+
+You sell the call of the lesson one point of volatility above its fair price, which brings 0.375 more. There are no fees. With what probability do you lose money, if you hedge weekly? If you hedge daily? If you do 100 such deals on shares that are independent of each other, hedged weekly? Treat the errors as normal.
+
+<Hint>
+
+Typical errors for one call: 0.92 and 0.42. For 100 independent deals the gain grows by 100 and the error by 10.
+
+</Hint>
+
+<Solution>
+
+Weekly: $0.375/0.92 = 0.41$ standard deviations. The probability of a loss is $N(-0.41) = 34\%$.
+
+Daily: $0.375/0.42 = 0.89$, and $N(-0.89) = 19\%$.
+
+A hundred deals, weekly: a gain of 37.5 against an error of 9.2. That is 4.1 standard deviations, and a loss is practically excluded.
+
+This is why selling options is a business for somebody with many contracts. One contract with a real advantage is still close to a coin. The word "independent" carries the whole result: in a crash all shares move together.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `trading_cost(prices, shares, fee)`: the sum of all fees of one hedge. The first purchase counts. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.fees} />
+
+<Hint>
+
+What you pay for is the *change* in the number of shares, whatever its sign, times the price on that date. Before the first date the number is zero.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.fees.solution} />
+
+`np.diff(shares, prepend=0)` puts a zero in front, so the first entry is the first purchase. In the example the traded amounts are 64, 7.28, 10.89 and 19.44. The fees are 0.1% of 101.61.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Daily or weekly?">
+
+You sell one-year calls at the strike, priced with 20%. The share has this property: measured with *daily* moves its volatility is 20% a year, measured with *weekly* moves it is 18%, because part of each day's move is taken back within the week. There are no fees. How often do you hedge?
+
+<Hint>
+
+In each step the seller receives the rent for the step and pays the square of the move *over that step*.
+
+</Hint>
+
+<Solution>
+
+Weekly. In each step the seller's result is $\frac12\Gamma S^2(\sigma^2\Delta t - R^2)$, where $R$ is the move over the whole step.
+
+- Daily: the squares add up to 20%, and the average result is 0.
+- Weekly: the squares add up to 18%, and the seller still gets the rent for 20%. On average this brings $\frac12S^2\Gamma\,(0.2^2 - 0.18^2)\,T = \mathcal V/(2\sigma T) \times 0.0076\,T = 0.71$ per call.
+
+The price for it is a wider error, 0.92 against 0.42.
+
+A strong answer names the principle: the volatility that a hedger pays is the one of *their own* rhythm. It also doubts the premise. Is the difference between 20% and 18% larger than its error of measurement? A daily bounce can come from the difference between buying and selling prices, and then nobody can earn it. The buyer of the option, by the way, should do the opposite and hedge often.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How flat is the valley?">
+
+Let $f(n) = A\sqrt n + B/\sqrt n$ with $A, B > 0$: fees plus $k$ typical errors. Show that the lowest point is at $n^* = B/A$, that both parts are equal there, and that
+
+$$
+\frac{f(x\,n^*)}{f(n^*)} = \frac12\Bigl(\sqrt x + \frac1{\sqrt x}\Bigr) .
+$$
+
+How much do you pay for being wrong by a factor of 2, and of 4? Then derive $n^* \approx 1.11\,k\,\sigma\sqrt T/c$.
+
+<Hint>
+
+Write $m = \sqrt n$ and set the derivative with respect to $m$ to zero.
+
+</Hint>
+
+<Solution>
+
+With $m = \sqrt n$, $f = Am + B/m$ and $f' = A - B/m^2$. So $m^2 = B/A = n^*$. There $A\sqrt{n^*} = \sqrt{AB} = B/\sqrt{n^*}$, and $f(n^*) = 2\sqrt{AB}$. The second derivative $2B/m^3$ is positive, so it is a minimum.
+
+For $n = x\,n^*$ the first part is $\sqrt x\sqrt{AB}$ and the second is $\sqrt{AB}/\sqrt x$. Divide by $2\sqrt{AB}$.
+
+A factor of 2, up or down: $\frac12(1.414 + 0.707) = 1.06$, so 6% more. A factor of 4: $\frac12(2 + 0.5) = 1.25$, so 25% more.
+
+From the two theorems $A = c\sqrt{2/\pi}\;\mathcal V/\sqrt T$ and $B = k\sqrt{\pi/4}\;\sigma\mathcal V$. So
+
+$$
+\begin{aligned}
+n^* &= \frac{k\,\sigma\sqrt T}{c}\,\sqrt{\frac\pi4}\,\sqrt{\frac\pi2} \\
+&= \frac{\pi}{2\sqrt2}\cdot\frac{k\,\sigma\sqrt T}{c} , \qquad \frac\pi{2\sqrt2} = 1.11 .
+\end{aligned}
+$$
+
+The first purchase is not in it. It costs the same for each rhythm, so it does not move the lowest point.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The error of a hedge at separate dates has the average zero, or nearly zero**, if the volatility is right. It is a width and not a cost.
+- **Its size falls with the root of the number of dates.** For a strike near the forward price and many dates it is about $0.89\,\sigma\mathcal V/\sqrt n$.
+- **Fees grow with the root of the number of dates.** They are a cost, every time.
+- **The best rhythm** is where the fees equal the error you want to cover. The valley around it is flat.
+- **A wrong volatility has a direction.** No rhythm repairs it.
+
+This lesson builds on 12.2 (one hedged day) and 2.13 (sums of small independent parts), and it answers what 10.1, 10.3 and 11.2 left open. Lesson 12.6 looks at the part that does not average out: a volatility that is not the one in the price.
+
+<FinishLesson id="12.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

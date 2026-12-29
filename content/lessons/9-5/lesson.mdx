@@ -1,0 +1,524 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One contract obliges you to buy a share for 100 next year. Another gives you the right to buy it for 100, and you may say no. How much more is the second one worth?
+
+</Question>
+
+<Intuition title="All of the good, none of the bad">
+
+<SceneBySlug slug="right-or-duty" />
+
+A <Term id="call">call</Term> is the right to buy at a fixed price, a <Term id="put">put</Term> is the right to sell at a fixed price. The fixed price is the <Term id="strike">strike</Term>, and the last day is the <Term id="expiry">expiry</Term>.
+
+A right has a one-sided result. If things go well you use it, and if they go badly you tear it up. So its owner is not afraid of surprises. A larger surprise on the good side is a larger gain, and a larger surprise on the bad side costs nothing more.
+
+Somebody has to be on the other side. If the owner wants to use the right, the seller must trade, and the owner wants it exactly when it hurts the seller. Nobody does this for nothing. The price of an option is called the <Term id="premium">premium</Term>.
+
+</Intuition>
+
+<RealWorld title="A hotel room you may cancel">
+
+You may travel next month. A hotel offers a room for 95, and you can cancel until the evening before. On the day itself, rooms like this cost 60, 95 or 140, and each is equally likely.
+
+| Price on the day | Duty to take it at 95 | Right to take it at 95 |
+|---:|---:|---:|
+| 60 | −35 | 0 |
+| 95 | 0 | 0 |
+| 140 | +45 | +45 |
+| **Average** | **+3.33** | **+15.00** |
+
+If rooms cost 60, you cancel and book one of those. If they cost 140, you are glad to have yours. The booking you can cancel is worth 15 to you, and the one you cannot cancel is worth 3.33.
+
+**Now a quiet month:** rooms cost 90, 95 or 110. The average is 98.33 as before, so the duty is still worth 3.33. The right falls to 5. The hotel gives away something that is worth little when prices are calm and a lot when they are not.
+
+The booking is a call with strike 95. The hotel has sold it, and in this offer it asks nothing for it.
+
+</RealWorld>
+
+<Maths title="Payoffs, value and distance">
+
+Let $S_T$ be the price at expiry $T$, and $K$ the strike. The <Term id="payoff">payoffs</Term> are
+
+$$
+\begin{aligned}
+C_T &= \max(S_T-K,\,0), \\
+P_T &= \max(K-S_T,\,0).
+\end{aligned}
+$$
+
+| | Buyer | Seller |
+|---|---|---|
+| Call | may buy at $K$ | must sell at $K$ if asked |
+| Put | may sell at $K$ | must buy at $K$ if asked |
+
+The **profit** of the buyer is the payoff less the premium, if we leave out the interest on the premium. A call bought for 10.45 with strike 100 pays from 100 upwards, and earns something only from 110.45 upwards.
+
+**The two payoffs belong together.** For every $S_T$,
+
+$$
+\begin{aligned}
+&\max(S_T-K,0) - \max(K-S_T,0) \\
+&\quad = S_T - K.
+\end{aligned}
+$$
+
+If $S_T \ge K$ the second term is zero, and if $S_T < K$ the first one is. So a call bought and a put sold, with the same strike and expiry, are the duty to buy at $K$. In lesson 9.7 this line becomes a rule for prices.
+
+<Statement kind="Theorem" name="What the right adds">
+
+Let $X$ be a random final price with a finite average $\mathbb{E}[X]$, and $K$ a fixed strike. Then
+
+$$
+\begin{aligned}
+&\mathbb{E}[\max(X-K,0)] \\
+&\quad \ge \max(\mathbb{E}[X]-K,\,0).
+\end{aligned}
+$$
+
+If $X$ can end on both sides of $K$, each with positive probability, the left side is strictly larger. The same holds for the put.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The payoff is at least the duty:** $\max(X-K,0) \ge X-K$ in every outcome. So the averages satisfy $\mathbb{E}[\max(X-K,0)] \ge \mathbb{E}[X]-K$.
+
+<Why>
+
+If one number is at least as large as another in every outcome, the same is true of their averages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The payoff is at least zero** in every outcome. So its average is at least zero as well.
+
+<Why>
+
+The left side is at least as large as both numbers, so it is at least as large as the larger of them. That is the claim.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Strictly larger:** outcomes below $K$ make the first comparison strict, and outcomes above $K$ make the second one strict.
+
+<Why>
+
+Below $K$ the payoff is 0 and the duty is negative. Above $K$ the payoff is positive. Each happens with positive probability, so each average is pushed strictly above its bound.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Take an option that pays only at expiry, and a constant interest rate. To turn an average payoff into a price today, we take the average under the special probabilities $\mathbb{Q}$ and multiply by the discount factor $D$. Under $\mathbb{Q}$ the average final price is the forward price $F$. The years in the first animation were drawn with these probabilities. Module 10 shows where this comes from. Until then, take it as given. The theorem then says
+
+$$
+\text{call today} \;\ge\; D\,\max(F-K,\,0).
+$$
+
+The right side is the <Term id="intrinsic-value">intrinsic value</Term>. What the option costs beyond it is the time value: the price of not knowing where $S_T$ will end. Many books and price screens use today's price instead and call $\max(S-K,0)$ the intrinsic value. Check which one is meant.
+
+### How far away is a strike?
+
+Compare the strike with the **forward price** (lesson 9.4), not with today's price, because the option is about the last day. Some sources use today's price here too, so say which one you use.
+
+| | Call | Put |
+|---|---|---|
+| $K < F$ | <Term id="in-the-money">in the money</Term> | <Term id="out-of-the-money">out of the money</Term> |
+| $K = F$ | <Term id="at-the-money">at the money</Term> | at the money |
+| $K > F$ | out of the money | in the money |
+
+At $K=F$ a call and a put that pay only at expiry cost the same. The duty to buy at $F$ is worth nothing, since that is what forward price means, and the two rights differ by exactly this duty.
+
+This place of the strike is its <Term id="moneyness">moneyness</Term>. As a number, it helps to count in typical moves. Over $T$ years, the logarithm of the price has a spread of about $\sigma\sqrt T$, where $\sigma$ is the <Term id="volatility">volatility</Term>. So use
+
+$$
+k = \frac{\log(K/F)}{\sigma\sqrt T}.
+$$
+
+$k=-1$ means one typical move below the forward price, for every expiry and in every market.
+
+### On which day may you use it?
+
+A <Term id="european-option">European option</Term> can be used only at expiry, an <Term id="american-option">American option</Term> on any day up to it. The names say nothing about where they are traded. An American option allows everything that the European one allows, and more, so it is never worth less. It is also never worth less than its payoff now, because you could use it at once.
+
+A European option has no such guarantee. Take a share at 36, a put with strike 40 and one year, with $r = 6\%$ and $\sigma=20\%$. Used today it would bring 4. The European put is worth 3.84, the American 4.49.
+
+</Maths>
+
+<Animation title="A curve that sinks onto its payoff">
+
+The payoff is the last picture of the film. This is the film.
+
+<SceneBySlug slug="option-melts" />
+
+Early on the curve is smooth, because many endings are possible. In the last days it takes on the sharp corner of the contract. Module 12 is about living with that corner.
+
+</Animation>
+
+<QuantUse title="An index option from the first day to the last">
+
+**Which strike is far away?** Take the index of lesson 9.4. It stands at 2,000, the three-month future at 1,972.25, and volatility is 15%. A typical move over three months is $0.15\sqrt{0.25} = 7.5\%$.
+
+- Strike 2,000: $k = \log(2{,}000/1{,}972.25)/0.075 = +0.19$. This call is slightly *out of* the money, although today's index stands exactly at the strike.
+- Strike 1,800: $k = -1.22$.
+
+<SceneBySlug slug="strike-distance" />
+
+**What happens on the last day?** Index options are often European and settled in cash. The rules of the contract define a <Term id="settlement-price">final settlement price</Term>. It may be the last level, an average over the last part of the day, or something else. Suppose it is 2,034.6, and one point is worth 50. The owner of one call with strike 2,000 receives
+
+$$
+50 \times \max(2{,}034.6 - 2{,}000,\,0) = 1{,}730.
+$$
+
+If the call had cost 22 points, or 1,100, the profit is 630. No share has changed hands, and nobody had to decide anything.
+
+<InYourPapers>
+
+Which options do you study: European or American, settled in cash or by delivery? Where is that written? Which price settles them, and is it the same number as the closing price in your files? Which forward price do you measure the strikes from? One week before expiry, how many typical moves away is the farthest strike that still trades, and does a price there tell you about the market or about the smallest possible price step?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Right about the share, wrong about the option">
+
+<Compare title="A share that rose by 8%">
+
+<Without>
+
+"I expected the share to rise, so I bought the call with strike 100 for 10.45. It went from 100 to 108 in the year. I was right and earned 8."
+
+</Without>
+
+<With>
+
+"The payoff is 8 and I paid 10.45. I lost 2.45. The option did not ask whether the share would rise, but whether it would rise by **more than the price already allows for**. My break-even was 110.45."
+
+</With>
+
+</Compare>
+
+<Compare title="Taking the profit">
+
+<Without>
+
+"My American call has a strike of 100, the share is at 120, and three months are left. I use the option now and secure my 20."
+
+</Without>
+
+<With>
+
+"The option trades near 21.35. If I want out, I sell it and get 21.35. Using it brings 20 and throws the time value away. As long as the share pays no dividend and interest is not negative, using a call early is never the best way out."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: from payoff to value">
+
+<ModelStep step="modelling">
+
+<Look at="right-or-duty" step={1}>
+
+We are modelling what the right to buy or sell at a fixed price is worth today. The decision is whether a quoted premium is a fair price for it.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The owner uses the option exactly when it pays. For options settled in cash this happens by itself.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility is known and stays the same until expiry.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The logarithm of the final price follows a bell curve. Large moves happen more often than that.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T &= S\,e^{(r-\sigma^2/2)T + \sigma\sqrt{T}\,Z} \\
+C &= e^{-rT}\,\mathbb{E}^{\mathbb{Q}}\bigl[\max(S_T-K,0)\bigr]
+\end{aligned}
+$$
+
+Module 11 derives the first line. Here we only use it.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$ | Price now | currency | 100 |
+| $K$ | Strike | currency | 100 |
+| $T$ | Time to expiry | years | 1 |
+| $r$ | Interest rate | per year | 0.05 |
+| $\sigma$ | Volatility | per year | 0.20 |
+| $Z$ | Standard normal random number | none | random |
+| $C$ | Value of the call today | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`C_T = \htmlData{term=pay}{\max(S_T-K,\,0)}`,
+    String.raw`C = \htmlData{term=today}{e^{-rT}}\,\htmlData{term=mean}{\mathbb{E}^{\mathbb{Q}}[C_T]}`,
+  ]}
+  terms={[
+    { id: 'pay', label: 'Payoff' },
+    { id: 'mean', label: 'Average' },
+    { id: 'today', label: 'In today’s money' },
+  ]}
+  lines={[
+    { code: 'pays = np.maximum(S_T - K, 0)', term: 'pay' },
+    { code: 'mean = np.average(pays, weights=w)', term: 'mean' },
+    { code: 'D = np.exp(-r * T)', term: 'today' },
+    { code: 'value = D * mean' },
+  ]}
+/>
+
+`np.maximum(a, 0)` compares element by element. `np.max(a)` would give only the single largest number.
+
+<PythonCell cell={cells.payoffs} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The next cell averages the payoff over 4,001 final prices, each weighted with its height on the bell curve.
+
+<PythonCell cell={cells.check} before={[cells.payoffs]} />
+
+All four hold. The third one shows what you pay for: without uncertainty, being allowed to say no is worth nothing.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.payoffs, cells.check]} />
+
+**The share price, the time left and the volatility move the value most.** A share at 90 instead of 110 takes the call from 17.66 to 5.09. Two years instead of three months take it from 4.61 to 16.13, and 40% volatility instead of 10% takes it from 6.80 to 18.02. The difference is that you can look up the price of the share and the date of expiry. Nobody can look up the volatility of the coming year, so that is where the disagreement is.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+5,000 <strong>synthetic</strong> weeks with a volatility of 20% and more large moves than a bell curve has. We fit the bell curve, price one-week puts with it, and compare with what those puts would have paid.
+
+<PythonCell cell={cells.fit} before={[cells.payoffs, cells.check]} />
+
+- The fitted volatility is 19.6% ± 0.5%, and the truth is 20%. The fit is good.
+- At the forward price, the model asks 1.08 and the puts paid 1.01. **Slightly too dear.**
+- Three typical moves away, at 92%, the model asks 0.0008 and the puts paid 0.0103. **Too cheap by a factor of 13.** The bars at the far left are long, because only a few weeks in 5,000 reach that far.
+
+One volatility cannot be right for all strikes. Real markets often charge more for some distant strikes than a bell curve would. Lesson 14.3 is about that pattern.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the payoff.** It is written in the contract. Trust values close to the forward price, once you have a good volatility.
+
+**Do not trust the bell curve far out.** A tiny model price there is not a sign of a tiny risk.
+
+**What I would do differently because of this:** I state every strike as a number of typical moves from the forward price, and before I call an option cheap I ask how often such a move has really happened.
+
+<SaveModel id="9.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.5 Options: payoffs, moneyness and exercise styles" file="9-5-options-payoffs-moneyness" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the picture of the bent line is too simple">
+
+**The seller must be able to pay.** The payoff is what the owner is owed. The seller of a call who does not own the share can lose without limit, and for this reason must leave margin that grows with the loss (lesson 9.1).
+
+**Dividends.** On the evening before a dividend it can be right to use an American call early, because the share is about to drop and the option gets nothing of the payment.
+
+**The last price is a rule, not a fact of nature.** If options settle against an average over the last half hour, their payoff depends on the average. Close to the end, part of that average is already known, and the option behaves differently from the formula.
+
+<Look at="option-melts" step={1}>
+
+**Exactly at the strike.** In the last minutes a move of a few points decides between something and nothing. A large position there is hard to hedge, even if its value is small.
+
+</Look>
+
+**An option you forget to use.** Options that end by delivery may have to be used by hand. Then the assumption that the owner always takes the larger amount is a statement about people, and it can fail.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Payoff and profit">
+
+You buy a call with strike 50 for 3. The share ends at 52. Do you use the option? What are your payoff and your profit? From which final price do you earn something?
+
+<Hint>
+
+The 3 are already spent on the last day.
+
+</Hint>
+
+<Solution>
+
+Yes. The payoff is $52 - 50 = 2$, and the profit is $2-3 = -1$. Without using it you would have lost 3. The break-even is $50+3 = 53$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two possible levels">
+
+An index will end at 1,900 or at 2,100, each with probability ½ under $\mathbb{Q}$. There is no interest. What is the forward price? Price a call and a put with strike 1,950, and compare their difference with the duty to buy at 1,950. Then widen the outcomes to 1,800 and 2,200 and do it again.
+
+<Hint>
+
+Work out the payoff in each outcome first, then the average.
+
+</Hint>
+
+<Solution>
+
+The forward price is 2,000, the average, in both cases.
+
+- Narrow: the call is worth $(0 + 150)/2 = 75$ and the put $(50+0)/2 = 25$. The difference is 50.
+- Wide: the call is worth $(0+250)/2 = 125$ and the put $(150+0)/2 = 75$. The difference is again 50.
+
+$F - K = 50$ is the value of the duty. More uncertainty adds 50 to both options and nothing to their difference.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `cash_at_expiry(positions, settlement, size)`, which works out the cash of a small book of index options on the last day. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.cash} />
+
+<Hint>
+
+`for kind, strike, number in positions:` takes the three parts out of each position. A sold option has a negative number, and the sign does the rest.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.cash.solution} />
+
+At 2,034.6 only the three calls with strike 2,000 pay: $3\times34.6\times50 = 5{,}190$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. When should you use it early?">
+
+A share pays no dividends and the interest rate is positive. Show that it is never best to use an American call before expiry. Why does the same argument fail for a put?
+
+<Hint>
+
+Suppose you want to use the call today. What if you keep it, and sell a share short instead?
+
+</Hint>
+
+<Solution>
+
+Using it now brings $S-K$. Instead, sell a share short for $S$ and keep the call. At expiry you must return a share. You buy it in the market or with your call, whichever is cheaper, so you pay **at most $K$**, and you pay it later. In today's money that costs at most $Ke^{-rT}$. The plan brings at least
+
+$$
+S - Ke^{-rT} > S-K.
+$$
+
+With $S=120$, $K=100$, $r=5\%$ and three months, that is 21.24 against 20.
+
+For a put, using it **brings in** $K$, and earlier is better because the money earns interest. This works against the value of waiting. If the share is cheap enough, interest wins and using it early is right. A strong answer adds the two exceptions for the call: a dividend that is about to be paid, and shares that are expensive to borrow.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Is more time always worth more?">
+
+There is no interest and no dividend. So whatever the price is at a time $T_1$, its average at a later time $T_2$ under $\mathbb{Q}$, seen from $T_1$, is that same price. Show that a European call with expiry $T_2$ is worth at least as much as one with expiry $T_1$ and the same strike, and that the same is true of puts. Then show with one example that it fails for puts when interest is positive.
+
+<Hint>
+
+Stand at $T_1$ with the share at $s$. Use the theorem of this lesson for the time from $T_1$ to $T_2$.
+
+</Hint>
+
+<Solution>
+
+At $T_1$, let the price be $s$. The final price $X$ of the longer option has the average $s$ from there. By the theorem
+
+$$
+\mathbb{E}[\max(X-K,0)] \ge \max(s-K,\,0).
+$$
+
+The left side is what the longer call is worth at $T_1$, as there is no interest. The right side is what the shorter call pays at $T_1$. This holds for **every** $s$, so the longer call is at least as good in every outcome, and must cost at least as much today. For the put, replace $X-K$ by $K-X$. The theorem holds in the same way.
+
+With interest, let the share be worth almost nothing, say $S$ close to 0. A European put pays almost $K$ at expiry, so today it is worth about $Ke^{-rT}$. That **falls** as $T$ grows. The animation showed the same: with the share at 70 and strike 100, the put was worth 25.56 with a year to go, and climbed towards 30.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Payoffs:** $\max(S_T-K,0)$ for a call, $\max(K-S_T,0)$ for a put. Profit is payoff less premium.
+- **The right beats the duty,** and by more when the final price is more uncertain.
+- **Moneyness:** measure strikes from the forward price, in typical moves $\sigma\sqrt T$.
+- **European** options wait until the last day, **American** ones may be used before. Only the American one is never worth less than its payoff now.
+- **Index options** usually end in cash, against an official final price.
+
+This lesson builds on 9.3 and 9.4. Next, 9.6 combines several options into one shape. Lesson 9.7 turns the link between call, put and forward into a rule for prices, and module 11 finds the value without averaging.
+
+<FinishLesson id="9.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,612 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You measure the water level of a pond on 100 days in a row and take the average. The level changes slowly, so each day looks much like the one before. Do you really have 100 observations? And if not, how many?
+
+</Question>
+
+<Intuition title="A day that repeats yesterday tells you little">
+
+Suppose it rained a lot last week. The pond is high today, and it will most likely still be high tomorrow, even if the sun shines. If you write down both levels, the second number mostly repeats the first.
+
+The pond has a **memory**. It also has a usual level, and it drifts back there: each day a part of the extra water runs off. So the memory fades. Two measurements a month apart have almost nothing in common.
+
+<SceneBySlug slug="pond-with-a-memory" />
+
+Some series in finance can behave like this pond: a volatility, a trading cost, the gap between two similar prices. Lesson 3.6 showed what that does to an error bar. This lesson gives you three tools. You can **see** a memory, **describe** it with one number, and **count** what a linked record is worth.
+
+</Intuition>
+
+<RealWorld title="One pond, by hand">
+
+The usual level is 100 cm, and single days spread around it by 5 cm. Each day keeps 90% of the distance.
+
+**A forecast.** Today the level is 110 cm, so 10 too high. Tomorrow expect 109, then 108.1, then 107.3. After 10 days expect $100 + 10 \times 0.9^{10} = 103.5$. Half of the distance is gone after 6.6 days.
+
+**An error bar.** With 100 independent days the average would be off by $5/\sqrt{100} = 0.50$ cm. For the pond it is 2.07 cm, about four times as much.
+
+| Share kept each day | Variance of the average, against independent days | 100 days are worth |
+|---:|---:|---:|
+| 0 | 1 | 100 |
+| 0.5 | 2.96 | 34 |
+| 0.9 | 17.2 | 5.8 |
+| 0.97 | 45 | 2.2 |
+
+To get the average as exact as 100 independent days would, you need to watch this pond for about 1,900 days. Measuring twice a day would hardly help.
+
+</RealWorld>
+
+<Maths title="Stationary series and their memory">
+
+### A usual level that stays
+
+An average over time makes sense only if there is something fixed to average. That is the idea of a stationary series.
+
+<Statement kind="Definition" name="Stationary, autocorrelation, white noise">
+
+A series $X_t$ is (weakly) <Term id="stationary">stationary</Term> if
+
+1. $\mathbb E[X_t] = \mu$ for every $t$,
+2. $\operatorname{Var}(X_t) = \sigma^2 < \infty$ for every $t$,
+3. $\operatorname{Cov}(X_t, X_{t+\ell})$ depends only on the distance $\ell$, not on $t$.
+
+The <Term id="autocorrelation">autocorrelation</Term> at distance $\ell$ is $\rho_\ell = \operatorname{Cov}(X_t, X_{t+\ell})/\sigma^2$. If $\mu = 0$ and $\rho_\ell = 0$ for all $\ell \ge 1$, the series is <Term id="white-noise">white noise</Term>.
+
+</Statement>
+
+This is the weak form. A series is *strictly* stationary if the joint distribution of any group of days stays the same when the whole group is moved in time. With a finite variance, strict implies weak. The reverse holds for normal series, but not in general.
+
+A share price is a poor candidate. If it moves like a random walk, its variance grows with time, and condition 2 fails. Its daily returns come much closer.
+
+### AR(1): each day keeps a share
+
+<Statement kind="Definition" name="AR(1)">
+
+$$
+X_t - \mu = \varphi\,(X_{t-1} - \mu) + \varepsilon_t,
+$$
+
+where $|\varphi| < 1$, and the shocks $\varepsilon_t$ are white noise with variance $s^2$ and are uncorrelated with the past of $X$.
+
+</Statement>
+
+"AR" stands for autoregression, a regression of the series on itself. The 1 says that it looks back one day. This is the <Term id="ar-model">AR(1) model</Term>.
+
+<Statement kind="Proposition" name="Spread and memory">
+
+A stationary AR(1) has
+
+$$
+\sigma^2 = \frac{s^2}{1-\varphi^2},
+\qquad \rho_\ell = \varphi^{\ell}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take the variance of both sides.** This gives $\sigma^2 = \varphi^2\sigma^2 + s^2$. Solve for $\sigma^2$.
+
+<Why>
+
+The shock of today is uncorrelated with yesterday's level, so the variances add up. The variance is the same on both days, because the series is stationary. For $|\varphi| \ge 1$ there is no positive solution.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply both sides by $X_{t-\ell} - \mu$ and take the expectation.** This gives $\operatorname{Cov}_\ell = \varphi\operatorname{Cov}_{\ell-1}$.
+
+<Why>
+
+The shock $\varepsilon_t$ is uncorrelated with everything before day $t$, so its product with $X_{t-\ell} - \mu$ has the expectation zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Go back step by step** until the distance is zero: $\operatorname{Cov}_\ell = \varphi^\ell\,\sigma^2$. Divide by $\sigma^2$.
+
+<Why>
+
+At distance zero the covariance is the variance.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the pond, $s = 5\sqrt{1-0.81} = 2.18$ cm.
+
+The same step, repeated forwards, gives the forecast. If the shocks are independent, the forecast with the smallest mean squared error, $h$ days ahead, is as follows:
+
+$$
+\begin{aligned}
+\text{best forecast:}\quad & \mu + \varphi^h (X_t - \mu), \\
+\text{variance of its error:}\quad & s^2\,\frac{1-\varphi^{2h}}{1-\varphi^2}.
+\end{aligned}
+$$
+
+The error grows at first and then settles at $\sigma$. For $0 < \varphi < 1$ the distance halves when $\varphi^h = \tfrac12$, so the <Term id="half-life">half-life</Term> is $\ln 2/(-\ln\varphi)$.
+
+### What a linked record is worth
+
+Lesson 3.6 added up all pairs of days. For any stationary series,
+
+$$
+\operatorname{Var}(\bar X) = \frac{\sigma^2}{n}\Bigl(1 + 2\sum_{\ell=1}^{n-1}\Bigl(1-\frac{\ell}{n}\Bigr)\rho_\ell\Bigr).
+$$
+
+<Statement kind="Proposition" name="Effective number of days">
+
+For a stationary AR(1) and large $n$, the bracket tends to $(1+\varphi)/(1-\varphi)$. So $n$ linked days give an average as exact as
+
+$$
+n_{\text{eff}} \approx n\,\frac{1-\varphi}{1+\varphi}
+$$
+
+independent days.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**For large $n$ drop the terms $\ell/n$.** What remains is $1 + 2\sum_{\ell\ge1}\varphi^\ell$.
+
+<Why>
+
+$\varphi^\ell$ is tiny long before $\ell$ comes near $n$. Where $\varphi^\ell$ still counts, $\ell/n$ is small.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the geometric series:** $\sum_{\ell\ge1}\varphi^\ell = \varphi/(1-\varphi)$. So the bracket is
+
+$$
+1 + \frac{2\varphi}{1-\varphi} = \frac{1+\varphi}{1-\varphi}.
+$$
+
+<Why>
+
+The sum converges because $|\varphi| < 1$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $\varphi = 0.8$ this is the 9 of lesson 3.6, and for 0.9 it is 19. For a finite record the exact bracket is a little smaller,
+
+$$
+\frac{1+\varphi}{1-\varphi} - \frac{2\varphi\,(1-\varphi^n)}{n\,(1-\varphi)^2},
+$$
+
+which gives 17.2 for the 100 days of the pond, and an <Term id="effective-days">effective number</Term> of 5.8.
+
+This needs one assumption: that the memory fades like $\varphi^\ell$. The <Term id="newey-west">Newey-West</Term> error does without it. It estimates the first few correlations from the data and lets their weights fall. You write that one in [the workshop](/research/workshop/). A rough count with $(1-\varphi)/(1+\varphi)$ is a good way to know beforehand what size of answer to expect.
+
+### MA(1) and ARMA(1,1): shared shocks
+
+In the <Term id="ma-model">MA(1) model</Term>, today shares a shock with yesterday:
+
+$$
+X_t = \mu + \varepsilon_t + \theta\,\varepsilon_{t-1}.
+$$
+
+Then $\rho_1 = \theta/(1+\theta^2)$, which never lies beyond ±½, and $\rho_\ell = 0$ from two days on. This series is stationary for every $\theta$. But $\theta$ and $1/\theta$ give the same correlations, so these cannot tell the two apart. The usual choice is $|\theta| < 1$. The model is then called *invertible*: the shocks can be worked out from the past of the series. The average of two neighbouring days has $\theta = 1$ and lies on the edge.
+
+The <Term id="arma-model">ARMA(1,1) model</Term> has both parts, $\varphi$ and $\theta$. It is stationary for $|\varphi| < 1$ and invertible for $|\theta| < 1$. Its first correlation is not tied to $\varphi$, and each later one is $\varphi$ times the one before.
+
+| Model | Correlations | Example |
+|---|---|---|
+| White noise | none | daily returns, roughly |
+| MA(1) | one, then zero | averages of two neighbouring days |
+| AR(1) | $\varphi, \varphi^2, \varphi^3, \dots$ | a pond, a price gap |
+| ARMA(1,1) | $\rho_1, \varphi\rho_1, \varphi^2\rho_1, \dots$ | a pond measured with an inexact stick |
+
+### Finding the share from data
+
+Regress today on yesterday, as in lesson 3.5. The slope is $\hat\varphi$, with a standard error of about $\sqrt{(1-\varphi^2)/n}$. There is one trap. In short records the slope comes out too small on average, by about $(1+3\varphi)/n$. With a share near 1, about half of this comes from estimating the average level from the same days, because it follows the waves. The rest is there even if the level is known. With 100 days and a true 0.9, expect 0.863, and a half-life of 4.7 days in place of 6.6.
+
+</Maths>
+
+<Animation title="Lay the series over itself">
+
+<SceneBySlug slug="shifted-copy" />
+
+A plot of these bars is called a correlogram. It is the first picture to make of any series, before you put an error bar on anything. The shaded band reaches to $\pm1.96/\sqrt n$. It assumes independent days with equal spread, and it is made for one bar at a time. Of 20 bars of pure luck, about one lies outside.
+
+</Animation>
+
+<QuantUse title="Gaps that close, and returns that are too smooth">
+
+**A trader** watches two shares of the same kind. The gap between their prices is usually near zero, and today it is wide. The trader bets that it closes. Two questions decide the trade. Does the gap come back at all? And how long does it take?
+
+<SceneBySlug slug="will-it-come-back" />
+
+The half-life sets the holding time, and with it the costs and the money that is tied up. Lesson 3.10 tests whether a gap comes back at all, and lesson 19.4 builds a strategy from it.
+
+**An investor in funds** looks at monthly returns. Some funds hold things that rarely trade, such as houses or loans. Their prices are estimates, and estimates move slowly. Suppose that the reported return is the average of this month's and last month's true return, and that true returns are uncorrelated. That is an MA(1), with $\rho_1 = \tfrac12$. The reported months look calm, and the yearly volatility worked out from them is too small. The Sharpe ratio is then too large.
+
+**Everyone** uses $\sqrt{252}$ to turn a daily <Term id="volatility">volatility</Term> into a yearly one. Lesson 0.1 promised to say when that is allowed. The variance of a sum of $n$ days is $n\sigma^2$ times the same bracket as above. So $\sqrt{252}$ is right if the returns of different days have the same variance and are uncorrelated. If they follow an AR(1) with $\varphi = 0.1$, the true yearly volatility is 10.5% higher.
+
+<InYourPapers>
+
+How long does your daily measure remember: a day, a week, a month? Do you draw the bars for the raw series, or for what is left after each period has its own average? What would one jump of the level do to them? How many independent days is each part of your sample worth, and does that change how small an effect you could hope to see?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A smooth fund, and a gap to trade">
+
+<Compare title="A fund with calm months">
+
+<Without>
+
+"It earned 0.8% a month over cash, with a monthly volatility of 2%. That is 9.6% a year with a volatility of $2\sqrt{12} = 6.9\%$. A Sharpe ratio of 1.39. Buy."
+
+</Without>
+
+<With>
+
+"Neighbouring months have a correlation of 0.5, so the returns look smoothed. The variance of a year is $12 \times 4 \times 1.917 = 92$, so its volatility is 9.6%. The Sharpe ratio is 1.0, no better than what we have."
+
+</With>
+
+</Compare>
+
+<Compare title="A gap of 2%">
+
+<Without>
+
+"The gap is 2% and always closes. Costs are 0.3%. We hold until it is closed and earn 1.7%."
+
+</Without>
+
+<With>
+
+"It keeps 90% a day, with shocks of 0.5%. After 10 days we expect to have earned 1.3% before costs, with a standard deviation of 1.1%. After 40 days it is 1.97%. The last 0.67% takes 30 days. We close after 10 and use the money again."
+
+</With>
+
+</Compare>
+
+The factor 1.917 is the bracket for 12 months with one correlation of ½: $1 + 2 \times \tfrac{11}{12} \times \tfrac12$.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how long does the pond remember?">
+
+<ModelStep step="modelling">
+
+<Look at="pond-with-a-memory" step={0} />
+
+We are modelling a level that wanders around a usual value. The decision is how much to trust an average of it, and how long to wait until it is back.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each day keeps the same share of the distance, whether the pond is high or low.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The usual level is the same during the whole record.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+For markets: the shocks are equally large every day.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+X_t - \mu &= \varphi\,(X_{t-1}-\mu) + \varepsilon_t \\
+\rho_\ell &= \varphi^\ell \\
+n_{\text{eff}} &\approx n\,\frac{1-\varphi}{1+\varphi}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X_t$ | Water level on day $t$ | cm | varies |
+| $\mu$ | Usual level | cm | 100 |
+| $\varphi$ | Share kept each day | none | 0.9 |
+| $s$ | Spread of the shocks | cm | 2.18 |
+| $\sigma$ | Spread of the level | cm | 5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`X_t = \htmlData{term=start}{(1-\varphi)\mu} + \htmlData{term=keep}{\varphi X_{t-1}} + \varepsilon_t`,
+    String.raw`\rho_\ell = \htmlData{term=rho}{\operatorname{corr}(X_{t-\ell},\, X_t)}`,
+    String.raw`h = \htmlData{term=half}{\ln 2 / (-\ln\varphi)}`,
+    String.raw`n_{\text{eff}} \approx \htmlData{term=worth}{n\,(1-\varphi)/(1+\varphi)}`,
+  ]}
+  terms={[
+    { id: 'keep', label: 'Share kept' },
+    { id: 'start', label: 'Pull to the usual level' },
+    { id: 'rho', label: 'Correlation at a distance' },
+    { id: 'half', label: 'Half-life' },
+    { id: 'worth', label: 'Effective days' },
+  ]}
+  lines={[
+    { code: 'old, new = x[:-1], x[1:]' },
+    { code: 'keep, start = np.polyfit(', term: 'keep' },
+    { code: '    old, new, 1)', term: 'keep' },
+    { code: 'usual = start / (1 - keep)', term: 'start' },
+    { code: 'rho = np.corrcoef(', term: 'rho' },
+    { code: '    x[:-l], x[l:])[0, 1]', term: 'rho' },
+    { code: 'half = np.log(2) / -np.log(keep)', term: 'half' },
+    { code: 'worth = n * (1-keep) / (1+keep)', term: 'worth' },
+  ]}
+/>
+
+New to Python? `x[:-1]` is the series without its last day, and `x[1:]` the series without its first. Side by side they pair each day with the next. `np.polyfit(a, b, 1)` fits a line and returns the slope first, then the starting value.
+
+<PythonCell cell={cells.pond} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.pond]} />
+
+Many simulated ponds agree with the exact formulas for the effective number of days and for the forecast. The third check shows the price of ignoring the memory: error bars that claim 95% are right in 36% of ponds. Counting 5.8 days in place of 100 repairs them.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.pond, cells.check]} />
+
+The left plot falls steeply near 1. There, a small error in the share is a large error in the count. The right plot shows the trap of short records: with 50 days the average estimate is 0.81 for a true 0.9, and the typical half-life comes out as 3.7 days in place of 6.6. **On a short record, a gap seems to close sooner than it does, on average.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now returns. The default is **synthetic**: returns without memory, but with calm and wild spells. You can load your own prices.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.pond]} />
+
+- **The returns** have no memory to speak of: +0.01 at one day, inside the range of luck. Two of the 40 dots, at 5 and at 20 days, lie just outside the grey band. That is 1 in 20, as the band allows. It assumes equally large shocks on all days, and with wild spells luck reaches further.
+- **Their size** has a long one. It starts at 0.28 and is still 0.14 after 10 days.
+- **AR(1) misses this.** From a first bar of 0.28 it concludes that nothing is left after 10 days. A single day's return is a very noisy measure of how wild the market is, and that noise pushes down *all* bars, the first one too.
+- **ARMA(1,1) fits.** Its first bar is free, and then 96% is kept each day. The data were made with 97%, so even 2,500 days leave the half-life uncertain.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it** for counting how much a linked record is worth, and for forecasts a few half-lives ahead.
+
+**Do not trust it** on short records, across a jump of the level, or when the first bar is low and the later ones fade slowly.
+
+**What I would do differently because of this:** draw the bars before I compute any standard error, and write down the effective number of days next to $n$.
+
+<SaveModel id="3.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.9 Stationarity, autocorrelation and ARMA models" file="3-9-stationarity-arma" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Memories that are not what they seem">
+
+**A jump looks like a memory.** Take independent days, and let the level jump once in the middle by two spreads. The correlation is then about 0.5 at *every* short distance. Nothing remembers anything. Days from the same half are alike because they share a level. The mark is a flat row of bars that hardly fades.
+
+<Look at="will-it-come-back" step={2}>
+
+**A random walk has no usual level.** For $\varphi = 1$ the formulas for $\sigma$ and for the effective number break down. In a short record 0.97 and 1 look much the same. Lesson 3.10 is about telling them apart.
+
+</Look>
+
+**No correlation does not mean no link.** In the synthetic data above, returns had almost none, but their sizes did. Draw the bars for the size too. Lesson 3.11 models it.
+
+**Several memories.** Trading costs may have one memory of hours and another of months. One share cannot describe both.
+
+**Seasons.** Suppose that trading on Fridays resembles trading on other Fridays. The bars then rise again at 5, 10 and 15 days.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Half of it stays">
+
+An AR(1) has $\varphi = 0.5$ and shocks with a spread of 3. Find the spread of the series, the correlation three days apart, the half-life, and how many independent days 300 days are worth.
+
+<Hint>
+
+All four are one line each: $s/\sqrt{1-\varphi^2}$, $\varphi^3$, $\varphi^h = \tfrac12$, $n(1-\varphi)/(1+\varphi)$.
+
+</Hint>
+
+<Solution>
+
+The spread is $3/\sqrt{0.75} = 3.46$. The correlation three days apart is $0.125$. The half-life is exactly 1 day. The 300 days are worth $300 \times 0.5/1.5 = 100$.
+
+Even a memory that is almost gone after three days costs two thirds of the data.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The root of 252">
+
+A strategy has a daily volatility of 1% and a yearly Sharpe ratio of 1.2, worked out with $\sqrt{252}$. Its daily returns follow an AR(1) with $\varphi = 0.1$. What are the true yearly volatility and Sharpe ratio?
+
+<Hint>
+
+The variance of the sum of 252 days is $252\,\sigma^2$ times $(1+\varphi)/(1-\varphi)$, almost exactly.
+
+</Hint>
+
+<Solution>
+
+The factor is $1.1/0.9 = 1.22$, and its root is 1.105. The volatility is $15.9\% \times 1.105 = 17.5\%$ in place of 15.9%. The average return of a year does not change, so the Sharpe ratio is $1.2/1.105 = 1.09$.
+
+With negative links it goes the other way: the true volatility is lower than the one from $\sqrt{252}$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `forecast(today, usual, keep, shock, days)`. It returns the best forecast and the standard deviation of its error. It should also work for `keep = 1`.
+
+<PythonCell cell={cells.forecast} />
+
+<Hint>
+
+The shock of the last day counts in full, the one before with `keep`, the one before that with `keep**2`. Their variances add up. A sum over the days works for `keep = 1` as well.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.forecast.solution} />
+
+The closed formula $s\sqrt{(1-\varphi^{2h})/(1-\varphi^2)}$ is shorter, but it divides by zero for $\varphi = 1$. The sum has no such gap, and for $\varphi = 1$ it gives $s\sqrt h$, the random walk.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A weekly return every day">
+
+A colleague computes the return over the last five days, and does so every day. "Now I have five times as many weekly returns." Daily returns are independent and have the same spread. How many independent weekly returns are $n$ of these numbers worth?
+
+<Hint>
+
+Two windows that are $\ell$ days apart share $5-\ell$ days.
+
+</Hint>
+
+<Solution>
+
+Windows that are $\ell$ days apart share $5-\ell$ of 5 days, so $\rho_\ell = 1 - \ell/5$ for $\ell < 5$ and zero beyond. The bracket is, for large $n$,
+
+$$
+1 + 2\,(0.8 + 0.6 + 0.4 + 0.2) = 5.
+$$
+
+So $n$ overlapping weeks are worth $n/5$ independent ones, exactly as many as there are weeks that do not overlap. For the average return nothing is gained. The danger is to use $\sqrt n$ and get an error bar that is too short by $\sqrt5$.
+
+A strong answer adds that overlapping can help a little for other quantities, such as the variance, and that it does no harm if the error bar allows for it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Is 0.98 below 1?">
+
+Over 250 days you regress a gap on its value of the day before and find a share of 0.98. "Below 1, so it comes back." Do you agree?
+
+<Hint>
+
+What would you find, on average, if the gap were a random walk?
+
+</Hint>
+
+<Solution>
+
+No. The estimate is biased downwards in short records. For a random walk of 250 days, simulation gives 0.98 on average. So this is what you would expect to see if the gap had no level to come back to.
+
+If 0.98 were right, the half-life would be 34 days, and the record would hold only about seven of them. That is too few to be sure.
+
+A strong answer names three things: the bias, a test made for this question (lesson 3.10), and a reason outside the data why the gap *should* close, such as two shares that can be exchanged for each other.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A pond and an inexact stick">
+
+You cannot see the level $X_t$, an AR(1) with share $\varphi$ and variance $\sigma^2$. You read $Y_t = X_t + U_t$, where the reading errors $U_t$ are white noise with variance $u^2$, uncorrelated with $X$. Find the autocorrelations of $Y$. For $\varphi = 0.9$ and $u = \sigma$, what half-life does someone find who takes $Y$ for an AR(1) and uses only $\rho_1$? How could they find $\varphi$?
+
+<Hint>
+
+The errors add to the variance, but not to any covariance between different days.
+
+</Hint>
+
+<Solution>
+
+For $\ell \ge 1$, $\operatorname{Cov}(Y_t, Y_{t+\ell}) = \operatorname{Cov}(X_t, X_{t+\ell}) = \varphi^\ell\sigma^2$, and the variance of $Y$ is $\sigma^2 + u^2$. So
+
+$$
+\rho_\ell = q\,\varphi^\ell,
+\qquad q = \frac{\sigma^2}{\sigma^2+u^2}.
+$$
+
+These are the correlations of an ARMA(1,1): a first bar that is free, and then a fade by $\varphi$.
+
+With $q = \tfrac12$ the bars are 0.45, 0.405, 0.365 and so on. Taken for an AR(1), the first bar gives a half-life of $\ln 2/(-\ln 0.45) = 0.87$ days. The truth is 6.6 days.
+
+The share is the ratio of neighbouring bars: $\varphi = \rho_2/\rho_1 = 0.405/0.45 = 0.9$. In practice, use many bars, because each is noisy.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Stationary** means: the same average, the same spread, and links that depend only on the distance in days.
+- **AR(1):** each day keeps the share $\varphi$. Correlations are $\varphi^\ell$, and the half-life is $\ln 2/(-\ln\varphi)$.
+- **Linked days are worth less:** about $n(1-\varphi)/(1+\varphi)$. At 0.9, one in nineteen.
+- **The bars show the maker:** a slow fade is AR, a sudden end is MA, a low first bar with a slow fade is ARMA. A flat row may be a jump in the level.
+- **Short records** make a memory look shorter than it is, on average.
+
+This lesson builds on lesson 3.5 (regression), and it explains the factor 9 of lesson 3.6 and the length of a block in lesson 3.7. Next, lesson 3.10 asks whether a series comes back at all, lesson 3.11 gives the volatility a memory, and lesson 19.4 trades on it.
+
+<FinishLesson id="3.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

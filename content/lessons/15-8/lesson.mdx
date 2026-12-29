@@ -1,0 +1,628 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A model gives you no density and no price formula. All it gives is its characteristic function: for every speed $u$ one average arrow. Is that enough to price an option, and how many arrows does it take?
+
+</Question>
+
+<Intuition title="Water in a bathtub">
+
+Push the water in a bathtub, and it sloshes. The surface looks wild, but it is made of simple shapes. The slowest one goes up at one end and down at the other. The next has a hill at both ends and a valley between. Each further one has one more bend. These are the only shapes that fit between the two walls.
+
+If someone tells you the height of each of these waves, you know the whole surface. And you can answer questions about the water without looking at it: how much stands in the left quarter of the tub?
+
+A density is such a surface. Its mass is the water, and an option pays more for water that stands further left or right. The characteristic function tells you the heights of the waves. So the price can be put together wave by wave.
+
+Two things can go wrong. The tub can be too short, and water runs over the edge. Or you stop after a few waves, and the picture is too coarse.
+
+</Intuition>
+
+<RealWorld title="The left quarter of the tub">
+
+A tub is filled to 30 centimetres on average. At one moment three waves stand in it, with heights of 6, 3 and 1 centimetres at the left wall. How much of the water is in the left quarter?
+
+For each wave you need one number, its average over that quarter. It has nothing to do with today's water and can be worked out once and for all:
+
+| Wave | Height | Average over the quarter, for height 1 | Together |
+|---|---:|---:|---:|
+| Level | 30 | 1.00 | 30.0 |
+| 1 | 6 | 0.90 | 5.4 |
+| 2 | 3 | 0.64 | 1.9 |
+| 3 | 1 | 0.30 | 0.3 |
+
+The left quarter stands at 37.6 centimetres on average, and holds 31.3% of the water. **Heights times fixed numbers, added up.** Tomorrow the heights are different, and the fixed numbers are the same.
+
+</RealWorld>
+
+<Maths title="From arrows to prices">
+
+Let $X = \log(S_T/F)$ be the log of the price at expiry over the forward price. Its characteristic function under $\mathbb Q$ is known (lesson 2.11):
+
+$$
+\varphi(u) = \mathbb E^{\mathbb Q}\bigl[e^{iuX}\bigr] .
+$$
+
+For Heston's model it stands in lesson 14.7. The density $f$ of $X$ is not known. We want $D\,\mathbb E^{\mathbb Q}[\text{payoff}(X)]$, a price for a payoff that depends only on the price at expiry. There are two roads.
+
+### Road one: transform the price
+
+Let $k = \log(K/F)$ be the log strike and $c(k) = \mathbb E^{\mathbb Q}[\max(e^X - e^k, 0)]$ the call price without discounting, divided by $F$. The idea is to find the Fourier transform of $c$ over all log strikes, and then to go back.
+
+There is an obstacle. For very low strikes the call is nearly the share itself, and $c(k) \to 1$. The area under the curve is infinite, and there is no transform. Peter Carr and Dilip Madan (1999) multiply by a <Term id="damping-factor">damping factor</Term> $e^{\alpha k}$ first.
+
+<Statement kind="Theorem" name="Carr and Madan">
+
+Let $\alpha > 0$ with $\mathbb E^{\mathbb Q}\bigl[e^{(1+\alpha)X}\bigr] < \infty$. Then
+
+$$
+\begin{aligned}
+\psi(u) &= \int_{-\infty}^{\infty} e^{iuk}\,e^{\alpha k}c(k)\,dk \\
+&= \frac{\varphi\bigl(u - i(\alpha+1)\bigr)}{(\alpha + iu)(\alpha + 1 + iu)} ,
+\end{aligned}
+$$
+
+and for every $k$
+
+$$
+c(k) = \frac{e^{-\alpha k}}{\pi}\int_0^\infty \operatorname{Re}\bigl[e^{-iuk}\,\psi(u)\bigr]\,du .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Change the order.** Write $c(k)$ as an average over $X$, and do the integral over $k$ first:
+
+$$
+\psi(u) = \mathbb E^{\mathbb Q}\Bigl[\int_{-\infty}^{X} e^{(\alpha+iu)k}\bigl(e^X - e^k\bigr)\,dk\Bigr] .
+$$
+
+<Why>
+
+The call pays only for $k < X$. Changing the order is allowed if the result is finite without the $e^{iuk}$. That is $\mathbb E^{\mathbb Q}[e^{(1+\alpha)X}]/(\alpha(1+\alpha))$, and here the condition is used.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Two integrals of exponentials:**
+
+$$
+e^{(\alpha+1+iu)X}\Bigl(\frac{1}{\alpha+iu} - \frac{1}{\alpha+1+iu}\Bigr) .
+$$
+
+<Why>
+
+Both vanish at the lower end, because $\alpha > 0$. The bracket is $1/((\alpha+iu)(\alpha+1+iu))$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the average.** $\mathbb E^{\mathbb Q}\bigl[e^{(\alpha+1+iu)X}\bigr] = \varphi\bigl(u - i(\alpha+1)\bigr)$.
+
+<Why>
+
+$i\bigl(u - i(\alpha+1)\bigr) = iu + \alpha + 1$. The characteristic function is used at a complex number. This makes sense exactly where the average is finite.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Go back** with the inverse transform, and use that $c$ is real.
+
+<Why>
+
+$\lvert\psi(u)\rvert$ falls at least like $1/u^2$, so the integral back exists, and it gives the continuous function $e^{\alpha k}c(k)$ at every point. For negative $u$ the arrows are mirrored, so half of the range and the real part are enough.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The condition is not a formality.** $\alpha$ pulls the low strikes down and lifts the high ones. If the price has a heavy right tail, a large $\alpha$ makes the right side grow. In Heston's model $\mathbb E^{\mathbb Q}[S_T^p]$ is infinite from some power $p$ on. For $\rho = +0.7$ and one year that is $p = 5.46$, so $\alpha$ must stay below 4.46. For $\rho = -0.7$ the limit is near 20.
+
+The fast Fourier transform, which stands in the title of their paper, does the last integral for a whole grid of strikes at once. For a few dozen strikes a plain sum is enough, since all strikes share the same values of $\varphi$.
+
+### Road two: rebuild the density
+
+Fang Fang and Cornelis Oosterlee (2008) use the waves in the tub. Take a range $[a, b]$ that holds nearly all of the mass. Between the walls
+
+$$
+\begin{aligned}
+f(x) &= \sum_{j=0}^{\infty}{}^{\prime}\,A_j\cos\bigl(u_j(x-a)\bigr), \\
+u_j &= \frac{j\,\pi}{b-a} .
+\end{aligned}
+$$
+
+The prime means that the first term counts half.
+
+<Derivation>
+
+<Step>
+
+**The height of wave $j$ is an average of a cosine:**
+
+$$
+A_j = \frac{2}{b-a}\int_a^b f(x)\cos\bigl(u_j(x-a)\bigr)\,dx .
+$$
+
+<Why>
+
+Two different waves, multiplied and integrated from wall to wall, give 0. So integrating against wave $j$ picks out its height.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The characteristic function knows this average:**
+
+$$
+A_j \approx \frac{2}{b-a}\operatorname{Re}\bigl[\varphi(u_j)\,e^{-iu_ja}\bigr] .
+$$
+
+<Why>
+
+$\cos(u(x-a))$ is the real part of $e^{iux}e^{-iua}$. The only error: $\varphi$ integrates over all $x$ and not only between the walls. It is at most $\frac{2}{b-a}$ times the mass outside.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The price is heights times payoffs:**
+
+$$
+\begin{aligned}
+V &\approx D\sum_{j=0}^{N-1}{}^{\prime}\,A_jV_j, \\
+V_j &= \int_a^b \text{payoff}(x)\cos\bigl(u_j(x-a)\bigr)dx .
+\end{aligned}
+$$
+
+<Why>
+
+Put the sum for $f$ into the average of the payoff, and stop after $N$ waves. For a put the integrals $V_j$ contain only a cosine, and a cosine times $e^x$. Both have formulas.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="cos-method">COS method</Term>. It is best to price puts with it, because a put pays at most $K$. A call follows from $C = P + D(F-K)$.
+
+**The range.** Fang and Oosterlee take the mean of $X$ plus and minus $L\sqrt{c_2 + \sqrt{c_4}}$ with $L = 10$. $c_2$ is the variance, and $c_4$ grows with heavy tails: it is the fourth moment about the mean minus $3c_2^2$. Both come from the derivatives of $\log\varphi$ at 0. They call the rule accurate for expiries from 0.1 to 10 years. For shorter ones, and for rare jumps, it needs a test.
+
+**The number of waves.** Wave $j$ has the speed $u_j = j\pi/(b-a)$. If $\varphi$ is negligible beyond the speed $U$, you need $N \approx (b-a)\,U/\pi$. So twice the range needs twice the waves. And a density with a sharp peak, whose $\varphi$ dies out slowly, needs many.
+
+</Maths>
+
+<Animation title="Walls and waves">
+
+The density of Heston's share after three months, built from waves.
+
+<SceneBySlug slug="density-in-a-tub" />
+
+With walls at three typical moves the shape fits, and the put is 18% too cheap. **The first dial to test is the range,** not the number of waves.
+
+</Animation>
+
+<QuantUse title="Many prices from few numbers">
+
+**Fitting a model.** A search over the parameters of a model asks for all quoted prices again and again, thousands of times (lesson 15.9). All strikes of one expiry share the values $\varphi(u_j)$. So the hard part is done once per expiry and not once per option.
+
+**Models without a price formula.** Many models are built from their characteristic function: random volatility, jumps, both together, or a random clock. One pricing program serves them all, with $\varphi$ as its input.
+
+**Densities.** The waves give the density itself. With it you can compute likelihoods and tail probabilities of a model that has no formula for either.
+
+How the two roads compare with simulation:
+
+<SceneBySlug slug="two-roads-one-price" />
+
+| | Simulation | Carr-Madan | COS |
+|---|---|---|---|
+| Needs | a way to draw paths | $\varphi$ at complex points | $\varphi$ at real points |
+| To choose | paths, time steps | damping, upper limit, step | range, waves |
+| Silent mistake | too few rare events | damping not allowed | range too small |
+| Payoffs of the whole path | yes | no | no |
+
+<InYourPapers>
+
+If a comparison curve comes from one of these methods, how do you know that its error is small *next to the price*? A put far from the forward with days to run can cost less than 0.0001. What does an error of 0.00001 do to it, and what to its logarithm? Which second method will you use as a check, and at which strikes and expiries: the easy ones or the hardest ones you need? Where will you write down the range, the number of terms and the damping, so that someone else gets the same curve?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Fast enough, and right enough">
+
+<Compare title="How often can we fit?">
+
+<Without>
+
+"Our model has no price formula. A price with an error of 0.001 takes 13 million futures, and we have 200 quotes. **We fit the model once, over night,** and trade on yesterday's parameters."
+
+</Without>
+
+<With>
+
+"The 200 quotes have five expiries. With 128 waves each, that is 640 values of the characteristic function for all of them. **We fit after every large move,** and use the time we save to test how stable the fit is."
+
+</With>
+
+</Compare>
+
+<Compare title="A bargain in the output">
+
+<Without>
+
+"The program says 0.79 for the one-year call 10% above. The market pays 4.50. **Sell as many as we can.**"
+
+</Without>
+
+<With>
+
+"The damping is set to 5. That needs a finite sixth power, and in this model the powers end at 5.46. With a damping of 1.5 the program says 4.69, and the waves say the same. **The market is 4% below the model. There is nothing to sell.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one characteristic function, two methods">
+
+<ModelStep step="modelling">
+
+<Look at="density-in-a-tub" step={1}>
+
+We are computing prices of plain options in a model that is known only through its characteristic function. The decision: which method, with which settings, may feed a fit or a trade.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payoff depends only on the price at expiry, and the option cannot be exercised early.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nearly all of the mass lies between the walls. That is a statement about tails, and it must be tested for each model and expiry.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+$\varphi$ is known without error. For Heston's model it is a formula. (Use the form of lesson 14.7, whose logarithm does not jump.)
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The average of the price to the power $1 + \alpha$ is finite. Only Carr-Madan needs it, and nobody warns you if it is not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P &\approx \sum_{j=0}^{N-1}{}^{\prime}\,A_j\bigl(K\psi_j - F\chi_j\bigr), \\
+A_j &= \tfrac{2}{b-a}\operatorname{Re}\bigl[\varphi(u_j)e^{-iu_ja}\bigr], \\
+\psi_j &= \int_a^k\cos(u_j(x-a))\,dx, \\
+\chi_j &= \int_a^k e^x\cos(u_j(x-a))\,dx
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F$ | Forward price | currency | 100 |
+| $k$ | Log of strike over forward | none | $\log(K/F)$ |
+| $-a = b$ | Walls | log price | 12 typical moves |
+| $N$ | Number of waves | count | 8 to 1,024 |
+| $A_j$ | Height of wave $j$ | per log price | from $\varphi$ |
+| $u_j$ | Speed of wave $j$ | per log price | $j\pi/(b-a)$ |
+| $\psi_j$, $\chi_j$ | Payoffs of wave $j$ | none | formulas |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`A_j = \htmlData{term=scale}{\tfrac{2}{b-a}}\operatorname{Re}\bigl[\htmlData{term=arrow}{\varphi(u_j)}\,\htmlData{term=shift}{e^{-iu_ja}}\bigr]`,
+    String.raw`P = \textstyle\sum' A_j\,\htmlData{term=pay}{\bigl(K\psi_j - F\chi_j\bigr)}`,
+  ]}
+  terms={[
+    { id: 'scale', label: 'Two over the width of the tub' },
+    { id: 'arrow', label: 'Average arrow at speed u' },
+    { id: 'shift', label: 'Start at the left wall' },
+    { id: 'pay', label: 'What the wave pays in a put' },
+  ]}
+  lines={[
+    { code: 'u = np.arange(N) * np.pi / (b - a)' },
+    { code: 'arrow = phi_T(u)', term: 'arrow' },
+    { code: 'arrow = arrow * np.exp(-1j*u*a)', term: 'shift' },
+    { code: 'height = np.real(arrow)' },
+    { code: 'height *= 2 / (b - a)', term: 'scale' },
+    { code: 'height[0] /= 2' },
+    { code: 'pays = K * flat - F * grow', term: 'pay' },
+    { code: 'price = height @ pays' },
+  ]}
+/>
+
+<PythonCell cell={cells.waves} />
+
+The share is the one of lesson 14.7. There a simulation with 100,000 futures gave 1.06 ± 0.02 for this put. Here 128 numbers give 1.070251, and the exact price is 1.070253.
+
+Now the other road, on the same model with the correlation turned to +0.7:
+
+<PythonCell cell={cells.damping} before={[cells.waves]} />
+
+From 0.25 to 4 the damping does not matter, as the theorem says. **From 5 on the prices are wrong, and nothing warns you.** The formula for $\varphi$ gives a number even where the average it stands for is infinite.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.waves, cells.damping]} />
+
+- $\varphi(0) = 1$, and $\varphi(-i) = 1$: the average price is the forward price. This one line finds most errors in a formula for $\varphi$.
+- Two methods that share only $\varphi$ agree on nine strikes to 0.000001.
+- The call from the site's own library is met to four digits.
+- Prices fall with the strike and bend upwards. If they do not, waves of the error are larger than the price.
+
+<PythonCell cell={cells.race} before={[cells.waves]} />
+
+The first 24 waves win little. Then the error drops by a factor of nearly 200 from 24 waves to 48. A simulation would need about 35,000 times as many futures for that.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.waves]} />
+
+Read each table by rows. **In a row the error settles at what the range leaves out.** Read it by columns: with a wider range the first columns get worse.
+
+- For Heston's share at three months, 12 typical moves and 64 waves are enough.
+- The second model is a <Term id="variance-gamma">variance gamma</Term> share, which moves only by jumps. With one week to run, 12 typical moves leave an error of 6%, and no number of waves changes that. It takes 24 and more. Its peak is sharp, its tails are heavy, and it needs both a wide tub and many waves.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The waves also give a likelihood. A <strong>synthetic</strong> record: 1,500 days of a share that has calm spells with 0.7% a day and wild ones with 1.6%. We fit a daily variance gamma law to it, whose density we only know from waves. Its parameter $\nu$ (nu) sets how heavy the tails are.
+
+<PythonCell cell={cells.fit} />
+
+- **The fit is far better than the bell curve,** by 85 points of log likelihood for one more parameter (lesson 3.3 shows how to judge such a gain).
+- **The tail is right:** nine days below minus three spreads, 9.0 expected. The bell curve expects 2.
+- **What it cannot explain:** large days come in spells. The squares of neighbouring days have a correlation of 0.14, and in the model it is 0. The law of one day is right, and the law of a month made from it would still be wrong.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust many digits** once a wider range and more waves together no longer change them.
+
+**Do not trust a price only because it has settled,** or because the program ran without a message.
+
+**What I would do differently because of this:** store the range, the number of waves and the damping next to every price, and run the second method on the hardest strike of each expiry.
+
+<SaveModel id="15.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.8 Fourier methods: Carr-Madan and COS" file="15-8-fourier-methods" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Wrong prices with many digits">
+
+**The damping is not allowed.**
+
+<SceneBySlug slug="damped-price" />
+
+Compute the largest finite power of your model for the expiry at hand, or use a damping that needs no such power (problem 5).
+
+<Look at="two-roads-one-price" step={2}>
+
+**The range is too small.** The price settles quickly at the wrong value. The danger is greatest for models with heavy tails and few days to run, where a typical move says little about a far one.
+
+</Look>
+
+Take the share of lesson 14.9, which jumps once in two years, and a put 20% below the forward price. With a week to run, walls at twelve typical moves lose 16% of its price. With two days to run they lose all of it, because the strike lies outside the tub. The rule with $c_4$ and $L = 10$ loses 0.01% and 0.4%.
+
+**The damped integral stops too early.** The closer the expiry, the more slowly $\varphi$ dies out. Our cell stops at $u = 200$. For Heston's put 90 with two days to run, that gives $-0.00004$, and the price is $0.0000000015$. An upper limit of 2,000 repairs it. For very short expiries, Carr and Madan themselves turn to the price of the option that is out of the money.
+
+**The price is smaller than the error.** Rounding alone leaves an error near $10^{-14}$ times the largest term, and a range that is a little too small leaves far more. An option that costs $10^{-6}$ can come out negative. Look at relative errors for far strikes, or do not use the price.
+
+**A characteristic function that dies out slowly.** For models that move only by jumps, $\varphi$ falls like a power of $u$, and more slowly the shorter the expiry. Then the waves win digits slowly too.
+
+**Other payoffs.** Barriers, averages and early exercise depend on the path. There are extensions for some of them, but the formulas of this lesson price only what happens at expiry.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three waves of a bell curve">
+
+$X$ is normal with mean 0 and standard deviation 0.2, so $\varphi(u) = e^{-0.02u^2}$. The walls are at $-1$ and $1$. (a) What is the first term, the one that counts half? (b) Why are the heights of waves 1, 3, 5 zero? (c) Work out the density at 0 with waves 0, 1, 2. The exact value is 1.995. What do waves 4 and 6 add?
+
+<Hint>
+
+$u_j = j\pi/2$ and $A_j = \operatorname{Re}[\varphi(u_j)e^{iu_j}]$, since $b - a = 2$ and $a = -1$.
+
+</Hint>
+
+<Solution>
+
+(a) $\frac12A_0 = \frac12$: one unit of mass spread evenly over a tub of width 2.
+
+(b) $A_j = \varphi(u_j)\cos(j\pi/2)$, and the cosine is 0 for odd $j$. The density is symmetric about the middle, and odd waves are not.
+
+(c) $A_2 = -e^{-0.02\pi^2} = -0.821$, and at $x = 0$ wave 2 is $\cos\pi = -1$. So the density is $0.5 + 0.821 = 1.321$. Waves 4 and 6 bring it to 1.944.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Settings by hand">
+
+In some model the average of $S_T^p$ is finite for $p < 4$, and $\varphi(u)$ is negligible beyond $u = 60$. (a) Which dampings are allowed? (b) The walls stand at $\pm 0.6$. How many waves do you need? (c) You double the range to be safe. What must you change with it? (d) A colleague tests only (b) with twice the number of waves, sees the same price, and is satisfied. What did they test?
+
+<Hint>
+
+The speed of wave $j$ is $j\pi/(b-a)$.
+
+</Hint>
+
+<Solution>
+
+(a) $0 < \alpha < 3$.
+
+(b) $N \approx 1.2 \times 60/\pi = 22.9$, so 23 and better a few more.
+
+(c) The number of waves, to 46.
+
+(d) That 23 waves are enough for this range. They have learned nothing about the range.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `density_from_waves(x, phi, a, b, N)`: the density at the points `x`, rebuilt from $N$ waves.
+
+<PythonCell cell={cells.shape} />
+
+<Hint>
+
+Make the array of speeds, then the array of heights. The cosines form a table with one row for each point and one column for each wave.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.shape.solution} />
+
+Multiply by $e^{-iu_ja}$ *before* you take the real part. For a symmetric density around the middle the order does not show, for any other it does.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Why does anyone still simulate?">
+
+"Fourier methods give eight digits in a millisecond. Why does anyone still use simulation?"
+
+<Hint>
+
+Ask what each method needs to know, and which question it answers.
+
+</Hint>
+
+<Solution>
+
+Because they answer different questions. A Fourier method needs the characteristic function of the price at expiry, and it prices what depends on that price alone. Simulation needs only a way to draw paths. It prices averages, barriers and contracts on several shares, and it works for models without a formula.
+
+I use both together. The Fourier price of plain options is fast enough to fit the model. Then I simulate the fitted model for the other contracts, and the plain options are my test of the simulation: it must give back the prices that I already know.
+
+I would add a warning. Eight digits are eight digits of the *model*. If the model is wrong by 5%, the last six say nothing about the market. And the eight digits are real only if the range has been tested, because a price from a range that is too small looks just as settled.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A damping that is always allowed">
+
+Take $-1 < \alpha < 0$ in the formula for $\psi$. (a) Show that
+
+$$
+\begin{aligned}
+&\int_{-\infty}^{\infty} e^{(\alpha+iu)k}\min(e^X, e^k)\,dk \\
+&\qquad = -\frac{e^{(\alpha+1+iu)X}}{(\alpha+iu)(\alpha+1+iu)} .
+\end{aligned}
+$$
+
+(b) Conclude that the formula of the theorem, used with such an $\alpha$, gives $c(k) - 1$. (c) Why is $\alpha = -\frac12$ allowed in every model with a finite forward price? (d) Write the call price with $\alpha = -\frac12$.
+
+<Hint>
+
+Split the integral at $k = X$. For (b), $\max(e^X - e^k, 0) = e^X - \min(e^X, e^k)$, and $\mathbb E^{\mathbb Q}[e^X] = 1$.
+
+</Hint>
+
+<Solution>
+
+(a) Below $X$ the integral is $\dfrac{e^{(\alpha+1+iu)X}}{\alpha+1+iu}$, which needs $\alpha + 1 > 0$. Above $X$ it is $-\dfrac{e^{(\alpha+1+iu)X}}{\alpha+iu}$, which needs $\alpha < 0$. The sum is the right side.
+
+(b) Averaging, the transform of $e^{\alpha k}\,\mathbb E^{\mathbb Q}[\min(e^X, e^k)]$ is $-\psi(u)$. And $\mathbb E^{\mathbb Q}[\min(e^X,e^k)] = 1 - c(k)$. So the way back from $\psi$ gives $c(k) - 1$.
+
+(c) It needs $\mathbb E^{\mathbb Q}[e^{X/2}]$, and $e^{X/2} \le 1 + e^X$, whose average is 2.
+
+(d) $(\alpha+iu)(\alpha+1+iu) = -(u^2 + \frac14)$, so
+
+$$
+\begin{aligned}
+c(k) &= 1 - \frac{e^{k/2}}{\pi}\,I, \\
+I &= \int_0^\infty \frac{\operatorname{Re}\bigl[e^{-iuk}\varphi(u - \frac i2)\bigr]}{u^2 + \frac14}\,du .
+\end{aligned}
+$$
+
+No condition is left to forget. The Heston prices in this site's animations are computed in this way.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The characteristic function of the log price is enough** for prices of options that pay at expiry.
+- **Carr-Madan:** transform the damped price over log strikes. $\alpha > 0$, and the price needs a finite average to the power $1 + \alpha$.
+- **COS:** build the density from standing waves whose heights come from $\varphi$. The price is heights times payoffs.
+- **Range first, then waves.** A range that is too small gives a stable wrong price. Twice the range needs twice the waves.
+- **For smooth densities a hundred waves beat millions of futures.** For models with sharp peaks and heavy tails near expiry, test more carefully.
+- **One line checks a formula for $\varphi$:** $\varphi(-i) = 1$.
+
+This lesson builds on 2.11 (characteristic functions), 11.3 (prices as averages) and 14.7 (Heston's model). Lesson 15.1 has the simulation it is compared with, and 15.9 uses it thousands of times to fit a model.
+
+<FinishLesson id="15.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

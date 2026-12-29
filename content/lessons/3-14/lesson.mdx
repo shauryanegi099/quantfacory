@@ -1,0 +1,658 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A number changes every day, and your only instrument for it is bad. Each new reading surprises you a little. How much of the surprise should you believe?
+
+</Question>
+
+<Intuition title="Wind or honey?">
+
+A beekeeper weighs a hive every evening. The hive gains or loses about a kilogram a day. The scale hangs in the wind and is off by three or four. Yesterday the beekeeper thought "40". Today the scale says 48.
+
+Some of these 8 kg are wind, and some may be honey. Believe all of it, and you follow the wind. Believe nothing, and you will never notice that the hive is changing.
+
+<SceneBySlug slug="hive-on-a-scale" />
+
+After some weeks of watching, the right share depends on two things only: how much the hive really moves, and how much the scale errs. The rule that finds this share, day after day, is the **Kalman filter**.
+
+In finance the scale is a price with noise in it. The hive is the thing behind it: a fair value, a hedge ratio, a level of volatility.
+
+</Intuition>
+
+<RealWorld title="Four evenings, by hand">
+
+The hive moves by about 1 kg a day, a variance of 1. The scale has an error with a variance of 12, about 3.5 kg. On the first evening it shows 40. That is all we know, so the belief is 40 with a variance of 12.
+
+Each following evening has three steps.
+
+1. **Predict.** The hive may have changed. The expected weight stays, and the variance grows by 1.
+2. **Weigh.** The share to believe is the variance of the belief over the sum of both variances.
+3. **Update.** Move by that share of the surprise. The variance shrinks by the same share.
+
+| Day | Expected | Variance | Reading | Share | Belief | Variance |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | | | 40 | | 40.00 | 12.00 |
+| 2 | 40.00 | 13.00 | 46 | 0.520 | 43.12 | 6.24 |
+| 3 | 43.12 | 7.24 | 41 | 0.376 | 42.32 | 4.52 |
+| 4 | 42.32 | 5.52 | 47 | 0.315 | 43.80 | 3.78 |
+
+The first share is $13/(13 + 12) = 0.52$, the second $7.24/19.24$, the third $5.52/17.52$. After four bad readings the beekeeper is off by about $\sqrt{3.78} = 1.9$ kg, and the scale by 3.5.
+
+The plain average of the four readings is 43.5. The filter says 43.8, because later readings count more. **Old readings are not wrong. They are about a hive that no longer exists.**
+
+</RealWorld>
+
+<Maths title="Two lines, and three steps that repeat">
+
+<Statement kind="Definition" name="State-space model">
+
+A <Term id="hidden-state">hidden state</Term> $x_t$ moves, and a reading $y_t$ comes from it:
+
+$$
+\begin{aligned}
+x_t &= a\,x_{t-1} + w_t \\
+y_t &= h_t\,x_t + v_t .
+\end{aligned}
+$$
+
+$w_t$ is the noise of the state, with mean 0 and variance $q^2$. $v_t$ is the error of the reading, with mean 0 and variance $r^2$. The numbers $a$, $h_t$, $q$ and $r$ are known.
+
+</Statement>
+
+This is a <Term id="state-space-model">state-space model</Term>. Three cases to keep in mind:
+
+- **A random level seen with noise:** $a = 1$, $h_t = 1$. This is the hive.
+- **A changing hedge ratio:** $a = 1$, and $h_t$ is the return of the index on day $t$. The state is the ratio.
+- **A level that is pulled back:** $|a| < 1$. This is the pond of lesson 3.9, measured with an inexact stick.
+
+<Statement kind="Theorem" name="Kalman filter">
+
+Let the belief about $x_0$ be normal, let all $w_t$ and $v_t$ be normal, and let all of them be independent. Let $r > 0$. If the belief about $x_{t-1}$, given all readings up to $t-1$, is normal with mean $m$ and variance $P$, then the belief about $x_t$ after the reading $y_t$ is normal too. Its mean and variance come from two steps.
+
+**Predict**
+
+$$
+m^- = a\,m, \qquad P^- = a^2P + q^2
+$$
+
+**Update**
+
+$$
+\begin{aligned}
+K &= \frac{h_t\,P^-}{h_t^2P^- + r^2} \\
+m_{\text{new}} &= m^- + K\,(y_t - h_t\,m^-) \\
+P_{\text{new}} &= (1 - K h_t)\,P^-
+\end{aligned}
+$$
+
+</Statement>
+
+The <Term id="kalman-filter">Kalman filter</Term> repeats these two steps. $K$ is the <Term id="kalman-gain">Kalman gain</Term>, and $y_t - h_t m^-$ is the <Term id="innovation">surprise</Term>: the reading less what you expected.
+
+<Derivation>
+
+<Step>
+
+**Predict.** $x_t = a\,x_{t-1} + w_t$ is a sum of two independent normals. So it is normal with mean $a\,m$ and variance $a^2P + q^2$.
+
+<Why>
+
+$w_t$ is independent of $x_0$ and of all noises before it. So it is independent of $x_{t-1}$ and of all readings up to $t-1$. Variances of independent numbers add up, and $a$ comes out squared.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn the reading into a statement about the state.** For $h_t \ne 0$, $y_t/h_t$ is normal around $x_t$ with variance $r^2/h_t^2$.
+
+<Why>
+
+Divide the second line of the model by $h_t$. The error $v_t$ is independent of $x_t$ and of all earlier readings. So this is now the situation of lesson 3.4: a normal belief, and a normal observation with a known error.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Update by lesson 3.4.** One divided by the variance adds up, and the new mean is a compromise with the share
+
+$$
+w = \frac{P^-}{P^- + r^2/h_t^2} = \frac{h_t^2P^-}{h_t^2P^- + r^2}.
+$$
+
+<Why>
+
+There the share of the data was $\tau^2/(\tau^2 + \mathrm{SE}^2)$. Here the belief has the variance $P^-$ in place of $\tau^2$, and the observation $r^2/h_t^2$ in place of $\mathrm{SE}^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Write it with the surprise.**
+
+$$
+\begin{aligned}
+&m^- + w\Bigl(\frac{y_t}{h_t} - m^-\Bigr) \\
+&\quad = m^- + \frac{w}{h_t}\,(y_t - h_t m^-)
+\end{aligned}
+$$
+
+So $K = w/h_t$, and $w = Kh_t$. The new variance is $(1-w)P^-$.
+
+<Why>
+
+For the variance: $1/P^- + h_t^2/r^2 = (r^2 + h_t^2P^-)/(P^-r^2)$. Turned over, this is $P^- r^2/(h_t^2P^- + r^2) = (1-w)P^-$. For $h_t = 0$ the reading contains nothing about $x_t$. Then $K = 0$ and nothing changes, as the formulas say.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Repeat.** The new belief is normal, and the next noises are independent of everything so far. So the same two steps apply on day $t+1$.
+
+<Why>
+
+This is why two numbers, $m$ and $P$, are enough. All past readings are in them, and nothing else has to be kept.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Look at what is missing: $P$ and $K$ do not contain the readings. If all $h_t$ are known in advance, as for the hive, **you know today how certain you will be in a month**, before a single reading has arrived. That is a special feature of this model.
+
+### Where the gain settles
+
+Take the random level, $a = h_t = 1$ and $q > 0$. Each day adds $q^2$ to the variance, and each reading takes some away. In the long run the two balance. Put $P^- = P + q^2$ and $P = P^-r^2/(P^- + r^2)$ together:
+
+$$
+\begin{aligned}
+P^- &= \tfrac12\Bigl(q^2 + \sqrt{q^4 + 4q^2r^2}\Bigr) \\
+K &= \frac{P^-}{P^- + r^2}.
+\end{aligned}
+$$
+
+For the hive $P^- = \frac12(1 + \sqrt{49}) = 4$ and $K = 4/16 = 25\%$. The belief is then
+
+$$
+m_{\text{new}} = 0.75\,m + 0.25\,y,
+$$
+
+an average in which the last reading weighs 0.25, the one before 0.1875, and each earlier one 25% less. This is exponential smoothing. The filter tells you *which* weight to use. A wrong start fades in the same way: after ten evenings, about 6% of it is left.
+
+If $q = 0$, the level never moves, and the gain falls to 0. Starting from no knowledge, the filter is then the plain average of all readings.
+
+### Best of all, or best of the straight ones?
+
+<Statement kind="Theorem" name="In which sense it is the best">
+
+(a) Under the conditions of the theorem above, $m_t$ has the smallest mean squared error of *all* rules that use $y_1, \dots, y_t$.
+
+(b) Drop the word "normal", and let the start and all noises only be uncorrelated, with the same known means and variances. Then $m_t$ has the smallest mean squared error among all rules that are *linear* in the readings, $c_0 + c_1y_1 + \dots + c_ty_t$. A rule that is not linear can be better.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Part (a).** $m_t$ is the average of $x_t$ given all readings. For any other rule $g$, given the readings,
+
+$$
+\mathbb E\bigl[(x_t - g)^2\bigr] = P_t + (m_t - g)^2 .
+$$
+
+<Why>
+
+Write $x_t - g = (x_t - m_t) + (m_t - g)$ and square. The second part is a fixed number once the readings are known, and the first has average 0 (lesson 2.10). So the mixed term vanishes, and $g = m_t$ is the best choice.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Part (b).** The mean squared error of a linear rule depends only on means, variances and covariances of $x_t$ and the readings.
+
+<Why>
+
+Multiply out $\mathbb E\bigl[(x_t - c_0 - c_1y_1 - \dots)^2\bigr]$. Only products of two of these numbers appear.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare with a normal world.** Build one with the same means, variances and covariances. Each linear rule has the same error in both. In the normal one, $m_t$ is the best rule, and it is linear. So it is the best linear rule in both.
+
+<Why>
+
+The updates only multiply readings by numbers that do not depend on the readings, and add. So $m_t$ is linear in $y_1,\dots,y_t$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Several hidden numbers at once
+
+A state can be a list, such as a level and its trend. With matrices $A$, $H$ and covariance matrices $Q$, $R$ of the noises, the two steps are
+
+$$
+\begin{aligned}
+m^- &= A\,m, \quad P^- = A P A^\top + Q \\
+S &= H P^- H^\top + R \\
+K &= P^- H^\top S^{-1} \\
+m_{\text{new}} &= m^- + K\,(y - H m^-) \\
+P_{\text{new}} &= (I - K H)\,P^-.
+\end{aligned}
+$$
+
+$S$ must have an inverse, and it does if $R$ is positive definite. The proof is the theorem on conditional normals in lesson 2.9, with the state in place of $X$ and the reading as what is known.
+
+</Maths>
+
+<Animation title="Three evenings, step by step">
+
+The numbers are those of the table. Watch the width of the bells, and not only where they stand.
+
+<SceneBySlug slug="predict-weigh-update" />
+
+During the day the belief gets wider, in the evening narrower. When the two balance, the filter has reached its long-run gain.
+
+</Animation>
+
+<QuantUse title="A bond that hardly trades, and a ratio that moves">
+
+**A trader in a quiet bond** sees one trade a day. Trades are noisy: one was urgent, another very small. The fair value is the hidden state. Suppose the fair value moves by 0.5 a day and a trade is off by $0.5\sqrt{12} = 1.7$. This is the hive in other units, so the gain is again 25%. The belief is 100, and a trade comes at 98. The trader's new belief is $100 + 0.25 \times (-2) = 99.5$.
+
+**A hedger** sells an index against a share. How much? The ratio $\beta_t$ between them changes when the company changes. Put $\beta_t$ in the place of the state and the return of the index in the place of $h_t$:
+
+$$
+\text{share}_t = \beta_t \times \text{index}_t + v_t .
+$$
+
+<SceneBySlug slug="chasing-a-ratio" />
+
+The filter works as before if the two noises do not depend on the index. But the gain is now different every day. On a quiet day $h_t$ is near 0, and so is the gain. A regression over a window treats this well too. But the window has to be chosen, and every day inside it has the same age.
+
+**A desk that trades a spread** between two similar shares does the same and then trades when the spread is far from its belief (lesson 19.5). **Models of volatility and of interest rates** often have hidden states as well: the price is seen, the state behind it is not.
+
+<InYourPapers>
+
+You ask whether a gap changed on one known date. Suppose you allowed the level of the gap to move a little every day. What would such a filter do with a real change on that date: show it as a jump, or spread it over weeks? Which size of daily move would you have to assume, and could a reader accept that you chose it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="One trade, one year of data">
+
+A bond is on the books at 100. The rule of the desk says: sell if it falls to 98.50. Then a single trade comes at 98.
+
+<Compare title="Sell the bond?">
+
+<Without>
+
+"The last price is 98. We are below the limit. Sell everything today."
+
+</Without>
+
+<With>
+
+"Trades in this bond are off by 1.7, and its value moves by 0.5 a day. A surprise of 2 is an ordinary one: that is exactly its typical size. We move to 99.5 and keep the bond. If tomorrow brings 98 again, we move further."
+
+</With>
+
+</Compare>
+
+A desk holds 10 million of a share and hedges with an index. The <Term id="hedge-ratio">hedge ratio</Term> comes from a regression over the first year.
+
+<Compare title="Is the hedge still right?">
+
+<Without>
+
+"The regression used 250 days and has a small error bar. The ratio is known. We leave it and look again next year."
+
+</Without>
+
+<With>
+
+"The error bar holds for a ratio that stands still. Ours wanders. With the old number the hedged position moves by 61,000 on a typical day. With a ratio that follows, it is 42,000, and 40,000 is the least that is possible. We adjust every evening."
+
+</With>
+
+</Compare>
+
+In both cases the question is the same as in the wind: how much of what I see is news, and how much is noise?
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how much of the index to sell tomorrow?">
+
+<ModelStep step="modelling">
+
+<Look at="chasing-a-ratio" step={0} />
+
+We are modelling a ratio between a share and an index that nobody sees and that changes. The decision is how many millions of the index to sell tomorrow against 10 million of the share.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The ratio changes in small independent steps of the same typical size. A merger changes it in one night.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The noises are normal. Without that, the filter is still the best *linear* rule.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The sizes of the two noises are known and constant. We have to learn them from data, and in real markets they change.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P^- &= P + q^2 \\
+S &= h_t^2P^- + r^2 \\
+K &= h_tP^-/S \\
+m &\leftarrow m + K\,(y_t - h_t m) \\
+P &\leftarrow (1 - K h_t)\,P^-
+\end{aligned}
+$$
+
+| Symbol | Meaning | Hive | Hedge |
+|---|---|---:|---:|
+| $m$ | Belief about the hidden number | kg | ratio |
+| $P$ | Its variance | kg² | none |
+| $q$ | Typical move of the hidden number in a day | 1 kg | 0.03 |
+| $r$ | Typical error of a reading | 3.46 kg | 0.4% |
+| $h_t$ | What the hidden number is multiplied by | 1 | index return |
+| $K$ | Gain | computed | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`P^- = \htmlData{term=pred}{P + q^2}`,
+    String.raw`K = \htmlData{term=gain}{\frac{h_tP^-}{h_t^2P^- + r^2}}`,
+    String.raw`m \leftarrow m + K\,\htmlData{term=surp}{(y_t - h_t m)}`,
+    String.raw`P \leftarrow \htmlData{term=less}{(1 - K h_t)\,P^-}`,
+  ]}
+  terms={[
+    { id: 'pred', label: 'Predict' },
+    { id: 'gain', label: 'Gain' },
+    { id: 'surp', label: 'Surprise' },
+    { id: 'less', label: 'More certain' },
+  ]}
+  lines={[
+    { code: 'P = P + q2', term: 'pred' },
+    { code: 'surprise = reading - ht * m', term: 'surp' },
+    { code: 'S = ht * P * ht + r2' },
+    { code: 'K = P * ht / S', term: 'gain' },
+    { code: 'm = m + K * surprise' },
+    { code: 'P = (1 - K * ht) * P', term: 'less' },
+  ]}
+/>
+
+One function serves the hive and the hedge. We try it on the hive first, where we know every number from the table.
+
+<PythonCell cell={cells.filter} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The filter claims that two numbers are enough to remember everything. To test this, we forget nothing: put all levels and all readings into one covariance matrix and compute each belief from scratch.
+
+<PythonCell cell={cells.check} before={[cells.filter]} />
+
+The two agree to ten digits on each of the 60 days. The big table had to be solved again every day, with one more row each time. The filter needed six short lines. The weights at the end fall by a quarter for each day into the past, as the long-run formula says.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What if you are wrong about how much the hive moves?
+
+<PythonCell cell={cells.sensitivity} before={[cells.filter]} />
+
+**Here, believing too little is worse than believing too much.** If you think that the hive moves by 0.1 kg a day when it moves by 1, you miss by 4.2 kg. That is more than the error of the scale. If you think it moves by 3 kg, you miss by 2.2, not far from the best possible 1.7.
+
+Look at the column of claims too. The filter that trusts itself too much claims a miss of 0.6 and has one of 4.2. **The filter cannot notice this by itself.** Only the surprises can tell you.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the hedge, on <strong>synthetic</strong> returns, so that we know the true ratio. The first year is used to learn $q$ and $r$ by <Term id="maximum-likelihood">maximum likelihood</Term> (lesson 3.2). The other two years are the test.
+
+<PythonCell cell={cells.fit} before={[cells.filter]} />
+
+- The filter found a daily move of 0.03, which is right, and a noise of 0.38, a little too small.
+- It leaves a risk of 42,000 a day. The best possible value is 40,300, for somebody who knows the true ratio.
+- The number from year one leaves 61,000. It was a good estimate of a ratio that no longer exists.
+- A regression over the last 30 days is nearly as good as the filter. Over 100 days it is worse, with 47,000. **The gain of the filter is not magic: it finds the right length of memory from the data.**
+- The surprises pass the test. In their own units their variance is 1.10, close to 1. Their link from day to day is 0.05, and with 500 days chance alone gives up to about 0.09.
+
+So sell 8.7 million of the index tomorrow. The best amount lies within 2.4 million of that with a chance of about 95%, if the model is right.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction and the order:** follow slowly when readings are bad, faster when the hidden number moves, and most on the days that show it best.
+
+**Do not trust the band** before the surprises have passed their test. And do not trust anything in the weeks after a sudden break.
+
+**What I would do differently because of this:** I would never again ask "how many days of data should I use?" without asking how fast the thing itself changes.
+
+<SaveModel id="3.14" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.14 The Kalman filter" file="3-14-kalman-filter" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the filter believes the wrong things">
+
+<Look at="chasing-a-ratio" step={1}>
+
+**A jump.** The filter expects small steps. After a jump it takes the first large surprises for noise and moves slowly, while its band stays narrow. Watch for several surprises in a row with the same sign, and widen the belief by hand when you know that something has happened.
+
+</Look>
+
+**Wrong noises.** With $q$ too small the filter falls asleep. If the surprises are linked from day to day, or if their size does not match $S$, the model is wrong.
+
+**Noise that comes in waves.** In markets the size of $v_t$ changes (lesson 3.11). A constant $r$ then believes too much in wild weeks and too little in calm ones.
+
+**A reading that is not a straight function of the state.** An option price depends on volatility along a curve. Then the belief is no longer normal after one step. There are extensions that draw a tangent at each step, or that follow thousands of possible states at once, and they are only approximately right.
+
+**Looking ahead.** A <Term id="smoother">smoother</Term> uses later readings as well and draws a finer line through the past. That is fine for history, and it is cheating in a backtest. The same holds if $q$ and $r$ are learned from the whole history.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.14" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One evening">
+
+Your belief about a level is 50 with a variance of 4. In a day the level moves with a variance of 5. A reading has an error with a variance of 27. Today it shows 58. Find the gain, the new belief and its variance.
+
+<Hint>
+
+First predict: the variance grows. Then the gain is the variance of the belief over the sum of the two variances.
+
+</Hint>
+
+<Solution>
+
+Predict: 50 with a variance of $4 + 5 = 9$. Gain: $9/(9+27) = 0.25$. New belief: $50 + 0.25 \times 8 = 52$. New variance: $0.75 \times 9 = 6.75$.
+
+The variance after the day is larger than the 4 at its start. This reading was too poor to make up for the movement of the level.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. In the long run">
+
+A level moves with a variance of 1 a day, and readings have an error with a variance of 6. Find the long-run gain. How much of the weight of the belief lies on the last three readings?
+
+<Hint>
+
+$P^- = \frac12(q^2 + \sqrt{q^4 + 4q^2r^2})$. And after three more readings, what factor is left of the old belief?
+
+</Hint>
+
+<Solution>
+
+$P^- = \frac12(1 + \sqrt{1 + 24}) = 3$ and $K = 3/(3+6) = 1/3$.
+
+Each update keeps $2/3$ of the old belief. After three of them $(2/3)^3 = 0.296$ is left, so the last three readings hold 70.4% of the weight.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `kalman_step(m, P, y, h, q2, r2)`: one day of the filter, prediction and update. It gives back the new mean and the new variance. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The order matters. First $P$ grows by `q2`. Only then compute the gain, and use the new $P$ in it.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`return a, b` gives back two values at once. The caller can take them apart with `m, P = kalman_step(...)`.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The surprises complain">
+
+"Your filter for a hedge ratio runs with constant $q$ and $r$. You divide each surprise by its own spread $\sqrt{S}$. Over 1,000 days these numbers have a variance of 2.5, and each one has a correlation of 0.3 with the one before. What is wrong, and what do you do?"
+
+<Hint>
+
+What should the two numbers be if the model were right? Which mistake in $q$ or $r$ makes the surprises come in runs of the same sign?
+
+</Hint>
+
+<Solution>
+
+In a right model the numbers would have variance 1 and correlation 0. With 1,000 days, chance explains a correlation of about $\pm 2/\sqrt{1000} = \pm 0.06$. So both are real.
+
+**The link of 0.3** says that the belief is late. After a positive surprise another one follows, so the filter moved too little. The gain is too low: $q$ is too small compared with $r$.
+
+**The variance of 2.5** says that the noises as a whole are too small. Making $q^2$ and $r^2$ both 2.5 times larger would repair this number, but after the first days it would not change the gain, and so it would not remove the link.
+
+What to do: learn $q$ and $r$ again by maximum likelihood, on data before the test. A strong answer then checks whether the squares of the surprises are linked as well. If they are, the noise comes in waves, and no constant $r$ will do. And one looks at the dates: one break in the middle can cause both signs at once.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. No fixed share is better">
+
+A random level has $a = h = 1$ and $q > 0$. Somebody always believes the same share $K$ of a surprise, with $0 < K \le 1$. Find the long-run mean squared error of this rule. Show that it is smallest when $K^2r^2 = (1-K)\,q^2$, and check that the long-run Kalman gain satisfies this.
+
+<Hint>
+
+Let $e_t$ be the error after day $t$. Show $e_t = (1-K)(e_{t-1} + w_t) - K v_t$, up to the sign you choose, and take variances.
+
+</Hint>
+
+<Solution>
+
+With $e_t = x_t - m_t$ and $m_t = m_{t-1} + K(x_t + v_t - m_{t-1})$ we get
+
+$$
+e_t = (1-K)(e_{t-1} + w_t) - K v_t .
+$$
+
+The three parts are independent. In the long run the variance $E$ no longer changes, so $E = (1-K)^2(E + q^2) + K^2r^2$, and
+
+$$
+E(K) = \frac{K^2r^2 + (1-K)^2q^2}{K(2-K)} .
+$$
+
+Set the derivative to zero: (derivative of the top) × bottom = top × (derivative of the bottom). After dividing by 2,
+
+$$
+\begin{aligned}
+&\bigl(Kr^2 - (1-K)q^2\bigr)K(2-K) \\
+&\quad = (1-K)\bigl(K^2r^2 + (1-K)^2q^2\bigr).
+\end{aligned}
+$$
+
+Collect the terms. Those with $r^2$ leave $K^2r^2$, and those with $q^2$ leave $(1-K)\,q^2$. So the only point with slope zero is $K^2r^2 = (1-K)q^2$. As $K \to 0$ the error goes to infinity. For $K$ near 1 it is rising, because the left side is then larger. So this point is the lowest.
+
+**The Kalman gain:** $K = P^-/(P^- + r^2)$ and $1 - K = r^2/(P^-+r^2)$. The condition becomes $(P^-)^2 = q^2(P^- + r^2)$. That is the equation from which the long-run $P^-$ came.
+
+For the hive $K = 1/4$: $\frac{12}{16} = \frac34 \times 1$, and $E = 3$. Believing everything gives 12, four times as much.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.14" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A state-space model** has two lines: how the hidden number moves, and how a reading comes from it.
+- **Predict, weigh, update:** the belief gets wider with time, and moves by a share of each surprise, the gain.
+- **The gain** is the uncertainty of the belief against that of the reading. For a random level it settles, and the filter becomes an average that forgets at the right speed.
+- **Best of all rules** if everything is normal, independent, and the variances are known. **Best linear rule** if the noises are only uncorrelated with known variances.
+- **Look at the surprises.** In a right model they have the promised size and no link from day to day.
+- **Never use later readings** for an earlier decision.
+
+This lesson builds on 3.4 (a belief meets data), 2.9 (conditional normals) and 3.9 (memory). Lesson 19.5 uses it to trade a pair, and 20.6 has hidden states that switch instead of wander.
+
+<FinishLesson id="3.14" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

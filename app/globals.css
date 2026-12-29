@@ -1,0 +1,243 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* From here a lesson is a split screen. The same number is in lib/wide.ts. */
+@custom-variant split (@media (min-width: 1100px));
+
+/* Paper: lights up. Cool white, green-black ink. */
+:root {
+  color-scheme: light;
+  --page: #f3f6f2;
+  --sheet: #fbfcfa;
+  --screen: #fbfcfa;
+  --ink: #17211d;
+  --ink-2: #3c4943;
+  --ink-3: #4f5b54;
+  --line: #d5ddd6;
+  --wash: #e8eee8;
+  --link: #14603f;
+  --link-ink: #fbfcfa;
+  --drift: #2370cd;
+  --random: #d9541a;
+  --theory: #00907c;
+  --good: #0b6323;
+  --bad: #a3211a;
+  /* Glass: a tint, a bright upper edge, a thin outline, and a denser tint for panes that text passes behind. */
+  --fill: rgb(255 255 255 / 0.62);
+  --glass: rgb(255 255 255 / 0.52);
+  --glass-over: rgb(249 251 248 / 0.8);
+  --glass-edge: rgb(255 255 255 / 0.95);
+  --glass-line: rgb(23 33 29 / 0.13);
+  --glass-shadow: 0 18px 40px -22px rgb(23 33 29 / 0.35);
+  --glow: 0.4;
+}
+
+/* The cinema: lights down. Teal and orange are film's own colour grade, and here they mean theory and randomness. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0a1214;
+  --sheet: #0f1a1d;
+  --screen: #060b0d;
+  --ink: #f4efe4;
+  --ink-2: #bfc5c0;
+  --ink-3: #a0aba8;
+  --line: #26363a;
+  --wash: #17262a;
+  --link: #f4d19a;
+  --link-ink: #1a1206;
+  --drift: #4f9ef2;
+  --random: #ec7434;
+  --theory: #14b394;
+  --good: #5cc878;
+  --bad: #f79a8e;
+  --fill: rgb(226 240 240 / 0.085);
+  --glass: rgb(190 222 226 / 0.075);
+  --glass-over: rgb(16 27 30 / 0.78);
+  --glass-edge: rgb(255 255 255 / 0.24);
+  --glass-line: rgb(214 234 236 / 0.15);
+  --glass-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.75);
+  --glow: 0.45;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-sheet: var(--glass);
+  --color-screen: var(--screen);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--glass-line);
+  --color-wash: color-mix(in srgb, var(--ink) 9%, transparent);
+  --color-link: var(--link);
+  --color-link-ink: var(--link-ink);
+  --color-drift: var(--drift);
+  --color-random: var(--random);
+  --color-theory: var(--theory);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-title: "Archivo Variable", "Arial", sans-serif;
+  --font-serif: "Literata Variable", Georgia, serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A widescreen title face for headings. Reading text stays in the serif. */
+  h1, h2, h3 { font-family: var(--font-title); font-stretch: 118%; font-weight: 600; letter-spacing: -0.022em; line-height: 1.12; text-wrap: balance; }
+  h1 { font-weight: 620; line-height: 1.02; }
+  h3 { font-stretch: 108%; letter-spacing: -0.01em; }
+  a { color: var(--link); text-underline-offset: 0.18em; }
+  ::placeholder { color: var(--ink-3); opacity: 1; }
+  :focus-visible { outline: 2.5px solid var(--link); outline-offset: 2px; }
+  button, summary, select { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.45; }
+  ::selection { background: color-mix(in oklab, var(--theory) 30%, transparent); }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.5rem; padding: 0.4rem 0.95rem;
+    border: 1px solid var(--glass-line); border-radius: 11px; background: var(--fill); color: var(--ink);
+    box-shadow: inset 0 1px 0 var(--glass-edge); font-size: 0.94rem; font-weight: 550; text-decoration: none; transition: background 0.12s;
+  }
+  .btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .btn-main { border-color: transparent; background: var(--link); color: var(--link-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45); }
+  .btn-main:hover:not(:disabled) { background: color-mix(in oklab, var(--link) 86%, var(--ink)); }
+  .field {
+    min-height: 2.5rem; border: 1px solid var(--glass-line); border-radius: 11px; background: var(--fill);
+    color: var(--ink); padding: 0.4rem 0.7rem; font-size: 0.94rem;
+  }
+  /* The list that a select opens is drawn by the system and needs a solid colour. */
+  option { background: var(--sheet); color: var(--ink); }
+
+  /* A pane of glass over the backdrop. The backdrop is already out of focus, so this needs no blur of its own. */
+  .glass { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); }
+  .glass-blur { backdrop-filter: blur(16px) saturate(1.4); }
+  /* Glass that sharp things pass behind: the bars, menus and notes. The blur sits on a layer of its own, so that a menu inside a bar can blur too. */
+  .glass-over { border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-shadow); isolation: isolate; }
+  .glass-over::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--glass-over); backdrop-filter: blur(18px) saturate(1.5); }
+  .glass-over:is(.absolute)::before { background: color-mix(in srgb, var(--glass-over), var(--sheet) 65%); }
+  .finder { background: transparent; }
+  .finder::backdrop { background: rgb(0 0 0 / 0.45); }
+  [data-backdrop] canvas { filter: blur(34px) saturate(1.15); opacity: var(--glow); }
+
+  /* Lesson text. Children are set to the reading width; .wide breaks out. */
+  .prose { font-family: var(--font-serif); font-size: 1.125rem; line-height: 1.68; }
+  .prose > *, .prose section > * { max-width: 39rem; margin-inline: auto; }
+  .prose > section { max-width: none; }
+  .prose > .wide, .prose section > .wide { max-width: min(61rem, 100%); }
+  .prose p, .prose ul, .prose ol, .prose .katex-display, .prose table { margin-block: 1.05em; }
+  .prose section > h2 { font-size: 1.85rem; margin-top: 4.5rem; margin-bottom: 1.2rem; }
+  .prose h3 { font-size: 1.28rem; margin-top: 2.4rem; margin-bottom: 0.6rem; }
+  .prose ul { list-style: disc; padding-left: 1.35rem; }
+  .prose ol { list-style: decimal; padding-left: 1.5rem; }
+  .prose li { margin-block: 0.4em; }
+  .prose li::marker { color: var(--ink-3); }
+  .prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; background: var(--wash); padding: 0.1em 0.32em; border-radius: 4px; }
+  .prose table { font-family: var(--font-sans); font-size: 0.97rem; line-height: 1.45; width: 100%; border-collapse: collapse; }
+  .prose th { text-align: left; font-weight: 600; color: var(--ink-2); }
+  .prose th, .prose td { border-bottom: 1px solid var(--line); padding: 0.55rem 0.9rem 0.55rem 0; vertical-align: top; }
+  .table-box { overflow-x: auto; }
+  /* Interactive boxes keep their own spacing. Utility classes still win over this. */
+  .prose .tool :is(p, ul, ol, li, table) { margin-block: 0; }
+  .prose .tool :is(ul, ol) { list-style: none; padding-left: 0; }
+
+  .katex { font-size: 1.08em; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.35rem; }
+  .katex-display > .katex { white-space: nowrap; }
+
+  .term-key { cursor: help; text-decoration: underline dotted 1.5px var(--ink-3); text-underline-offset: 0.22em; }
+}
+
+/* ---------------------------------------------------------------- the split screen */
+
+.cue { display: none; }
+@media (min-width: 1100px) {
+  /* The header scrolls away here. Space kept free at the top would make the page jump when a key moves focus to a button high up on the screen at the right. */
+  :root:has([data-split]) { scroll-padding-top: 0; }
+  [data-split] [id] { scroll-margin-top: 2rem; }
+  .cue {
+    display: flex; align-items: center; gap: 0.7rem; width: 100%; margin-block: 2.4rem 1.6rem; padding: 0.7rem 0;
+    border-block: 1px solid var(--line); font: 550 0.95rem/1.35 var(--font-sans); color: var(--ink-2); text-align: left;
+  }
+  .cue i { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid var(--ink-3); flex: none; }
+  .cue:hover { color: var(--ink); }
+  .cue[data-active] { color: var(--ink); border-color: var(--link); }
+  .cue[data-active] i { background: var(--link); border-color: var(--link); }
+  /* Room to stay with each tool before the next one takes the screen. */
+  [data-split] [data-slot] { margin-bottom: 7vh; }
+  [data-split] .prose .wide { max-width: 39rem; }
+  [data-split] .prose section > h2 { margin-top: 26vh; }
+  [data-split] .prose section:first-child { padding-top: 20vh; }
+  .look { border-left: 2px solid var(--line); padding-left: 1.15rem; margin-block: 0 !important; padding-block: 9vh; transition: border-color 0.2s; }
+  .look[data-active] { border-color: var(--link); }
+
+  /* Until the script has moved the tools, keep them from flashing up inside the text. */
+  [data-js] [data-split] [data-slot] > [data-holder] { display: none; }
+  [data-pane] > [data-holder] { height: 100%; animation: cut 0.5s ease-out; }
+  [data-pane] > [data-holder]:not([data-on]) { display: none; }
+  [data-pane] .tool { display: flex; flex-direction: column; height: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-y: auto; }
+  [data-pane] .tool-head { min-height: 3.35rem; padding-right: 6.8rem; }
+  [data-pane] .tool-fill { flex: 1 0 auto; display: grid; align-content: center; }
+  /* In an animation the picture comes first, and the story runs under it like subtitles. */
+  [data-pane] [data-panels] { order: 1; flex: 1 1 0; min-height: 16rem; overflow: hidden; align-content: center; }
+  [data-pane] [data-panels] { --sheet: var(--screen); }
+  [data-pane] [data-legend] { order: 2; justify-content: center; }
+  [data-pane] [data-story] { order: 3; border: 0; min-height: 6.4rem; display: grid; align-content: center; justify-items: center; text-align: center; }
+  [data-pane] [data-readouts] { order: 4; }
+  /* A guess needs the room more than the legend and the numbers, which are hidden then anyway. */
+  [data-pane] [data-guessing] :is([data-legend], [data-readouts]) { display: none; }
+  [data-pane] [data-guessing] [data-story] { min-height: 0; }
+  [data-pane] [data-transport] { order: 5; }
+  [data-pane] [data-words] { order: 6; }
+}
+/* Ruled paper for notes. */
+.ruled { line-height: 2.1rem; background-image: repeating-linear-gradient(to bottom, transparent 0 calc(2.1rem - 1px), var(--line) calc(2.1rem - 1px) 2.1rem); background-attachment: local; background-position-y: 0.75rem; }
+
+:root:has([data-chapters]) .focus-pill { display: none; }
+/* Lesson text fades out before it reaches the bar, so that nothing peeks out under it. */
+.bar-fade { position: fixed; inset: auto 0 0; z-index: 20; height: 6.5rem; pointer-events: none; background: linear-gradient(to top, var(--page) 1.2rem, transparent); }
+@keyframes cut { from { opacity: 0; } }
+
+/* A lesson, an exam or a focus session needs no site menu following it around. */
+/* On a phone the lesson bar and the exam take the place of the section bar. */
+:root:has([data-chapters]) .tab-bar, :root:has([data-exam]) :is(.tab-bar, .section-pages), :root[data-focus] :is(.tab-bar, .section-pages) { display: none; }
+@media (max-width: 47.99rem) { body { padding-bottom: 5.5rem; } }
+:root:has([data-split]) .site-header { position: relative; top: 0; margin-block: 0.75rem; }
+:root:has([data-exam]) .site-header, :root[data-focus] .site-header { display: none; }
+
+/* Outside the layers, because the KaTeX stylesheet is too and would win. */
+.prose .katex-display { margin-inline: auto; }
+
+@media (max-width: 40rem) {
+  .prose { font-size: 1.06rem; }
+  .prose section > h2 { font-size: 1.55rem; margin-top: 3.4rem; }
+}
+
+/* Solid panes for anyone who asks for them. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, [data-theme="dark"] { --glass: var(--sheet); --glass-over: var(--sheet); --glass-line: var(--ink-3); }
+  [data-backdrop] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+
+/* pandas tables inside Python output */
+.py-table table { border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.py-table th, .py-table td { padding: 0.3rem 0.9rem 0.3rem 0; text-align: right; border-bottom: 1px solid var(--line); }
+.py-table th:first-child { text-align: left; }
+.py-table th { color: var(--ink-2); font-weight: 600; }
+
+.linked [data-term] { cursor: help; border-radius: 3px; }
+.linked [data-term="random"] { box-shadow: inset 0 -3px var(--random); }
+.linked [data-term="drift"] { box-shadow: inset 0 -3px var(--drift); }
+.linked .linked-on { background: var(--link); color: var(--link-ink); }

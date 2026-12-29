@@ -1,0 +1,607 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A client owns shares of B and wants the right to swap each of them for a share of A in a year. No money will change hands on that day. Which interest rate do you use for the price? And can you count in shares, when all the pricing so far has counted in money?
+
+</Question>
+
+<Intuition title="A fair game needs a unit and weights">
+
+<SceneBySlug slug="fair-in-which-unit" />
+
+Lesson 10.2 gave us weights under which every price, counted in money in the bank, is a fair game. Count the same futures in shares of B, and the game is no longer fair. That is the paradox from lesson 8.2: change the currency, and an average moves.
+
+The repair is to change the weights together with the unit. A future in which B is dear gets more weight. Then A, counted in shares of B, is a fair game again.
+
+Now the client's right becomes easy. In shares of B, the thing you give is always worth exactly 1. So the right is a call on *one* moving number, the ratio A/B, with the strike 1. And a strike of "one share of B" earns no interest.
+
+</Intuition>
+
+<RealWorld title="The walk to the lighthouse">
+
+You walk 6 km over a hill at 2 km per hour and 6 km along the beach at 6 km per hour. That is 12 km in 4 hours, so your average speed is 3 km per hour. Yet the plain average of 2 and 6 is 4. What went wrong?
+
+Each part has half of the *kilometres*. But a speed counts kilometres per *hour*, so its weights must be shares of the hours.
+
+| Part | Share of km | Hours per km | Share of hours |
+|---|---:|---:|---:|
+| Hill | 1/2 | 1/2 | 3/4 |
+| Beach | 1/2 | 1/6 | 1/4 |
+
+With the right weights, $\frac34\cdot2+\frac14\cdot6 = 3$.
+
+How do you get from one set of weights to the other? On average a kilometre takes $\frac12\cdot\frac12+\frac12\cdot\frac16 = \frac13$ hour. The hill takes $\frac12$ hour per kilometre, which is 1.5 times the average. So its weight grows by the factor 1.5, from $\frac12$ to $\frac34$. The beach has the factor $\frac12$.
+
+**New weight = old weight × (new units per old unit there) ÷ (their average).** The rule below for prices is this sentence.
+
+Here the comparison ends: on a walk you can measure both sets of weights. In a market they come from prices, and no set of them says how often something happens.
+
+</RealWorld>
+
+<Maths title="Another unit, other weights, the same price">
+
+In this lesson $A_t$ and $B_t$ are the prices of two shares without dividends. So the <Term id="brownian-motion">Brownian motions</Term> are called $W$ here.
+
+### What may be a unit
+
+A <Term id="numeraire">numéraire</Term> is the price $U_t$ of something that
+
+- is **traded**, so that one can hold it,
+- is **always worth more than zero**,
+- **pays nothing out** on the way. If it does, $U$ is the position with all payments reinvested.
+
+Money in the bank, $M_t = e^{rt}$ with $M_0 = 1$, is the numéraire of all lessons so far. An interest rate is not one, since nobody can hold it. A <Term id="forward-contract">forward contract</Term> is not one either: it starts at zero and can fall below.
+
+Under $\mathbb Q$, prices divided by $M$ are <Term id="martingale">martingales</Term>, and a payment $H$ at $T$ is worth $V_t = M_t\,\mathbb E^{\mathbb Q}[H/M_T \mid \mathcal F_t]$.
+
+<Statement kind="Theorem" name="Change of numéraire">
+
+Let $U$ be a numéraire, and let $U_t/M_t$ be a true martingale under $\mathbb Q$ up to $T$. Then
+
+$$
+L_T = \frac{U_T/U_0}{M_T/M_0}, \qquad d\mathbb Q^U = L_T\,d\mathbb Q
+$$
+
+defines probabilities with the same impossible events as $\mathbb Q$. For each payment $H$ at $T$ for which $\mathbb E^{\mathbb Q}\lvert H/M_T\rvert$ is finite,
+
+$$
+V_t = U_t\;\mathbb E^{U}\Bigl[\frac{H}{U_T}\Bigm|\mathcal F_t\Bigr].
+$$
+
+So $V/U$ is a martingale under $\mathbb Q^U$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The weights are weights.** $L_T > 0$ and $\mathbb E^{\mathbb Q}[L_T] = 1$. The <Term id="density-process">density process</Term> is $L_t = \dfrac{U_t/U_0}{M_t/M_0}$.
+
+<Why>
+
+$U$ and $M$ are positive, and $U/M$ is a martingale. This is where "traded, without payouts" is used. If $U/M$ were only a <Term id="local-martingale">local martingale</Term>, the average could be below 1 (lesson 7.7), and nothing here would hold.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Change the weights inside the average.**
+
+$$
+\mathbb E^{U}\Bigl[\frac{H}{U_T}\Bigm|\mathcal F_t\Bigr] = \frac{1}{L_t}\,\mathbb E^{\mathbb Q}\Bigl[L_T\,\frac{H}{U_T}\Bigm|\mathcal F_t\Bigr]
+$$
+
+<Why>
+
+The rule for best guesses under new weights, from lesson 7.8.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$U_T$ cancels.** What remains is $\dfrac{M_t}{U_t}\,\mathbb E^{\mathbb Q}\Bigl[\dfrac{H}{M_T}\Bigm|\mathcal F_t\Bigr] = \dfrac{V_t}{U_t}$.
+
+<Why>
+
+$L_T/U_T = M_0/(U_0M_T)$ and $1/L_t = U_0M_t/(U_tM_0)$. The good futures of $U$ get more weight, and the division by $U_T$ takes exactly that away.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is a <Term id="change-of-numeraire">change of numéraire</Term>. The old unit does not have to be money: the same three steps lead from any numéraire to any other.
+
+### What grows how fast
+
+Let both shares have constant volatilities and a correlation $\rho$. Under $\mathbb Q$ both grow at $r$. The weight for the unit $B$ is
+
+$$
+L_T = \frac{e^{-rT}B_T}{B_0} = e^{\sigma_BW^B_T-\frac12\sigma_B^2T} .
+$$
+
+That is <Term id="girsanov">Girsanov's</Term> weight with $\theta = -\sigma_B$. So $W^B_t-\sigma_Bt$ is a Brownian motion under $\mathbb Q^B$. The motion of A is $W^A = \rho\,W^B$ plus a part that is independent of $W^B$ and keeps its zero drift. So $W^A_t-\rho\,\sigma_Bt$ is a Brownian motion too. The growth rates become
+
+| Counted in | Weights | A grows at | B grows at |
+|---|---|---:|---:|
+| Money | $\mathbb Q$ | $r$ | $r$ |
+| B | $\mathbb Q^B$ | $r+\rho\,\sigma_A\sigma_B$ | $r+\sigma_B^2$ |
+| A | $\mathbb Q^A$ | $r+\sigma_A^2$ | $r+\rho\,\sigma_A\sigma_B$ |
+
+**The ratio.** For $R = A/B$, lesson 7.5 found the trend $\sigma_B^2-\rho\,\sigma_A\sigma_B$ under $\mathbb Q$. With 20%, 30% and a correlation of 0.5 this is the 6% a year of the first animation. Under $\mathbb Q^B$ it is gone:
+
+$$
+\begin{aligned}
+\frac{dR}{R} &= \sigma\,d\widetilde W, \\
+\sigma^2 &= \sigma_A^2+\sigma_B^2-2\rho\,\sigma_A\sigma_B .
+\end{aligned}
+$$
+
+New weights change drifts and never volatilities. So $\sigma$ is the same under all of them.
+
+### The right to swap
+
+An <Term id="exchange-option">exchange option</Term> pays $\max(A_T-B_T,0)$.
+
+<Statement kind="Theorem" name="Margrabe's formula">
+
+Let A and B pay no dividends. Under $\mathbb Q^B$, let the ratio $A/B$ follow $dR = \sigma R\,d\widetilde W$ with a constant $\sigma > 0$. Then the right to give B and receive A at $T$ is worth
+
+$$
+\begin{aligned}
+V_0 &= A_0\,N(d_1)-B_0\,N(d_2), \\
+d_{1,2} &= \frac{\ln(A_0/B_0)\pm\frac12\sigma^2T}{\sigma\sqrt T} .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Count in shares of B.** $V_0 = B_0\,\mathbb E^B\bigl[\max(R_T-1,\,0)\bigr]$.
+
+<Why>
+
+The theorem above with $U = B$, and $\max(A_T-B_T,0)/B_T = \max(R_T-1,0)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This is a call that we know.** The price is $R_0$, the strike is 1, the volatility is $\sigma$, and the interest rate is **zero**.
+
+<Why>
+
+$R$ has no drift under $\mathbb Q^B$, like a share when the bank pays nothing. So lesson 11.3 gives $R_0N(d_1)-N(d_2)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Back to money.** Multiply by $B_0$, with $B_0R_0 = A_0$.
+
+<Why>
+
+$V_0$ is the price in money, and $V_0/B_0$ was the price in shares.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is <Term id="margrabe-formula">Margrabe's formula</Term>. With both shares at 100 and one year, $\sigma = 26.5\%$ and the right costs **10.52**.
+
+**Why no interest rate?** Look at the hedge: hold $N(d_1)$ shares of A and owe $N(d_2)$ shares of B. These two parts *are* the price, so there is no bank account in the hedge. Nothing is lent and nothing is borrowed. The rate moves the average of A and of B by the same factor, and the discount removes it. This even holds when the interest rate is random, as long as the volatility of the *ratio* is constant.
+
+<SceneBySlug slug="volatility-triangle" />
+
+### One unit for each question
+
+**The share as the unit.** For a call on a share $S$ with strike $K$, the part "receive the share" is worth
+
+$$
+\begin{aligned}
+&\mathbb E^{\mathbb Q}\bigl[e^{-rT}S_T\mathbf 1\{S_T>K\}\bigr] \\
+&\quad = S_0\,\mathbb Q^S(S_T>K) .
+\end{aligned}
+$$
+
+This is the theorem with $U = S$. So $N(d_1)$ is a chance under the <Term id="share-measure">share measure</Term> of lesson 11.5, and this one line proves it. In Margrabe's formula $N(d_1) = 55\%$ is the chance of $A_T>B_T$ counted with the weights of A, and $N(d_2) = 45\%$ the same chance with the weights of B. Under $\mathbb Q$ it is 54%.
+
+**A bond as the unit.** Let $D(t,T)$ be the price at $t$ of a <Term id="zero-coupon-bond">zero-coupon bond</Term> that pays 1 at $T$. Its weights are the <Term id="forward-measure">forward measure</Term> $\mathbb Q^T$. Since $D(T,T) = 1$,
+
+$$
+\begin{aligned}
+V_0 &= D(0,T)\;\mathbb E^{T}[H], \\
+\frac{d\mathbb Q^T}{d\mathbb Q} &= \frac{1}{M_T\,D(0,T)} .
+\end{aligned}
+$$
+
+If the interest rate is known in advance, this weight is 1 in every future, and $\mathbb Q^T = \mathbb Q$. If the rate is random, $M_T$ is random too. Then under $\mathbb Q$ you must average the *product* of discount and payment. Under $\mathbb Q^T$ the discount stands in front. The <Term id="forward">forward price</Term> $A_t/D(t,T)$ is a martingale under $\mathbb Q^T$, because it is A counted in bonds.
+
+</Maths>
+
+<Animation title="Count twice">
+
+<SceneBySlug slug="two-units-one-price" />
+
+The two clouds show two different sets of weights. Each average would be wrong with the other unit. But both readouts have the same theory number, because the price of today does not depend on how you count.
+
+</Animation>
+
+<QuantUse title="Which unit for which contract?">
+
+Choose the unit in which the payment becomes simple.
+
+| Payment | Good unit | What is left to average |
+|---|---|---|
+| One amount at $T$, random rates | Bond to $T$ | The amount alone |
+| $\max(A_T-B_T,0)$ | Share B | $\max(R_T-1,0)$ |
+| The better of A and B | Share B | $\max(R_T,1)$ |
+| A share, if something happens | That share | The chance of it |
+
+**The better of two shares** needs no new formula. It is one share of B plus the right to swap it: $100+10.52 = 110.52$.
+
+**A quick estimate.** With equal prices the right costs about $0.4\,\sigma\sqrt T$ of one share. Lesson 11.5 found the same for a call. Here $0.4\times0.265\times100 = 10.6$.
+
+**The correlation is what you trade.** With volatilities of 20% and 30% the right costs 5.91 at a correlation of 0.9 and 14.31 at 0. Whoever has sold it tends to lose if the two shares begin to go their own ways.
+
+Module 13 uses this for baskets and for payments in a foreign currency (13.6), and module 16 chooses a bond as the unit for each payment day of an interest rate contract.
+
+<InYourPapers>
+
+For one expiry you compute a middle of the later prices and a discount. Which unit belongs to each of them, money in the bank or a bond that ends on that day? For which times to expiry could the difference matter, and how would you find out? When you compare options of different expiries in one picture, are they counted in the same unit?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Cheap or dear?">
+
+Both shares stand at 100. The volatilities are 20% and 30%, the correlation is 0.5, and money earns 5%. A dealer buys and sells the right to swap B for A in one year at 11.50.
+
+<Compare title="Do you buy or sell at 11.50?">
+
+<Without>
+
+"It is a call on the difference of two shares. I use the call formula with the volatility of the ratio, 26.5%, the strike 100 and my interest rate of 5%. That gives 12.89. The price is cheap, so we buy."
+
+</Without>
+
+<With>
+
+"The strike is a share of B and not money, so no interest is earned on it. The right is worth 10.52. At 11.50 we sell, buy 0.55 shares of A for each right, and sell 0.45 of B short."
+
+</With>
+
+</Compare>
+
+The first desk did everything right except for the unit. It counted the strike as 100 in money, paid in a year. That is a different contract.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: one price in two units">
+
+<ModelStep step="modelling">
+
+We are modelling two shares that move together in part. The decision is at which price to buy or sell the right to swap one for the other in a year.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Both shares can be bought and sold short, and dividends until the expiry are known (here none).
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Each share has one volatility, and the ratio has no jumps.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The correlation is a constant. The fit below shows what happens if it is not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_0 &= e^{-rT}\,\mathbb E^{\mathbb Q}\bigl[\max(A_T-B_T,0)\bigr] \\
+&= B_0\,\mathbb E^{B}\bigl[\max(A_T/B_T-1,0)\bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $A_0, B_0$ | Prices today | money | 100 |
+| $\sigma_A, \sigma_B$ | Volatilities | per $\sqrt{\text{year}}$ | 20%, 30% |
+| $\rho$ | Correlation of the moves | none | 0.5 |
+| $r$ | Interest rate | per year | 5% |
+| $T$ | Time to expiry | years | 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V_0 = \htmlData{term=back}{B_0}\,\htmlData{term=weights}{\mathbb E^{B}}\Bigl[`,
+    String.raw`\quad\htmlData{term=payment}{\max\Bigl(\frac{A_T}{B_T}-1,\,0\Bigr)}\Bigr]`,
+  ]}
+  terms={[
+    { id: 'weights', label: 'Growth rates that belong to B' },
+    { id: 'payment', label: 'Payment, in shares of B' },
+    { id: 'back', label: 'Back into money' },
+  ]}
+  lines={[
+    { code: 'g_a = r + rho * vol_a * vol_b', term: 'weights' },
+    { code: 'g_b = r + vol_b**2', term: 'weights' },
+    { code: 'pay = np.maximum(A / B - 1, 0)', term: 'payment' },
+    { code: 'price = B0 * pay.mean()', term: 'back' },
+  ]}
+/>
+
+<PythonCell cell={cells.units} />
+
+Two sets of random futures, two units, one price: 10.49 ± 0.05 and 10.52 ± 0.06. The chance that A ends above B is 54% in one and 45% in the other. A chance belongs to its weights. The price does not.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.units]} />
+
+- **The weights** average 1, and with them A in shares of B is a fair game. Without them its average is 1.062, the 6% of the first animation.
+- **The same futures,** weighted by B, give the price as well: 10.54 ± 0.05.
+- **Get A for B, less get B for A,** is worth $A_0-B_0$, here 0.
+- **With a bond in place of B** the right to swap is an ordinary call. The simulation finds the 10.45 of lesson 11.3.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.units]} />
+
+**The interest rate changes nothing,** to the last digit. The program takes it as an input and never uses it.
+
+**The correlation matters most.** From 0.3 to 0.7 the price falls from 12.18 to 8.54.
+
+**The volatility of A alone hardly matters here:** 10.34 at 15% and 11.07 at 25%. At 15% the gap is as short as it can get with a correlation of 0.5 and B at 30%. This is the point of the triangle where the gap stands at a right angle to stick A. Making *A* calmer still would make the right dearer.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+You need no correlation for the price. The volatility of the ratio is enough, and it can be measured directly from the moves of $\ln(A/B)$. The record below is <strong>synthetic</strong>: both volatilities never change, but the correlation is 0.8 in the first year and 0.2 in the second.
+
+<PythonCell cell={cells.fit} before={[cells.units, cells.check, cells.sensitivity]} />
+
+- **Two years together** give 27.2% ± 1.7% and a price of 10.82. The error bar looks good.
+- **What it fails to explain:** the truth is 18.4% in the first year and 32.6% in the second. Both lie far outside the bar.
+- **The second year alone** gives 34.1% ± 3.0% and a price between 12.4 and 14.8. The true value is 12.93.
+- Looking at each share alone would show nothing. Neither of them has changed.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the method:** choose a unit, take the weights that belong to it, and never mix. Trust that the interest rate is not in this price.
+
+**Do not trust one volatility for the ratio** from a long record, and not the error bar that comes with it.
+
+**What I would do differently because of this:** before pricing a contract on two assets, I would ask in which unit the payment has only one moving part. Then I would measure *that* part, and not the two assets one by one.
+
+<SaveModel id="11.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.7 Change of numéraire" file="11-7-numeraire" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the unit is a bad one">
+
+**The unit pays dividends.** Suppose A pays 3% a year. The holder of the right does not receive them. Replace $A_0$ by $A_0e^{-0.03T} = 97.04$, and the right falls from 10.52 to 8.96. If B pays the 3%, the right rises to 11.91. The dividends of the two shares matter, although the interest rate does not.
+
+**The unit can become worthless.** If company B can fail and its share fall to zero, it is no numéraire. In that future the right to swap is worth a whole share of A, and a price counted in shares of B does not see it.
+
+**The unit is not traded.** Weights can be written down for any positive number, for example a temperature. But they come from no hedge, and the average under them is not a price.
+
+**The bubble.** In some models with a volatility that grows with the price, $U/M$ is only a local martingale. Then the weights average less than 1.
+
+**A volatility of the ratio that is not constant.** The change of numéraire still holds. Margrabe's *formula* does not. Then you simulate the ratio, or use a tree or a grid for it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.7" />
+
+<Problem level="Easy" title="1. May this be a unit?">
+
+Which of these can serve as a numéraire? (a) A share with dividends. (b) The same share with all dividends reinvested. (c) A zero-coupon bond that ends at $T$, for a payment at $T$. (d) The interest rate for one year. (e) A <Term id="forward-contract">forward contract</Term> on oil.
+
+<Hint>
+
+Three questions: Can one hold it? Is it always worth more than zero? Does it pay anything out?
+
+</Hint>
+
+<Solution>
+
+(b) and (c). For (b) we also need that the company cannot fail before $T$.
+
+(a) pays out. Its price divided by $M$ falls on average at the rate of the dividends, so the weights would not average 1. (d) is a number and not a thing one can hold. (e) costs nothing at the start and may be worth less than zero later.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Easy" title="2. Two similar shares">
+
+Two shares cost 100 each. Both have a volatility of 25%, and their correlation is 0.8. Money earns 8%. About how much is the right to swap one for the other in one year?
+
+<Hint>
+
+First the volatility of the ratio. Then the quick estimate.
+
+</Hint>
+
+<Solution>
+
+$\sigma^2 = 0.0625+0.0625-2\times0.8\times0.0625 = 0.025$, so $\sigma = 15.8\%$.
+
+The estimate is $0.4\times0.158\times100 = 6.3$. The formula gives 6.30 as well. The 8% was not needed.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. A payment that comes when money is expensive">
+
+There are two futures, each with chance ½ under $\mathbb Q$. In the first, one unit of money at $T$ is worth $1/M_T = 0.98$ today, and a claim pays 100. In the second it is worth 0.92, and the claim pays 200. (a) What is the claim worth? (b) What does "discount times average payment under $\mathbb Q$" give? (c) Find the weights of the forward measure and check that they repair (b).
+
+<Hint>
+
+The bond costs $D(0,T) = \mathbb E^{\mathbb Q}[1/M_T]$.
+
+</Hint>
+
+<Solution>
+
+(a) $\frac12(0.98\times100+0.92\times200) = 141$.
+
+(b) $D(0,T) = 0.95$ and the average payment is 150, which gives 142.50. That is too much, because the large payment comes when money is discounted more.
+
+(c) The weights are $\frac12\cdot\frac{0.98}{0.95} = 0.5158$ and $\frac12\cdot\frac{0.92}{0.95} = 0.4842$. They add up to 1. The average payment is now $51.58+96.84 = 148.42$, and $0.95\times148.42 = 141$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. Any claim, counted in B">
+
+Write a function that prices *any* payment that depends on both shares at $T$, with share B as the unit.
+
+<PythonCell cell={cells.anyClaim} />
+
+<Hint>
+
+Three steps: the growth rates from the table, the two prices at $T$, and the payment divided by $B_T$. A claim that pays one share of B must come out as exactly 100. Use it as a test.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.anyClaim.solution} />
+
+The right to swap comes out as 10.51, the better of the two as 110.51, and 100 in money as 95.09, against the exact 95.12. The last one shows that this unit is allowed for every claim, but not equally good: counted in B, a fixed amount of money becomes a random number.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Rates go up">
+
+"A call gets dearer when the interest rate rises. The right to swap B for A is a call on A. So it gets dearer too." What do you answer? And what if B is a bond that pays 100 at $T$?
+
+<Hint>
+
+Why does a call get dearer? Who holds the strike until the expiry?
+
+</Hint>
+
+<Solution>
+
+A call gets dearer because the strike is paid later in *money*. Until then the holder keeps the money and earns interest on it. A higher rate makes the later payment worth less today.
+
+For the right to swap, the thing that is paid is a share of B. Its price today is 100 whatever the interest rate is. So nothing is gained by paying later. In the hedge there is no money either: long A, short B.
+
+If B is the bond, its price today is $100\,D(0,T)$, and that does fall when rates rise. The right becomes an ordinary call and gets dearer. The formula is the same. What has changed is $B_0$.
+
+A strong answer adds the condition. This holds if both share prices and the volatility of their ratio stay as they are. In the real world a jump of the interest rate may move the shares themselves, and then the price of the right moves too.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Shares times shares">
+
+<Look at="fair-in-which-unit" />
+
+Two shares without dividends start at 100 and have constant volatilities $\sigma_A$, $\sigma_B$ and a correlation $\rho$. What is a claim worth that pays (a) $B_T^2/100$ and (b) $A_TB_T/100$ in money at $T$? Find both in one line, and give the numbers for the shares of this lesson and one year.
+
+<Hint>
+
+Take B as the unit. What is left of the payment? The table has its growth rate.
+
+</Hint>
+
+<Solution>
+
+(a) In shares of B the payment is $B_T/100$. Under $\mathbb Q^B$ share B grows at $r+\sigma_B^2$, so
+
+$$
+\begin{aligned}
+V_0 &= B_0\,\frac{\mathbb E^B[B_T]}{100} \\
+&= 100\,e^{(r+\sigma_B^2)T} = 115.03 .
+\end{aligned}
+$$
+
+(b) In shares of B the payment is $A_T/100$, and A grows at $r+\rho\,\sigma_A\sigma_B$:
+
+$$
+V_0 = 100\,e^{(r+\rho\,\sigma_A\sigma_B)T} = 108.33 .
+$$
+
+Claim (b) is a price for the correlation: with $\rho = 0$ it is worth 105.13, and each step of 0.1 adds about 0.6. Adjustments of this kind appear whenever a payment is measured in one unit and paid in another. Lesson 13.6 meets them again with currencies.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- The price in any unit is a martingale, if you use the weights that belong to the unit. All units give one price.
+- A numéraire is traded, always positive, and pays nothing out (or everything is reinvested).
+- New weights: $\dfrac{d\mathbb Q^U}{d\mathbb Q} = \dfrac{U_T/U_0}{M_T/M_0}$. Futures in which the new unit does well count more.
+- Right to swap B for A, no dividends, constant volatility of the ratio: a call on $A/B$ with strike 1 and no interest, times $B_0$. Only $\sigma^2 = \sigma_A^2+\sigma_B^2-2\rho\,\sigma_A\sigma_B$ matters.
+- $N(d_1)$ is the chance of exercise with the share as the unit, $N(d_2)$ with money or, for a swap, with share B.
+- With random interest rates, take the bond that ends on the payment day as the unit. Then the discount leaves the average.
+
+**Next:** lesson 11.8 asks where the model of this module fails and why traders use it all the same.
+
+<FinishLesson id="11.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

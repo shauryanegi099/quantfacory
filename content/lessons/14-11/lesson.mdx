@@ -1,0 +1,653 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+From one day to the next, the logarithm of a volatility moves by 0.3 on average. In a hundred days it moves by 0.6 and not by 3.0. How can a hundred days do so little more than one? And how do you know that it is not your ruler that shakes?
+
+</Question>
+
+<Intuition title="What each day does, the next one half undoes">
+
+<SceneBySlug slug="one-day-and-a-hundred" />
+
+In a random walk the moves are independent. After 100 steps you are typically 10 steps away: the square-root rule. In this lesson that is one case of many. Replace "to the power one half" by "to the power $H$":
+
+- $H = \frac12$: nothing is remembered. The random walk.
+- $H$ below $\frac12$: each move is partly taken back. Seen from close up the path is very nervous, seen from afar it stays in a band. It is called **rough**.
+- $H$ above $\frac12$: each move is likely to go on. The path is smoother than a random walk.
+
+You read $H$ from a chart: put the typical move against the time between, on axes where each step is a doubling. A power becomes a straight line, and $H$ is its slope.
+
+In lessons 14.7 and 14.8 volatility followed a kind of random walk. Since 2014 there has been a serious claim that it does not, and a serious objection to this claim. You will be able to judge both.
+
+</Intuition>
+
+<RealWorld title="The level of a lake, read in the waves">
+
+A lake rises and falls a little each day, like a random walk. Its typical move is 1 cm in one day. So after 4, 16 and 64 days it is 2, 4 and 8 cm. ($H = \frac12$.)
+
+You read the level from a stick in the water. But there are waves, and each reading is wrong by typically 3 cm. (All numbers are made up.) How far apart are two *readings*? Independent errors add as squares, and there are two of them, one at each end:
+
+$$
+\sqrt{\text{move}^2 + 3^2 + 3^2} .
+$$
+
+| Days between | True move | Two readings differ by |
+|---:|---:|---:|
+| 1 | 1.0 cm | $\sqrt{1 + 18} = 4.4$ cm |
+| 4 | 2.0 cm | $\sqrt{4 + 18} = 4.7$ cm |
+| 16 | 4.0 cm | $\sqrt{16 + 18} = 5.8$ cm |
+| 64 | 8.0 cm | $\sqrt{64 + 18} = 9.1$ cm |
+
+In 64 days the readings move only twice as far as in one day. The exponent between the first and the last line is
+
+$$
+\frac{\log(9.1/4.4)}{\log 64} = 0.18 .
+$$
+
+Somebody who sees only your notebook says: "This lake is rough. It jumps by 4 cm a day and takes nearly everything back." **But the lake is calm. The waves are on the stick.**
+
+If you take the average of nine readings each time, the error falls to 1 cm. The same calculation then gives an exponent of 0.37. That is the test to remember: measure better, and see whether the number stays.
+
+</RealWorld>
+
+<Maths title="A path with any exponent">
+
+<Statement kind="Definition" name="Fractional Brownian motion">
+
+A path $W^H$ with $0 < H < 1$ is a <Term id="fractional-brownian-motion">fractional Brownian motion</Term> if $W^H_0 = 0$, all its values together are normal with average zero, and
+
+$$
+\mathbb E\bigl[(W^H_t - W^H_s)^2\bigr] = \lvert t - s\rvert^{2H} .
+$$
+
+$H$ is called the <Term id="hurst-exponent">Hurst exponent</Term>, here also the roughness exponent.
+
+</Statement>
+
+### How the moves remember
+
+<Statement kind="Proposition" name="Neighbouring moves">
+
+Two moves of the same length, one directly after the other, have the correlation $2^{2H-1} - 1$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+Let both moves have length $h$ and call them $X$ and $Y$. Each has the variance $h^{2H}$, and their sum has the variance $(2h)^{2H}$.
+
+<Why>
+
+The sum is the move over the time $2h$. The definition gives all three variances.
+
+</Why>
+
+</Step>
+
+<Step>
+
+$(2h)^{2H} = 2h^{2H} + 2\operatorname{Cov}(X, Y)$, so
+
+$$
+\frac{\operatorname{Cov}(X, Y)}{h^{2H}} = \frac{2^{2H} - 2}2 = 2^{2H-1} - 1 .
+$$
+
+<Why>
+
+Variance of a sum. Then divide by the variance of one move.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+| $H$ | 0.1 | 0.3 | 0.5 | 0.7 |
+|---|---:|---:|---:|---:|
+| Correlation | −0.43 | −0.24 | 0 | +0.32 |
+
+The length $h$ has disappeared. For $H = 0.1$, a minute takes back on average 43% of the minute before, and a month 43% of the month before.
+
+### Not a diffusion
+
+Cut one unit of time into $n$ steps. The sum of the squared moves has the average
+
+$$
+n\cdot\Bigl(\frac1n\Bigr)^{2H} = n^{1-2H} .
+$$
+
+For $H = \frac12$ this is 1 for each $n$, as in lesson 6.4. For $H < \frac12$ it grows without limit. So the rules of Itô (lesson 7.4) do not hold for such a path. The *price* is not affected:
+
+$$
+\begin{aligned}
+dS_t &= \sigma_tS_t\,dB_t , \\
+\log\sigma_t &= \log\sigma_0 + \nu\,W^H_t .
+\end{aligned}
+$$
+
+An Itô integral only needs a $\sigma_t$ that is known at time $t$ and not too large (lesson 7.2). It does not need a $\sigma$ that is itself a diffusion. With $H < \frac12$ this is a model of <Term id="rough-volatility">rough volatility</Term>. Here $\nu$ is the typical move of $\log\sigma$ in one unit of time.
+
+### What errors do
+
+The <Term id="spot-volatility">spot volatility</Term> $\sigma_t$ cannot be seen. You have $Y_t = \log\sigma_t + e_t$ with an error.
+
+<Statement kind="Proposition" name="Errors make a path look rough">
+
+If the errors have average 0 and variance $\eta^2$, and are independent of each other and of $\sigma$, then
+
+$$
+\mathbb E\bigl[(Y_{t+h} - Y_t)^2\bigr] = \nu^2h^{2H} + 2\eta^2 .
+$$
+
+On doubling axes, half the slope of this curve at $h$ is
+
+$$
+H\cdot\frac{\nu^2h^{2H}}{\nu^2h^{2H} + 2\eta^2} \;<\; H .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+$Y_{t+h} - Y_t$ is the true move plus $e_{t+h} - e_t$. All cross terms have average zero, and the two errors bring $\eta^2$ each.
+
+</Step>
+
+<Step>
+
+The slope on such axes is the derivative of $\log g$ in $\log h$, which is $h\,g'(h)/g(h)$. For $g = \nu^2h^{2H} + 2\eta^2$ the top is $2H\,\nu^2h^{2H}$. Take half.
+
+</Step>
+
+</Derivation>
+
+How large is $\eta$? Suppose that the volatility of a day is computed from $m$ independent normal returns with average zero, and is constant during that day. The square of a normal return has a typical error of $\sqrt2$ times its average, so the mean of $m$ squares has a relative error of $\sqrt{2/m}$. A small relative error of the variance is half as large for the volatility, and it is the absolute error of the logarithm. So
+
+$$
+\eta \approx \frac12\sqrt{\frac2m} = \frac1{\sqrt{2m}} , \qquad 2\eta^2 \approx \frac1m .
+$$
+
+With 12 returns a day this is 20%, with 78 it is 8%, and with 390 it is 3.6%.
+
+### What it does to options
+
+For options we replace $W^H$ by a close relative $W$ that starts today. Its shocks come from a Brownian motion $Z$ that has the correlation $\rho$ with $B$. A shock of age $u$ counts with the weight $\sqrt{2H}\,u^{H-1/2}$. For the time after today:
+
+$$
+\begin{aligned}
+\log\frac{\sigma_t}{\sigma_0} &= \nu\,W_t , \\
+W_t &= \sqrt{2H}\int_0^t(t-s)^{H-1/2}\,dZ_s .
+\end{aligned}
+$$
+
+(Its variance is $t^{2H}$, like that of $W^H$, but its later moves are not distributed exactly like the first ones. For $H < \frac12$ fresh shocks count most.)
+
+<Statement kind="Proposition" name="The slope at the forward for short times">
+
+To first order in $\nu$, and for small $\tau$,
+
+$$
+\frac{\partial\sigma}{\partial k}\Big|_{k=0} \approx \frac{\rho\,\nu\,\sqrt{2H}}{(H+\frac12)(H+\frac32)}\,\tau^{H-1/2} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Volatility and price move together.** Let $M_t = \int_0^t\sigma\,dB$. To first order $\sigma_t^2 \approx \sigma_0^2(1 + 2\nu W_t)$ and $M_t \approx \sigma_0B_t$. So
+
+$$
+\begin{aligned}
+\mathbb E[M_t\sigma_t^2] &\approx 2\nu\,\sigma_0^3\,\mathbb E[B_tW_t] \\
+&= 2\nu\,\sigma_0^3\,\rho\,\sqrt{2H}\,\frac{t^{H+1/2}}{H+\frac12} .
+\end{aligned}
+$$
+
+<Why>
+
+$\mathbb E[B_tW_t]$ is $\rho$ times the integral of the weight, by the Itô isometry (lesson 7.3).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The third moment.** As in problem 5 of lesson 14.7, $\mathbb E[M_\tau^3] = 3\int_0^\tau\mathbb E[M_t\sigma_t^2]\,dt$. So
+
+$$
+\mathbb E[M_\tau^3] \approx \frac{6\,\rho\,\nu\,\sigma_0^3\sqrt{2H}}{(H+\frac12)(H+\frac32)}\;\tau^{H+3/2} .
+$$
+
+</Step>
+
+<Step>
+
+**From lopsided to slope.** Divide by $(\sigma_0^2\tau)^{3/2}$, which gives the skewness, and by $6\sqrt\tau$.
+
+<Why>
+
+The rule "slope of the smile = skewness divided by $6\sqrt\tau$" holds for short times and small skewness. Lesson 14.7 used it too.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Three things to read from it:
+
+- For $H = \frac12$ the power is zero, and the slope is $\rho\nu/2$ for each expiry. That is the finite limit of 14.7 and 14.8.
+- For $H < \frac12$ the slope **grows without limit** when $\tau \to 0$, although nothing jumps.
+- For $\rho = 0$ there is no slope at all, however rough the volatility is.
+
+[Fukasawa](https://arxiv.org/abs/1501.06980) proves the law $\tau^{H-1/2}$ for a volatility driven by a fractional Brownian motion with $H < \frac12$ that is correlated with the price (his Theorem 4). His factor also contains the correlation, so it is zero without it. One of his conditions is that the volatility grows at most in proportion to the rough path. Our exponential grows faster, so for it we rely on the calculation above and on the simulation.
+
+</Maths>
+
+<Animation title="A smooth path in the waves">
+
+Now the test of the lake for volatility. The true volatility here is an ordinary random walk.
+
+<SceneBySlug slug="smooth-but-badly-measured" />
+
+A typical daily move of 5% is hidden behind an error of 20%. With few returns the estimate says $H = 0.09$. That is what a very rough volatility would show.
+
+Switch to the rough volatility and move the number of returns up and down. **Both markets look the same through a bad ruler. Through a good one only one of them stays where it is.**
+
+</Animation>
+
+<QuantUse title="A claim, an objection, and options">
+
+### The claim
+
+[Gatheral, Jaisson and Rosenbaum](https://arxiv.org/abs/1410.3394) (2014) measured the volatility of futures on the DAX and on German government bonds, and of two American share indices. They computed the mean size of the moves for different times between, for several powers. On doubling axes the points were close to straight lines. Their exponents:
+
+| Series | $H$ | Volatility measured from |
+|---|---:|---|
+| DAX future | 0.125 | one hour of each day |
+| Bund future | 0.082 | one hour of each day |
+| S&P index | 0.142 | the whole day |
+| NASDAQ index | 0.139 | the whole day |
+
+They knew that a measured volatility is only a stand-in. They repeated their method on simulated data, and they point out that an average over the whole day makes a path *smoother*, so that $H$ would come out too large.
+
+### The objection
+
+[Cont and Das](https://arxiv.org/abs/2203.13820) (2022) simulated markets in which the volatility is an ordinary diffusion, with $H = \frac12$. Then they measured it from the simulated prices, as one does with real ones. The *measured* volatility had an exponent far below ½. Their conclusion: the roughness may come from the error of measuring and not from the volatility.
+
+They also warn that the errors need not be independent. In one of their simulated markets they were far from it. So the simple repair "subtract $2\eta^2$" is not safe with real data.
+
+**What you can say today:** measured volatility looks rough in many markets. Whether the volatility behind it is rough cannot be read from the slope alone.
+
+### The options
+
+<SceneBySlug slug="steeper-every-week" />
+
+Options give an independent hint. The first paper shows the slopes of the S&P smile on one day, 20 June 2013. They follow a power of the time to expiry with the exponent −0.4. If roughness is the reason, then $H - \frac12 = -0.4$, and $H$ is 0.1.
+
+But jumps can make short smiles steep as well (lesson 14.9). A steep slope is a hint and not a proof.
+
+### A forecast
+
+Rough moves are partly taken back. If $\log\sigma$ is a fractional Brownian motion with $H = 0.14$, neighbouring moves have the correlation −0.39. After a day with +0.30, the best guess from this one move is $-0.39 \times 0.30 = -0.12$ for tomorrow. An ordinary random walk says 0. The full forecast uses all past days, and recent ones most.
+
+<InYourPapers>
+
+How many returns stand behind one value of realised volatility in your data? How large does that make its error, if the returns were independent and normal? Are they? Does any step of your plan use the *change* of a measured volatility from day to day, or only its level? And what would you have to know before you could say anything about the volatility itself?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Is it the lake or the stick?">
+
+<Compare title="The estimate is 0.08">
+
+<Without>
+
+"We computed the volatility of each day from 12 returns and found $H = 0.08$. Volatility is rough. We need a new model."
+
+</Without>
+
+<With>
+
+"With 12 returns the error of one value is 20%, and that alone gives an $H$ near 0.1. With 78 returns we find 0.27, and with 390 we find 0.41. **The number follows our ruler.** So far we have measured the ruler."
+
+</With>
+
+</Compare>
+
+<Compare title="A put for next week">
+
+<Without>
+
+"The three-month smile has a slope of −0.17. So the one-week put 4% below the forward gets 0.7 points on top."
+
+</Without>
+
+<With>
+
+"That assumes that the slope is the same for all expiries. In a rough market with $H = 0.1$ it grows by the factor $(63/5)^{0.4} = 2.8$, to −0.47. Then the put gets 1.9 points. **Before I quote, I look at the slopes of two or three expiries.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: make rough paths, and measure them badly">
+
+<ModelStep step="modelling">
+
+<Look at="one-day-and-a-hundred" step={0}>
+
+We are modelling how the volatility of one day is connected with that of the next day and of the next month. The decision: whether to use a model with $H < \frac12$ for forecasts and short options, or whether the ordinary one is enough.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The logarithm of the volatility has moves that are close to normal.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One exponent holds for all times, from an hour to a year.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The errors of measuring are independent, and their size is known from the number of returns.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility has no level to which it returns. A fractional Brownian motion wanders away in the end, for every $H$.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+q(d) &= \text{mean of }(Y_{t+d} - Y_t)^2 \\
+\log q(d) &\approx a + 2H\log d
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | In this lesson |
+|---|---|---|---:|
+| $H$ | Roughness exponent | none | 0.14 or 0.5 |
+| $\nu$ | Typical daily move of $\log\sigma$ | per day$^H$ | 0.30 or 0.05 |
+| $m$ | Returns behind one measured value | count | 12, 78, 390 |
+| $d$ | Days between | days | 1 to 32 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=q}{q(d) = \operatorname{mean}(Y_{t+d} - Y_t)^2}`,
+    String.raw`H = \htmlData{term=half}{\tfrac12}\;\htmlData{term=slope}{\text{slope of }\log q\text{ against }\log d}`,
+  ]}
+  terms={[
+    { id: 'q', label: 'Mean squared move for each span' },
+    { id: 'slope', label: 'Slope of a line through the logarithms' },
+    { id: 'half', label: 'Squares grow twice as fast' },
+  ]}
+  lines={[
+    { code: 'q = [np.mean((x[d:] - x[:-d])**2) for d in spans]', term: 'q' },
+    { code: 'a = np.log(spans) - np.log(spans).mean()' },
+    { code: 'slope = a @ np.log(q) / (a @ a)', term: 'slope' },
+    { code: 'H = slope / 2', term: 'half' },
+  ]}
+/>
+
+To make a path you need moves with the right covariances. For two moves of one day that are $j$ days apart, the definition gives $\frac12\bigl[(j+1)^{2H} + \lvert j-1\rvert^{2H} - 2j^{2H}\bigr]$. The root of this table turns independent luck into dependent moves (lesson 2.9).
+
+<PythonCell cell={cells.paths} />
+
+All three paths have the same daily move. After 100 days their typical moves are 0.57, 3.0 and 7.5 on average. A single path gives other numbers, because 1,000 days contain only ten separate stretches of 100.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.paths]} />
+
+- **The slope finds $H$** within 0.01 on average. One series of 1,000 days has a spread of 0.01 to 0.04.
+- **Neighbouring moves** have the correlation $2^{2H-1} - 1$.
+- **The sum of squares** with 1,000 steps is 251 for $H = 0.1$ and 1 for $H = 0.5$.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+First the ruler. Two true volatilities, each measured with 12, 78 and 390 returns a day.
+
+<PythonCell cell={cells.sensitivity} before={[cells.paths]} />
+
+**The smooth one gives 0.08, 0.26 and 0.41. The rough one gives 0.09, 0.13 and 0.14.** With 12 returns you cannot tell them apart by the exponent. In the plot, look at the shape: errors bend the line, flat on the left and steeper on the right. A pure power stays straight.
+
+Then the options. We need no option prices: the skewness of the log return is enough.
+
+<PythonCell cell={cells.smile} />
+
+From one year to one week the rough market's slope grows from −0.10 to −0.46. The ordinary one stays at −0.10. The rough market without correlation has none, apart from luck.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two <strong>synthetic</strong> markets with 1,000 days each. We pretend not to know which one is rough. Then we take out what the errors add, $1/m$.
+
+<PythonCell cell={cells.fit} before={[cells.paths, cells.sensitivity]} />
+
+- **Measured as usual,** A gives 0.08, 0.27 and 0.41, and B gives 0.08, 0.12 and 0.13. B stays, A climbs.
+- **With the errors taken out,** A comes to 0.53 and 0.50, and B to 0.13 and 0.14. Now the two markets are far apart.
+- **With 12 returns the repair fails for A** (0.32). The true daily move adds only 0.0025 to each square, and the errors about 0.091. The rule $1/m$ takes out 0.083, so what is left of the errors is still three times the true square. You cannot weigh a letter on a truck scale by subtracting the truck.
+
+In the made-up data we knew the size of the errors. In a real market returns are not normal, the volatility changes within the day, and prices jump between bid and ask. Then $1/m$ is a guess.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the law of the slope** as a tool: it finds $H$ if you have the path itself.
+
+**Do not trust an $H$** from measured volatility before you have changed the measuring and seen that it stays.
+
+**What I would do differently because of this:** next to each measured volatility write how many returns are behind it, and repeat every result about its moves with twice as many and with half as many.
+
+<SaveModel id="14.11" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.11 Rough volatility: a first look" file="14-11-rough-volatility" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Long times, other rulers, and no tree">
+
+<Look at="smooth-but-badly-measured" step={0}>
+
+**Independent errors.** Everything about $2\eta^2$ needs errors without memory. If a day with much trading has larger errors, or if neighbouring values share some returns, the constant becomes a curve.
+
+</Look>
+
+**Long times.** A volatility that returns to a middle level stops moving away. Then the points on the right become flat, for *every* $H$. If you fit a line through them, $H$ is too small. Use spans that are short compared with the time of the return.
+
+**Averages.** A volatility over a whole day is an average of many moments. That smooths the path and pushes $H$ up, against the effect of the errors. The two do not cancel by themselves.
+
+**No tree, no equation in two variables.** With $H \neq \frac12$ the future depends on the whole past path and not only on today's $\sigma$. The path is not Markov (lesson 6.5). So the methods of 14.7, a PDE in price and variance, do not work here. What remains is mostly simulation (lesson 15.1), and each new value needs the whole path before it.
+
+**Another cause for the same smile.** Jumps, or a volatility with one fast and one slow part, can look like a power for the expiries that are traded. Few expiries cannot tell a power from a sum of two curves.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.11" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four days">
+
+The logarithm of a volatility typically moves by 0.30 in one day. How far does it move in four days, if $H = 0.14$, and how far if $H = 0.5$? In the rough case, what is the correlation of today's move with tomorrow's?
+
+<Hint>
+
+$0.30 \times 4^H$. And $2^{2H-1} - 1$.
+
+</Hint>
+
+<Solution>
+
+$0.30 \times 4^{0.14} = 0.36$ and $0.30 \times 2 = 0.60$. The correlation is $2^{-0.72} - 1 = -0.39$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Read H from two smiles">
+
+At the forward the smile has the slope −0.26 for options with 21 trading days and −0.47 for options with 5. If rough volatility is the only reason, what is $H$? What slope would you expect for 63 days? Name another reason that could give the same two numbers.
+
+<Hint>
+
+The ratio of the slopes is $(5/21)^{H-1/2}$. Take logarithms.
+
+</Hint>
+
+<Solution>
+
+$\log(0.47/0.26)/\log(5/21) = 0.592/(-1.435) = -0.41$. So $H = 0.09$.
+
+For 63 days: $-0.26 \times 3^{-0.41} = -0.17$.
+
+Jumps downwards also make short smiles steeper than long ones (lesson 14.9). Two points fit both stories.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `roughness(x, spans, eta2)`. It gives the exponent $H$ of a series, and it can take out the errors if you know their variance.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`x[d:] - x[:-d]` holds all moves over $d$ steps. Each has two ends, and each end has an error.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The three results are 0.50 for the walk, 0.17 for the walk with errors, and 0.50 again when the errors are taken out. Here `eta2` was known. Try 0.008 and 0.012 instead of 0.01: the result reacts strongly.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Is volatility rough?">
+
+"I read that volatility is rough, with $H$ about 0.1. Do you believe it?"
+
+<Hint>
+
+What was measured? What else could give this number? What would you test? What does it change?
+
+</Hint>
+
+<Solution>
+
+"First I separate two statements. *Measured* volatility looks rough: that has been found in many series. The volatility itself we never see.
+
+A measured value has an error. Independent errors add the same amount to the moves of a day and of a month, and that alone gives a small exponent. A paper by Cont and Das shows this with simulated markets whose volatility is not rough.
+
+So I would change the measuring: more returns per day, other windows. If the exponent climbs towards ½, it was the error. If it stays, the claim gets stronger.
+
+Options are a second source. For options on the S&P index it has been reported that the slope of the smile grows like a power when expiry comes near. Rough volatility explains this without jumps, if it is correlated with the price. But jumps explain it too.
+
+For a one-year option it hardly matters. For options with a few days left I would compare both kinds of model, whatever I believe."
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How far must you look?">
+
+For $Y = \log\sigma + e$ with independent errors, let $h^*$ be the time between at which half the slope of the curve has reached half of the true $H$. (a) Find $h^*$. (b) Compute it for $\nu = 0.05$ and $H = 0.5$ with 12, 78 and 390 returns a day, and for $\nu = 0.30$ and $H = 0.14$ with 12 returns. (c) Explain with this why the fit with spans from 1 to 32 days found 0.08 in the first case. (d) How many returns a day do you need so that $h^* \le 1$?
+
+<Hint>
+
+The factor $\nu^2h^{2H}/(\nu^2h^{2H} + 2\eta^2)$ is one half when the two parts are equal.
+
+</Hint>
+
+<Solution>
+
+(a) $\nu^2h^{2H} = 2\eta^2$, so
+
+$$
+h^* = \Bigl(\frac{2\eta^2}{\nu^2}\Bigr)^{1/(2H)} \approx \Bigl(\frac1{m\,\nu^2}\Bigr)^{1/(2H)} .
+$$
+
+(b) For the random walk $1/(m\nu^2)$: 33 days, 5.1 days and 1.0 day. For the rough path $\bigl(1/(12 \times 0.09)\bigr)^{3.57} = 0.76$ days.
+
+(c) With 12 returns all spans are shorter than $h^*$. On the whole range the errors are the larger part, and the curve is nearly flat.
+
+(d) $m \ge 1/\nu^2$. For $\nu = 0.05$ that is 400 returns a day, for $\nu = 0.30$ only 12.
+
+**So a rough volatility with large daily moves is easy to recognise, and a calm one is easily mistaken for it.**
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.11" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The exponent $H$** says how the typical move grows with time: $h^H$. A random walk has ½. Below ½ the path is rough, and neighbouring moves are partly taken back.
+- **You find $H$ as a slope** on axes where each step is a doubling.
+- **Errors look like roughness.** They add the same amount to every span and flatten the line. Measure better, and see whether $H$ stays.
+- **The debate is open.** Measured volatility looks rough in many markets. It is not settled how much of this is the ruler.
+- **In options** rough volatility makes the slope at the forward grow like $\tau^{H-1/2}$, but only if it is correlated with the price. Jumps can look the same.
+
+This lesson builds on 14.7 (random volatility) and 6.3 (the square-root rule), and it ends the part about volatility. Whether an extra parameter is worth its price is a question for every model that you will meet from here on.
+
+<FinishLesson id="14.11" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

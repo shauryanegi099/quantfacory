@@ -1,0 +1,635 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A call with strike 160 needs 5.3 million paths before you know its price to 1%. With the right 52,000 paths you know it just as well. What do you have to know beforehand to save the rest?
+
+</Question>
+
+<Intuition title="Do not guess what you already know">
+
+Lesson 15.1 left two numbers: the spread $s$ of one payoff, and $s/\sqrt n$ for the error of the average. More paths make $n$ larger. This lesson makes $s$ smaller, and the average stays where it is. That is called <Term id="variance-reduction">variance reduction</Term>.
+
+Each method starts from something that you know and the plain simulation ignores.
+
+- **The noise is symmetric.** For each path there is a mirror image that is just as likely.
+- **A neighbour has a known price.** If your paths price the neighbour too high, they price your contract too high as well.
+- **You know where the money comes from.** So send the paths there.
+
+None of this is free. You pay with thought, sometimes with time per path, and twice in this lesson with a range that lies.
+
+</Intuition>
+
+<RealWorld title="How much wool is in the valley?">
+
+A valley has 400 farms. You want to know how much wool an average farm produces, and you have time to visit five.
+
+| Farm | 1 | 2 | 3 | 4 | 5 | Average |
+|---|---:|---:|---:|---:|---:|---:|
+| Sheep | 50 | 90 | 70 | 100 | 40 | 70 |
+| Wool, kg | 160 | 265 | 215 | 300 | 110 | 210 |
+
+A register at the town hall says that the 400 farms have 60 sheep on average.
+
+<SceneBySlug slug="wool-from-sheep" />
+
+The slope of the line is the covariance over the variance. From the five farms this is $7{,}800/2{,}600 = 3$ kg per sheep. So the corrected estimate is
+
+$$
+210 - 3 \times (70 - 60) = 180 \text{ kg}.
+$$
+
+Three things made this work. The sheep were counted on the *same* farms. Their true average was *known*. And sheep and wool move closely together: the correlation is 0.995 on these five farms.
+
+In a simulation the farms are paths, the wool is your payoff, and the sheep are a contract whose price you know.
+
+</RealWorld>
+
+<Maths title="Three ways to a smaller spread">
+
+Let $X$ be the discounted payoff of one path, with the average $C$ and the standard deviation $s$, both finite. All averages are under $\mathbb Q$.
+
+### Mirrored paths
+
+Take one path made from the normal number $Z$. Its mirror image is made from $-Z$ and pays $X'$. Since $-Z$ has the same law as $Z$, both have the average $C$ and the spread $s$. Such an <Term id="antithetic-pair">antithetic pair</Term> gives one result, the average of the two payoffs:
+
+$$
+\operatorname{Var}\Bigl(\frac{X + X'}2\Bigr) = \frac{s^2}2\,(1 + \rho) ,
+$$
+
+where $\rho$ is the correlation of $X$ and $X'$.
+
+Two independent payoffs would give $s^2/2$. **So a pair needs $1 + \rho$ times the work.** It helps if $\rho < 0$, and it does harm if $\rho > 0$.
+
+<Statement kind="Theorem" name="When the mirror cannot do harm">
+
+If the payoff $g(Z)$ never falls when $Z$ rises, or never rises when $Z$ rises, and its variance is finite, then
+
+$$
+\operatorname{Cov}\bigl(g(Z),\,g(-Z)\bigr) \le 0 .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take an independent second number $W$ with the same law.** For any two numbers
+
+$$
+\bigl(g(Z) - g(W)\bigr)\bigl(g(-Z) - g(-W)\bigr) \le 0 .
+$$
+
+<Why>
+
+Say that $Z > W$ and $g$ never falls. Then the first bracket is at least 0. But $-Z < -W$, so the second is at most 0. If $Z < W$, both signs change. If $g$ never rises, the same happens the other way round.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average it.** Multiplied out, the left side has the average
+
+$$
+2\,\mathbb E\bigl[g(Z)\,g(-Z)\bigr] - 2\,\mathbb E\bigl[g(Z)\bigr]\,\mathbb E\bigl[g(-Z)\bigr] .
+$$
+
+<Why>
+
+The products with the same letter are both $\mathbb E[g(Z)g(-Z)]$, because $Z$ and $W$ have the same law. In the mixed products $Z$ and $W$ are independent, so the average of the product is the product of the averages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This is twice the covariance, and it is at most 0.**
+
+<Why>
+
+An average of numbers that are never positive is not positive.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A path with many steps has many independent normal numbers. The result still holds if the payoff goes one way in each of them, and the same way whatever the others are. One number may push it up and another one down. (The proof takes one number after the other. We do not write it out, so take this wider statement on trust.) Calls, puts and calls on an average are of this kind. A <Term id="straddle">straddle</Term>, which pays the distance to the strike in both directions, is not.
+
+### A neighbour with a known price
+
+Let $Y$ be computed on the same path, with a known average $\mathbb E[Y]$ and a finite variance above zero. It is called a <Term id="control-variate">control variate</Term>. For any fixed number $c$ use
+
+$$
+X_c = X - c\,\bigl(Y - \mathbb E[Y]\bigr) .
+$$
+
+The bracket has the average 0, so $X_c$ still has the average $C$.
+
+<Derivation>
+
+<Step>
+
+**The variance is a parabola in $c$.**
+
+$$
+\begin{aligned}
+\operatorname{Var}(X_c) = s^2 &- 2c\operatorname{Cov}(X, Y) \\
+&+ c^2\operatorname{Var}(Y)
+\end{aligned}
+$$
+
+<Why>
+
+This is the variance of a difference. The known number $\mathbb E[Y]$ does not vary.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its lowest point is at** $c^* = \dfrac{\operatorname{Cov}(X, Y)}{\operatorname{Var}(Y)}$ .
+
+<Why>
+
+Set the slope $-2\operatorname{Cov}(X,Y) + 2c\operatorname{Var}(Y)$ to zero. This is the slope of the line through the farms.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There, $\operatorname{Var}(X_{c^*}) = (1 - \rho^2)\,s^2$,** with $\rho = \operatorname{Corr}(X, Y)$.
+
+<Why>
+
+Put $c^*$ in. The variance falls by $\operatorname{Cov}(X,Y)^2/\operatorname{Var}(Y)$, and this is $\rho^2 s^2$ by the definition of the correlation.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+| Correlation | 0.5 | 0.9 | 0.99 | 0.9996 |
+|---|---:|---:|---:|---:|
+| Paths divided by | 1.33 | 5.3 | 50 | 1,250 |
+
+The sign does not matter. A control with $\rho = -0.9$ is as good as one with $0.9$. Between 0.9 and 1 every step counts.
+
+**You do not know $c^*$, so you estimate it from the same paths.** Call the estimate $\hat c$. The corrected average is then
+
+$$
+\begin{aligned}
+&\bigl(\bar X - c^*(\bar Y - \mathbb E[Y])\bigr) \\
+&\qquad - (\hat c - c^*)\,(\bar Y - \mathbb E[Y]) .
+\end{aligned}
+$$
+
+The first line is what you want. The second is a product of two errors. Each is of the size $1/\sqrt n$, so the product is of the size $1/n$. (For $\hat c$ this needs payoffs and controls whose fourth powers have a finite average. In this model they do.) It leaves a small bias, which vanishes faster than the range. With a few hundred paths or more it does not matter.
+
+### Paths where the money is
+
+Lesson 5.6 had the formula. If the draws come from a density $g$ in the place of the true density $f$, weight each by $f/g$:
+
+$$
+\mathbb E_f\bigl[h(Z)\bigr] = \mathbb E_g\Bigl[h(Z)\,\frac{f(Z)}{g(Z)}\Bigr] .
+$$
+
+**The condition:** $g(z) > 0$ wherever $f(z)\,h(z) \ne 0$. What the new bell cannot reach is lost. If $g > 0$ wherever $f > 0$, the weight has the average $\int f(z)\,dz = 1$. That is a free check.
+
+For a standard normal that is moved by $\theta$ the weight is
+
+$$
+\frac{f(z)}{g(z)} = \frac{e^{-z^2/2}}{e^{-(z-\theta)^2/2}} = e^{-\theta z + \theta^2/2} .
+$$
+
+The variance of one weighted payoff is
+
+$$
+\mathbb E_f\Bigl[h(Z)^2\,\frac{f(Z)}{g(Z)}\Bigr] - C^2 .
+$$
+
+Look at the fraction. If $g$ is small somewhere where $f$ and $h$ are not, the average becomes large. It can become **infinite**. Draw from a bell around 0 with the spread $k$ in the place of 1. Then
+
+$$
+f(z)\,\frac{f(z)}{g(z)} = \frac{k}{\sqrt{2\pi}}\,e^{-z^2\left(1 - \frac1{2k^2}\right)} .
+$$
+
+For $k \le 1/\sqrt2 \approx 0.71$ this does not fall for large $z$ any more. The integral over $h^2$ times this has no finite value for a call or a put. Moving the bell is harmless in this respect, since $e^{-\theta z}$ never beats $e^{-z^2/2}$. A narrower bell is not.
+
+</Maths>
+
+<Animation title="When the mirror helps, and when it hurts">
+
+<SceneBySlug slug="path-and-mirror" />
+
+| Option | Correlation of the pair | Work against plain paths |
+|---|---:|---:|
+| Call, strike 80 | −0.88 | 0.12 |
+| Call, strike 100 | −0.50 | 0.50 |
+| Call, strike 160 | −0.01 | 0.99 |
+| Straddle, strike 100 | +0.64 | **1.64** |
+
+The call with strike 80 pays on nine paths out of ten. There the payoff is almost a straight line in $z$, and what one half of a pair gains the other half loses. The strike 160 is the opposite case. For that one you need the third idea.
+
+</Animation>
+
+<QuantUse title="Protection that is almost never used">
+
+A mill burns gas. It can live with any price up to 160, which is 60% above today's. Beyond that it would have to close. So it asks a bank for a call with strike 160.
+
+In the model of module 11 only 1.4% of the paths pay. Of 50,000 plain paths about 700 bring in money, and the price rests on them.
+
+<SceneBySlug slug="send-the-paths" />
+
+**How far should the bell go?** The variance is small if $h f/g$ is nearly the same for all draws. So $g$ should look like payoff times probability, $h f$. A bell can only do so roughly. Put its middle where $h f$ is highest.
+
+| Strike | Highest point of payoff times probability | Paths divided by |
+|---|---:|---:|
+| 100 | 0.98 | 8.7 |
+| 160 | 2.60 | 134 |
+
+The best shift for 160 is 2.75, with 138. You do not have to hit it exactly.
+
+### The average price again
+
+Lesson 15.1 needed 713,598 paths to price the call on the average of twelve month ends to ±0.02. Its neighbour is a call on the <Term id="geometric-mean">geometric average</Term> of the same twelve prices. The log of a geometric average is an average of normal numbers, so it is normal, and the price of this neighbour is a single integral. On each path the two averages are close to each other. The correlation of the two payoffs is 0.9996, and about 550 paths are enough.
+
+<InYourPapers>
+
+If you simulate made-up samples to see how often a test fires, is there a second quantity on the same samples whose true average you know? Would it move closely with the one you want? And if you compare two estimators on made-up data, should both see the same samples or different ones?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A smaller range is a claim">
+
+<Compare title="Mirrored paths for the whole book?">
+
+<Without>
+
+"Mirrored paths halve the work for our calls at 100, and the average stays right. We switch them on for all products tonight."
+
+</Without>
+
+<With>
+
+"The average stays right for all of them. The work does not. The straddles need 1.64 times as much. We switch the mirror on for calls and puts, and leave it off for payoffs that gain on both sides."
+
+</With>
+
+</Compare>
+
+<Compare title="Which price goes to the client?">
+
+<Without>
+
+"The plain run says 6.52 ± 0.09, and the run with the control says 6.166 ± 0.003. The second is 35 times as precise. We quote 6.17."
+
+</Without>
+
+<With>
+
+"The two do not agree, so I look at the control. Its average on our paths is 7.9 standard errors away from the price that we typed in as known. That price was computed with last month's volatility of 20%, and the paths use 21.9%. With the right one we get 6.579 ± 0.003. The other quote would have given away 0.41."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which method for which contract?">
+
+<ModelStep step="modelling">
+
+<Look at="send-the-paths" step={0}>
+
+We price a far call and a call on an average, again and again, during the day. The decision is how to simulate them, so that the quote is precise enough and ready in time.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payoffs, the controls and the weighted payoffs have finite variances. We have checked this for a moved bell. For a narrower one it is wrong.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The average of the control is known, for the same model and the same inputs as the paths. This is true on the day when the code is written. It has to stay true.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The share follows a geometric Brownian motion with a constant volatility. No method in this lesson makes that better.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{mirror:}\quad & \tfrac12\bigl(h(Z) + h(-Z)\bigr) \\
+\text{control:}\quad & X - \hat c\,\bigl(Y - \mathbb E[Y]\bigr) \\
+\text{moved bell:}\quad & h(Z + \theta)\,e^{-\theta(Z+\theta) + \theta^2/2}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $h(z)$ | Discounted payoff for the draw $z$ | money | from the contract |
+| $X$, $Y$ | Payoff and control on one path | money | random |
+| $\mathbb E[Y]$ | Known average of the control | money | 100 for the share |
+| $\hat c$ | Coefficient, estimated | none | about 1 for the geometric average |
+| $\theta$ | Shift of the bell | none | 2.2 for strike 160 |
+
+The discounted share itself is a control that is always at hand. Its average under $\mathbb Q$ is today's price if the share pays no dividends. That is how $\mathbb Q$ was built in lesson 11.3.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat c = \htmlData{term=coef}{\frac{\operatorname{Cov}(X, Y)}{\operatorname{Var}(Y)}}`,
+    String.raw`X - \hat c\,\htmlData{term=luck}{\bigl(Y - \mathbb E[Y]\bigr)}`,
+    String.raw`h(\htmlData{term=moved}{Z + \theta})\;\htmlData{term=weight}{e^{-\theta(Z+\theta) + \theta^2/2}}`,
+  ]}
+  terms={[
+    { id: 'coef', label: 'Best coefficient' },
+    { id: 'luck', label: 'Luck that the control shows' },
+    { id: 'moved', label: 'Draw from the moved bell' },
+    { id: 'weight', label: 'Weight' },
+  ]}
+  lines={[
+    { code: 'c = np.cov(x, y)[0, 1] / y.var(ddof=1)', term: 'coef' },
+    { code: 'better = x - c * (y - known)', term: 'luck' },
+    { code: 'm = z + shift', term: 'moved' },
+    { code: 'w = np.exp(-shift*m + shift**2/2)', term: 'weight' },
+    { code: 'sent = w * payoff(m)' },
+  ]}
+/>
+
+First the far strike, with the same 50,000 random numbers for both lines.
+
+<PythonCell cell={cells.far} />
+
+The ranges are ±0.0161 and ±0.0016. The average weight is close to 1, as it should be.
+
+Now the neighbours. `known_geometric` averages the payoff over a fine grid of outcomes, because we know the law of the geometric average exactly.
+
+<PythonCell cell={cells.control} before={[cells.far]} />
+
+The share has a correlation of 0.82 with the payoff and saves a factor of 3. The geometric average saves a factor of 1,300.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Does the average stay right, and does the range still hold what it promises? The cell runs each method 2,000 times with 400 results.
+
+<PythonCell cell={cells.check} before={[cells.far]} />
+
+- The first four rows keep their promise, 94% to 95%. The range of "sent up" belongs to another option, so compare its size only with its own price.
+- **The last row does not.** The bell has 0.6 of its true spread, below the limit of 0.71. Its variance is infinite. Only 72% of the ranges hold the price, and nothing in a single run would tell you.
+
+The mirror has its own trap. The two halves of a pair are not independent, so the spread has to be measured from the pairs.
+
+<PythonCell cell={cells.mirror} before={[cells.far]} />
+
+For the strike 80 the heap of all payoffs gives a range three times too wide. For the straddle the same mistake would give one that is too narrow.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How exact does the shift have to be?
+
+<PythonCell cell={cells.sensitivity} before={[cells.far]} />
+
+**Each curve has a wide valley.** Near the best shift a small mistake costs little. But for the strike 100, a shift of 3 needs about five times as many paths as no shift at all. "More paths pay" is not the aim.
+
+The other question is time. A method that saves half of the paths and takes twice as long has saved nothing.
+
+<PythonCell cell={cells.work} before={[cells.far, cells.control]} />
+
+Look at the last column on your own machine. The seconds change from run to run. The variance does not, and with the geometric average it is more than a thousand times smaller. No difference in time per path comes near that.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the paths are not drawn from a bell. Each day is picked from a list of past daily returns, here <strong>synthetic</strong> ones with a few crashes. The average of the list is moved so that the share earns the bank rate under $\mathbb Q$. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.far, cells.control]} />
+
+- **The share** is a good control here without any change. Its average is 100, because we have built the paths that way.
+- **The geometric average** has a known price in the bell-shaped model only. After a sum of many days the difference is too small to see here: 1.4 standard errors.
+- **The old volatility** ruins everything. The price is off by 0.41, with a range of ±0.0025. The range does not give it away. The last column does, and so does the plain price in the first line.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the control on the geometric average** for the call on an average. It turns 700,000 paths into 550, and one line of code tests it.
+
+**Do not trust a small range** from a method whose variance you have not thought about, or from a known price that somebody typed in long ago.
+
+**What I would do differently because of this:** I would print the average of the control and the average of the weights next to every price, and refuse the price if they are far from their known values.
+
+<SaveModel id="15.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.2 Variance reduction" file="15-2-variance-reduction" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where a trick costs more than it saves">
+
+**The payoff gains on both sides.** Then mirrored paths need more work, up to twice as much. Measure the correlation of the pairs in the pilot run. It costs nothing.
+
+**The control is weak.** At a correlation of 0.3 it saves 9% of the paths. The time for computing it may be longer than that.
+
+<Look at="send-the-paths" step={2}>
+
+**The bell is moved too far.** The average stays right in theory. But the important region is visited rarely, and until the first visit the printed range is much too small.
+
+</Look>
+
+**The new bell is too narrow.** The variance can be infinite. If you have to guess, choose a bell that is wider than the true one.
+
+**There is a bias.** Every method here leaves the average of the program alone. So a barrier that is checked once a month stays 0.91 too high, now with a tiny range.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A correction by hand">
+
+Your paths give an average payoff of 6.40. On the same paths the discounted share has the average 103, and today's price is 100. The best coefficient is 0.5, and the correlation is 0.8. (a) What is the corrected price? (b) What share of the paths do you need now for the same range?
+
+<Hint>
+
+The paths ran too high by 3. How much of that got into the payoff?
+
+</Hint>
+
+<Solution>
+
+(a) $6.40 - 0.5 \times (103 - 100) = 4.90$.
+
+(b) $1 - 0.8^2 = 0.36$, so 36%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Is a pair worth two paths?">
+
+One payoff spreads by 4. You simulate 5,000 mirrored pairs, and the two payoffs of a pair have the correlation −0.6. (a) What is the standard error of the price? (b) What would 10,000 independent paths give? (c) By which factor does the mirror cut the work?
+
+<Hint>
+
+First find the variance of one pair average.
+
+</Hint>
+
+<Solution>
+
+(a) One pair has the variance $\frac{16}2(1 - 0.6) = 3.2$. The standard error is $\sqrt{3.2/5{,}000} = 0.0253$.
+
+(b) $4/\sqrt{10{,}000} = 0.04$.
+
+(c) $1/(1 - 0.6) = 2.5$. In both cases 10,000 payoffs were computed. The pairs also save half of the random numbers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `with_control(x, y, known)`. It takes the payoffs, the control on the same paths and the known average, and gives back the corrected price, its standard error and the coefficient. The farms of the valley are the first test. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`np.cov(x, y)` gives a table of two by two numbers with the covariance in the corner `[0, 1]`. It divides by $n - 1$, so the variance has to do the same.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The standard error comes from the corrected results, not from the payoffs. For the farms it is 3.5 kg. Five farms are few for a slope and a spread, so take that number as a rough one.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Too good to be true">
+
+"I tried a new method on our option. The price has not changed much, and the range is ten times narrower. Shall we use it?" What do you ask?
+
+<Hint>
+
+The range is measured from the results. When can such a measurement be wrong? And narrower per what?
+
+</Hint>
+
+<Solution>
+
+**Has the average stayed the same?** By an argument, not only by one run. For a control: is the known value computed with the same inputs? For weights: does the new bell reach every outcome that pays, and do the weights average 1?
+
+**Is the variance finite?** With weights, a rare huge weight may not have come up yet. I would look at the largest weight and its share of the sum.
+
+**Does the range hold?** Run the method 1,000 times on a case with a known price and count how many ranges hold it.
+
+**Narrower per what?** Per path is not enough. I want variance times time.
+
+**Does it work for the next option?** A shift chosen for one strike can be harmful for another.
+
+A strong answer also says when not to bother. If the volatility leaves the price open by 0.5, a range of ±0.02 needs no improvement.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. An infinite variance that nobody sees">
+
+Somebody simulates a put with strike 100. The share has a volatility of 20%, and the draws are made with 14%, to "keep the paths near the strike". Each payoff gets the correct weight. The middle of the bell stays the same.
+
+(a) Show that the average is right and the variance infinite. (b) For which volatilities of the draws is the variance finite? (c) Why does the program not show the problem?
+
+<Hint>
+
+A volatility of 14% in the place of 20% means $k = 0.7$. Look at the exponent in the maths section, and at what the put pays far on the left.
+
+</Hint>
+
+<Solution>
+
+(a) The bell with $k = 0.7$ is positive everywhere, so the condition for the average holds. The variance needs
+
+$$
+\int h(z)^2\,\frac{0.7}{\sqrt{2\pi}}\,e^{-z^2\left(1 - \frac1{0.98}\right)}\,dz .
+$$
+
+Here $1 - 1/0.98 = -0.02$, so the exponential *grows* like $e^{0.02\,z^2}$. Far on the left the put pays nearly $100\,e^{-rT}$, a constant above 0. The integral has no finite value.
+
+(b) The exponential falls if $1 - 1/(2k^2) > 0$, so $k > 1/\sqrt2$. The volatility of the draws must be above $20\%/\sqrt2 = 14.1\%$. At exactly this value the integral is still infinite.
+
+(c) The large weights belong to draws far outside. With $k = 0.7$ such draws almost never come. Until one does, the measured spread is finite and looks harmless, and the price is a little off in a way that no line of the output explains.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Mirrored pairs** need $1 + \rho$ times the work. They cannot do harm if the payoff goes one way in every random number.
+- **A control variate** with correlation $\rho$ leaves $1 - \rho^2$ of the variance. The coefficient is Cov/Var, from the same paths.
+- **A moved bell** needs the weight $f/g$, which averages 1. Put the bell where payoff times probability is highest.
+- **A narrower bell** can make the variance infinite, and the printed range does not say so.
+- **Compare** variance times time, and print the known averages next to the price.
+
+This lesson builds on 15.1 (the range), 2.4 and 2.8 (variance and covariance) and 5.6 (weights). Common random numbers, from lesson 1.6, are the fourth method of the family. They come back in 15.4. Next, 15.3 asks whether the points have to be random at all.
+
+<FinishLesson id="15.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

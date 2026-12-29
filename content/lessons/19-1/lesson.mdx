@@ -1,0 +1,586 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Hot days sell ice cream. In last summer's file, the temperature of the day explains the sales almost perfectly. But the order for tomorrow goes out tonight at six. What do you know at six, and how much is that worth?
+
+</Question>
+
+<Intuition title="A column is not a signal">
+
+A kiosk sells about 300 portions on a usual summer day. The owner has a file with one row for each day: the temperature, the evening forecast, the sales. She looks for the column that goes best with the sales. It is the temperature of the day, by a wide margin.
+
+And it is the one column she can never use. When the order goes out, that temperature lies in the future.
+
+<SceneBySlug slug="known-at-six" />
+
+So there are two questions about every number. Does it say something about what comes next? And is it there when you have to decide? A <Term id="signal">signal</Term> needs a yes to both. The file answers only the first. The second depends on the clock, and this file has no clock.
+
+There is a third question, and it comes before the other two. **Why should this work?** The kiosk has a good answer: people who are hot buy ice cream. An idea with a reason tells you what to measure, which direction to expect, and when to stop believing it.
+
+</Intuition>
+
+<RealWorld title="What the kiosk knows at six">
+
+All numbers are made up. Temperatures swing by 5 degrees around the usual level of the season. Each degree above it sells 12 more portions, and other luck adds or takes 25. The forecast is off by 3 degrees, whatever it says. Neighbouring days have a correlation of 0.7.
+
+| Column in the file | Known at six? | Correlation with the sales | Orders miss by |
+|---|---|---:|---:|
+| Temperature of the day | no | 0.92 | 25 |
+| Forecast, evening before | yes | 0.74 | 44 |
+| Temperature, day before | yes | 0.65 | 50 |
+| None, always 300 | yes | 0 | 65 |
+
+The usual level in July is 24 degrees. Tonight the forecast says 29. That is 5 above, so she orders $300 + 12 \times 5 = 360$.
+
+Would 29 degrees mean 360 portions in May too? No. In May the usual level is 17, and 29 is a sensation. What drives the queue is not the temperature but how **unusual** it is. If May swings by 6 degrees, then 29 is one usual swing above normal in July and two in May. The same will hold for prices.
+
+</RealWorld>
+
+<Maths title="From a reason to a number you may use">
+
+### A reason that can be wrong
+
+Before any formula, write down four things. The right column is a well-known idea about markets.
+
+| | Kiosk | Share |
+|---|---|---|
+| Who pays you, and why? | People who are hot | Sellers in a hurry. They push the price too far, and buyers are paid to help them |
+| What do you measure? | Degrees above usual | Today's fall, in usual moves |
+| Which way, for how long? | More sales, one day | A rise, over the next days |
+| What would count against it? | No extra sales after hot forecasts | No average gain after unusual falls, in a record long enough to show one |
+
+If the last row is empty, you have a story and not a hypothesis.
+
+### Known in time
+
+<Statement kind="Definition" name="Signal">
+
+Let $\mathcal F_t$ be everything that is known at time $t$ (lesson 4.5), and $r_{t+1}$ the return from $t$ to $t+1$. A signal for $r_{t+1}$ is a number $s_t$ that
+
+1. can be computed from $\mathcal F_t$, and
+2. is ready early enough to trade before the return $r_{t+1}$ begins.
+
+</Statement>
+
+If you hold $h_t$ units through the next day, where $h_t$ is computed from signals up to day $t$, the gain is
+
+$$
+g_{t+1} = h_t\; r_{t+1}.
+$$
+
+The two little numbers $t$ and $t+1$ are the most important part of this formula. In a table, each return stands in the row of the day on which it *ended*. So the holding must come from the row above. In pandas that is `signal.shift(1) * r`. The number of rows between data and return is the <Term id="holding-delay">delay</Term>.
+
+### Measured in usual moves
+
+<Statement kind="Definition" name="Standardised signal">
+
+Let $m_t$ be the average and $d_t$ the standard deviation of the $w$ values before day $t$, that is of $x_{t-w}, \dots, x_{t-1}$, and let $d_t > 0$. Then
+
+$$
+z_t = \frac{x_t - m_t}{d_t}.
+$$
+
+</Statement>
+
+This is the <Term id="z-score">z-score</Term> of today, and the window $w$ is a choice, such as 60 days. Everything in it is known at time $t$. You can also let the window end today, which is just as honest. But then an extreme day stretches its own yardstick, and problem 5 shows how much.
+
+What does this buy? Suppose that the usual move of a day is $\sigma_d$, and that a day is as calm or as wild as the day before it.
+
+<Statement kind="Proposition" name="Where the risk sits">
+
+Let yesterday's and today's return be $\sigma_d\,e$ and $\sigma_d\,e'$, with $e$ and $e'$ independent, mean 0 and variance 1. The average squared gain of a day is
+
+| Position | Average squared gain |
+|---|---:|
+| $-\sigma_d\,e$, the raw move | $\sigma_d^4$ |
+| $-e$, in usual moves | $\sigma_d^2$ |
+| $-e/\sigma_d$, also sized by the usual move | $1$ |
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The first row.** The gain is $-\sigma_d e \cdot \sigma_d e'$, so
+
+$$
+\mathbb E[g^2] = \sigma_d^4\;\mathbb E[e^2]\;\mathbb E[e'^2] = \sigma_d^4.
+$$
+
+<Why>
+
+$e$ and $e'$ are independent, so the average of the product is the product of the averages. Both averages are variances of numbers with mean 0, and equal to 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Each division by $\sigma_d$** takes one factor out of the gain and two out of its square.
+
+<Why>
+
+$\sigma_d$ is a fixed number for the day. It comes out of the average as a square.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### What a signal is worth
+
+<Statement kind="Theorem" name="Correlation is money">
+
+Let $s$ have mean 0 and variance 1, let $r$ have a finite spread $\sigma > 0$, and let their correlation be $\rho$. Holding $s$ units earns on average
+
+$$
+\mathbb E[s\,r] = \rho\,\sigma.
+$$
+
+If also $\mathbb E[r] = 0$ and $s$ and $r$ are jointly normal, the spread of the gain is $\sigma\sqrt{1+\rho^2}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The average.** $\operatorname{Cov}(s, r) = \mathbb E[s\,r] - \mathbb E[s]\,\mathbb E[r] = \mathbb E[s\,r]$, and it equals $\rho \cdot 1 \cdot \sigma$.
+
+<Why>
+
+The mean of $s$ is 0. The rest is the definition of the <Term id="correlation">correlation</Term>. No bell curve is needed here.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The spread.** Write $r/\sigma = \rho s + \sqrt{1-\rho^2}\,\varepsilon$. Then
+
+$$
+\begin{aligned}
+\frac{\mathbb E[(sr)^2]}{\sigma^2} &= \rho^2\,\mathbb E[s^4] + (1-\rho^2)\,\mathbb E[s^2\varepsilon^2] \\
+&= 3\rho^2 + 1 - \rho^2 = 1 + 2\rho^2.
+\end{aligned}
+$$
+
+Subtract the squared average $\rho^2$, and $1 + \rho^2$ is left.
+
+<Why>
+
+For jointly normal pairs with mean 0, the rest $\varepsilon$ is standard normal and independent of $s$ (lesson 2.9). The mixed term contains $\mathbb E[\varepsilon] = 0$, and $\mathbb E[s^4] = 3$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the average divided by the spread is $\rho/\sqrt{1+\rho^2}$, which for small $\rho$ is close to $\rho$. If the gains of 252 days are uncorrelated and equally distributed, the yearly <Term id="sharpe-ratio">Sharpe ratio</Term> is
+
+$$
+S \approx \rho\,\sqrt{252}.
+$$
+
+Here we count the gain above cash, and the holding needs no money of its own.
+
+</Maths>
+
+<Animation title="Three versions of one rule">
+
+The rule is the one from the table: buy after a fall, sell after a rise. Its raw version is the first that comes to mind.
+
+<SceneBySlug slug="same-bet-every-day" />
+
+Why care? Because of what your test can see. If five short spells carry 96% of the swings, then a hundred days decide the result and the other nine hundred hardly count. Standardising does not make the idea better. It lets more days vote.
+
+</Animation>
+
+<QuantUse title="How small may a signal be?">
+
+**A signal researcher** tests the hurried sellers. The z-score of a day has a correlation of $-0.03$ with the return of the next day. So the signal is $s = -z$, and $\rho = 0.03$. Is that worth a second look?
+
+<SceneBySlug slug="a-cloud-with-money" />
+
+Suppose that a ratio of 0.48 is worth having. Can she show that it is real? Her result after $n$ days stands on average about $\rho\sqrt n$ standard errors from zero. For a two-sided test at 5% with a <Term id="power">power</Term> of 80%, lesson 3.3 asks for 2.8 of them, so
+
+$$
+n = \Bigl(\frac{2.8}{0.03}\Bigr)^2 = 8{,}711 \text{ days},
+$$
+
+which is about 35 years. On 25 shares whose gains are unlinked it is 348 days. That is why signals are tested on many shares at once, and lesson 19.6 builds on it.
+
+**Then she writes the plan.** Before any result, a dated note fixes the reason, the formula, the window, the delay, the direction, the data, and the one test that counts. This is a <Term id="test-plan">test plan</Term>. Without it, every choice that is still open is another ticket in a lottery: four windows, three delays and two directions make 24 versions of one idea. The Python section shows how often the best of the 24 "works" when nothing is there.
+
+The plan also protects a good idea. If the planned version passes, the date shows that it was not picked from the 24.
+
+**A plan cannot do everything.** It helps only if it was written before anybody looked at these data. Ten plans are ten tries, so they must all be counted. And it repairs neither a leak, nor a poor measure, nor a wrong standard error. She may still look at other versions, if she reports them as ideas for new data.
+
+<InYourPapers>
+
+Your first paper is not a trading rule, but it takes the same road: a reason, a measure, one test. For each measure of the smile, does your reason predict a direction at all, and is the answer written down with a date? At what time of the day is each of your inputs known? When you scale a strike by the volatility of the day, which days does that volatility come from? And how many versions of the measure exist in your notes already?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two contracts, one signed too early">
+
+<Compare title="The supplier's offer">
+
+<Without>
+
+"A supplier gives a discount if our orders typically miss by less than 30 portions, and asks for a penalty if not. On last summer's file, orders by temperature miss by 25. Sign."
+
+</Without>
+
+<With>
+
+"That temperature is measured in the afternoon after the order has gone out. With what is on the table at six, we miss by 44. Do not sign. And order by the forecast from now on, because 44 is still far better than 65."
+
+</With>
+
+</Compare>
+
+<Compare title="A correlation of 0.03">
+
+<Without>
+
+"The signal explains 0.09% of the variance of the next return. In the picture there is nothing to see. Drop it."
+
+</Without>
+
+<With>
+
+"A correlation of 0.03 a day is a Sharpe ratio of 0.48 a year on one share, and 2.4 on 25 unlinked ones. One share would need 35 years to show it. Write the plan, and test it on many shares."
+
+</With>
+
+</Compare>
+
+In the first story a strong number was worth nothing, in the second a weak one was worth a lot. The difference is what is known in time, and how often you can use it.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: do hurried sellers leave a trace?">
+
+<ModelStep step="modelling">
+
+<Look at="same-bet-every-day" step={2} />
+
+We are modelling the return of a day, given how unusual the day before was. The decision is whether the trace is worth trading, or at least worth more research.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The closing price of day $t$ is known before anything of day $t+1$ is earned.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We can still trade at that closing price after computing with it. If not, the first part of the next day is lost. The third cell shows what a longer delay costs.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The last 60 days tell us the usual move of today.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The gains of different shares are unlinked, and trading is free. Lesson 19.2 brings in the costs.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+z_t &= (x_t - m_t)/d_t \\
+s_t &= -z_t, \text{ cut at } \pm 3 \\
+g_{t+1} &= s_t\; r_{t+1}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_t$ | What is measured: the return of day $t$ | % | data |
+| $m_t,\ d_t$ | Average and spread of the 60 days before | % | computed |
+| $s_t$ | Signal, and the number of units held next | none | −3 to 3 |
+| $r_{t+1}$ | Return of the next day | % | data |
+| $g_{t+1}$ | Gain of the next day | % | the answer |
+
+The cut at 3 keeps one wild day from becoming one giant bet.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`z_t = \frac{\htmlData{term=level}{x_t - m_t}}{\htmlData{term=scale}{d_t}}`,
+    String.raw`s_t = \htmlData{term=cut}{-z_t \text{ within } \pm 3}`,
+    String.raw`g_{t+1} = \htmlData{term=lag}{s_t}\; r_{t+1}`,
+  ]}
+  terms={[
+    { id: 'level', label: 'Distance from the usual' },
+    { id: 'scale', label: 'In usual moves' },
+    { id: 'cut', label: 'Buy the fallen, limited' },
+    { id: 'lag', label: 'Decided one row above' },
+  ]}
+  lines={[
+    { code: 'past = x.shift(1).rolling(60)' },
+    { code: 'distance = x - past.mean()', term: 'level' },
+    { code: 'z = distance / past.std()', term: 'scale' },
+    { code: 'signal = -z.clip(-3, 3)', term: 'cut' },
+    { code: 'held = signal.shift(1)', term: 'lag' },
+    { code: 'gain = held * r', term: 'lag' },
+  ]}
+/>
+
+There are two shifts, and they do different things. The first keeps today out of its own yardstick. The second makes sure that a holding earns only what comes after the decision.
+
+<PythonCell cell={cells.signal} />
+
+Follow one signal through the table. On day 501 the share falls by 3.36%, 1.6 usual moves below normal. The signal of that row is $+1.60$. It appears under "held" one row further down, and there it meets a return of 1.69%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.signal]} />
+
+The second check is the leak test of lesson 4.5: change every return after a day, and see if the signal of that day notices. Standardising with the average of the whole file fails it, although the code looks harmless.
+
+The third takes the delay away. The honest rule has a yearly ratio of 2.25 on this file, so −48 cannot come from trading. **A result that is impossibly bad is the same alarm as one that is impossibly good.** Turn the sign round and somebody would have called it a discovery.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.signal]} />
+
+**The delay matters most.** One more day costs half of the gain, and after three days nothing can be told from zero. A signal like this is worth something only to someone who trades quickly.
+
+The window matters less. Between 10 and 60 days there is hardly a difference. With 5 days the usual move is badly measured, and with 250 it is out of date. The raw signal keeps about 80% of what the standardised one earns. And even the best line stays below 3.00, because nobody knows the usual move exactly.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the plan, and then one look. The market is <strong>synthetic</strong>, and the effect in it is real: about 3% of an unusual move comes back on the next day.
+
+<PythonCell cell={cells.fit} before={[cells.signal]} />
+
+- The planned test passes with 4.3 standard errors. The range runs from 0.022% to 0.056% a day for one unit, and the true value lies inside it.
+- **The signal explains 0.10% of the variance.** The other 99.9% are not explained by it, and a single day or a single month says nothing about it.
+- The last lines are the warning. In 200 made-up worlds without any effect, the planned version gives a <Term id="false-alarm">false alarm</Term> in 4% of them, close to the promised 5%. The best of the 24 versions does so in 41%.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the order of the steps:** reason, formula, plan, one test.
+
+**Do not trust the size of the gain yet.** Costs are missing, and in a real market the shares are linked.
+
+**What I would do differently because of this:** next to each column I write the time at which it is known, and I date the plan before I run the cell with the result.
+
+<SaveModel id="19.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.1 From hypothesis to signal" file="19-1-signal" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Good signals gone bad">
+
+**The reason was found afterwards.** Suppose that falls had been followed by more falls. "Bad news travels slowly" would have explained that just as well. A reason that is written after the result fits every result. That is why the plan holds the direction.
+
+<Look at="a-cloud-with-money" step={3}>
+
+**The shares are linked.** The 25 shares of the animation have nothing to do with each other. Suppose that their gains have a correlation of 0.2. Then by problem 6 of lesson 2.13 the 25 count like $25/(1 + 24 \times 0.2) = 4.3$, and the ratio is 1.0 and not 2.4.
+
+</Look>
+
+**The usual level moves.** Suppose that you standardise the number of trades, and after a merger the share is traded many times as often, day after day. That is the new normal, but the window of 60 days still remembers the old one. The z-score stands at its limit of 3 for about six days, and above 1 for about thirty.
+
+**The payer leaves.** If gains come from sellers in a hurry, they end when the sellers slow down, or when too many buyers wait for them. The reason tells you what to watch: ask now and then whether the payer is still there.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A busy day">
+
+A share traded 8, 10, 12, 9 and 11 thousand times on the last five days, and 16 thousand times today. Standardise today with the five days before it. Then do it again with today among the values (six days). What has happened to the signal?
+
+<Hint>
+
+The five days have the average 10 and squared distances 4, 0, 4, 1 and 1. Divide by 4, not by 5.
+
+</Hint>
+
+<Solution>
+
+The spread of the five days is $\sqrt{10/4} = 1.58$, so $z = 6/1.58 = 3.79$.
+
+With today included, the average is 11 and the spread $\sqrt{40/5} = 2.83$. So $z = 5/2.83 = 1.77$. Today has moved the average towards itself and stretched the spread. The same busy day looks half as unusual.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Which of these are signals?">
+
+You compute after the close and trade at the opening of the next day. Which of these may you use for a decision on 3 March?
+
+(a) The return of 3 March. (b) The distance of the price to the highest price of this year, from a file that ends in December. (c) The average price of the last 20 days. (d) The company's sales in January and February, published on 15 April. (e) The rank of the share by size among the companies of today's index list.
+
+<Hint>
+
+For each, ask on which day the number could be computed for the first time.
+
+</Hint>
+
+<Solution>
+
+(a) and (c) are known at the close of 3 March. Use them.
+
+(b) is not, if the file's column holds the highest price of the *whole* year. The highest price *so far* would be fine. (d) is known from 15 April on. (e) uses a list that was made later: the companies on it are there partly because of what happened after 3 March. With the list of 3 March it would be fine.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `past_score(x, window)`, the standardised signal without pandas. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.past} />
+
+<Hint>
+
+`x[t - window:t]` stops one before `t`. Start the loop at `window`, and fill the rest with `np.nan` first.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.past.solution} />
+
+`np.full(n, np.nan)` makes an array in which every entry is "not a number". Entries that nobody fills stay visible as missing. A zero there would look like a decision to hold nothing.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Fast or slow?">
+
+A share moves by 1% a day. Signal A has a correlation of 0.03 with the next return and is new every day. Signal B has only 0.02, but each day it keeps 98% of the day before, an AR(1) as in lesson 3.9. Both are standard normal, and you hold as many units as the signal says. Trading one unit costs 0.02%. Which do you take?
+
+<Hint>
+
+The cost of a day is 0.02% times the average size of the change of the signal. The difference of two standard normals with correlation $\varphi$ has the variance $2(1-\varphi)$, and a normal with spread $v$ has the average size $v\sqrt{2/\pi}$.
+
+</Hint>
+
+<Solution>
+
+**Before costs** A earns $0.03 \times 1\% = 0.030\%$ a day and B 0.020%.
+
+**Trading.** A changes by $\sqrt2 \times 0.798 = 1.13$ units a day and costs 0.0226%. B changes by $\sqrt{0.04} \times 0.798 = 0.16$ units and costs 0.0032%.
+
+**After costs** A keeps 0.0074% and B 0.0168%, more than twice as much.
+
+Take B. A strong answer names the rule: a signal is worth what it says, minus what it costs to follow it, and slow signals are cheap to follow. It adds a way to improve A: do not follow every small change, and trade only when the signal has moved far enough.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A yardstick that stretches">
+
+Take $n$ values that are not all equal, with average $\bar x$ and standard deviation $s$ (dividing by $n-1$). Show that for each of them
+
+$$
+\frac{|x_i - \bar x|}{s} \le \frac{n-1}{\sqrt n}.
+$$
+
+A program standardises today with a window of 10 days that includes today, and shuts down the trading if $|z| > 3$. What happens in a crash?
+
+<Hint>
+
+The distances from the average add up to 0. So the distance of one value is minus the sum of all the others. For $k$ numbers, $(a_1 + \dots + a_k)^2 \le k\,(a_1^2 + \dots + a_k^2)$.
+
+</Hint>
+
+<Solution>
+
+Let $c_j = x_j - \bar x$. Since they add up to 0, $c_i = -\sum_{j \ne i} c_j$. The inequality of the hint with $k = n-1$ gives
+
+$$
+\sum_{j \ne i} c_j^2 \ge \frac{c_i^2}{n-1}.
+$$
+
+Add $c_i^2$ to both sides. The left side becomes $(n-1)\,s^2$:
+
+$$
+(n-1)\,s^2 \ge c_i^2\,\frac{n}{n-1}.
+$$
+
+So $c_i^2/s^2 \le (n-1)^2/n$. Take the root.
+
+(The hint itself is Jensen's inequality from lesson 2.12: the square of an average is at most the average of the squares.)
+
+For $n = 10$ the limit is $9/\sqrt{10} = 2.85$. The program can never see a value above 3. In a crash of any size it goes on trading. With a window that stops at yesterday there is no such limit.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A signal** says something about a later return *and* is known in time to trade on it.
+- **One row further:** what is held today was decided with the data of an earlier row, `signal.shift(1) * r`.
+- **Standardise** with the past only. Then "large" means the same in calm and in wild times, and all days count.
+- **Its worth:** a correlation $\rho$ with the next return earns $\rho\,\sigma$ a day, a yearly ratio of about $\rho\sqrt{252}$.
+- **The plan comes first:** reason, direction, formula, delay, data, one test, with a date on it.
+
+This lesson builds on 1.4 (returns from prices) and 3.3 (tests, power and many tries). Next, lesson 19.2 tests a rule with costs and without peeking, lesson 19.3 measures what is left and corrects it for the number of tries, and lesson 19.6 uses one signal on many shares.
+
+<FinishLesson id="19.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

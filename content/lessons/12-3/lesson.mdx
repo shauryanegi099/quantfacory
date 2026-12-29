@@ -1,0 +1,583 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Black-Scholes says that the volatility of a share is one fixed number. So what can it mean to ask what an option gains when that number changes?
+
+</Question>
+
+<Intuition title="An event of today, and an error in the plan">
+
+<SceneBySlug slug="gust-and-compass" />
+
+Two boats go off course for two different reasons. One was hit by a gust, once. The other has a compass that is a little wrong, and it stays wrong.
+
+At first the gust is the larger problem. But the compass error is added on every kilometre that is still to come. So it matters in proportion to **the way that is left**.
+
+An option has both kinds of trouble. A move of the share today is the gust. It meets the bend, <Term id="gamma">gamma</Term>, and is over by the evening. A wrong volatility is the compass. It is wrong today, tomorrow and on every other day until expiry.
+
+And notice something about the captain's plan. It has a line "compass: right". Nobody planned for an error there. All the same we can put the plan beside a second one with another compass and compare where they end. That is how a number can change that a model holds fixed.
+
+</Intuition>
+
+<RealWorld title="A price that is fixed for months">
+
+Two neighbours pay a fixed price of 30 cents for a unit of electricity. Each uses 10 units a day. The first contract runs for 5 more days, the second for 360. (The numbers are made up.)
+
+| | 5 days left | 360 days left |
+|---|---:|---:|
+| One cold day, 40 extra units | 12.00 | 12.00 |
+| New contracts cost 3 cents more | 1.50 | 108.00 |
+
+The cold day costs both the same. But if new contracts become dearer by 3 cents, the old contract with 360 days is worth $360 \times 10 \times 0.03 = 108$ more. The short one is worth only 1.50 more.
+
+Look at what the words say: "The price is fixed." Inside each contract that stays true. What changes is the price in **new** contracts, and by comparing the two you know what the old one has become worth.
+
+An implied volatility is used in the same way. Each option was priced as if one number held until expiry. When the market writes new contracts with another number, the old option is priced again.
+
+</RealWorld>
+
+<Maths title="Two slopes in the inputs">
+
+$V$ is the value of a European claim on a share without dividends, in the Black-Scholes model, and $\tau = T - t$ is the time left. The delta $\Delta$ and the gamma $\Gamma$ are the first and second slope in the share price $S$.
+
+<Statement kind="Definition" name="Vega and rho">
+
+$$
+\mathcal V = \frac{\partial V}{\partial\sigma} , \qquad \rho = \frac{\partial V}{\partial r}
+$$
+
+In both cases the share price, the time and the other input are held fixed.
+
+</Statement>
+
+Both are stated for a change of 1.00, which means 100 percentage points. For one point of volatility, or one percentage point of interest, divide by 100. (<Term id="vega">Vega</Term> is not a Greek letter. The habit of calling it one has stayed.)
+
+### What kind of derivative is this?
+
+Delta and theta describe a change *inside* the model. The share moves and time passes, and the copy of lesson 11.2 keeps up. Vega does not. It compares two models, one with 20% for ever and one with 21% for ever. In neither of them does the volatility ever move.
+
+So the model tells you *what* an option is worth at each quoted volatility, and vega is right about that translation. It does **not** tell you how often quotes change, by how much, or what somebody should earn for bearing it. And the hedge made of shares and cash does nothing against it. For that you need another option.
+
+### Vega is the bend, times the time left
+
+<Statement kind="Theorem" name="Vega from gamma">
+
+Let the share follow the Black-Scholes model with constant $r$ and $\sigma$ and without dividends. Take a European claim whose payoff does not contain $\sigma$: a call, a put or a finite mix of them. Then for $\tau > 0$
+
+$$
+\mathcal V = \sigma\,\tau\,S^2\,\Gamma .
+$$
+
+For a call and for a put this is $\mathcal V = S\,\varphi(d_1)\sqrt\tau$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A higher volatility raises the rent of every day.** Differentiate the Black-Scholes equation with respect to $\sigma$:
+
+$$
+\begin{aligned}
+&\mathcal V_t + \tfrac12\sigma^2S^2\mathcal V_{SS} + rS\mathcal V_S - r\mathcal V \\
+&\qquad = -\,\sigma S^2\,\Gamma .
+\end{aligned}
+$$
+
+At expiry $\mathcal V = 0$.
+
+<Why>
+
+The equation holds for each $\sigma$, so its derivative is zero as well. The product rule gives one extra term, from $\frac12\sigma^2$. The payoff does not contain $\sigma$, so nothing is left at expiry.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So vega is a sum over the days that are left:**
+
+$$
+\mathcal V = \mathbb E^{\mathbb Q}\Bigl[\int_t^T e^{-r(u-t)}\,\sigma\,S_u^2\,\Gamma_u\,du\Bigr] .
+$$
+
+<Why>
+
+The equation is the pricing equation of a claim that pays $\sigma S_u^2\Gamma_u\,du$ in each short time $du$ and nothing at the end. Its value is the average of the discounted payments under $\mathbb Q$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average of the discounted $S^2\Gamma$ never changes.** For each $u$ between $t$ and $T$,
+
+$$
+\mathbb E^{\mathbb Q}\bigl[e^{-r(u-t)}S_u^2\Gamma_u\bigr] = S^2\,\Gamma .
+$$
+
+<Why>
+
+Replace $S$ by $\lambda S$ in $V$. The new function still solves the Black-Scholes equation, for each fixed $\lambda$, because only $S\,\partial_S$ and $S^2\partial_{SS}$ appear in it. Differentiate twice with respect to $\lambda$ and set $\lambda = 1$. That gives $S^2V_{SS}$, which therefore solves the equation too. So it is the price of a claim, and discounted prices have no drift under $\mathbb Q$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Each of the $\tau$ years brings the same.** The integral is $\sigma \cdot \tau \cdot S^2\Gamma$.
+
+<Why>
+
+A constant times the length of the interval. For a call, put $\Gamma = \varphi(d_1)/(S\sigma\sqrt\tau)$ in (lesson 12.1).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Lesson 0.6 took this rule on trust. Here it is with its reason: the rent runs at $\frac12\sigma^2S^2\Gamma$ per year. Its slope in $\sigma$ is $\sigma S^2\Gamma$, and the rent has to be paid for $\tau$ years.
+
+For the call of module 11, $\mathcal V = 0.2 \times 1 \times 100^2 \times 0.018762 = 37.52$. One point more volatility is worth 0.375.
+
+<Aside title="With dividends, and on a future">
+
+If the share pays a constant dividend yield $q$, the same line holds: $\mathcal V = \sigma\tau S^2\Gamma$, where $\Gamma$ is the gamma of the option *with* that yield, so it contains the factor $e^{-q\tau}$. The proof does not change, because $(r - q)S\,\partial_S$ is just as blind to the scale $\lambda$. For an option on a future with price $F$ it reads $\sigma\tau F^2\,\partial^2V/\partial F^2$.
+
+It fails if the share pays fixed amounts of money on fixed days, because then the scale matters.
+
+</Aside>
+
+### Rho is the loan, times the time left
+
+<Statement kind="Theorem" name="Rho from the copy">
+
+Under the same conditions, for a payoff that does not contain $r$,
+
+$$
+\rho = \tau\,(S\Delta - V) .
+$$
+
+For a call it is $\tau Ke^{-r\tau}N(d_2)$, for a put $-\tau Ke^{-r\tau}N(-d_2)$.
+
+</Statement>
+
+The proof is the same in small. Differentiate the equation with respect to $r$, and the extra term is $S\Delta - V$. That is what the copy owes the bank. Both $S\Delta$ and $V$ solve the Black-Scholes equation, so the average of the discounted loan stays the same, and it counts for $\tau$ years.
+
+| One year, strike 100 | $S\Delta - V$ | Rho | For one percentage point |
+|---|---:|---:|---:|
+| Call | 53.23 | +53.23 | +0.53 |
+| Put | −41.89 | −41.89 | −0.42 |
+
+The copy of a call has a loan. Its interest goes up with the rate, and so the call becomes dearer. The copy of a put has money in the bank and earns more, so the put becomes cheaper.
+
+</Maths>
+
+<Animation title="Watch where the sensitivity goes">
+
+As expiry comes closer, an option at the strike becomes more and more sensitive to the share. What happens to its sensitivity to the volatility?
+
+<SceneBySlug slug="two-hills" />
+
+### Why gamma and vega live at different expiries
+
+At the strike $\varphi(d_1)$ is about 0.4 as long as the time left is short. So
+
+$$
+\Gamma \approx \frac{0.4}{S\sigma\sqrt\tau} , \qquad \mathcal V \approx 0.4\,S\sqrt\tau .
+$$
+
+One falls with the root of the time left, and the other grows with it. Both hills are made of the same bell curve. The left one is divided by $\sqrt\tau$, and the right one is multiplied by it.
+
+</Animation>
+
+<QuantUse title="What comes in with a vega hedge">
+
+A desk has sold 1,000 one-year calls at the strike and hedged the delta. It loses 375 for each point that the volatility goes up. Shares cannot take this away. Another option can.
+
+<SceneBySlug slug="same-vega-other-gamma" />
+
+For the same vega, the gammas stand in the opposite proportion of the times left. In numbers, with the share at 100 and all volatilities at 20%:
+
+| | Gamma | Vega per point | Rent per day |
+|---|---:|---:|---:|
+| 1,000 one-year calls, sold | −18.8 | −375 | +14.9 |
+| 3,275 one-month calls, bought | +225.1 | +375 | −178.7 |
+| Together | +206.4 | 0 | −163.8 |
+
+The desk wanted to remove a risk, and it now pays 164 a day to own another one. Without interest the rent would be the whole theta of the book (lesson 12.2).
+
+That can be right, if somebody wants to own gamma. As a hedge of vega it is a poor one. Calls that also have a year left do it with no gamma left over.
+
+### Rows, not sums
+
+There is a second weakness. "Vega zero" adds the vegas of different expiries. That is right only if all quotes move by the same number of points. A <Term id="calendar-spread">calendar spread</Term> is made to bet on the opposite. So a desk writes down its <Term id="vega-by-expiry">vega by expiry</Term>, one row for each, and looks at the rows.
+
+<InYourPapers>
+
+Paper 1 turns settlement prices into volatilities, at strikes near the future and further away. How many points of volatility is one tick worth at each of your strikes, and what does vega have to do with it? How does that change on the days on which your fixed maturity lies close to a contract's last days? And which strikes would you still trust to show a small change?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two risks that hide in a clean report">
+
+<Compare title="A vega of zero">
+
+<Without>
+
+"We are short 375 of vega in the one-year calls. The one-month calls are easier to trade. We buy 3,275 of them, the total is zero, and we are done."
+
+</Without>
+
+<With>
+
+"Then we pay 164 a day for gamma we never wanted. And if the one-month quote falls by 4 points while the one-year quote falls by 1, we lose about 1,100 with a vega of zero. We buy 1,000 one-year calls, or as near to a year as we can get."
+
+</With>
+
+</Compare>
+
+<Compare title="The interest rate goes up by a quarter of a point">
+
+<Without>
+
+"We trade options, not interest rates. Rho is somewhere at the bottom of the report. Ignore it."
+
+</Without>
+
+<With>
+
+"For our one-month calls I agree: 1,000 of them gain 11. For 1,000 one-year calls it is $1{,}000 \times 0.532 \times 0.25 = 133$, as much as a third of a point of volatility. The hedge borrows overnight, so we have not fixed the rate. For the long options we fix it."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: ask the other model">
+
+<ModelStep step="modelling">
+
+<Look at="gust-and-compass" step={0} />
+
+We are modelling how the price of an option answers to its inputs $\sigma$ and $r$. The decision is which other option to use for a vega hedge, and how large a change of the volatility to prepare for.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The market quotes an option by its Black-Scholes volatility. Then a change of the quote is translated into money by exactly this formula, whatever the share does.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is constant. We use the model to translate, and we know that this part of it is not true.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All quotes move by the same number of points. Every total vega contains this assumption.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The share price stays where it is while the volatility changes. The two may well move together (lesson 12.4).
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\mathcal V = \sigma\,\tau\,S^2\,\Gamma , \qquad \rho = \tau\,(S\Delta - V)
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mathcal V$ | Vega | money per 1.00 of volatility | 37.52 |
+| $\rho$ | Rho | money per 1.00 of rate | 53.23 |
+| $\tau$ | Time left | years | 1 |
+| $\Gamma$ | Gamma | per unit of money | 0.0188 |
+| $S\Delta - V$ | Loan in the copy | money | 53.23 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\mathcal V = \frac{\partial V}{\partial\sigma} \approx \frac{\htmlData{term=up}{V(\sigma+h)} - \htmlData{term=down}{V(\sigma-h)}}{\htmlData{term=two}{2h}}`,
+  ]}
+  terms={[
+    { id: 'up', label: 'The model with more volatility' },
+    { id: 'down', label: 'The model with less' },
+    { id: 'two', label: 'The distance between them' },
+  ]}
+  lines={[
+    { code: 'up = value(sigma + h)', term: 'up' },
+    { code: 'down = value(sigma - h)', term: 'down' },
+    { code: 'width = 2 * h', term: 'two' },
+    { code: 'vega = (up - down) / width' },
+  ]}
+/>
+
+The code does what the definition says: it asks two neighbouring models for a price. Only then does it compare the answer with the two rules. `payoff` is a function, so the same code prices any European claim.
+
+<PythonCell cell={cells.bumps} />
+
+Four options, and both rules agree with the slopes to the second digit. The put has the vega of the call and a rho with the other sign.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.bumps]} />
+
+- **Another payoff.** A butterfly pays 10 at 100 and nothing beyond 90 and 110. It is hurt by volatility, and the rule finds the same negative number.
+- **Another method.** On each simulated path the final price $S_T$ has a slope in $\sigma$, namely $S_T(\sqrt T\,Z - \sigma T)$. If the call ends in the money, its payoff has the same slope. The average is right within its error.
+- **A case where the rule must fail.** An American put can be used early. On the tree its vega is 37.5, and the rule says 46.1. The proof used payments until $T$, but this option may be gone before that.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.bumps]} />
+
+**The time left moves everything, and in different directions.** From one week to one year the gamma falls from 144 to 19 and the vega rises from 55 to 375. For five years, rho is by far the largest of the three.
+
+The second table changes the volatility by more than a little. At the strike the straight line is nearly perfect, even at 40%. For strike 130 it is not: the rule says 6.66, and the price is 8.29. In the other direction the rule even gives a value below zero. Far from the strike the vega itself depends on the volatility (lesson 12.4).
+
+In the chart, the call with strike 115 has its largest gamma some months before the end. Shortly before expiry it has neither gamma nor vega.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How far does the "constant" move? Measure the volatility in blocks of 63 trading days. The measured values jump about, but part of that is only the error of a short sample. For normal returns this error has a variance of about $\sigma^2/(2n)$ with $n = 63$ (lesson 14.1). Subtract it. What is left is an estimate of how much the volatility itself changes.
+
+The built-in prices are **synthetic**. Their volatility is drawn anew each quarter, with a standard deviation of 4 points.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.bumps]} />
+
+The estimate is 4.6 points with a range from 3.6 to 5.4, and the true 4 lies inside. For 1,000 one-year calls such a change is worth about 1,700. A typical day of gamma brings or costs about 20.
+
+Two warnings. These are volatilities of the *share*. The volatility quoted for a one-year option looks ahead over a whole year, so it need not move as far. And with real prices the returns have fatter tails, which makes the sampling error larger than the formula says.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust vega as a translation** from points into money, for one option and a small change.
+
+**Do not trust a total vega** over several expiries or strikes, or a vega far from the strike after a large change.
+
+**What I would do differently because of this:** hedge vega with options of nearly the same expiry, show it in rows and not as a sum, and write "per point" or "per 1.00" beside each number.
+
+<SaveModel id="12.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.3 Vega and rho" file="12-3-vega-and-rho" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the two slopes mislead">
+
+<Look at="same-vega-other-gamma" step={2}>
+
+**Quotes do not move together.** Each strike and each expiry has its own volatility. The sum of all vegas is the answer to one special question: what if all of them moved by one point?
+
+</Look>
+
+**The share and the volatility move at the same time.** Vega holds $S$ fixed. If the quotes tend to rise when the share falls, a hedge that treats the two separately has a hole. Lesson 12.4 gives that hole a name.
+
+**What is held fixed changes the sign of rho.** We held the share price $S$ fixed. For an option on a future, it is natural to hold $F$ fixed instead. Then the rate only discounts, $V = e^{-r\tau}f(F)$, and the slope is $-\tau V$. For our call that is −10.45 and not +53.23. Neither is wrong. They answer different questions, so a rho without its "held fixed" is not a number you can use.
+
+**Early use.** For American options the rule between vega and gamma fails, as the check showed.
+
+**The model has no view on the change.** It can say what a rise of one point is worth. How likely the rise is, and what the market pays for carrying that risk, has to come from outside the model.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three points lower">
+
+You own 500 calls at the strike with three months left. The vega of one call is 19.64 per 1.00. The volatility falls from 20% to 17%, and the share stands still. What does this cost? Which mistake would give 29,460?
+
+<Hint>
+
+Three points are 0.03.
+
+</Hint>
+
+<Solution>
+
+$500 \times 19.64 \times (-0.03) = -294.6$.
+
+With 29,460 somebody took "3" for the change and forgot that vega is per 1.00. Per point one call has 0.196, and $500 \times 0.196 \times 3$ is again 294.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Rho without a formula">
+
+Interest rates go up while the share price stands still. Explain with the copy of lesson 11.2 why a call becomes dearer and a put cheaper. Then use put-call parity to find the difference between the two rhos.
+
+<Hint>
+
+Who has a loan? Parity without dividends: $C - P = S - Ke^{-r\tau}$.
+
+</Hint>
+
+<Solution>
+
+The copy of a call holds shares and has borrowed part of the money for them. A higher rate makes this loan dearer, and whoever sells the call asks for that. The copy of a put is short in shares and has cash in the bank. A higher rate brings more interest, so the copy needs less money at the start.
+
+Differentiate parity with respect to $r$:
+
+$$
+\rho_{\text{call}} - \rho_{\text{put}} = \tau Ke^{-r\tau} = 95.12
+$$
+
+for one year. Check: $53.23 + 41.89 = 95.12$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Suppose that the quotes of short options move more than those of long ones: if the one-month volatility changes by $m$ points, then the volatility with $T$ years left changes by $m\sqrt{(1/12)/T}$. This is an assumption, and you may replace it later.
+
+Write `vega_result(numbers, vegas, lives, move)`: what a book gains by vega alone. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.quotes} />
+
+<Hint>
+
+First find the change in points for each option, as an array. Then multiply by the number of options and by the vega, and add. Look at the units of the vega.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.quotes.solution} />
+
+The book of this lesson has a total vega of zero. If the one-month quote rises by 4 points, the one-year quote rises by $4 \times \sqrt{1/12} = 1.15$ points, and the book gains 1,068. If the quotes fall in the same way, it loses 1,068.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Long gamma, short vega">
+
+A trader says: "I am long gamma and short vega." Can this be? Build such a position with calls at the strike, state its rent, and say which world it is made for.
+
+<Hint>
+
+A bought option has both positive. So you need two options. Which one has much gamma and little vega?
+
+</Hint>
+
+<Solution>
+
+Buy short options and sell long ones. For example buy 1,000 one-month calls and sell 1,000 one-year calls, and hedge the delta:
+
+- gamma: $68.75 - 18.76 = +49.99$,
+- vega per point: $114.58 - 375.24 = -260.66$,
+- rent: $0.794 \times 50.0 = 39.7$ a day, which the position pays.
+
+It earns if the share moves more than 1.26% on a typical day *now*, while the quoted volatility of long options stays the same or falls. It is a bet on a lively month in a quiet year.
+
+A strong answer adds that the gamma does not last. After a month the short options are gone, and the vega of the sold ones is still there.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Three Greeks on one line">
+
+For a claim whose payoff depends only on $S_T$, the Black-Scholes price depends on $r$, $\sigma$ and $\tau$ only through the two products $r\tau$ and $\sigma^2\tau$. Use this to show, without any price formula, that
+
+$$
+\Theta = -\frac1\tau\Bigl(\tfrac12\,\sigma\,\mathcal V + r\,\rho\Bigr) .
+$$
+
+Check it for the call of the lesson, and say what it means.
+
+<Hint>
+
+Write $V = f(S, a, b)$ with $a = r\tau$ and $b = \sigma^2\tau$. Then take the derivatives with respect to $\sigma$, $r$ and $\tau$.
+
+</Hint>
+
+<Solution>
+
+Why only two products? $\log S_T$ is normal with mean $\log S + r\tau - \frac12\sigma^2\tau$ and variance $\sigma^2\tau$, and the discount factor is $e^{-r\tau}$.
+
+By the chain rule
+
+$$
+\begin{aligned}
+\mathcal V &= 2\sigma\tau f_b , \qquad \rho = \tau f_a , \\
+\frac{\partial V}{\partial\tau} &= r f_a + \sigma^2 f_b = \frac{r\rho}{\tau} + \frac{\sigma\mathcal V}{2\tau} .
+\end{aligned}
+$$
+
+When time passes, $\tau$ shrinks, so $\Theta = -\partial V/\partial\tau$. That is the claim.
+
+For the call: $\frac12 \times 0.2 \times 37.52 = 3.75$ and $0.05 \times 53.23 = 2.66$. Together $\Theta = -6.41$, the number of lesson 12.2 with the same two parts.
+
+The meaning: a day less is a day less of variance and a day less of interest. Theta holds nothing that vega and rho do not already know. This needs constant $r$ and $\sigma$, and it fails when the calendar has days that are not alike.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Vega and rho compare models.** They say what a price becomes when an input is replaced. They say nothing about how likely that is.
+- **Vega is the bend times the time left:** $\mathcal V = \sigma\tau S^2\Gamma$, for European claims in the Black-Scholes model.
+- **Short options have gamma, long options have vega.** At the strike one goes with $1/\sqrt\tau$, the other with $\sqrt\tau$.
+- **Rho is the loan in the copy times the time left.** Positive for calls, negative for puts, with the share price held fixed.
+- **Vegas of different expiries are different risks.** Keep them in rows.
+
+This lesson builds on 12.1 (gamma) and 12.2 (the rent of a day), and it proves the rule that 0.6 borrowed. Lesson 12.4 lets the share and the volatility move together, and 12.6 asks what an option earns when the volatility you paid was not the one that came.
+
+<FinishLesson id="12.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

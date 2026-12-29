@@ -1,0 +1,636 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Bet 1 on a fair game and double the stake after each loss. Sooner or later you win, and then you are 1 ahead. Why is this not an income?
+
+</Question>
+
+<Intuition title="A ladder with one broken rung">
+
+<SceneBySlug slug="doubling-trap" />
+
+The argument sounds complete. After $k$ losses you have lost $1 + 2 + \dots + 2^{k-1} = 2^k - 1$. The next stake is $2^k$. So whenever the win comes, it pays back everything and 1 more. And a win must come, because nobody loses for ever.
+
+Lesson 4.6 proved that no rule beats a fair game. That proof had two conditions: the stakes have a limit, and the end is fixed. Doubling breaks both. On paper it really does win with certainty.
+
+In life there is a limit, because credit ends. With the limit back in place, the gain of 1 is paid for by one terrible evening. You meet it so rarely that the record looks like skill.
+
+This lesson is about the moment when you stop. Which moments may you choose? When does a fair game stay fair up to that moment? And what exactly has to go wrong before a rule can seem to beat it?
+
+</Intuition>
+
+<RealWorld title="One more round of dominoes">
+
+Two neighbours play dominoes and are equally good. Each round has a winner. Whoever is ahead wants to go to bed, and you know the sentence that follows: "One more round." Suppose you always say it, until you are one round ahead. Then you go home.
+
+There must be an end, so you agree on a largest number of rounds.
+
+| At most | You end one ahead | Otherwise you are behind by, on average | Average evening |
+|---:|---:|---:|---:|
+| 10 rounds | 75.4% | 3.06 | 0 |
+| 100 rounds | 92.0% | 11.6 | 0 |
+| 400 rounds | 96.0% | 24.1 | 0 |
+
+Check the first line: $0.754 \times 1 - 0.246 \times 3.06 = 0$. The more patient you are, the more often you win your one round, and the more it costs when it does not work.
+
+Doubling raises the stake to force a win. Dominoes raises the time. The trick is the same, and so is the bill.
+
+### Moments you can recognise
+
+"Go home when you are one round ahead" is a rule you can follow. "Go home when you are as far ahead as you will ever be tonight" is not. Both name a moment. You notice the first one when it comes, and the second one only when the evening is over.
+
+It is the same with directions along a river. "Leave the path at the second bridge" helps a stranger. "Leave the path one bridge before the mill" does not, because the stranger learns which bridge that was when the mill comes into view.
+
+</RealWorld>
+
+<Maths title="Stopping a fair game">
+
+$\mathcal F_n$ is what is known at time $n$, and the growing list of these is a <Term id="filtration">filtration</Term> (lesson 4.5). A <Term id="martingale">martingale</Term> $M$ is a fair game: given $\mathcal F_n$, the average of $M_{n+1}$ is $M_n$ (lesson 4.6).
+
+<Statement kind="Definition" name="Stopping time">
+
+A random time $T$ with values $0, 1, 2, \dots$ or $\infty$ is a <Term id="stopping-time">stopping time</Term> if, for every $n$, it is known at time $n$ whether $T$ has come:
+
+$$
+\{T \le n\} \in \mathcal F_n.
+$$
+
+</Statement>
+
+$T = \infty$ means that it never comes. A fixed number is a stopping time. So is the first moment a walk is at a level, and the earlier or the later of two stopping times. The last visit to a level is not.
+
+Write $T \wedge n$ for the smaller of $T$ and $n$. Then $M_{T \wedge n}$ is the game with play ended at $T$: it moves like $M$ until $T$ and stands still afterwards. It is called the <Term id="stopped-process">stopped process</Term>.
+
+<Statement kind="Theorem" name="A stopped martingale is a martingale">
+
+Let $M$ be a martingale and $T$ any stopping time. Then $M_{T \wedge n}$ is a martingale too. In particular, for every fixed $n$,
+
+$$
+\mathbb E[M_{T \wedge n}] = \mathbb E[M_0].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write stopping as a stake.** Let $H_t = 1$ if $T > t$, and $H_t = 0$ if not. Then
+
+$$
+M_{T \wedge n} = M_0 + \sum_{t=0}^{n-1} H_t\,(M_{t+1} - M_t).
+$$
+
+<Why>
+
+While $T > t$ the game goes on, and its next change counts. From $T$ on, nothing is added.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**This is an allowed stake.** So the sum is a martingale that starts at 0 (lesson 4.6).
+
+<Why>
+
+"$T > t$" is the opposite of "$T \le t$", and that is known at time $t$. This is where we need a *stopping* time. And $H_t$ is never above 1, so the stakes have a limit.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So up to any fixed time, stopping cannot move the average. The table of the dominoes shows it: three limits, three times 0. But the person who doubles does not say "after 10 rounds at the latest". They say "at $T$, whenever that is". Does the equation survive if $n$ goes to infinity?
+
+<Statement kind="Theorem" name="Optional stopping">
+
+Let $M$ be a martingale and $T$ a stopping time that is certain to come, $\mathbb P(T < \infty) = 1$. Then
+
+$$
+\mathbb E[M_T] = \mathbb E[M_0]
+$$
+
+if at least one of these holds:
+
+- **(a) The end is fixed.** There is a number $N$ with $T \le N$.
+- **(b) The game stays between limits.** There is a number $c$ with $\lvert M_{T \wedge n}\rvert \le c$ for all $n$.
+- **(c) It is over soon, and in small steps.** $\mathbb E[T] < \infty$, and there is a number $c$ with $\lvert M_{n+1} - M_n\rvert \le c$ for all $n < T$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**(a)** Take $n = N$ in the last theorem.
+
+<Why>
+
+$T \le N$ means that $T \wedge N$ is $T$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**(b)** Compare the average at $T$ with the average at $T \wedge n$:
+
+$$
+\bigl\lvert \mathbb E[M_T] - \mathbb E[M_{T \wedge n}] \bigr\rvert \le 2c\;\mathbb P(T > n) \to 0.
+$$
+
+<Why>
+
+The two values differ only if $T > n$, and then by at most $2c$. $T$ is certain to come, so $\mathbb P(T > n)$ tends to 0. The second average is $\mathbb E[M_0]$ for every $n$, so the first one is, too.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**(c)** Now the two differ by at most $c$ for each round after $n$:
+
+$$
+\begin{aligned}
+&\bigl\lvert \mathbb E[M_T] - \mathbb E[M_{T \wedge n}] \bigr\rvert \\
+&\quad\le c \sum_{k \ge n} \mathbb P(T > k) \to 0.
+\end{aligned}
+$$
+
+<Why>
+
+Round $k+1$ is played if $T > k$, so the average number of rounds after the first $n$ is $\sum_{k \ge n}\mathbb P(T > k)$. With $n = 0$ this sum is $\mathbb E[T]$. It is finite, so what is left of it from $n$ on tends to 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+All three are special cases of one condition: the stopped values $M_{T \wedge n}$ are <Term id="uniformly-integrable">uniformly integrable</Term>. Lesson 5.4 explains the word and shows how an average can get lost on the way to a limit. It also gives a half that needs no condition: if $M$ never goes below 0 and $T$ is certain to come, then $\mathbb E[M_T] \le \mathbb E[M_0]$.
+
+</Aside>
+
+### What each condition keeps out
+
+| What is missing | Example | What happens |
+|---|---|---|
+| Steps with a limit | Doubling. $\mathbb E[T] = 2$ rounds, but the stakes grow without limit | $M_T = 1$, and it started at 0 |
+| A finite average time | A fair walk that stops at $+1$. All steps are 1, but $\mathbb E[T] = \infty$ | The same |
+| A limit on both sides in (b) | The same walk. It is never above 1, but it can fall without limit | The same |
+| A certain end | A walk that goes up with 40%, stopped at $+1$, and the game $M_t = 1.5^{S_t}$ | $T$ comes in $\frac23$ of all runs. Then $M_T = 1.5$. Average only those runs, and you get 1.5 and not 1 |
+| A stopping time | Sell a fair walk at the highest of its first three steps | On average you earn 1, by knowing the future (lesson 4.5) |
+
+Take the first line apart. The chance that the win comes in round $k$ is $2^{-k}$, and the debt just before it is $2^{k-1} - 1$. So the average of the largest debt is
+
+$$
+\sum_{k=1}^{\infty} 2^{-k}\bigl(2^{k-1} - 1\bigr) = \sum_{k=1}^{\infty}\Bigl(\tfrac12 - 2^{-k}\Bigr) = \infty.
+$$
+
+**A certain gain of 1 needs a credit line whose average use is infinite.** That is the hidden price.
+
+### Ruin, in two lines
+
+A fair walk $S$ starts at $a$ and stops at 0 or at $N$. Lesson 4.2 solved this with an equation for every place. Now $S$ is a martingale, it stays between 0 and $N$, and it is certain to stop. So (b) applies:
+
+$$
+\begin{aligned}
+a = \mathbb E[S_T] &= N \cdot \mathbb P(N \text{ first}), \\
+\mathbb P(N \text{ first}) &= \frac aN.
+\end{aligned}
+$$
+
+For a walk that goes up with chance $p \ne \frac12$, $0 < p < 1$, use the martingale $r^{S_t}$ with $r = \frac{1-p}{p}$ (lesson 4.6, problem 2). It stays between limits as well. With $h = \mathbb P(N \text{ first})$,
+
+$$
+r^a = h\,r^N + (1 - h), \qquad h = \frac{1 - r^a}{1 - r^N}.
+$$
+
+And the time? $S_t^2 - t$ is a martingale for the fair walk. Its steps up to $T$ are at most $2N$, and $\mathbb E[T]$ is finite (lesson 4.2), so (c) applies:
+
+$$
+\begin{aligned}
+a^2 &= N^2 \cdot \frac aN - \mathbb E[T], \\
+\mathbb E[T] &= a\,(N - a).
+\end{aligned}
+$$
+
+### Certain, and infinitely slow
+
+Let the fair walk from 0 stop at $+1$, and also at $-b$. The ruin formula says that $+1$ comes first with chance $\frac{b}{b+1}$. This tends to 1 as $b$ grows, so without a floor the walk is certain to reach $+1$. Suppose now that $\mathbb E[T]$ were finite. Then (c) would give $\mathbb E[S_T] = 0$. But $S_T = 1$. So $\mathbb E[T] = \infty$.
+
+One more round is always a good idea, and on average it takes for ever.
+
+</Maths>
+
+<Animation title="Where the losses go">
+
+If you end one ahead with certainty, and every limit gives an average of 0, where do the losses disappear to? Watch the orange weight.
+
+<SceneBySlug slug="one-more-round" />
+
+At every limit the balance is level. The light weight hangs far out, and it moves further out the lighter it gets. When the limit is taken away, nothing is left on that arm. The average jumps from 0 to 1, although it was 0 all the way.
+
+The floor in the third step holds the weight in place. That is what condition (b) does, and what a bank does when it closes your account.
+
+</Animation>
+
+<QuantUse title="A bet on two levels, without a volatility">
+
+Here is a contract. It pays 1 when a share touches 125, unless the share touches 90 first. Then it pays nothing. The share stands at 100, and the contract has no last day.
+
+**An options desk** makes four assumptions: money earns no interest, the share pays no dividend, the price moves without jumps, and it is certain to touch one of the two levels in the end. Under the <Term id="risk-neutral">risk-neutral</Term> probabilities $\mathbb Q$ the price is then a martingale (lesson 10.2). Up to the end it stays between 90 and 125, so (b) applies:
+
+$$
+\begin{aligned}
+100 &= 125\,h + 90\,(1-h), \\
+h &= \frac{100 - 90}{125 - 90} = 0.286.
+\end{aligned}
+$$
+
+This is the price of the contract. It contains no volatility.
+
+<SceneBySlug slug="faster-clock" />
+
+The desk can also build the contract, and then it needs no probabilities at all. It buys $\frac{1}{35}$ of a share for 2.857 and borrows $\frac{90}{35} = 2.571$. Together that costs 0.286. At 125 the position is worth $\frac{125 - 90}{35} = 1$, and at 90 it is worth 0. The desk closes it at $T$, a moment that it recognises when it comes.
+
+If the share has an upward trend under the real-world probabilities $\mathbb P$, the contract pays more often than in 28.6% of cases. That does not change what it costs to build.
+
+In continuous time the theorem has the same form, and lesson 5.7 states it. Lesson 6.6 uses it to find *when* a level is reached, and lesson 13.1 adds a last day.
+
+<InYourPapers>
+
+Is the last day of your sample a fixed date, or could it depend on what you have seen by then? If someone adds days until a test shows something, what happens to its 5%? And if a day is left out by a rule, for example because too few strikes were traded, can the rule be applied on that day with what is known on that day?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What a perfect record is worth">
+
+<Compare title="Five hundred trades, five hundred gains">
+
+<Without>
+
+"The strategy buys more whenever the price goes against it, and closes each trade at the first profit. It has closed 500 trades, and every one made a gain. We have not seen a losing trade. Give it money, and give it more credit, because credit is what it uses best."
+
+</Without>
+
+<With>
+
+"This is doubling. With no edge at all, and credit for ten losses in a row, 61% of such records are perfect after 500 trades. One collapse costs 1,023, and the profit so far is 500. Do not invest. Ask for every single purchase, and for the largest open loss of each trade."
+
+</With>
+
+</Compare>
+
+<Compare title="The volatility has doubled">
+
+<Without>
+
+"Our contract pays if the share touches 125 before 90. The market has become wild, so 125 is much easier to reach now. Raise our price from 0.286 to 0.40, and buy the contract back from anyone who asks 0.35."
+
+</Without>
+
+<With>
+
+"90 is easier to reach too. As long as the price moves without jumps, the contract costs 0.286 to build, whatever the volatility. Buy at no more than that, and sell to the desk that thinks it is worth 0.40."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a strategy that adds to its losses">
+
+<ModelStep step="modelling">
+
+<Look at="doubling-trap" step={3} />
+
+We are modelling a strategy that doubles its position after each loss and takes its profit at the first gain. The decision is whether to give it money. For that we need to know what its record can prove, and which question to ask.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The size of each position is decided before the next move of the price.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The rounds are independent, and each is won with the same chance $p$. If losses tend to follow losses, long losing runs are more likely than in the model.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Credit is certain up to the $m$-th loss and then ends. A lender can ask for the money back earlier, and most likely when many others lose as well.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+G &= \sum_{t=0}^{m-1} H_t\,\xi_{t+1}, \qquad H_t = 2^t\,\mathbf 1_{\{T > t\}} \\
+\mathbb E[G] &= 1 \cdot (1 - q^m) - (2^m - 1)\,q^m \\
+&= 1 - (2q)^m
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\xi_{t+1}$ | Result of the next round | none | $+1$ or $-1$ |
+| $p$, $q = 1-p$ | Chance to win, to lose a round | none | 0.5, and around it |
+| $m$ | Losses in a row until credit ends | rounds | 10 |
+| $T$ | Round in which play stops | rounds | random, at most $m$ |
+| $H_t$ | Stake, known at time $t$ | money | 1, 2, 4, … or 0 |
+| $G$ | Gain of one evening | money | $1$ or $-(2^m - 1)$ |
+
+For a fair game $2q = 1$, and the average is 0 for every $m$. This is condition (a).
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`G = \htmlData{term=sum}{\sum_{t=0}^{m-1}} \htmlData{term=stake}{2^t}\,\htmlData{term=play}{\mathbf 1_{\{T > t\}}}\;\htmlData{term=step}{\xi_{t+1}}`,
+  ]}
+  terms={[
+    { id: 'step', label: 'Result of the round' },
+    { id: 'play', label: 'Still playing, known before the round' },
+    { id: 'stake', label: 'The doubled stake' },
+    { id: 'sum', label: 'Add up the evening' },
+  ]}
+  lines={[
+    { code: 'step = np.where(win, 1, -1)', term: 'step' },
+    { code: 'playing = earlier_wins == 0', term: 'play' },
+    { code: 'stake = playing * 2.0**np.arange(m)', term: 'stake' },
+    { code: 'gain = (stake * step).sum(axis=1)', term: 'sum' },
+  ]}
+/>
+
+<PythonCell cell={cells.evenings} />
+
+`earlier_wins` leaves out the round itself. That one minus sign is the difference between a strategy and a look into the future. The average of 400,000 evenings is 0.014, and 99.9% of them ended with a gain.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Optional stopping gives exact values for everything we can simulate here: the average evening, the average sum of all stakes ($m$ in a fair game), the ruin chances, and the average time $a(N-a)$.
+
+<PythonCell cell={cells.check} before={[cells.evenings]} />
+
+All five agree within the noise. For the walk with 49%, only 11.9% of runs from 50 reach 100 before 0.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.evenings]} />
+
+**The chance $p$ of a single round matters most.** It decides the sign, and the limit $m$ only decides how much of it you get. Per unit staked, the average at 49% is $-0.02$ for every limit, exactly as in a single bet.
+
+Now compare the two charts. With more credit, a losing strategy has a *better* chance of a perfect record and a *worse* average. If you choose managers by their records, you prefer those with the largest hidden risk.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the other way round. We have the record, and we want $p$. The record is <strong>synthetic</strong>, made with a chance of 49%, and its 500 evenings happened to go well.
+
+<PythonCell cell={cells.fit} before={[cells.evenings]} />
+
+- **From the evenings alone** we learn that a collapse has a chance of at most 0.60%, with 95% confidence. A fair game has 0.098%. So the perfect record fits a good game, a fair one and a bad one.
+- **From the single rounds** we learn more: 1,027 rounds, 48.7% won. But the 95% range for the average evening still runs from $-1.33$ to $+0.30$. The truth is $-0.22$.
+- What the model cannot tell us: whether losses come in runs. Then the chance of ten in a row is not $q^{10}$, and 500 evenings contain hardly any long run to learn from.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** that no way of raising stakes makes a fair game good, as long as credit or time has a limit. That needs only a martingale, a stopping time and condition (a).
+
+**Do not trust** a record of closed trades. Losses that are still open are not in it.
+
+**What I would do differently because of this:** ask for the single rounds and the largest open loss, and judge the edge per unit staked. To rule out a fair game from perfect evenings alone would take 3,066 of them.
+
+<SaveModel id="4.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.7 Stopping times, optional stopping and the doubling trap" file="4-7-optional-stopping" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Before you use the equation">
+
+<Look at="one-more-round" step={1}>
+
+**None of the conditions holds.** Then $\mathbb E[M_T]$ can be anything, and the rule looks better than the game. Ask what happens in the runs that have not stopped yet: how many are there, and how far down are they?
+
+</Look>
+
+**There is a limit that nobody mentions.** Every account has a largest loss and every plan a last day. Put them in, and (a) applies: the average is 0 again. If a calculation needs unlimited credit, it is not a calculation about money.
+
+**The price jumps over the level.** With jumps, the share does not stop at 125 or 90 but somewhere beyond. The average at $T$ can still be 100, but the two chances no longer follow from it. The hedge fails in the same way: after a jump from 95 to 80, $\frac{1}{35}$ of a share no longer covers the loan.
+
+**You stop a test when you like the result.** The 5% of a test hold for a fixed number of days. Suppose you look at the t-value every day from day 20 on and stop as soon as it is beyond 1.96. With daily gains of pure chance, normal and independent, that happens within 250 days in about 34% of cases. Problem 5 builds a test that you may look at every day.
+
+**Every round costs a fee.** Then the game is a supermartingale. If it ends after a fixed number of rounds at the latest, stopping gives an average of *at most* the start.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Can you follow this rule?">
+
+You see one closing price a day and nothing else. Which of these are stopping times?
+
+(a) the first day with a close above 110 (b) the last day of the year with a close above 110 (c) the third day on which the price falls (d) the day before the first fall of 5% (e) ten days after the first close above 110 (f) the day of (a) or the day of (c), whichever comes first
+
+<Hint>
+
+For each one, imagine that it is day $n$. Can you say whether the moment has come by now?
+
+</Hint>
+
+<Solution>
+
+(a), (c), (e) and (f) are. For (e), you look ten days back. For (f), you know about both, so you know about the earlier one.
+
+(b) is not, because a later day may close above 110. (d) is not, because on that day the fall is still in the future.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two answers from two martingales">
+
+A reserve starts at 3. Each day it moves up or down by 1, independently of the past, and the story ends at 0 or at 10.
+
+(a) Up and down are equally likely. Find the chance of 10 and the average number of days. (b) Up has a chance of 60%. Use $r^{S_t}$ and $S_t - 0.2\,t$ to find both numbers again. Which condition do you need for each martingale?
+
+<Hint>
+
+In (b), find the chance first. Then the second martingale gives $3 = \mathbb E[S_T] - 0.2\,\mathbb E[T]$.
+
+</Hint>
+
+<Solution>
+
+(a) $\frac{3}{10}$, and $3 \times 7 = 21$ days.
+
+(b) $r = \frac{0.4}{0.6} = \frac23$. The martingale $r^{S_t}$ stays between 0 and 1, so condition (b) of the theorem holds:
+
+$$
+h = \frac{1 - (2/3)^3}{1 - (2/3)^{10}} = 71.6\%.
+$$
+
+$S_t - 0.2\,t$ is fair, because a day adds 0.2 on average. It has no lower limit. But its steps are at most 1.2, and $\mathbb E[T]$ is finite (lesson 4.2), so condition (c) holds:
+
+$$
+\mathbb E[T] = \frac{10\,h - 3}{0.2} = 20.8.
+$$
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `first_exit(paths, low, high)`. For each path it gives back the value at the first moment outside the two levels, or the last value if the path never leaves.
+
+<PythonCell cell={cells.exit} />
+
+<Hint>
+
+`outside = (paths <= low) | (paths >= high)`. For each row, `outside.argmax(axis=1)` is the place of the first `True`. It is also 0 if there is no `True` at all, so treat those rows separately with `outside.any(axis=1)`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exit.solution} />
+
+About 95% of the evenings end one ahead, and the average is close to 0. This is the third step of the balance: stop at $+1$ or at $-19$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two heads in a row">
+
+You throw a fair coin until you see two heads in a row. How many throws does it take on average? And until you see heads followed directly by tails? Find both without a system of equations.
+
+<Hint>
+
+Before each throw a new player arrives with 1. The player bets everything on the first letter of the pattern and, if that wins, everything on the second. What do all players together hold when you stop, and what did they pay?
+
+</Hint>
+
+<Solution>
+
+Each player plays a fair game. So
+
+$$
+M_n = (\text{money of all after } n \text{ throws}) - n
+$$
+
+is a martingale that starts at 0. Until the pattern comes, only the player who arrived last can still hold money, so the steps have a limit. In each pair of throws the pattern has a chance of $\frac14$, so $T$ has a finite average. Condition (c) gives $\mathbb E[T] = \mathbb E[\text{money at } T]$.
+
+**Two heads:** the player who arrived before the last two throws holds 4. The one who came before the last throw has won once and holds 2. So $\mathbb E[T] = 6$.
+
+**Heads, then tails:** the first of the two holds 4. The last one bet on heads, saw tails, and holds 0. So $\mathbb E[T] = 4$.
+
+Both patterns have the same chance in any two given throws. Two heads take longer because they come in clusters: after two heads, a third throw may give the pattern again at once. A strong answer names the condition that allows optional stopping, and explains the clusters.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A test you may look at every day">
+
+(a) Let $M \ge 0$ be a martingale with $M_0 = 1$, and $c > 1$. Show that the chance that $M$ *ever* reaches $c$ is at most $\frac1c$.
+
+(b) Someone says that a signal predicts tomorrow's direction, right or wrong. Start with 1. After each right day multiply by 1.2, after each wrong day by 0.8. You look every day and believe the signal as soon as you hold 20. How often do you believe a signal that is pure chance?
+
+(c) The signal is right on 60% of days, independently. How many days does the test take on average?
+
+<Hint>
+
+(a) Let $T$ be the first time with $M \ge c$, and use $T \wedge n$. (c) Take logarithms. What does the logarithm gain per day on average?
+
+</Hint>
+
+<Solution>
+
+(a) For every fixed $n$,
+
+$$
+1 = \mathbb E[M_{T \wedge n}] \ge c\;\mathbb P(T \le n),
+$$
+
+because $M_T \ge c$ if $T \le n$, and otherwise $M_n \ge 0$. As $n$ grows, $\mathbb P(T \le n)$ climbs to the chance that $T$ ever comes. So this chance is at most $\frac1c$.
+
+(b) If each day is right with a chance of 50%, independently of the past, the average factor is $\frac{1.2 + 0.8}{2} = 1$. The wealth is a martingale and never below 0. So you are fooled in at most $\frac{1}{20} = 5\%$ of cases, **even if you look every day and for ever**.
+
+(c) The logarithm gains $0.6\ln 1.2 + 0.4\ln 0.8 = 0.0201$ a day on average. Subtract that trend, and what is left is a martingale with limited steps. The average time is finite, because the trend is upward (we use this on trust). So
+
+$$
+\mathbb E[T] = \frac{\mathbb E[\text{logarithm at } T]}{0.0201}.
+$$
+
+At $T$ the wealth is at least 20 and below $20 \times 1.2 = 24$. This puts the average between 149 and 158 days. In a simulation it is about 153.
+
+A test of this kind needs no fixed end. It pays for that on every single day: it is more cautious than a test made for that one day.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Stopping time:** a moment you recognise when it comes, with what is known by then.
+- **Always true:** up to a fixed time, a stopped fair game is fair.
+- **Optional stopping:** $\mathbb E[M_T] = \mathbb E[M_0]$ if $T$ is certain to come and the end is fixed, or the game stays between limits, or the average time is finite and the steps have a limit.
+- **Doubling:** a gain of 1 on 1,023 evenings, and a loss of 1,023 on one. In a fair game, more credit makes the record better and leaves the average at 0.
+- **Two levels:** the average at the end fixes the chances. The volatility only sets the clock.
+- **The question to ask:** what about the runs that have not stopped yet?
+
+This lesson builds on 4.6 (martingales) and 4.2 (ruin). Lesson 5.4 shows in general how an average can get lost in a limit, 5.7 moves stopping times to continuous time, 6.6 finds when a level is reached, and 11.1 adds the rule that forbids doubling to its list of assumptions.
+
+<FinishLesson id="4.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

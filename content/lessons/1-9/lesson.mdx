@@ -1,0 +1,561 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share has gone from 100 to 180 in four years. You have money that you will need in five years. Does the share's past tell you enough to put the money there? This lesson answers that question from beginning to end.
+
+</Question>
+
+<Intuition title="You see one of many histories">
+
+The price moves for two reasons. It has a direction, and it is pushed around by news that nobody could foresee. The simplest model of this is a <Term id="random-walk">random walk</Term> with <Term id="drift">drift</Term>: each day the price gets the same small push, plus a random one.
+
+Suppose that you knew the direction. How often would the result still point the other way?
+
+<SceneBySlug slug="growth-or-luck" />
+
+In life you see one line, once. From it you try to work backwards to the drift. The histogram on the right shows how far off you may be: two people who own the same kind of share can measure growth of 30% a year and a loss of 10% a year, and neither made a mistake.
+
+The <Term id="volatility">volatility</Term> is different. Look at any single line for a few weeks, and you can see how much it shakes.
+
+</Intuition>
+
+<RealWorld title="Is the choir growing?">
+
+A choir counts its singers at the start of each month. There were 60, 64, 61, 66, 63 and 65. The numbers are made up. If the choir keeps growing, it needs a larger room next year. Is it growing?
+
+The monthly changes are $+4, -3, +5, -3, +2$. Their average is $+1$ a month, which would make 12 more singers in a year.
+
+But add the changes up: $4 - 3 + 5 - 3 + 2 = 5$. That is 65 minus 60, the last count minus the first. The four counts in between have dropped out. If the choir had counted every evening, the average growth would be the same number, and exactly as uncertain.
+
+How uncertain? The changes have a <Term id="standard-deviation">standard deviation</Term> of 3.8, so an average of five of them has a <Term id="standard-error">standard error</Term> of $3.8/\sqrt5 = 1.7$. "Plus 1 a month, give or take 3.3" is no reason to rent a larger room. (With only five changes even the 3.3 is too small, because the 3.8 is itself uncertain.)
+
+The same five changes answer another question much better: how many chairs should be spare? Changes of 2 to 5 singers, up or down, are normal here. For *that*, all six counts are useful.
+
+</RealWorld>
+
+<Maths title="What a history can tell, and what it cannot">
+
+### The model
+
+Work with the <Term id="log-price">log price</Term> $X_t = \log S_t$, because log returns add up (lesson 0.1). Time is measured in years. Cut the history of $T$ years into $n$ equal steps of length $\Delta = T/n$.
+
+<Statement kind="Definition" name="Random walk with drift">
+
+$$
+X_i - X_{i-1} = m\,\Delta + \sigma\sqrt{\Delta}\;Z_i
+$$
+
+for $i = 1, \dots, n$, where the $Z_i$ are independent standard normal numbers. $m$ is the **drift** and $\sigma$ the **volatility**, both per year and both constant.
+
+</Statement>
+
+Why $\Delta$ in one place and $\sqrt\Delta$ in the other? Pushes in the same direction add up, so the drift of a year is 252 times that of a day. For independent random pushes the *variances* add up. So the standard deviation of a year is only $\sqrt{252} \approx 16$ times that of a day.
+
+### Two estimates
+
+<Statement kind="Theorem" name="Drift is hard, volatility is easy">
+
+In this model, let $r_i = X_i - X_{i-1}$ be the log returns.
+
+1. The average growth $\hat m = \frac{1}{T}\sum r_i = \frac{X_n - X_0}{T}$ is normal with mean $m$ and standard deviation
+
+$$
+\frac{\sigma}{\sqrt T},
+$$
+
+whatever $n$ is.
+
+2. Let $\hat\sigma$ be the standard deviation of the $r_i$, scaled to a year. For large $n$ its standard error is about
+
+$$
+\frac{\sigma}{\sqrt{2n}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The returns add up to the whole way.** $\sum r_i = X_n - X_0$.
+
+<Why>
+
+$(X_1 - X_0) + (X_2 - X_1) + \dots$ Each price in between appears once with a plus and once with a minus.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The luck in it does not depend on $n$.** $X_n - X_0$ is normal with mean $mT$ and variance $n \times \sigma^2\Delta = \sigma^2 T$. Divide by $T$.
+
+<Why>
+
+The variances of independent steps add up, and $n\Delta = T$. More steps are smaller steps. Dividing by $T$ divides the standard deviation $\sigma\sqrt T$ by $T$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**For the volatility every step is a measurement of its own.** Leave out the tiny drift. Then $r_i^2/\Delta = \sigma^2 Z_i^2$ has the mean $\sigma^2$ and the variance $2\sigma^4$, *for every step size*. An average of $n$ of them has the standard deviation $\sigma^2\sqrt{2/n}$.
+
+<Why>
+
+For a standard normal $Z$, the average of $Z^2$ is 1 and that of $Z^4$ is 3, so the variance of $Z^2$ is $3 - 1 = 2$. Small steps are as good as large ones here, and there are more of them. Correcting for the drift costs one of the $n$ measurements.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**From the variance to the volatility.** A small relative error in $\sigma^2$ is half as large in $\sigma$: $\frac12\sqrt{2/n} = 1/\sqrt{2n}$.
+
+<Why>
+
+The slope of the square root (lesson 0.2). Lesson 3.1 does this step with care.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+These two estimates are also the ones that make the history most likely (lesson 1.7), up to dividing by $n$ or by $n-1$. In this model the $\sigma/\sqrt T$ is not the fault of a clumsy method: no other rule that is right on average has a smaller error for the drift.
+
+For a volatility of 25% and four years of daily prices the drift is known to $\pm 1.96 \times 12.5 = \pm 24.5$ points, and the volatility to $\pm 1.1$ points.
+
+### A forecast needs both errors
+
+You look $H$ years ahead and forecast that the log price grows by $\hat m H$.
+
+<Statement kind="Proposition" name="Luck and ignorance">
+
+If the model goes on unchanged, the <Term id="forecast-error">forecast error</Term> $X_{T+H} - X_T - \hat m H$ is normal with mean 0 and variance
+
+$$
+\underbrace{\sigma^2 H}_{\text{luck to come}} + \underbrace{\sigma^2\,\frac{H^2}{T}}_{\text{error of the drift}} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the error in two.** It is $\bigl(X_{T+H} - X_T - mH\bigr) - (\hat m - m)H$.
+
+<Why>
+
+We have added and taken away $mH$. The first bracket is the luck of the future. The second is our mistake about the drift, and it is repeated in each of the $H$ years.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add the variances.** The first is $\sigma^2 H$. The second is $H^2$ times $\sigma^2/T$.
+
+<Why>
+
+The future steps are independent of the past ones, and $\hat m$ is made only from past ones.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The two parts are equal when $H = T$. **If you look further ahead than you can look back, not knowing the drift is a bigger problem than the luck to come.**
+
+</Maths>
+
+<Animation title="Does better data help?">
+
+You can buy prices for every minute. It sounds like a way to learn more about the same share.
+
+<SceneBySlug slug="the-same-history" />
+
+In one short step the drift adds $m\Delta$ and the luck about $\sigma\sqrt\Delta$. For one day of our share that is 0.036% against 1.57%, so the luck is 44 times as large. For a minute it is larger still. Smaller steps do not bring the drift closer. They bury it.
+
+</Animation>
+
+<QuantUse title="Who needs which number?">
+
+**A risk manager** wants to know how much a position can lose by tomorrow. For one day the drift hardly matters: being wrong about it by 24 points a year shifts the answer by 0.1% of the price. The volatility decides, and the volatility can be measured.
+
+**An option desk** is just as lucky. Lessons 10.1 and 10.3 price an option by copying it with the share, and the drift is not in the formula. The number nobody knows is the number nobody needs there.
+
+**A long-term investor** has no such luck. Whoever holds a share for years lives on the drift. A few years of its own prices will not deliver it. It has to come from somewhere else: from very long records, from many shares at once, or from a reason why this business should earn more than others. Lesson 3.1 shows how little of a measured average one should believe.
+
+Now put the measured drift to work and look ahead.
+
+<SceneBySlug slug="luck-and-ignorance" />
+
+<InYourPapers>
+
+Which of your numbers are like a drift, where only the length of the history or the number of separate events helps, and which are like a volatility, where more rows help? If you had prices for every minute, which of your error bars should become shorter and which should not? Does your code know the difference?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions, before and after">
+
+Your rule for this money: the chance of having less than you put in must stay below 10%.
+
+<Compare title="May the money go into the share?">
+
+<Without>
+
+"It has grown by 14.7% a year, with a volatility of 24.8%. After five years the chance of a loss is 9%. That is within the rule. I buy."
+
+</Without>
+
+<With>
+
+"The drift is 14.7% ± 24.3. It may well be zero. If I count this error, the chance of a loss is 19%. The rule says no. Only money that I can do without goes into the share."
+
+</With>
+
+</Compare>
+
+<Compare title="Should we buy the minute prices?">
+
+<Without>
+
+"Our error for the drift is huge because we use only 1,008 daily returns. The minute data has 393,120, with 390 minutes in a trading day. That will bring the error down. We buy."
+
+</Without>
+
+<With>
+
+"The error for the drift is $\sigma/\sqrt T$, and $T$ stays at four years. The minute data leaves it at ±24.3 points. For the volatility the daily prices already give ±1.1. We keep our money and look for a longer history or more shares."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="One analysis from the question to the verdict">
+
+<ModelStep step="modelling">
+
+We are modelling the price of one share over the next five years. The decision is whether money that is needed then may be put into it. The rule is a chance of loss below 10%.
+
+The data are 1,009 daily prices. We made them, so we know the truth and can see later how far off we were. (We also chose the seed: we wanted a history that looks tempting. People who recommend a share to you do the same.)
+
+<PythonCell cell={cells.history} />
+
+`np.hstack` puts tables side by side, here a column of zeros in front of the added returns. `pd.bdate_range` makes a list of weekdays.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The direction of one day's return says little about the direction of the next.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The drift is constant. Businesses change. But a history of this length can hardly show it, as step 7 confirms.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is constant. Calm and wild times follow each other.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Daily returns are normal. Real ones have fat tails (lesson 1.5). Over five years the many days add up, and the sum is closer to normal than each day.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat m &= \frac{X_n - X_0}{T} \\
+\hat\sigma &= \operatorname{sd}(r)\,\sqrt{n/T} \\
+\text{loss} &= \Phi\!\left(\frac{-\hat m H}{\hat\sigma\sqrt{H + H^2/T}}\right)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X$ | Log price | none | data |
+| $r$ | Log returns of one step | none | data |
+| $T$ | Length of the history | years | 4 |
+| $n$ | Number of returns | none | 1,008 |
+| $H$ | How far we look ahead | years | 5 |
+| $\hat m$ | Measured drift | per year | 14.7% |
+| $\hat\sigma$ | Measured volatility | per year | 24.8% |
+
+The last line gives the chance of a loss. $\Phi$ is the normal distribution function, `stats.norm.cdf`. A loss means that the log price ends below today's, and the proposition says how the forecast error is distributed. We treat the volatility as known, which is fair with an error this small.
+
+The proposition speaks about many histories. To read its answer as the chance for this one share, you must have had no opinion about its drift before you saw the prices. Lesson 3.4 shows what changes if you had one.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat m = \htmlData{term=drift}{\frac{1}{T}\sum r_i}`,
+    String.raw`\text{variance} = \htmlData{term=luck}{\hat\sigma^2 H} + \htmlData{term=ignorance}{\hat\sigma^2\frac{H^2}{T}}`,
+    String.raw`\Phi\left(\htmlData{term=ratio}{\frac{-\hat m H}{\sqrt{\text{variance}}}}\right)`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Measured drift' },
+    { id: 'luck', label: 'Luck to come' },
+    { id: 'ignorance', label: 'Error of the drift' },
+    { id: 'ratio', label: 'Distance to a loss' },
+  ]}
+  lines={[
+    { code: 'drift = r.sum() / years', term: 'drift' },
+    { code: 'luck = vol**2 * horizon', term: 'luck' },
+    { code: 'ignorance = vol**2 * horizon**2 / years', term: 'ignorance' },
+    { code: 'z = -drift * horizon / np.sqrt(luck + ignorance)', term: 'ratio' },
+    { code: 'stats.norm.cdf(z)', term: 'ratio' },
+  ]}
+/>
+
+If nobody passes `years`, it is `np.inf`, infinitely many years, and the second part is zero. That is the forecast of somebody who believes the measured drift.
+
+<PythonCell cell={cells.estimate} before={[cells.history]} />
+
+The last line is worth a pause. A share with **no drift at all** explains this history half as well as the best possible drift. A rise from 100 to 180 is hardly any evidence of growth.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We make 10,000 histories whose drift and volatility we know, and run the same functions on them. `results.T` turns rows into columns, so that each of the four results gets a name.
+
+<PythonCell cell={cells.check} before={[cells.history, cells.estimate]} />
+
+- Both spreads agree with the theorem: 12.5 points for the drift, 0.56 for the volatility.
+- About 95% of the ranges hold the truth, as they should.
+- A forecast that counts only luck promises 95% and delivers 81%. With the error of the drift it keeps its promise.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.history, cells.estimate]} />
+
+**The drift decides, and it is the input we do not know.** Move the volatility through its whole 95% range, and the chance of a loss goes from 8% to 10%. Move the drift through its range, and the answer goes from 81% to almost nothing. In the picture the three lines for the volatility can hardly be told apart, while the shaded range covers nearly every possible answer.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+So far the data came from the model itself. Now the model meets prices that it did not make. Add a CSV with your own daily prices, or use the <strong>synthetic</strong> share in the code. It has fat tails and a volatility that wanders.
+
+<UploadPrices />
+
+The test is an honest one: measure in the first half, and compare with the second.
+
+<PythonCell cell={cells.fit} before={[cells.history, cells.estimate]} />
+
+For the synthetic share:
+
+- **The drift turned around,** from +9.5% to −5.9%. The true drift was 7% all the time. Both halves are within their ranges, and that shows how little the ranges say.
+- **The volatility held up,** 24.9% and then 22.8%. Close, although not as close as ±1.1 promises.
+- **The model is wrong about single days.** In eight years it expects 0.1 days beyond 4 standard deviations, which means most likely none. There were 11.
+- **It is also wrong about a constant volatility.** Six of eight years lie outside the band of the model. For the drift no year does, although a band of ±47 points would hide almost anything.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**The answer to the question is no.** The history of the share does not tell us that the chance of a loss is below 10%. With the error of the drift counted, it is 19%.
+
+**Trust the volatility** as a measure of the usual swing, to a few points and not to one.
+
+**Do not trust the drift** of a single share from a few years, in either direction. "It may well be zero" is not the same as "it is zero".
+
+**What I would do differently because of this:** never use a measured growth rate without its error, and ask before each analysis whether the input that matters is one that data can deliver.
+
+<SaveModel id="1.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.9 One complete model analysis: a random walk with drift for a stock" file="1-9-random-walk-with-drift" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When even these errors are too small">
+
+**The share was chosen because it went up.** Take 100 shares, all with a true drift of 9% and independent luck, and look at the best one after four years. On average it shows 40% a year. The formula knows nothing about how you found the share.
+
+**The world changes.** To know the drift to ±2 points you would need 600 years of prices. No company keeps its drift for so long. So the true problem is worse than $\sigma/\sqrt T$ says.
+
+**Returns depend on each other.** If a rise tends to be followed by another rise, the variances no longer add up, and the error of the drift is larger than $\sigma/\sqrt T$. Lesson 3.9 deals with this.
+
+**Growth of the log price is not growth of the average.** The middle outcome grows by $m$ a year. The average price grows faster, by $m + \sigma^2/2$, for the reason you met in lesson 1.6. With 9% and 25% that is 12.1%. Say which one you mean.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Nine good years">
+
+A share went from 50 to 72 in nine years. Its volatility is 30%. What is the measured drift, and what is its 95% range? Could the true drift be zero?
+
+<Hint>
+
+$\log(72/50) = 0.365$. The error is $\sigma/\sqrt T$ with $T = 9$.
+
+</Hint>
+
+<Solution>
+
+The drift is $0.365/9 = 4.1\%$ a year. The standard error is $30\%/3 = 10$ points, and the range is $4.1 \pm 19.6$, from about −16% to 24%.
+
+Zero lies well inside. After nine years we cannot even be sure of the sign.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long must you wait?">
+
+A share has a volatility of 20%. How many years do you need until a measured drift of 6% is just outside the reach of luck, so that its 95% range no longer holds zero? And how many trading days until the volatility is known to ±1 point?
+
+<Hint>
+
+Set $1.96\,\sigma/\sqrt T = 6\%$ and solve for $T$. For the volatility set $1.96\,\sigma/\sqrt{2n} = 1\%$.
+
+</Hint>
+
+<Solution>
+
+$T = (1.96 \times 20/6)^2 = 42.7$ years.
+
+$n = \frac12 (1.96 \times 20/1)^2 = 768$ days, about three years.
+
+Even after 43 years the test is weak: if 6% is the truth, you will measure less than 6% half of the time, and then zero is still in the range.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `chance_of_loss(prices, years, horizon)`. It measures drift and volatility from the prices and counts the error of the drift. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Take the logarithm first. There are `len(prices) - 1` returns. The variance of the forecast is $\hat\sigma^2(H + H^2/T)$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With only eleven returns the volatility is uncertain too, and this function ignores that. The true chance is somewhat closer to one half.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The best of a hundred">
+
+"We looked at 100 shares over four years, each with a volatility of 25%. The best one grew by 40% a year. That is more than three standard errors above zero. We should buy it." What do you answer?
+
+<Hint>
+
+What would the best of 100 look like if all of them had the same drift? The largest of 100 independent standard normal numbers is 2.5 on average.
+
+</Hint>
+
+<Solution>
+
+The standard error is 12.5 points, so 40% is 3.2 standard errors above zero. For one share chosen in advance that would be strong evidence against zero.
+
+But this share was chosen *because* it was the best. If all 100 have a drift of 9% and their luck is independent, the best one shows about $9 + 2.5 \times 12.5 = 40\%$ on average. So the result is what we expect if this share is nothing special.
+
+Two points make the answer strong. Shares move together, so 100 of them hold less independent luck than 100 separate draws, and the best one stands out a little less. And the data do say something useful: the *average* over the 100 shares is more precise than any single one, and the more so the less they move together. If you want to test the winner, use years that were not used to choose it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Does time heal every loss?">
+
+The measured drift $\hat m$ is positive. What happens to the chance of a loss as you look further and further ahead, $H \to \infty$, if you believe $\hat m$? And if you count its error? Compute the second limit for the share of this lesson: $\hat m = 14.73\%$, $\hat\sigma = 24.76\%$, $T = 4$.
+
+<Hint>
+
+Divide the top and the bottom of the fraction in $\Phi$ by $H$.
+
+</Hint>
+
+<Solution>
+
+If you believe $\hat m$, the chance is $\Phi(-\hat m\sqrt H/\hat\sigma)$. It goes to 0. This is the old saying that shares always win in the long run.
+
+With the error counted,
+
+$$
+\begin{aligned}
+\frac{-\hat m H}{\hat\sigma\sqrt{H + H^2/T}} &= \frac{-\hat m}{\hat\sigma\sqrt{\frac1H + \frac1T}} \\
+&\to -\frac{\hat m\sqrt T}{\hat\sigma} .
+\end{aligned}
+$$
+
+Here that is $-0.1473 \times 2/0.2476 = -1.19$, and the chance settles at $\Phi(-1.19) = 11.7\%$.
+
+Patience removes luck. It does not remove a mistake about the drift, because that mistake is repeated every year. The limit depends only on how many standard errors the drift is above zero, which is all that the history has to say about its sign.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The drift** has the error $\sigma/\sqrt T$. Only years count, because only the first and the last price enter.
+- **The volatility** has the error $\sigma/\sqrt{2n}$. Every price helps.
+- **A forecast** has two errors, the luck to come and the error of the drift. The second is the larger one if you look further ahead than back.
+- **Before an analysis,** ask which input decides and whether data can deliver it.
+- **The eight steps:** decision, assumptions, equations, code, check, sensitivity, data, verdict. Each model on this site is judged this way.
+
+This lesson used 1.5 (distributions), 1.6 (simulated histories) and 1.7 (fitting). Lesson 3.1 is about estimates and their errors in general. In module 8 the random walk in small steps becomes geometric Brownian motion, and 10.1 shows why an option price does not need the drift.
+
+<FinishLesson id="1.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

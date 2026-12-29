@@ -1,0 +1,621 @@
+import { data } from './data'
+import { cells } from './python'
+import { programs } from './programs'
+
+<Question>
+
+A program prices an option by simulation and prints 10.52 ± 0.03. The true price is 10.45. No line of the model is wrong. What does a pricer need inside, so that you can believe the error bar it prints about itself?
+
+</Question>
+
+<Intuition title="The program marks its own homework">
+
+A Monte Carlo price is an average of random payoffs. Lesson 15.1 showed how to put a range around it: 1.96 times the spread, divided by the square root of the number of paths.
+
+The program works out this range itself, and it counts its own paths. **If it counts wrongly, the price still looks fine, and the range is a lie.** The easiest way to count wrongly is to share the work between threads, which are several workers inside one program, and to give all of them the same random numbers.
+
+<SceneBySlug slug="one-seed-for-all" />
+
+This lesson builds a small pricer in C++. You read it here, with its real output, and compile it at home. It has one part for the contract, one for the random numbers, one for the statistics and one that tests the other three.
+
+</Intuition>
+
+<RealWorld title="Two interviewers and one page of the phone book">
+
+A town wants to know how many people would use a night bus. Two interviewers call 500 people each. In the end there are 1,000 answers on the table, and half of them are a yes.
+
+For 1,000 different people, the 95% range is $1.96 \times \sqrt{0.5 \times 0.5/1000} = 0.031$, so 50% ± 3.1 points.
+
+Then it turns out that both had the same page of the phone book. They called the same 500 people, and everybody gave the same answer twice. There are 1,000 answers but only 500 people. The honest range is $1.96 \times \sqrt{0.25/500} = 0.044$, so ± 4.4 points.
+
+The result of 50% is as good as 500 people can make it. What is wrong is the claim beside it. And you do not see it in the answers. You see it only if you ask where the phone numbers came from.
+
+</RealWorld>
+
+<Maths title="Counting, spreading, repeating">
+
+### A mean without a list
+
+A million payoffs need not be stored. Keep three numbers: the count $n$, the mean $m_n$ and the sum of squared distances $S_n = \sum_{i \le n} (x_i - m_n)^2$.
+
+<Statement kind="Theorem" name="Welford's update">
+
+Start with $m_0 = 0$ and $S_0 = 0$. After one more number $x_n$,
+
+$$
+\begin{aligned}
+m_n &= m_{n-1} + \frac{x_n - m_{n-1}}{n}, \\
+S_n &= S_{n-1} + (x_n - m_{n-1})(x_n - m_n) .
+\end{aligned}
+$$
+
+For $n \ge 2$ the sample variance is $S_n/(n-1)$, and the error of the mean is $\sqrt{S_n/(n-1)/n}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+$n\,m_n = (n-1)\,m_{n-1} + x_n$, and this gives the first line.
+
+<Why>
+
+Both sides are the sum of the first $n$ numbers. Write $(n-1)\,m_{n-1}$ as $n\,m_{n-1} - m_{n-1}$ and divide by $n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+$S_n = \sum_{i \le n} x_i^2 - n\,m_n^2$, and the same with $n - 1$.
+
+<Why>
+
+Expand the square. The middle term is $-2 m_n \sum x_i = -2n\,m_n^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+$S_n - S_{n-1} = x_n^2 - n\,m_n^2 + (n-1)\,m_{n-1}^2$
+
+<Why>
+
+Subtract the two sums. Only the square of the newest number is left over.
+
+</Why>
+
+</Step>
+
+<Step>
+
+$S_n - S_{n-1} = x_n^2 - x_n m_n - x_n m_{n-1} + m_{n-1} m_n$
+
+<Why>
+
+By the first step, $n\,m_n = x_n + (n-1)\,m_{n-1}$. Multiply this by $m_n$. In the same way, $(n-1)\,m_{n-1} = n\,m_n - x_n$, multiplied by $m_{n-1}$. In the difference, the two products $(n-1)\,m_{n-1}m_n$ and $n\,m_n m_{n-1}$ leave one $m_{n-1}m_n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+This is $(x_n - m_{n-1})(x_n - m_n)$.
+
+<Why>
+
+Multiply it out and compare.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The rule is from a note of two pages by [B. P. Welford, 1962](https://doi.org/10.1080/00401706.1962.10490022). The formula of the second step looks shorter, because you could keep $\sum x_i$ and $\sum x_i^2$ and subtract at the end. For numbers far from zero, this takes the difference of two huge, nearly equal amounts. The check in Python shows a variance of minus nine thousand.
+
+### Two workers, one result
+
+Two threads have counted $n_a$ and $n_b$ paths, with means $m_a$ and $m_b$. With $\delta = m_b - m_a$ and $n = n_a + n_b$,
+
+$$
+\begin{aligned}
+m &= m_a + \delta\,\frac{n_b}{n}, \\
+S &= S_a + S_b + \delta^2\,\frac{n_a n_b}{n} .
+\end{aligned}
+$$
+
+The last term is easy to forget. Problem 5 proves it.
+
+### The same path, counted k times
+
+<Statement kind="Theorem" name="Repeated draws">
+
+Let $n$ independent payoffs with standard deviation $\sigma$ be counted $k$ times each. The mean of the $kn$ numbers has the error $\sigma/\sqrt{n}$. For large $n$, the program prints $\sigma/\sqrt{kn}$. So the printed error is too small by the factor $\sqrt{k}$, and a printed 95% range holds the truth with a probability close to
+
+$$
+\mathbb{P}\!\left(\lvert Z \rvert < \frac{1.96}{\sqrt{k}}\right), \qquad Z \sim N(0, 1).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+The mean of all $kn$ numbers is the mean of the $n$ different ones.
+
+<Why>
+
+Each number appears $k$ times above, and the count below is $k$ times as large.
+
+</Why>
+
+</Step>
+
+<Step>
+
+The spread that the program measures is still about $\sigma$.
+
+<Why>
+
+Its sum of squares is $k$ times the one of the $n$ different numbers, and it divides by $kn - 1$ in the place of $n - 1$. For large $n$ this ratio goes to 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+So it prints $\sigma/\sqrt{kn}$, and the true error is $\sigma/\sqrt{n}$.
+
+<Why>
+
+The program divides by the root of its own count. The true error depends on the independent paths only (lesson 15.1).
+
+</Why>
+
+</Step>
+
+<Step>
+
+The range holds the truth if $\lvert m - \mu \rvert < 1.96\,\sigma/\sqrt{kn}$, and that is $\lvert Z \rvert < 1.96/\sqrt{k}$.
+
+<Why>
+
+$Z = (m - \mu)\sqrt{n}/\sigma$ is close to a standard normal number by the central limit theorem (lesson 2.14).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $k = 2$ the chance is 83.4%, for $k = 4$ it is 67.3%, and for $k = 16$ it is 37.6%.
+
+</Maths>
+
+<Animation title="Each payoff arrives once and is forgotten">
+
+<SceneBySlug slug="mean-never-recomputed" />
+
+Three numbers replace a million. This also saves the trips to memory from lesson 21.1: nothing is stored, so nothing has to be fetched.
+
+</Animation>
+
+<QuantUse title="A pricer in 130 lines">
+
+The program below prices two contracts, a call and a call on the average of twelve month ends. It also prices the share itself. A few new words first.
+
+| Python | C++ |
+|---|---|
+| `class Call(Payoff):` | `class Call : public Payoff` |
+| `def __call__(self, path):` | `double operator()(…) const` |
+| `self.strike` | `strike_`, a private variable |
+| `raise NotImplementedError` | `virtual … = 0;` |
+| `def __init__(self, seed):` | `explicit Random(…)` |
+
+- **`Payoff`** is a promise: whoever takes over this <Term id="cpp-class">class</Term> has a function that turns a path into money. The function is <Term id="virtual-function">virtual</Term>, so each contract fills it in for itself. `simulate` works with every contract that keeps the promise, also with one that nobody has thought of yet.
+- **`const`** behind a function says that it does not change the object. The compiler checks it.
+- **`Random`** owns one generator and one seed. `0x1.0p-53` is $2^{-53}$. The generator gives 64 bits, and `>> 11` throws away 11 of them, because a `double` has room for 53.
+
+<Program program={programs.pricer} />
+
+**Every price comes with its error and stands beside a known one.** The value of the share today must be 100, whatever the volatility. The call is worth 10.4506, an average over a fine grid. The 6.1561 for the average is the reference value of lesson 15.1. If one of the three is more than 3 errors away, the program ends with the code 1, and any script that calls it can see that.
+
+Does the test find mistakes? I removed `- 0.5 * m.vol * m.vol` and ran it again:
+
+<CodeBlock code={String.raw`share         102.0272 +- 0.0404   known 100.0000   off by 98.3174 errors   WRONG
+call          11.7678 +- 0.0306   known 10.4506   off by 84.3450 errors   WRONG
+average call  6.8453 +- 0.0176   known 6.1561   off by 76.8690 errors   WRONG`} />
+
+**How many paths does the desk need?** A million paths give the average call to ± 0.0167. For ± 0.01 it takes $(0.0167/0.01)^2 = 2.8$ million.
+
+**Now with several threads.** A <Term id="thread">thread</Term> is one line of work inside a program. The second version gives each thread its own generator, its own statistics and its own place for the result. At the end they are merged.
+
+<Program program={programs.threads} />
+
+`Random(2026, k)` mixes the seed of the run with the number of the thread. `[&parts, k, count]` lists what the thread may see: `parts` by reference, the two numbers as copies. `join` waits until a thread is done.
+
+- The prices repeat exactly from run to run, for a fixed number of threads. With another number of threads the draws are others, so the last digits change.
+- The error stays at 0.0102. **Threads make the same answer come sooner. They do not make it better.**
+- The times are from a busy laptop. In six runs, four threads needed between 0.14 and 0.36 of the time of one. A ratio below a quarter cannot come from sharing the work. Other programs must have slowed down the first part.
+
+**To compile it.** On a Mac, the command under the program works as it stands. On Linux with `g++`, add [`-pthread`](https://gcc.gnu.org/onlinedocs/gcc/Link-Options.html) to it.
+
+<InYourPapers>
+
+Does each of your simulations print its seed and its number of paths beside the result? If you split a run into parts, where does each part get its random numbers? And which known value would your code miss if one term of the drift were gone?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="How many independent paths?">
+
+<Compare title="Is the other bank too cheap?">
+
+<Without>
+
+"Our run with 16 threads says 10.52 ± 0.03. They offer the call at 10.44. That is five errors below our price. Buy as much as they give."
+
+</Without>
+
+<With>
+
+"All 16 threads print the same price to the last digit. They share one seed, so there is one sixteenth of the paths that we thought. The honest range is $4 \times 0.03 = 0.12$, and 10.44 lies inside. **No trade.** We give each thread its own seed and run it again."
+
+</With>
+
+</Compare>
+
+<Compare title="Two prices from the same code">
+
+<Without>
+
+"With our own normal numbers the average call costs 6.1643. With the ones from the library it is 6.1416. One of the two has a bug. Nothing is released until we have found it."
+
+</Without>
+
+<With>
+
+"Both runs have a range of ± 0.0167. For their difference that is $\sqrt{2} \times 0.0167 = 0.024$, and they differ by 0.023. This is what two honest runs look like. **We release.** The [C++ standard](https://eel.is/c++draft/rand.dist.general) leaves the algorithm behind `std::normal_distribution` to the library. If we want the same price on two systems, we keep our own function, and we compare the printed digits and not the last bit."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: can the error bar be trusted?">
+
+The same parts in Python. It is slower here, and it is enough to test every claim above.
+
+<ModelStep step="modelling">
+
+<Look at="one-seed-for-all" step={0}>
+
+We are modelling the price of a call and the error of that price. The decision is whether a difference to another price is worth a trade or a search for a bug.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payoffs have a finite spread, so the error shrinks with the root of the number of paths.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The paths are independent. This holds if each thread has its own stream of random numbers. Nothing in the output tells you whether it does.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Twice as many threads need half the time. Some work cannot be shared, and the cores of one machine are not all equally fast.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+m_n &= m_{n-1} + \frac{x_n - m_{n-1}}{n} \\
+S_n &= S_{n-1} + (x_n - m_{n-1})(x_n - m_n) \\
+\text{error} &= \sqrt{\frac{S_n}{(n-1)\,n}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_n$ | Discounted payoff of path $n$ | money | simulated |
+| $n$ | Number of paths so far | none | 200,000 |
+| $m_n$ | Mean so far, the price | money | about 10.45 |
+| $S_n$ | Sum of squared distances | money² | estimated |
+| $k$ | Threads that share a seed | none | 1 to 16 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=before}{b = x_n - m_{n-1}}`,
+    String.raw`\htmlData{term=mean}{m_n = m_{n-1} + b / n}`,
+    String.raw`\htmlData{term=square}{S_n = S_{n-1} + b\,(x_n - m_n)}`,
+  ]}
+  terms={[
+    { id: 'before', label: 'Distance to the old mean' },
+    { id: 'mean', label: 'The mean moves' },
+    { id: 'square', label: 'One rectangle more' },
+  ]}
+  lines={[
+    { code: 'self.n += 1' },
+    { code: 'before = x - self.m', term: 'before' },
+    { code: 'self.m += before / self.n', term: 'mean' },
+    { code: 'self.s += before * (x - self.m)', term: 'square' },
+  ]}
+/>
+
+The order of the lines matters. `before` uses the old mean, and the last line uses the new one.
+
+<PythonCell cell={cells.stats} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.stats]} />
+
+The second table is the reason for Welford's rule. All five lists have the variance 1. The textbook formula loses it at 100 million and gives a **negative** variance at a billion. The index levels, notionals and time stamps of a trading system are numbers of this size.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.stats]} />
+
+**What matters most is the number of different paths**, and the program does not print it. The first thread that repeats a seed does the most harm. With own seeds, the number of threads does not matter at all.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How many threads are worth it? The cell makes 40 <strong>synthetic</strong> run times. In these made-up data, 30 ms of the work cannot be shared, and four of the eight cores are fast. (The laptop of this lesson has four fast and six slower cores.) The model is
+
+$$
+\text{time} = a + \frac{b}{\text{threads}} .
+$$
+
+<PythonCell cell={cells.fit} />
+
+- Fitted to one to four threads, the model finds both parts: 30 ± 11 and 804 ± 29 ms.
+- For eight threads it foresees 130 ms, and the measured time is 174 ms. **It fails to explain the slow cores.**
+- Fitted to all runs, it still looks good in the picture. But it blames the program: the part that cannot be shared seems to be 76 ms and not 30.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the price** within its range, if each thread has its own stream and the three known values come out right.
+
+**Do not trust the range** of a parallel run before you have seen that the threads print different prices.
+
+**What I would do differently because of this:** I would let the program print the price of each thread once, before the merge. Two equal numbers there are the alarm.
+
+<SaveModel id="21.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="21.2 C++ for quants: a Monte Carlo pricer" file="21-2-monte-carlo-pricer" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Two hands in the same drawer">
+
+What happens if two threads use the **same generator at the same time**? A draw reads the state of the generator, works on it and writes the new state back. The other thread can come in between.
+
+<SceneBySlug slug="two-threads-one-generator" />
+
+In C++ this is a <Term id="data-race">data race</Term>. Two threads use the same memory without a guard, and one of them writes. The [reference page](https://en.cppreference.com/w/cpp/language/multithread) counts it as undefined behaviour, like the read behind the end of a vector in lesson 21.1. Here it is on purpose, with ten million draws:
+
+<Program program={programs.race} />
+
+The compiler gives no warning, and the program ends normally. In 14 runs, between 101 and 47,254 numbers were missing, a different amount each time. So a price changes from run to run although the seed is fixed. We let the four threads of the program above share one generator. Six runs gave prices between 10.4413 and 10.4496, each with a printed range of ± 0.0102. You would blame chance.
+
+**The tool that finds it** is a third <Term id="sanitizer">sanitizer</Term>:
+
+<CodeBlock code={String.raw`c++ -std=c++20 -g -O1 -fsanitize=thread race.cpp -o race
+./race
+
+WARNING: ThreadSanitizer: data race
+  Write of size 8 at 0x00016bbfdb98 by thread T1
+  Previous read of size 8 at 0x00016bbfdb98 by thread T2`} />
+
+(Shortened.) A program runs [5 to 15 times slower](https://clang.llvm.org/docs/ThreadSanitizer.html) under it, so it belongs in the tests.
+
+**A lock is correct and slow.** A <Term id="mutex-lock">lock</Term> lets one thread at a time into the generator. All numbers are different then. But each draw is short, so the threads spend a good part of their time waiting for each other. And the price still depends on who came first.
+
+**Seeds that are added up.** `seed + k` for thread $k$ is a common habit. Then run 2026 with thread 1 and run 2027 with thread 0 use the same numbers, and two runs that you compare are not independent. NumPy's page on [parallel random numbers](https://numpy.org/doc/stable/reference/random/parallel.html) calls it unsafe. In Python, write `np.random.default_rng([k, seed])`.
+
+**And no error bar covers the model.** The range is about chance only. A wrong volatility moves the price, and the range stays as narrow as before.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="21.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Welford by hand">
+
+The payoffs 4, 10 and 1 arrive in this order. Give the mean and the sum of squares after each of them, and the variance at the end.
+
+<Hint>
+
+After the first number, the mean is that number and the sum of squares is 0.
+
+</Hint>
+
+<Solution>
+
+- After 4: mean 4, sum of squares 0.
+- After 10: the distance to the old mean is 6, the mean moves to $4 + 6/2 = 7$, the distance to it is 3. The sum of squares is $6 \times 3 = 18$.
+- After 1: the distance is $-6$, the mean moves to $7 - 6/3 = 5$, the distance to it is $-4$. The sum of squares is $18 + 24 = 42$.
+
+The variance is $42/2 = 21$. Directly: $(4-5)^2 + (10-5)^2 + (1-5)^2 = 1 + 25 + 16 = 42$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+The C++ program has a function `merge`. Write the same in Python for any number of threads. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.pooled} />
+
+<Hint>
+
+Start with nothing, and take in one part after the other. Use the old mean for the gap before you change it.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.pooled.solution} />
+
+The gap enters twice. It moves the mean by its weight $n_b/n$, and it adds $\delta^2 n_a n_b/n$ to the sum of squares.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A new contract">
+
+A client wants a call on the **highest** of the twelve month ends. (a) What do you have to write, and what stays as it is? (b) You do not know its price. Name two tests that you can still make.
+
+<Hint>
+
+For (b): how does the highest month end compare with the last one? And what does the contract become if there is only one date?
+
+</Hint>
+
+<Solution>
+
+(a) One class. `simulate`, `Random` and `RunningStats` do not change.
+
+<CodeBlock code={String.raw`class BestMonthCall : public Payoff {
+public:
+    explicit BestMonthCall(double strike) : strike_(strike) {}
+    double operator()(const std::vector<double>& path) const override {
+        const double best = *std::max_element(path.begin(), path.end());
+        return std::max(best - strike_, 0.0);
+    }
+private:
+    double strike_;
+};`} />
+
+(b) The highest month end is never below the last one. So the contract is worth at least as much as the call, 10.45. The program gives 15.76 ± 0.03. With one date only, it **is** the call. Priced third, after the share and the call, it gets fresh paths. The program gives 10.4463 ± 0.0288, and 10.4506 is known.
+
+A test does not need the answer. It can also use a limit, or a comparison that must hold.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The seed is fixed, the price is not">
+
+"Your pricer runs with eight threads. The seed is fixed. Still, the price changes in the fifth digit from run to run. What can it be, and how do you find out?"
+
+<Hint>
+
+What do the threads share? Which orders of events can change from run to run?
+
+</Hint>
+
+<Solution>
+
+**Suspect 1: the threads share a generator.** Who draws first changes from run to run, and without a guard this is a data race. Test: run with one thread. If the price is now the same every time, build with `-fsanitize=thread`.
+
+**Suspect 2: the results are merged in the order in which the threads finish.** Sums of `double` depend on their order in the last digits (lesson 1.3). This moves the fifteenth digit or so, not the fifth. Test: write each result into its own place, and merge after `join`.
+
+**Suspect 3: the seed is fixed for one thread only**, and the others take theirs from the clock. Test: print the seeds.
+
+A strong answer orders the suspects by the size of the effect. It changes one thing at a time. And it says why the matter is urgent: a pricer that cannot repeat itself cannot be tested.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The missing piece, and a few repeated draws">
+
+(a) Prove that $S = S_a + S_b + \delta^2 n_a n_b/n$. (b) In a run with $N$ draws, $d$ numbers were handed out twice, and all others once. By which factor is the printed error too small? (c) Work it out for the program `race.cpp`, where 47,254 numbers were missing in the worst of the runs. Treat each of them as a number that was handed out twice.
+
+<Hint>
+
+For (a): around any point $c$, the sum of squares of a part is $S_a + n_a (m_a - c)^2$. For (b): a number that counts twice adds $4\sigma^2$ to the variance of the sum, and not $2\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+(a) Take the common mean $m$ as the point $c$. The mixed term is zero, because the distances to $m_a$ add up to zero inside part $a$. So
+
+$$
+\begin{aligned}
+S = {} & S_a + n_a (m_a - m)^2 \\
+ & + S_b + n_b (m_b - m)^2 .
+\end{aligned}
+$$
+
+The common mean is $m = m_a + \delta n_b/n$. So $m_a - m = -\delta n_b/n$ and $m_b - m = \delta n_a/n$. The two extra terms are
+
+$$
+\frac{\delta^2}{n^2}\left(n_a n_b^2 + n_b n_a^2\right) = \delta^2\,\frac{n_a n_b}{n} .
+$$
+
+(b) $d$ numbers count twice and $N - 2d$ count once. The variance of the sum is $\sigma^2(4d + N - 2d) = \sigma^2 (N + 2d)$. The program believes in $\sigma^2 N$. The factor is $\sqrt{1 + 2d/N}$. With $d = N/2$, every number twice, it is $\sqrt 2$ as in the theorem.
+
+(c) $\sqrt{1 + 2 \times 47{,}254/10{,}000{,}000} = 1.0047$. The error bar is off by half a percent, and hardly any statistical test would find it. The damage is another one: the result cannot be repeated, and the program has undefined behaviour. **A bug can be small in its effect and still be a reason to stop.**
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="21.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Three numbers are enough:** the count, the mean and the sum of squares. Welford's rule updates them and does not lose digits.
+- **Merging:** two sums of squares also need the piece from the gap between the means.
+- **One seed for $k$ threads:** the printed error is too small by $\sqrt{k}$, and nothing in the output says so.
+- **One generator for two threads** without a guard is a data race. Give each thread its own generator, seeded with the seed of the run and its own number.
+- **A pricer carries its tests:** values that are known, with a distance in errors, and an exit code that a script can read.
+
+This lesson builds on 15.1 (Monte Carlo and its error) and 21.1 (types, memory and references). Lesson 21.4 takes the idea of the known answers further, to a whole research folder.
+
+<FinishLesson id="21.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

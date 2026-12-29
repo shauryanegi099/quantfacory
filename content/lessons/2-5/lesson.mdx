@@ -1,0 +1,577 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Three ships reach a harbour on an average night, each at a random time. Each needs its own pilot until morning. How many pilots should be on call? With three, how often will a ship be left waiting outside?
+
+</Question>
+
+<Intuition title="Many small chances">
+
+<SceneBySlug slug="thin-slices" />
+
+Nobody knows when a ship will come. But cut the night into short slices, and each slice has a simple question: ship or no ship? The chance is tiny, there are many slices, and one slice knows nothing of the next.
+
+Three counting questions live in this picture.
+
+- **How many** slices have a ship, out of a fixed number? That is the binomial distribution.
+- **How long** until the first slice with a ship? That is the geometric distribution.
+- And if the slices become infinitely thin, so that only the *average* number of ships is left? That is the Poisson distribution.
+
+One yes or no question, asked again and again, gives all of them. The surprise is how much they spread. An average of 3 a night comes with nights of none and nights of seven, and nobody did anything wrong.
+
+</Intuition>
+
+<RealWorld title="Pilots for the harbour">
+
+With 3 ships expected, the Poisson distribution gives the chance of each number. The first ones, with the formula we derive below:
+
+$$
+\begin{aligned}
+\mathbb P(0) &= e^{-3} = 5.0\% \\
+\mathbb P(1) &= 3 \times \mathbb P(0) = 14.9\% \\
+\mathbb P(2) &= \tfrac32 \times \mathbb P(1) = 22.4\% \\
+\mathbb P(3) &= \tfrac33 \times \mathbb P(2) = 22.4\%
+\end{aligned}
+$$
+
+Add them up to see how often a given number of pilots is not enough:
+
+| Pilots on call | Nights with a ship left waiting |
+|---:|---:|
+| 3 | 35.3% |
+| 4 | 18.5% |
+| 5 | 8.4% |
+| 6 | 3.4% |
+
+A harbour that staffs for the average keeps ships waiting on more than one night in three. With six pilots it happens about one night in 30. On most nights, at least three of the six drink coffee. That is the price of random arrivals, and it is not bad planning.
+
+</RealWorld>
+
+<Maths title="From one yes or no to four distributions">
+
+### One try, and n tries
+
+A <Term id="bernoulli">Bernoulli variable</Term> is 1 with probability $p$ and 0 otherwise. It is an indicator (lesson 2.4), with average $p$ and variance $p(1-p)$.
+
+<Statement kind="Definition" name="Binomial distribution">
+
+Let $X$ be the number of successes in $n$ independent tries, each with chance $p$. For $k = 0, 1, \dots, n$,
+
+$$
+\mathbb P(X = k) = \binom nk\, p^k (1-p)^{n-k}.
+$$
+
+</Statement>
+
+One particular order of $k$ successes and $n-k$ failures has probability $p^k(1-p)^{n-k}$, because the tries are independent. There are $\binom nk$ such orders (lesson 2.1). And since $X$ is a sum of $n$ independent indicators, lesson 2.4 gives
+
+$$
+\mathbb E[X] = np, \quad \operatorname{Var}(X) = np(1-p).
+$$
+
+### Waiting for the first success
+
+<Statement kind="Definition" name="Geometric distribution">
+
+Let $X$ be the number of independent tries up to and including the first success, each with chance $0 < p < 1$. For $k = 1, 2, \dots$
+
+$$
+\mathbb P(X = k) = (1-p)^{k-1}\,p.
+$$
+
+</Statement>
+
+So $\mathbb P(X > k) = (1-p)^k$, which says that the first $k$ tries all failed. Two facts follow.
+
+<Derivation>
+
+<Step>
+
+**The past does not help.** For all $m, k \ge 0$,
+
+$$
+\begin{aligned}
+&\mathbb P(X > m + k \mid X > m) \\
+&= \frac{(1-p)^{m+k}}{(1-p)^m} = (1-p)^k \\
+&= \mathbb P(X > k).
+\end{aligned}
+$$
+
+<Why>
+
+This is the definition of conditional probability (lesson 2.2). "More than $m+k$ and more than $m$" is the same event as "more than $m+k$". The geometric distribution is called <Term id="memoryless">memoryless</Term> for this reason.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average wait is $1/p$.** Write $a$ for the average and look at the first try:
+
+$$
+a = 1 + (1-p)\,a \quad\Rightarrow\quad a = \frac1p
+$$
+
+<Why>
+
+One try is always used. With probability $1-p$ it fails, and then, because there is no memory, we stand at the start again with $a$ more tries to expect. (The average is finite: the sum $\sum k\,(1-p)^{k-1}p$ converges for $p > 0$.)
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Events in time
+
+Now cut a stretch of time into $n$ independent slices, each with chance $\lambda/n$, so that $\lambda$ (lambda) events are expected for every $n$. What happens as $n$ grows?
+
+<Derivation>
+
+<Step>
+
+**No event at all.**
+
+$$
+\mathbb P(0) = \Bigl(1 - \frac\lambda n\Bigr)^n \longrightarrow e^{-\lambda}
+$$
+
+<Why>
+
+This is the limit that defines the exponential function, as with interest that is paid more and more often (lesson 0.1).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**From $k-1$ events to $k$.** Divide two neighbouring binomial probabilities:
+
+$$
+\frac{\mathbb P(k)}{\mathbb P(k-1)} = \frac{n-k+1}{k}\cdot\frac{\lambda/n}{1-\lambda/n} \longrightarrow \frac\lambda k
+$$
+
+<Why>
+
+$\binom nk / \binom n{k-1} = (n-k+1)/k$, and one failure turns into one success. For fixed $k$ and large $n$, $(n-k+1)/n$ goes to 1, and so does $1 - \lambda/n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply the steps together.**
+
+$$
+\mathbb P(k) \longrightarrow e^{-\lambda}\cdot\frac\lambda1\cdot\frac\lambda2\cdots\frac\lambda k = e^{-\lambda}\,\frac{\lambda^k}{k!}
+$$
+
+<Why>
+
+Start at $\mathbb P(0)$ and take $k$ steps. The probabilities still add up to 1, because $\sum_k \lambda^k/k! = e^\lambda$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Statement kind="Definition" name="Poisson distribution">
+
+$N$ has the <Term id="poisson">Poisson distribution</Term> with parameter $\lambda > 0$ if, for $k = 0, 1, 2, \dots$
+
+$$
+\mathbb P(N = k) = e^{-\lambda}\,\frac{\lambda^k}{k!}.
+$$
+
+Then $\mathbb E[N] = \lambda$ and $\operatorname{Var}(N) = \lambda$.
+
+</Statement>
+
+The average is no surprise, and the variance is the limit of $np(1-p) = \lambda(1 - \lambda/n)$. (Exact, and quick to check from the formula with $\mathbb E[N(N-1)] = \lambda^2$.)
+
+**Time and rate.** If events come at a steady <Term id="rate">rate</Term> of 3 a minute, then 10 seconds have $\lambda = 0.5$ and an hour has $\lambda = 180$. The parameter always belongs to a stretch of time. And two independent Poisson counts with $\lambda$ and $\mu$ add up to a Poisson count with $\lambda + \mu$, like two neighbouring stretches.
+
+| You count | Distribution | Average | Variance |
+|---|---|---:|---:|
+| one yes or no | Bernoulli | $p$ | $p(1-p)$ |
+| successes in $n$ tries | binomial | $np$ | $np(1-p)$ |
+| tries until the first success | geometric | $\frac1p$ | $\frac{1-p}{p^2}$ |
+| events in a stretch of time | Poisson | $\lambda$ | $\lambda$ |
+
+</Maths>
+
+<Animation title="Does waiting help?">
+
+After ten failures it feels as if success must be near. Take out everyone who was lucky early, and look at those who are left.
+
+<SceneBySlug slug="no-memory" />
+
+The second case is the one our feelings are made for. Keys, berries on a bush, places left to search: there, failures use something up. Independent tries use up nothing.
+
+</Animation>
+
+<QuantUse title="How fast must the system be?">
+
+A **market maker** receives orders from many clients. On average 3 arrive in a minute, and the risk checks can handle 6. Is that enough?
+
+Many senders, each with a tiny chance of sending in any second: the slices again. So the count in a minute is close to Poisson with $\lambda = 3$, and
+
+$$
+\mathbb P(N > 6) = 1 - \sum_{k=0}^{6} e^{-3}\,\frac{3^k}{k!} = 3.4\%.
+$$
+
+In a trading day of 390 minutes, about 13 are overloaded on average. In this model they come by pure chance, and not because something is going on.
+
+<SceneBySlug slug="orders-a-minute" />
+
+The last step shows the usual way in which such a calculation fails. The average of the day was right, but a day has no steady rate.
+
+**A trader of options** meets the same distribution in jumps. A model in which a price jumps once a year on average gives a chance of $1 - e^{-7/365} = 1.9\%$ for at least one jump in the next seven days. Lesson 14.9 prices options under such jumps.
+
+**A risk manager** uses the empty record. A strategy has had no crash in 5 years. If crashes came at 0.6 a year, a quiet record would have a chance of $e^{-3} = 5\%$. So a rate of up to about 0.6 still fits the record. "Never happened" and "cannot happen" are far apart.
+
+<InYourPapers>
+
+Paper 2 has a jump rate in it. Three questions to settle before you look at any table. For the life of one contract, what is the chance of no jump at all? If the rate were half or twice as large, how different would a year of daily data look? And could you tell a changing rate from a constant one with the number of large moves you have?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Counts are noisier than they look">
+
+<Compare title="A jump is overdue">
+
+<Without>
+
+"The model says one jump a year. There has been none for three years, so one must come soon. Buy protection now."
+
+</Without>
+
+<With>
+
+"In the model the chance for next month is the same as always. What three quiet years do tell me is something about the rate: at one a year, they had a chance of only 5%. So I would sooner lower the rate than call the jump overdue."
+
+</With>
+
+</Compare>
+
+<Compare title="Fails went from 4 to 8">
+
+<Without>
+
+"Failed trades doubled from 4 last month to 8 this month. Find out who is responsible."
+
+</Without>
+
+<With>
+
+"If nothing changed, both counts are Poisson with a rate of about 6. The difference has a standard deviation of $\sqrt{6+6} = 3.5$, and we saw 4. That is an ordinary pair of months. I would look at the year."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: capacity for random orders">
+
+<ModelStep step="modelling">
+
+<Look at="orders-a-minute" step={0} />
+
+We are modelling the number of orders that arrive in one minute. The decision is how many orders a minute the system must be able to take.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Many clients send orders, and each has a tiny chance of sending in any one second.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rate is the same all day. Markets are busiest after the open and before the close.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One order does not cause another. A large trade makes others react, and programs react in thousandths of a second.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb P(N = k) &= e^{-\lambda}\,\frac{\lambda^k}{k!} \\
+\text{overload} &= 1 - \sum_{k=0}^{c} \mathbb P(N = k)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $N$ | Orders in one minute | orders | random |
+| $\lambda$ | Expected orders in one minute | orders | 3 |
+| $c$ | Capacity of the system | orders a minute | 6 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\mathbb P(N = k) = \htmlData{term=none}{e^{-\lambda}}\, \htmlData{term=ways}{\frac{\lambda^k}{k!}}`,
+    String.raw`\text{overload} = \htmlData{term=rest}{1 -}\, \htmlData{term=fine}{\sum_{k=0}^{c} \mathbb P(N = k)}`,
+  ]}
+  terms={[
+    { id: 'none', label: 'Chance of none' },
+    { id: 'ways', label: 'Steps up to k' },
+    { id: 'fine', label: 'Up to capacity' },
+    { id: 'rest', label: 'The rest' },
+  ]}
+  lines={[
+    { code: 'none = exp(-rate)', term: 'none' },
+    { code: 'steps = rate**k / factorial(k)', term: 'ways' },
+    { code: 'fine = sum(chances[: c + 1])', term: 'fine' },
+    { code: 'over = 1 - fine', term: 'rest' },
+  ]}
+/>
+
+`range(capacity + 1)` runs through 0, 1, ..., 6. The `+ 1` is needed because `range` stops before its end, and a minute with exactly 6 orders is still fine.
+
+<PythonCell cell={cells.overload} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The Poisson formula came from thin slices, so real slices must lead to it.
+
+<PythonCell cell={cells.check} before={[cells.overload]} />
+
+With one slice per second the overload is 2.97% instead of 3.35%, because a slice cannot hold two orders. With a hundred slices per second the difference is gone. In the simulation the average and the variance are both close to 3, which is the fingerprint of a Poisson count.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.overload, cells.check]} />
+
+A rate of 5 instead of 3 takes the overload from 13 minutes a day to 93. That is seven times the trouble from two thirds more orders. The third chart keeps the day's average at 3 and only moves orders to the open and the close, and that alone gives up to 57 minutes. **The rate in the busiest minutes decides, not the average of the day.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+One day of <strong>synthetic</strong> orders with a busy open and close. We fit a single rate, as the simple model asks.
+
+<PythonCell cell={cells.fit} before={[cells.overload, cells.check, cells.sensitivity]} />
+
+- The rate is 2.93 a minute with a narrow error of ± 0.17. Nothing in this line warns you.
+- The variance is 2.75 times the average. A Poisson count gives about 1. This one number says that the model is wrong.
+- The model expects 12 overloaded minutes and the day had 42. The left chart shows why: too many quiet minutes, too many very busy ones, and too few in the middle.
+- Inside each part of the day the ratio is close to 1 again. So the Poisson model is fine, and what failed was the steady rate.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the Poisson count** within a period of steady rate. It needs one number, and the ratio of variance to average tests it.
+
+**Do not trust one rate for a whole day.** It is right on average and wrong in every single hour.
+
+**What I would do differently because of this:** divide variance by average before I use any model for counts, and size a system for its busiest half hour.
+
+<SaveModel id="2.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.5 Bernoulli, binomial, geometric and Poisson" file="2-5-counting-distributions" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When counts are not Poisson">
+
+<Look at="orders-a-minute" step={2}>
+
+**The rate changes.** Busy and quiet times mixed together give more empty and more crowded minutes than one rate allows. This is called <Term id="overdispersion">overdispersion</Term>, and it is the rule in market data.
+
+</Look>
+
+**Events cause events.** A default frightens other lenders, and a large trade sets off the next ones. Then a burst is far more likely than the model says. Lesson 19.7 looks at how orders follow each other in a real market.
+
+<Look at="no-memory" step={1}>
+
+**Something is used up.** Draw cards without putting them back, or try keys, and the chance changes with every try. The binomial and geometric formulas then give wrong answers. They are close only if you take a small part of a large pile.
+
+</Look>
+
+**Rare events teach slowly.** After 4 events the rate is known to about $\pm\sqrt4$, half its value. No formula makes up for events that you have not seen.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Missed appointments">
+
+A clinic has 10 appointments in a morning. Each patient stays away with a chance of 15%, independently. What is the chance that all of them come? That at least two stay away? What are the average and the standard deviation of the number who stay away?
+
+<Hint>
+
+Binomial with $n = 10$ and $p = 0.15$. For "at least two", take the complement.
+
+</Hint>
+
+<Solution>
+
+All come: $0.85^{10} = 19.7\%$. Exactly one stays away: $10 \times 0.15 \times 0.85^9 = 34.7\%$. So at least two: $1 - 0.197 - 0.347 = 45.6\%$.
+
+The average is 1.5 and the standard deviation $\sqrt{10\times0.15\times0.85} = 1.13$. If the flu goes round, patients stay away together. The average is still 1.5 if the 15% is still right, and the spread is larger.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The last sticker">
+
+Every pack holds one of 4 different stickers, each equally likely. How many packs do you need on average to have all four? And for 10 different stickers?
+
+<Hint>
+
+Split the wait into stages. If you have 3 of the 4, what is the chance that the next pack brings the missing one?
+
+</Hint>
+
+<Solution>
+
+With $j$ stickers in hand, the next pack is new with chance $(4-j)/4$. The wait for it is geometric with average $4/(4-j)$. Averages add (lesson 2.4):
+
+$$
+\tfrac44 + \tfrac43 + \tfrac42 + \tfrac41 = 8.33 \text{ packs.}
+$$
+
+For 10 stickers it is $10\,\bigl(1 + \tfrac12 + \dots + \tfrac1{10}\bigr) = 29.3$ packs, and 10 of those are for the last sticker alone.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `capacity_needed(rate, share)`. It returns the smallest capacity $c$ for which more than $c$ arrivals happen with a probability of at most `share`. It should work for a rate of 200 too.
+
+<PythonCell cell={cells.capacity} />
+
+<Hint>
+
+Start with $c = 0$ and the chance $e^{-\lambda}$. Going from $c-1$ to $c$ multiplies the chance by $\lambda/c$. Keep adding until what is left is small enough.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.capacity.solution} />
+
+For 3 orders a minute, a capacity of 6 keeps the overload under 5%, and 9 keeps it under one minute a day. For a rate of 200 and a share of 1% you need 234, which is only 17% above the average. Large counts are relatively calmer, because the standard deviation grows like $\sqrt\lambda$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Sixes">
+
+What is most likely: at least one six in 6 rolls of a die, at least two sixes in 12 rolls, or at least three sixes in 18 rolls? Decide first, then calculate.
+
+<Hint>
+
+In all three cases you get exactly the average or more. Take the complements.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+1 - \bigl(\tfrac56\bigr)^6 &= 66.5\% \\
+1 - \bigl(\tfrac56\bigr)^{12} - 12\cdot\tfrac16\bigl(\tfrac56\bigr)^{11} &= 61.9\%
+\end{aligned}
+$$
+
+For 18 rolls, subtract the chances of none, one and two sixes: 59.7%. The first is the most likely.
+
+A strong answer gives the reason before the numbers. All three ask for "at least the average". With few rolls, the count has a big lump exactly at the average, and that lump belongs to "at least". With many rolls the lump gets smaller, and the chance falls towards one half. (The same with $\lambda$ = 1, 2, 3 in a Poisson count: 63%, 59%, 58%.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Buys and sells">
+
+The number of orders in a minute is Poisson with parameter $\lambda$. Each order is a buy with probability $p$, independently of everything else, and a sell otherwise. Show that the number of buys $B$ is Poisson with parameter $\lambda p$, the number of sells $S$ is Poisson with $\lambda(1-p)$, and that the two are **independent**. With $\lambda = 3$ and $p = 0.6$, what is the chance of a minute without any sell? Does it change if you know there were 5 buys?
+
+<Hint>
+
+Work out $\mathbb P(B = b \text{ and } S = s)$. That needs exactly $b + s$ orders, of which $b$ are buys.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+&\mathbb P(B = b,\, S = s) \\
+&= e^{-\lambda}\frac{\lambda^{b+s}}{(b+s)!}\cdot\binom{b+s}{b}p^b(1-p)^s \\
+&= e^{-\lambda p}\frac{(\lambda p)^b}{b!}\cdot e^{-\lambda(1-p)}\frac{(\lambda(1-p))^s}{s!}
+\end{aligned}
+$$
+
+The factor $(b+s)!$ cancels against the one in $\binom{b+s}b = \frac{(b+s)!}{b!\,s!}$, and $e^{-\lambda}$ splits into two parts. The result is a product of a Poisson probability for $b$ and one for $s$. So each count is Poisson, and they are independent.
+
+No sell has probability $e^{-3\times0.4} = 30.1\%$, and knowing that there were 5 buys changes nothing. That is surprising, and special to the Poisson distribution. If the number of orders were fixed at 5, five buys would mean no sells for certain.
+
+For data this is a test. If minutes with many buys also have many sells, the orders are not Poisson with a steady rate and independent sides.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Binomial:** successes in $n$ independent tries. Average $np$, variance $np(1-p)$.
+- **Geometric:** tries until the first success. Average $1/p$, and no memory.
+- **Poisson:** events in a stretch of time at a steady rate. Average and variance are both $\lambda$. It is what the binomial becomes with many tries and a small chance.
+- **Test counts with one division:** variance over average. Far above 1 means a changing rate or events that cause events.
+- **A quiet record** of $T$ years still fits a rate of about $3/T$ a year.
+
+Next, 2.6 looks at waiting times in continuous time, and at the normal distribution. Poisson counts return as a process in time in lesson 4.4, and in the jump models of lesson 14.9.
+
+<FinishLesson id="2.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

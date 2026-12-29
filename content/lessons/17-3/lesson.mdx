@@ -1,0 +1,606 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A company owes money to a bank. Its managers can choose between a calm project and a wild one, and both are worth the same today. Which one do the shareholders want, and which one does the bank want?
+
+</Question>
+
+<Intuition title="Heads I win, tails you get the boat">
+
+You buy a boat for 50,000. Of this, 10,000 is yours and 40,000 is borrowed. The loan is due in one year, in one payment. If you do not pay, the lender takes the boat, and that is all it can take.
+
+<SceneBySlug slug="who-gets-the-boat" />
+
+If the boat is worth 60,000 after the year, you keep 20,000. If it is worth 20,000, you walk away with nothing, and the lender has a boat for its 40,000. Your loss has a floor, and your gain has none. **You hold a call option on the boat.**
+
+A company with debt is the same thing in a larger size. The shareholders own what is left after the lenders are paid, and their shares can never be worth less than zero.
+
+</Intuition>
+
+<RealWorld title="The year after">
+
+Here is what the two get, in thousands. For simplicity the loan costs no interest.
+
+| Boat after a year | 30 | 40 | 45 | 50 | 60 |
+|---|---:|---:|---:|---:|---:|
+| Lender gets | 30 | 40 | 40 | 40 | 40 |
+| Owner keeps | 0 | 0 | 5 | 10 | 20 |
+| Owner's gain | −100% | −100% | −50% | 0% | +100% |
+
+Read the last line. The boat moved by 10% and by 20%, and your money by 50% and by 100%. **Debt makes a small move large for the owner.**
+
+Read the columns with 30 and 40 too. Between them the owner feels nothing any more. The whole move falls on the lender.
+
+</RealWorld>
+
+<Maths title="A firm as a pie for two">
+
+Lesson 17.1 let a default fall from the sky, at a certain rate. A <Term id="structural-model">structural model</Term> asks where it comes from. This one goes back to Merton (1974). Do not mix it up with Merton's jump model of lesson 14.9. Here nothing jumps.
+
+Let $V_t$ be the <Term id="firm-value">value of the firm</Term>, all that it owns. It owes one payment $F$ at time $T$. We assume:
+
+1. Before $T$ nothing is paid out to anybody.
+2. At $T$ the lenders come first. If $V_T < F$, they take the whole firm, and this costs nothing.
+3. Shareholders have <Term id="limited-liability">limited liability</Term>: they never pay in.
+4. Under $\mathbb Q$, $dV = rV\,dt + \sigma_V V\,dW$ with constant $r$ and $\sigma_V > 0$.
+
+The last point is the model of lesson 11.1, with the firm in place of the share. It needs the firm itself, or something that moves with it, to be traded.
+
+<Statement kind="Theorem" name="Shares are a call, debt is a promise minus a put">
+
+At time $T$ shareholders and lenders get
+
+$$
+\begin{aligned}
+E_T &= \max(V_T - F,\,0), \\
+D_T &= \min(V_T,\,F) \\
+&= F - \max(F - V_T,\,0).
+\end{aligned}
+$$
+
+So today $E$ is the price of a call on the firm with strike $F$, and
+
+$$
+D = Fe^{-rT} - \text{put} = V - E.
+$$
+
+</Statement>
+
+The first two lines are the rules 2 and 3. The rest is pricing: two claims with the same payments have the same price. Together the two get $V_T$, so together they are worth $V$. This last line holds for *any* behaviour of $V$, not only for assumption 4.
+
+With assumption 4 the call has the price of lesson 11.5,
+
+$$
+E = V\,N(d_1) - Fe^{-rT}N(d_2),
+$$
+
+with $S$ replaced by $V$ and $K$ by $F$. The firm defaults if the call ends worthless. Under $\mathbb Q$ that happens with probability $N(-d_2)$.
+
+Our example for the rest of the lesson: $V = 100$, $F = 70$, $T = 5$, $\sigma_V = 25\%$ and $r = 3\%$, with made-up numbers.
+
+| Today | Value |
+|---|---:|
+| Debt if it were safe, $70e^{-0.15}$ | 60.25 |
+| Put that the lenders have sold | 4.21 |
+| Debt | 56.04 |
+| Equity | 43.96 |
+| Default under $\mathbb Q$ | 26.5% |
+| Credit spread | 1.45% a year |
+
+The spread is not an input here. It comes out of what the firm owns, what it owes, and how uncertain its value is.
+
+### The shares move more than the firm
+
+<Statement kind="Theorem" name="Volatility of the shares">
+
+Under assumption 4, and with a smooth price $E(t, V)$, the volatility of the shares at each moment is
+
+$$
+\sigma_E = \frac{V}{E}\;\frac{\partial E}{\partial V}\;\sigma_V \;\ge\; \sigma_V .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Itô's lemma for $E(t, V)$.** The random part of $dE$ is $\dfrac{\partial E}{\partial V}\,\sigma_V V\,dW$.
+
+<Why>
+
+Lesson 7.5. The other terms belong to $dt$ and do not change the volatility.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $E$.** The random part of $dE/E$ is $\dfrac{V}{E}\dfrac{\partial E}{\partial V}\sigma_V\,dW$. The factor in front of $dW$ is the volatility.
+
+<Why>
+
+A volatility is measured on returns, that is, relative to the present price.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It is at least $\sigma_V$.** A call price is a convex function of $V$ that is 0 at $V = 0$. For such a function the slope at $V$ is at least the average slope $E/V$ from 0 to $V$.
+
+<Why>
+
+The slope of a convex function never falls. So the slope at the end is at least as large as every slope before it, and as their average.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In the example $\partial E/\partial V = 0.882$. So $\sigma_E = \frac{100}{43.96} \times 0.882 \times 25\%$, which is 50% a year.
+
+### How far away is the default?
+
+Under the real-world probabilities the firm grows at some rate $\mu$ instead of $r$. The <Term id="distance-to-default">distance to default</Term> counts standard deviations:
+
+$$
+\mathrm{DD} = \frac{\log(V/F) + (\mu - \tfrac12\sigma_V^2)\,T}{\sigma_V\sqrt T}.
+$$
+
+In this model the real chance of default is $N(-\mathrm{DD})$. For one year and $\mu = 6\%$ the example has $\mathrm{DD} = 1.54$ and a chance of 6.2%. If the firm falls to 80, it is 0.65 and 25.8%. These are chances under $\mathbb P$. Using $r$ instead of $\mu$ gives the one in prices.
+
+### Why short loans look perfectly safe
+
+<Statement kind="Theorem" name="No danger in no time">
+
+Let assumption 4 hold, let lenders know the value $V_0$ of today, and let $V_0 > F$. Let $q(T)$ be the chance that $V$ touches $F$ at some time up to $T$. Then, as $T \to 0$,
+
+$$
+\frac{q(T)}{T} \to 0,
+$$
+
+and the credit spread of debt due at $T$ goes to zero. This holds if the firm can default only at $T$, and also if touching $F$ is already a default.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**What has to happen.** Let $b = \log(V_0/F) > 0$ and $m = r - \frac12\sigma_V^2$. To touch $F$, the path $mt + \sigma_V W_t$ must fall by $b$. If $\lvert m\rvert T \le b/2$, then $\sigma_V W$ alone must fall by at least $b/2$.
+
+<Why>
+
+For a short time the drift can do no more than half of the way.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The chance of that.** $q(T) \le 2N\Bigl(-\dfrac{b}{2\sigma_V\sqrt T}\Bigr) \le e^{-b^2/(8\sigma_V^2T)}$.
+
+<Why>
+
+The first step is the reflection principle (lesson 6.6). The second uses $N(-x) \le \frac12e^{-x^2/2}$ for $x \ge 0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $T$.** $e^{-c/T}/T \to 0$ with $c = b^2/(8\sigma_V^2)$.
+
+<Why>
+
+With $y = 1/T$ this is $y\,e^{-cy}$ for large $y$, and the exponential wins.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The spread.** In both cases the chance of a default is at most $q(T)$. Let the lenders get something between 0 and $F$ at $T$ after a default. Then $Fe^{-rT}(1 - q(T)) \le D \le Fe^{-rT}$, and the spread lies between 0 and $-\log(1-q(T))/T$, which goes to zero.
+
+<Why>
+
+The path is continuous, so it cannot end below $F$ without touching $F$. $D = Fe^{-r T}e^{-sT}$ defines the spread $s$. And $-\log(1-q) \le 2q$ for $q \le \frac12$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Nothing in the proof needs the limit to be $F$. It works for every fixed limit below $V_0$.
+
+In the example the spread is 145 bp for five years, 80 bp for one year, 3 bp for three months and 0.0006 bp for one month.
+
+</Maths>
+
+<Animation title="A calm firm with restless shares">
+
+<SceneBySlug slug="shares-feel-it-more" />
+
+| Value of the firm | 60 | 80 | 100 | 140 |
+|---|---:|---:|---:|---:|
+| Value of the shares | 13.1 | 27.2 | 44.0 | 81.2 |
+| Volatility of the shares | 70% | 58% | 50% | 42% |
+
+So even with a constant volatility of the *firm*, the volatility of the *shares* rises when their price falls. Whoever prices options on these shares with one constant volatility is wrong in a direction that is known in advance. Lesson 14.3 shows what this does to option prices. How much of a real skew comes from debt is another question, and this model does not answer it.
+
+</Animation>
+
+<QuantUse title="Bonds and shares of the same firm">
+
+**Hedging one with the other.** A fund holds all the debt of our firm, worth 56.04, and fears a loss of value. If the firm loses 1, the shares lose 0.882 and the debt loses the rest, 0.118. So the fund sells short $0.118/0.882 = 13.4\%$ of all shares, worth 5.87.
+
+What is left? If the firm becomes more *uncertain* at the same value, the debt falls and the shares rise. The fund loses on both. The hedge covers the value of the firm and doubles up on its volatility.
+
+**Agreements between lenders and firms.** Lenders have sold a put, and the shareholders can make this put more valuable, by taking more risk. So loan contracts often limit what the firm may do. The model gives the reason, and it answers the question at the top. The shareholders prefer the wild project, and the bank prefers the calm one.
+
+**What about next week?** Here is the weak point.
+
+<SceneBySlug slug="shorter-loans" />
+
+A natural repair is to let the firm default on the way, as soon as its value touches a limit. This is a <Term id="first-passage-default">first-passage model</Term>, and it goes back to Black and Cox (1976). It repairs one thing: a firm can fail before the due date, and it fails about twice as often. **It does not repair the short spreads.** The theorem above was proved for touching, not only for the end.
+
+Two things do repair them:
+
+- **Something sudden.** With an extra default at a constant rate $h$, as in lesson 17.1, the chance per year goes to $h$ for short loans and not to zero. Jumps in $V$ that can reach below $F$ also keep it above zero.
+- **Not knowing.** In [a paper of 2001](https://www.darrellduffie.com/uploads/1/4/8/0/148007615/duffielando2001.pdf) Darrell Duffie and David Lando let lenders see the value of the firm only roughly. Then short spreads stay above zero, even though the true value moves continuously. The firm may already be closer to the limit than anybody thinks.
+
+<InYourPapers>
+
+In this lesson the price of a rare event in a very short time tells a continuous path from one that can jump. Which prices in your data could play the part of the short loan? How far from the forward would they have to be, and how close to the end? And what else, apart from a jump, could keep such a price above zero in real quotes?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The debt is part of the picture">
+
+Two shipping companies do the same business, and the value of each moves with a volatility of 25% a year. A has no debt. B is our firm with a debt of 70. Your rule is that a position may swing by 250,000 a year, one standard deviation.
+
+<Compare title="How many shares of B?">
+
+<Without>
+
+"I hold shares of A for one million, since 25% of a million is 250,000. B does the same business. One million in B as well."
+
+</Without>
+
+<With>
+
+"The business is the same, but B's shareholders stand behind a debt of 70. Its shares move with 50% a year. I buy B for 500,000, and I buy less if the firm loses value."
+
+</With>
+
+</Compare>
+
+Another firm wants to borrow 100 million for one month. It has no other debt. With the loan it is worth 143 million, so debt and value stand to each other as in our example. A competitor offers the loan at a spread of 0.1 bp.
+
+<Compare title="A loan for one month">
+
+<Without>
+
+"Our model says 0.0006 bp. At 0.1 bp we earn more than a hundred times the fair spread. We lend at 0.1 bp."
+
+</Without>
+
+<With>
+
+"The model does not know of surprises. If firms like this one end suddenly at a rate of 0.5% a year and 60% is lost, the average loss is 25,000 in this month. The spread of 0.1 bp brings 83. We ask for at least 30 bp or let the competitor have it."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is this firm's debt worth?">
+
+<ModelStep step="modelling">
+
+<Look at="who-gets-the-boat" step={2} />
+
+We are modelling the value of a firm on the day when its debt is due. The decision is which spread to ask for the debt.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+Everybody can see the value of the firm. For most firms only the price of the shares is known, and the value must be guessed from it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All debt is due on one day. Real firms owe many amounts on many days.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The value moves continuously, with a constant volatility. For most days that is close. For the days that matter to lenders it may not be.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A default costs nothing. In truth lawyers, lost customers and sales in a hurry take a part of the firm.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_T &= V e^{(r - \frac12\sigma_V^2)T + \sigma_V\sqrt T\,Z} \\
+E &= e^{-rT}\,\mathbb E^{\mathbb Q}[\max(V_T - F, 0)] \\
+D &= e^{-rT}\,\mathbb E^{\mathbb Q}[\min(V_T, F)] \\
+s &= -\tfrac1T\log(D/F) - r
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $V$ | Value of the firm today | money | 100 |
+| $F$ | Debt, due at $T$ | money | 70 |
+| $T$ | Time until then | years | 5 |
+| $\sigma_V$ | Volatility of the firm | per year | 25% |
+| $r$ | Interest rate | per year | 3% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`D = \htmlData{term=today}{e^{-rT}}\,\htmlData{term=mean}{\mathbb E^{\mathbb Q}}\bigl[\htmlData{term=pay}{\min(V_T, F)}\bigr]`,
+    String.raw`\htmlData{term=fail}{\mathbb Q(V_T < F)}`,
+  ]}
+  terms={[
+    { id: 'today', label: 'Value today' },
+    { id: 'mean', label: 'Average over all outcomes' },
+    { id: 'pay', label: 'What the lenders get' },
+    { id: 'fail', label: 'Chance of default' },
+  ]}
+  lines={[
+    { code: 'today = np.exp(-r * T)', term: 'today' },
+    { code: 'pay = np.minimum(V_T, F)', term: 'pay' },
+    { code: 'debt = today * pay @ weight', term: 'mean' },
+    { code: 'fails = (V_T < F) @ weight', term: 'fail' },
+  ]}
+/>
+
+`z` is a fine grid of outcomes of a normal number, and `weight` holds their probabilities. So `pay @ weight` is an average over all futures, without any random draws. `np.multiply.outer` lets `V` be a whole list of firm values.
+
+<PythonCell cell={cells.firm} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.firm]} />
+
+The last test asks what the shares really do. It moves the firm by one random day, 200,000 times, and measures how much the shares move.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.firm]} />
+
+Debt and volatility have about the same power over the spread. The third chart has a bend: the spread rises quickly with the length of the loan, and falls slowly after that. If a sound firm lives through the first years, it has grown away from its debt.
+
+How short is too short? The next cell gives the chance of default for several due dates, for three kinds of default. The middle column uses the bridge formula of lesson 6.6 for a path that touches $F$ on the way.
+
+<PythonCell cell={cells.short} before={[cells.firm]} />
+
+The first two columns vanish for a week and a month. The third one, with a sudden end at a rate of 0.5% a year, stays at 50 bp a year.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The value of a firm is usually hidden. There is one kind where it is not: a holding company that owns nothing but listed shares. Everybody can add up what it owns. The data here are <strong>synthetic</strong>, with two sudden falls that the model does not know.
+
+<PythonCell cell={cells.fit} before={[cells.firm]} />
+
+- The volatility of the firm is measured on the firm. The model then *predicts* the volatility of the shares, with nothing fitted to them.
+- The prediction is good. In all four groups the model lies within the range. The shares are far more restless when the firm is close to its debt.
+- **The table does not show the two sudden falls.** The second and the fourth group contain one each, and nothing looks wrong there. A volatility is an average over many days. The last line shows what it hides: a fall of 7.6 standard deviations in one day practically never comes in this model.
+
+For an ordinary firm you would have to infer its value from the share price, with this same model. Then the model can no longer be tested so well, because its own output goes into the test.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust its directions:** more debt or more uncertainty means a higher spread and more restless shares.
+
+**Do not trust its level for short loans.** It sees no surprises, and lenders are mostly afraid of surprises.
+
+**What I would do differently because of this:** look up the debt before I compare the volatility of two shares, and add a default that comes suddenly before I price anything due within a year.
+
+<SaveModel id="17.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.3 A company's equity as an option" file="17-3-structural-models" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the pie does not divide so neatly">
+
+**The firm is worth less when it fails.** If a default destroys a part $c$ of the firm, lenders get $(1-c)V_T$ and not $V_T$. The recovery in our example is 74% on average. With such a cost it would be lower. Then $D + E < V$: the third eater of the pie is the default itself.
+
+**One due date.** With many payments, shareholders decide at each of them whether to go on. That is an option on an option.
+
+**The debt changes.** A firm that does well may borrow more, and one in trouble may sell something. The model keeps $F$ fixed for five years.
+
+<Look at="shorter-loans" step={2}>
+
+**Bad news comes in the night.** Fraud, a lost court case, an accident: the value of the firm falls without passing through the values in between. The proof of the last theorem needs a continuous path, and it fails here.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Who gets what?">
+
+A firm owes 80. On the due date it is worth (a) 120, (b) 80, (c) 50. What do lenders and shareholders get? In which case would the shareholders like to toss a coin for the whole firm?
+
+<Hint>
+
+Lenders get the smaller of 80 and the value of the firm.
+
+</Hint>
+
+<Solution>
+
+(a) 80 and 40. (b) 80 and 0. (c) 50 and 0.
+
+In (b) and (c) the shareholders have nothing to lose. A coin toss for double or nothing can only help them. In (a) heads would give them $240 - 80 = 160$ and tails nothing, on average 80 instead of 40. So by this model they would like it there too, and the lenders would not like it at all: they would get 40 on average instead of 80.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From the firm to its shares">
+
+A firm is worth 100 and has a volatility of 20%. Its shares are worth 40, and $\partial E/\partial V = 0.9$. (a) What is the volatility of the shares? (b) The firm loses 2% overnight. By how much do the shares fall, roughly? (c) What does the debt lose?
+
+<Hint>
+
+Use $\sigma_E = \frac VE\,\frac{\partial E}{\partial V}\,\sigma_V$ for (a), and the same factor for (b).
+
+</Hint>
+
+<Solution>
+
+(a) $\frac{100}{40} \times 0.9 \times 20\% = 45\%$.
+
+(b) The firm loses 2, and the shares lose $0.9 \times 2 = 1.8$. That is 4.5% of 40. The factor is again $2.5 \times 0.9 = 2.25$.
+
+(c) The rest, 0.2. On a debt of 60 that is 0.33%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `loan_report(V_T, F, r, T)`. It takes simulated values of the firm and gives back the chance of default, the average recovery in a default, and the credit spread. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`bad = V_T < F` marks the futures with a default. The lenders get `np.minimum(V_T, F)` in each future.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The simulated spread is 1.44%, and the grid gave 1.45%. The recovery rate is a result here and not an assumption. In the hazard rate model of lesson 17.1 you had to put it in.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The last bet">
+
+A firm is worth 60 and owes 70 tomorrow. Its managers can put 30 on a bet that pays back 60 with a chance of 40%, and nothing otherwise. Do the shareholders want this bet? Do the lenders? Is it good for the firm as a whole?
+
+<Hint>
+
+Write down the value of the firm in both cases, and divide it.
+
+</Hint>
+
+<Solution>
+
+Without the bet the shareholders get nothing, and the lenders get 60.
+
+With the bet the firm is worth 90 or 30. If it wins, the lenders get 70 and the shareholders 20. If it loses, the lenders get 30 and the shareholders nothing. On average the shareholders get $0.4 \times 20 = 8$ and the lenders $0.4 \times 70 + 0.6 \times 30 = 46$.
+
+So the firm loses 6 on average, and the shareholders still want the bet. They gain 8, and the lenders pay 14 for it.
+
+A strong answer goes on: this is why lenders ask for limits on what a firm may do, and why the danger is greatest close to a default. Far away from it the shareholders have a lot to lose themselves. It also shows a limit of the model, in which the volatility of the firm does not depend on how close the default is.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Add a sudden end">
+
+Our firm defaults at $T$ if $V_T < F$, with probability $p(T)$. In addition a sudden default comes at the constant rate $h$, independent of $V$. After any default the lenders get the share $R$ of $F$, paid at $T$. Find the credit spread, and show that it goes to $h(1-R)$ as $T \to 0$.
+
+<Hint>
+
+The debt survives if neither of the two happens. Use the bond formula of lesson 17.1, and $p(T)/T \to 0$.
+
+</Hint>
+
+<Solution>
+
+Both must be avoided, and they are independent, so the chance to survive is $G = (1 - p(T))\,e^{-hT}$. From lesson 17.1
+
+$$
+s(T) = -\frac1T\log\bigl[1 - (1-R)(1 - G)\bigr].
+$$
+
+For small $T$ we have $1 - G = p(T) + (1-p(T))(1 - e^{-hT})$. Divided by $T$, the first part goes to zero by the theorem, and the second goes to $h$. So $1 - G = hT$ plus something small compared with $T$. With $-\log(1-x) \approx x$ this gives $s(T) \to (1-R)\,h$.
+
+For $h = 0.5\%$ and $R = 40\%$ that is 30 bp, the number of the second decision in the text. **For short loans the sound firm's own numbers disappear from the answer.** Only the surprise is left.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Shares** are a call on the firm, with the debt as the strike. **Debt** is a safe promise minus a put.
+- **Uncertainty** moves value from lenders to shareholders.
+- **Volatility of the shares** is higher than that of the firm, and it rises when the firm loses value.
+- **Short loans** look safe in this model because its path is continuous and known.
+- **Default on the way** gives more defaults, but no short spreads. Surprises or poor information do.
+
+This lesson builds on 11.5 (what the two numbers in the formula mean) and 17.1 (hazard rates). Next, 17.4 puts many such firms into one pool, with a common factor that moves them all.
+
+<FinishLesson id="17.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

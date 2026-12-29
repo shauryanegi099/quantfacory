@@ -1,0 +1,574 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Somebody blurs a photo until each block shows one single grey. Which grey should it be, so that the blurred photo is as close as possible to the original?
+
+</Question>
+
+<Intuition title="The best you can do with less">
+
+<SceneBySlug slug="one-grey-per-block" />
+
+The blurred photo is all that you know when you cannot tell the squares of one block apart. It is not wrong. It is the best picture that can be painted with that knowledge, and the best grey for each block is the **average** of its squares. ("Best" and "close" are measured by squared errors in this lesson.)
+
+Lesson 2.10 called this a <Term id="conditional-expectation">conditional expectation</Term>: the average over everything that is still possible, given what you know. There it was a recipe for computing. In this lesson you will see what it *is*: the point closest to the truth, among all the points that your information allows.
+
+You know such points from geometry. To get from a place in a field to a straight road by the shortest way, you walk at a right angle to the road. Hold on to that picture. It proves nearly everything in this lesson.
+
+</Intuition>
+
+<RealWorld title="What does a flat cost here?">
+
+A student is about to move and looks at eight flats on a list (made-up rents per month):
+
+| District | Rents | Average |
+|---|---|---:|
+| Centre | 900, 1,100, 1,200, 1,400 | 1,150 |
+| North | 500, 600, 700, 1,000 | 700 |
+| **All** | | **925** |
+
+One of the eight will be offered to them, all equally likely. What should they expect to pay?
+
+Knowing nothing more, the best guess is 925. If they learn the district, the best guess becomes 1,150 or 700. It is still a guess, but a better one. Compare the squared errors, added over the eight flats:
+
+- around 925: **675,000**,
+- around the average of the right district: **270,000**,
+- between the two kinds of guess, $4 \cdot 225^2 + 4 \cdot 225^2$: **405,000**.
+
+And $270{,}000 + 405{,}000 = 675{,}000$. That is not luck, as you will see. Per flat, the typical error falls from 290 to 184.
+
+It changes what they do. With a budget of 1,000 a month and the news "it is in the Centre", they start to look for a second tenant today. With "it is in the North", they do not.
+
+</RealWorld>
+
+<Maths title="A definition by right angles">
+
+We have $(\Omega, \mathcal F, \mathbb P)$ and a smaller sigma-algebra $\mathcal G$, the questions that our information can answer. A guess made from this information must be measurable with respect to $\mathcal G$ (lesson 5.3): the information settles its value.
+
+### With finitely many messages
+
+If the information is one of finitely many messages, it splits $\Omega$ into groups $A_1, \dots, A_m$ with positive probabilities. A guess is then one number $z_i$ for each group. Which numbers are best, if $\mathbb E[X^2]$ is finite?
+
+<Derivation>
+
+<Step>
+
+**Look at one group.** Its part of the average squared error is $\mathbb E[(X - z_i)^2\,\mathbf 1_{A_i}]$, a parabola in $z_i$.
+
+<Why>
+
+The groups do not overlap, so the error is a sum with one term for each group. The number $z_i$ occurs in one term only. We may choose every $z_i$ by itself.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set the slope to zero.**
+
+$$
+-2\,\mathbb E[X\mathbf 1_{A_i}] + 2 z_i\,\mathbb P(A_i) = 0
+$$
+
+<Why>
+
+Multiply out the square. The three terms are $\mathbb E[X^2\mathbf 1_{A_i}]$, $-2z_i\,\mathbb E[X\mathbf 1_{A_i}]$ and $z_i^2\,\mathbb P(A_i)$. The parabola opens upwards, so its flat point is the lowest.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the best number is the average of the group:**
+
+$$
+z_i = \frac{\mathbb E[X\mathbf 1_{A_i}]}{\mathbb P(A_i)}.
+$$
+
+<Why>
+
+This is $\mathbb E[X \mid A_i]$ from lesson 2.10. In the photo it is the grey of block $i$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### In general
+
+Often the information is not a list of messages. If you learn a price exactly and the price has a density, each single price has probability 0, and the formula above divides by zero. Rewrite it without the division: $z_i\,\mathbb P(A_i) = \mathbb E[X\mathbf 1_{A_i}]$. In words: **over every group, the guess has the same average as the truth.** That can be demanded for any information.
+
+<Statement kind="Definition" name="Conditional expectation">
+
+Let $\mathbb E|X| < \infty$. A random variable $Z$ is called the conditional expectation $\mathbb E[X \mid \mathcal G]$ if
+
+1. $Z$ is measurable with respect to $\mathcal G$,
+2. $\mathbb E[Z\,\mathbf 1_A] = \mathbb E[X\,\mathbf 1_A]$ for every event $A$ in $\mathcal G$.
+
+Such a $Z$ always exists, and any two of them are equal almost surely.
+
+</Statement>
+
+We take the existence on trust. (Lesson 5.6 has a theorem that gives it in one line.) That there is only one can be shown quickly. Let $Z$ and $Z'$ both qualify, and let $A$ be the event $Z > Z'$. The information can recognise $A$, so by rule 2 the average of $(Z - Z')\mathbf 1_A$ is 0. But this quantity is never negative, and it is positive on $A$. So $\mathbb P(A) = 0$. The same holds with $Z$ and $Z'$ exchanged.
+
+For the information in a random variable $Y$ we write $\mathbb E[X \mid Y]$. By lesson 5.3 it is a function of $Y$.
+
+### The right angle
+
+From now on let $\mathbb E[X^2] < \infty$, and write $Z = \mathbb E[X \mid \mathcal G]$. Then $\mathbb E[Z^2]$ is finite too, which we use without proof.
+
+<Statement kind="Theorem" name="Best guess">
+
+For every guess $g$ that is measurable with respect to $\mathcal G$ and has $\mathbb E[g^2] < \infty$,
+
+$$
+\begin{aligned}
+\mathbb E[(X - Z)\,g] &= 0, \\
+\mathbb E[(X - g)^2] &= \mathbb E[(X - Z)^2] \\
+&\quad + \mathbb E[(Z - g)^2].
+\end{aligned}
+$$
+
+So $Z$ has the smallest average squared error of all such guesses.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The first line holds when $g$ is an indicator $\mathbf 1_A$.**
+
+<Why>
+
+Then it says $\mathbb E[X\mathbf 1_A] - \mathbb E[Z\mathbf 1_A] = 0$. That is rule 2.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So it holds for every $g$.**
+
+<Why>
+
+Simple functions are sums of indicators with weights, and averages may be added. Any other $g$ is a limit of simple functions (lesson 5.3). That the limit may be taken inside the average is a theorem of lesson 5.4 (dominated convergence). It needs $\mathbb E[X^2]$ and $\mathbb E[g^2]$ to be finite.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split the error in two:** $X - g = (X - Z) + (Z - g)$. Square it and average.
+
+<Why>
+
+The mixed term is $2\,\mathbb E[(X - Z)(Z - g)]$. The information settles both $Z$ and $g$, so it settles $Z - g$. By the first line the mixed term is 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second term is never negative**, and it is 0 only for $g = Z$ almost surely.
+
+<Why>
+
+It is the average of a square.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now read this as geometry. Treat a random variable as an arrow, with squared length $\mathbb E[X^2]$. Call two of them <Term id="orthogonal">orthogonal</Term> if the average of their product is 0. All guesses that your information allows form a flat set, like a plane. The first line says that the error $X - Z$ stands at a right angle to this plane. The second statement is Pythagoras. So $Z$ is the foot of the perpendicular from $X$: a <Term id="projection">projection</Term>.
+
+### What you can now read off the picture
+
+| Rule | In words |
+|---|---|
+| $\mathbb E[X \mid \mathcal G] = X$ if $\mathcal G$ settles $X$ | A point of the plane is its own foot |
+| $\mathbb E[X \mid \mathcal G] = \mathbb E[X]$ if $X$ is independent of $\mathcal G$ | Useless news leaves the plain average |
+| $\mathbb E[gX \mid \mathcal G] = g\,\mathbb E[X \mid \mathcal G]$ if $\mathcal G$ settles $g$ | What is known comes out |
+| $\mathbb E[\mathbb E[X\mid\mathcal H]\mid\mathcal G] = \mathbb E[X \mid \mathcal G]$ if $\mathcal G \subseteq \mathcal H$ | Small information wins |
+
+The last row is the <Term id="tower-property">tower property</Term>. If a line lies in a plane, you can drop a perpendicular to the plane first and then go to the line, or go to the line at once. You arrive at the same foot. (All four rules hold almost surely. They need only that $\mathbb E|X|$ is finite, and the third that $\mathbb E|gX|$ is finite too. The proof is a check of rules 1 and 2.)
+
+</Maths>
+
+<Animation title="Three futures, one point">
+
+With three equally likely futures, a payoff is three numbers, and three numbers are a point in space. If your news cannot tell future 2 from future 3, your answers have the same number in both. They form a plane.
+
+<SceneBySlug slug="foot-on-the-plane" />
+
+With no information at all, only answers with three equal numbers are allowed. They form the dashed line, and the foot on this line is the plain average.
+
+A real problem has more than three futures, so nobody can draw it. The right angles are the same.
+
+</Animation>
+
+<QuantUse title="Every price is a best guess">
+
+**Someone who prices options** needs values at later times: what will this option be worth in half a year, if the price is then $s$? Under the risk-neutral probability $\mathbb Q$ the answer is a conditional expectation of the discounted payoff,
+
+$$
+V(S_u) = \mathbb E_{\mathbb Q}\bigl[e^{-r(T-u)}(S_T - K)^+ \mid S_u\bigr].
+$$
+
+A simulation gives single futures, and these are nearly pure noise. But the value is the *projection* of the payoffs onto the functions of $S_u$. So you can find it by a regression.
+
+<SceneBySlug slug="price-from-noise" />
+
+This idea prices options that may be used early, because on every date the owner has to compare "use it now" with "the best guess if I wait" (lesson 15.5).
+
+**Someone who builds forecasts** meets the same theorem from the other side. A regression, a tree or a neural network that is trained on squared errors looks for the function of its inputs that is closest to the target. With enough data and freedom that function is $\mathbb E[X \mid \text{inputs}]$. So the inputs set the limit: on new data no clever method gets, on average, below the squared error that they leave open.
+
+<InYourPapers>
+
+If the explanatory variables of a regression are only indicators of groups, what is its fitted value in each group? What does that tell you about a comparison of two kinds of days? And is the squared error the right distance for the question you ask, or would a few extreme days decide the answer?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A forecast is not a best guess">
+
+<Compare title="The analyst says +4%">
+
+<Without>
+
+"The forecast is a rise of 4%, and trading costs 1.5%. That leaves 2.5%. Buy."
+
+</Without>
+
+<With>
+
+"True moves have a variance of 1, and the analyst's errors a variance of 3. Both are bell-shaped around zero and independent of each other. So of what we hear only $\frac{1}{1+3}$ is signal, and the best guess given a forecast of 4% is 1%. That does not cover the costs. No trade."
+
+</With>
+
+</Compare>
+
+<Compare title="An offer of 12 for the option">
+
+<Without>
+
+"The price is 110 and the strike is 100. If the price stays where it is, the option pays 10. Somebody offers 12. Sell."
+
+</Without>
+
+<With>
+
+"The best guess is not the payoff in one future, even the most ordinary one. Averaged over all futures from here, under $\mathbb Q$ and discounted, the option is worth 14.08. Decline."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a value in the future, from noise">
+
+<ModelStep step="modelling">
+
+<Look at="price-from-noise" step={0} />
+
+We are modelling what a call will be worth in half a year, for each price at that time. The decision: at which offers should its owner sell then?
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price at that time holds all the information that matters. In a model with constant volatility this is exact.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The value is close to a polynomial of the price. In the middle that works well, at the edges less so.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Volatility is constant and known. After a fall it is usually higher.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+We project the payoffs $Y$ onto all functions that can be built from a few <Term id="basis-functions">basis functions</Term> $\varphi_0, \dots, \varphi_5$ of the price $S_u$:
+
+$$
+\begin{aligned}
+Z &= \sum_j \beta_j\,\varphi_j(S_u), \\
+\beta &= \arg\min_b\; \mathbb E\Bigl[\bigl(Y - \textstyle\sum_j b_j\varphi_j(S_u)\bigr)^2\Bigr].
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_u$ | Price after half a year | money | simulated under $\mathbb Q$ |
+| $Y$ | Payoff at the end, discounted by half a year | money | simulated |
+| $\varphi_j$ | The power $j$ of the rescaled price | none | $j = 0, \dots, 5$ |
+| $\beta_j$ | Weight of $\varphi_j$ | money | computed |
+| $r$, $\sigma$ | Rate, volatility | per year | 0.05, 0.20 |
+
+The average is taken over the simulated futures. This set of answers is smaller than "all functions of $S_u$". So we get the point of the smaller set that is closest to the true value function.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} Z &= \htmlData{term=sum}{\sum_j \beta_j}\;\htmlData{term=basis}{\varphi_j(S_u)} \\ \beta &= \htmlData{term=least}{\arg\min_b\, \mathbb E\bigl[(Y - \textstyle\sum_j b_j\varphi_j)^2\bigr]} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'basis', label: 'Basis functions of the price' },
+    { id: 'least', label: 'Closest point' },
+    { id: 'sum', label: 'The best guess for each future' },
+  ]}
+  lines={[
+    { code: 'B = basis(S_half)', term: 'basis' },
+    { code: 'beta, *_ = np.linalg.lstsq(B, payoff, rcond=None)', term: 'least' },
+    { code: 'guess = B @ beta', term: 'sum' },
+  ]}
+/>
+
+Each row of `B` is one simulated future, and each column is one basis function. `np.linalg.lstsq` finds the weights with the smallest sum of squared errors.
+
+<PythonCell cell={cells.curve} />
+
+The price in half a year explains only 43% of the variance of the payoff. The curve is good all the same. It is the best guess, and the other 57% is what nobody can know at that time.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+All the geometry shows up in numbers: the right angle, Pythagoras, and the tower property. At 80 the projection says 0.25 and the exact value is 0.46. Few futures pass there.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve, cells.check]} />
+
+Two mistakes pull in opposite directions. With a straight line, the set of allowed answers is too poor, and more futures do not help. With power 9 and 300 futures the set is too rich: the curve chases the noise. With 300 futures a power of 2 or 3 is best, and with 30,000 a power of 5.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a problem where nobody tells us the right curve. The data is <strong>synthetic</strong>: a signal each day and the return of the next day. The true best guess rises with the signal and then levels off.
+
+<PythonCell cell={cells.fit} before={[cells.curve, cells.check, cells.sensitivity]} />
+
+At a signal of 2 the line promises 0.40%, the averages of groups say 0.26%, and the truth is 0.30%. Suppose a trade costs 0.35%. Then the line tells you to trade on the strongest days, and you lose money on average on each of them. Notice also the last column: judged by the returns, both guesses look equally good (1.510). The noise hides the difference.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the value near today's price**, where thousands of futures pass. At 110 the option is worth 14.1, so an offer of 12 is too low.
+
+**Do not trust the edges.** There a polynomial goes wherever the noise pushes it.
+
+**What I would do differently because of this:** plot the averages of groups next to every regression line before using it, and ask which set of answers the method was allowed to choose from.
+
+<SaveModel id="5.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.5 Conditional expectation as a best guess" file="5-5-conditional-expectation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Best, but in which sense?">
+
+**Best for squared errors only.** If you pay for the plain distance and not for its square, the best guess is the median. If being too low costs more than being too high, it is a higher quantile. For the four flats in the Centre the average is 1,150. But a student who loses the flat whenever they offer too little should not offer the average.
+
+<Look at="one-grey-per-block" step={0}>
+
+**Best guesses are too smooth.** The blurred photo never has more contrast than the original. The variance of $\mathbb E[X \mid \mathcal G]$ is at most that of $X$. In the Python example the best guesses keep 43% of the variance, so only 66% of the spread. Put them into a risk report in place of the outcomes, and the risk looks a third smaller than it is.
+
+</Look>
+
+**No finite variance.** The definition needs only $\mathbb E|X| < \infty$. But if $\mathbb E[X^2]$ is infinite, it can happen that every guess has an infinite squared error. Then "closest" loses its meaning. The conditional expectation still exists, through rules 1 and 2.
+
+**One single point.** $\mathbb E[X \mid Y]$ is fixed only up to events of probability 0. If $Y$ is a continuous price, the value of the function at exactly $y = 110$ could be changed without breaking any rule. It gets its meaning from its neighbours, for example because the function is continuous. Without that, "given that the price is exactly 110" is not a well-posed question.
+
+**Best under which probability?** Under $\mathbb P$ the best guess is a forecast. Under $\mathbb Q$, and discounted, it is a price. Same payoff, same information, other weights, and another foot. The next lesson is about these weights.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Odd or even">
+
+You throw a fair die and are told only whether the number $X$ is odd or even. (a) What is the best guess $Z$ in each case? (b) Compute the average squared error of $Z$. (c) Check Pythagoras with the variance of $X$, which is $\frac{35}{12}$.
+
+<Hint>
+
+The groups are 1, 3, 5 and 2, 4, 6. For (c) you need the variance of $Z$ too.
+
+</Hint>
+
+<Solution>
+
+(a) 3 for odd, 4 for even.
+
+(b) In the odd group the squared errors are 4, 0, 4, and in the even group too. The average is $\frac{16}{6} = \frac83$.
+
+(c) $Z$ is 3 or 4 with equal chances, so its variance is $\frac14$. And $\frac83 + \frac14 = \frac{32}{12} + \frac{3}{12} = \frac{35}{12}$.
+
+The message explains less than a tenth of the variance.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The square of a walk">
+
+A fair coin moves $S$ up or down by 1 each day, starting at 0. The information after day $n$ is $\mathcal F_n$, all moves so far. Compute $\mathbb E[S_3^2 \mid \mathcal F_2]$. Then find $\mathbb E[S_3^2 \mid \mathcal F_1]$ in one more line.
+
+<Hint>
+
+Write $S_3 = S_2 + M$ with the next move $M$. What is known comes out, and what is independent is averaged. For the second part use the tower property.
+
+</Hint>
+
+<Solution>
+
+$S_3^2 = S_2^2 + 2S_2M + M^2$. The information settles $S_2$. The move $M$ is independent of it, with average 0, and $M^2 = 1$. So $\mathbb E[S_3^2 \mid \mathcal F_2] = S_2^2 + 1$.
+
+By the tower property, $\mathbb E[S_3^2 \mid \mathcal F_1] = \mathbb E[S_2^2 + 1 \mid \mathcal F_1] = S_1^2 + 2$.
+
+The square grows by 1 a day on average, whatever has happened. So $S_n^2 - n$ is a fair game (lesson 4.6).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `best_guess(message, x, p)` for finitely many outcomes. Outcome $i$ has probability `p[i]` and value `x[i]`, and in it you receive `message[i]`. Give back the best guess in every outcome. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.guess} />
+
+<Hint>
+
+For each message, `message == m` marks the group. Inside it, take the average weighted by `p` and divide by the probability of the group. Write the result into all outcomes of the group.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.guess.solution} />
+
+The result has as many entries as there are outcomes, because a conditional expectation is a random variable. It is constant on each group.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Told only the larger one">
+
+$X$ and $Y$ are independent random numbers between 0 and 1, all values equally likely. Somebody tells you the larger of the two, $M = \max(X, Y)$. What is your best guess for $X$? How do you check it?
+
+<Hint>
+
+How likely is it that $X$ is itself the larger one? And if it is not, what do you know about $X$?
+
+</Hint>
+
+<Solution>
+
+By symmetry $X$ is the larger one with probability $\frac12$, whatever $M$ is. Then $X = M$. Otherwise $X$ is somewhere between 0 and $M$, all values equally likely, with average $\frac M2$. So
+
+$$
+\mathbb E[X \mid M] = \tfrac12 M + \tfrac12 \cdot \tfrac M2 = \tfrac34 M.
+$$
+
+Check with the tower property. The larger of two such numbers averages $\frac23$, and $\frac34 \cdot \frac23 = \frac12 = \mathbb E[X]$.
+
+A strong answer says that the result is a random variable, a function of $M$. It checks the average without being asked. It also notices that $\mathbb E[Y \mid M]$ is the same, and that the two guesses add up to $\frac32 M$, as they must: $X + Y$ is $M$ plus the smaller number, and that one averages $\frac M2$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two desks that agree on average">
+
+Two desks have different models for the same option. Their values are the random variables $X$ and $Y$, both with finite variance. Desk 2 finds that, given its own value, the best guess of the other is its own value: $\mathbb E[X \mid Y] = Y$. Desk 1 finds the same: $\mathbb E[Y \mid X] = X$. Show that then $X = Y$ almost surely. Explain it with the picture as well.
+
+<Hint>
+
+Compute $\mathbb E[(X - Y)^2]$. For $\mathbb E[XY]$, condition once on $Y$ and once on $X$.
+
+</Hint>
+
+<Solution>
+
+By the tower property and "what is known comes out",
+
+$$
+\begin{aligned}
+\mathbb E[XY] &= \mathbb E\bigl[Y\,\mathbb E[X \mid Y]\bigr] = \mathbb E[Y^2], \\
+\mathbb E[XY] &= \mathbb E\bigl[X\,\mathbb E[Y \mid X]\bigr] = \mathbb E[X^2].
+\end{aligned}
+$$
+
+So $\mathbb E[(X-Y)^2] = \mathbb E[X^2] - 2\,\mathbb E[XY] + \mathbb E[Y^2] = 0$. A square with average 0 is 0 almost surely.
+
+In the picture: $Y$ is the foot of a perpendicular from $X$, so the arrow $Y$ is at most as long as $X$, and shorter unless they are equal. By the other condition $X$ is at most as long as $Y$. So the lengths are equal, and the perpendicular has length 0.
+
+The lesson for the desks: if their values differ at all, at least one of them should move when it learns the other's value.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Conditional expectation** is the average of each group of outcomes that you cannot tell apart. It is a random variable, settled by the information.
+- **In general** it is defined by two rules: the information settles it, and it has the same average as $X$ over every event of the information.
+- **It is the best guess:** the foot of the perpendicular from $X$ to the set of allowed answers. The error is orthogonal to everything you know.
+- **Tower property:** projecting twice, onto a plane and then onto a line in it, is projecting once.
+- **Best** means smallest squared error. Best guesses are smoother than reality, so do not use them as scenarios.
+
+This lesson builds on 5.3 (measurable, integral) and 2.10 (the recipe). Lesson 5.6 changes the weights in these averages, and 5.7 lets the information grow with time. Module 7 needs every rule in the table above.
+
+<FinishLesson id="5.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

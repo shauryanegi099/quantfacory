@@ -1,0 +1,668 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two balloons rise side by side in the same wind. Each also catches small gusts of its own. After an hour, are they still close together?
+
+</Question>
+
+<Intuition title="A direction, a size, and a companion">
+
+A path in the real world needs three things that plain Brownian motion does not have.
+
+**A direction.** Prices of shares have risen over the long run. So we add a steady slope, the <Term id="drift">drift</Term>.
+
+**A size.** One share moves by 1% on an ordinary day and another by 4%. So we multiply the random part by a number, the <Term id="volatility">volatility</Term>.
+
+**A companion.** Shares of two banks tend to rise on the same days. So we link the moves of one path to the moves of another.
+
+The first two cost one line of algebra. But they hide a fact that surprises nearly everybody. Make your guess.
+
+<SceneBySlug slug="drift-against-chance" />
+
+The average grows like the time, and the swing like the root of the time. Over a day the swing is everything. Over a lifetime the average is. In between lie decades in which you cannot tell a good investment from luck.
+
+</Intuition>
+
+<RealWorld title="Two balloons in the wind">
+
+A steady breeze carries both balloons east at 3 metres a minute. On top of it come irregular pushes, with a typical size of 10 metres in one minute.
+
+Take the first balloon. After one minute it is at 3 metres, give or take 10. The breeze can hardly be seen. After 100 minutes it is at 300 metres, give or take $10\sqrt{100} = 100$. Now the breeze can be seen by anyone. The two are equal when $3t = 10\sqrt t$, after 11 minutes.
+
+The second balloon feels 0.6 of every push that the first one gets. To this come gusts of its own, at 0.8 of their full strength. Here are four minutes in metres, without the breeze.
+
+| Minute | Push 1 | Fresh gust | Push 2 | Place 1 | Place 2 |
+|---|---:|---:|---:|---:|---:|
+| 1 | +10 | −5 | 6 − 4 = +2 | 10 | 2 |
+| 2 | −5 | +10 | −3 + 8 = +5 | 5 | 7 |
+| 3 | +5 | +5 | 3 + 4 = +7 | 10 | 14 |
+| 4 | −10 | 0 | −6 + 0 = −6 | 0 | 8 |
+
+In three of the four minutes both are pushed the same way. Why 0.6 and 0.8? Because $0.6^2 + 0.8^2 = 1$. The second balloon is to be pushed about as strongly as the first, only not by the same pushes.
+
+And yet they are 8 metres apart. **Being pushed alike is not being tied together.**
+
+</RealWorld>
+
+<Maths title="Drift, scaling, and one factor for the link">
+
+### Drift and volatility
+
+<Statement kind="Definition" name="Brownian motion with drift">
+
+Let $B$ be a <Term id="brownian-motion">Brownian motion</Term>. For numbers $X_0$, $\mu$ and $\sigma > 0$ let
+
+$$
+X_t = X_0 + \mu t + \sigma B_t .
+$$
+
+$\mu$ is the drift per unit of time. $\sigma$ is the volatility: the standard deviation of the random part after one unit of time.
+
+</Statement>
+
+Everything follows from the four lines of lesson 6.2. The paths are continuous. Moves over separate stretches are independent. And
+
+$$
+X_t - X_s \sim \mathcal N\bigl(\mu(t-s),\; \sigma^2(t-s)\bigr).
+$$
+
+The fair game inside is $X_t - \mu t$, a martingale (lesson 6.5). $X$ itself is a martingale only if $\mu = 0$.
+
+Is this one model among many? In one sense it is the only one.
+
+<Statement kind="Theorem" name="Nothing else is possible">
+
+Let $X$ have continuous paths, and let its moves over separate stretches be independent, with a distribution that depends only on the length of the stretch. Then $X_t = X_0 + \mu t + \sigma B_t$ for some $\mu$ and some $\sigma \ge 0$.
+
+</Statement>
+
+We take this on trust. So whoever wants something else must give up one of the three conditions. Jumps give up the first (lesson 8.8). A volatility that follows a fixed calendar gives up the last, and one that changes at random gives up the second.
+
+### A new unit of time
+
+What are 5% drift and 20% volatility a year on a single day? Let one new unit be $c$ old ones.
+
+$$
+\begin{aligned}
+X_{ct} - X_0 &= \mu c\,t + \sigma B_{ct} \\
+&= (\mu c)\,t + (\sigma\sqrt c)\,W_t .
+\end{aligned}
+$$
+
+Here $W_t = B_{ct}/\sqrt c$ is a Brownian motion again, by the <Term id="self-similar">self-similarity</Term> of lesson 6.3. So **the drift is multiplied by $c$ and the volatility by $\sqrt c$.** For one of 252 trading days that is 0.02% and 1.26%. On one day the swing is about 63 times the drift.
+
+This is why the drift matters so little for a trader who holds for a day, and so much for a pension.
+
+### The drift hides from you
+
+You watch a path from 0 to $T$ and want to know $\mu$. Cut the time into $n$ steps of length $h = T/n$ and take the average move per unit of time:
+
+$$
+\hat\mu = \frac1{nh}\sum_{i=1}^{n} \Delta X_i = \frac{X_T - X_0}{T} .
+$$
+
+The moves in between have cancelled. Only the first and the last value are left. So $\hat\mu$ is normal with mean $\mu$ and
+
+$$
+\operatorname{sd}(\hat\mu) = \frac{\sigma\sqrt T}{T} = \frac{\sigma}{\sqrt T} .
+$$
+
+There is no $n$ in it. Looking every second instead of every month does not help at all. With a volatility of 16% and five years of data, the drift is known to ±14 points a year (95%). For $\sigma$ it is the other way round: more looks make it more exact (lesson 6.4).
+
+### Two linked paths
+
+<Statement kind="Definition" name="Correlated Brownian motions">
+
+$B_1$ and $B_2$ are <Term id="correlated-brownian-motions">Brownian motions with correlation $\rho$</Term> if each of them is a Brownian motion, and for all $s < t$ the pair of moves from $s$ to $t$
+
+- is independent of everything both paths did up to $s$,
+- is jointly normal, with covariance $\rho\,(t-s)$.
+
+</Statement>
+
+"Jointly normal" is needed. Two normal numbers can be linked in stranger ways (lesson 2.9), and problem 5 shows a strange pair of paths.
+
+<Statement kind="Theorem" name="Built from the Cholesky factor">
+
+Let $B_1$ and $Z$ be independent Brownian motions and $-1 \le \rho \le 1$. Then
+
+$$
+B_2 = \rho\,B_1 + \sqrt{1-\rho^2}\,Z
+$$
+
+is a Brownian motion, and $B_1$, $B_2$ have correlation $\rho$. In particular, over a step of length $h$,
+
+$$
+\mathbb E[\Delta B_1\,\Delta B_2] = \rho\,h .
+$$
+
+</Statement>
+
+The two rows $(1, 0)$ and $(\rho, \sqrt{1-\rho^2})$ are the <Term id="cholesky">Cholesky factor</Term> of the correlation table, from lesson 0.7. There it mixed two numbers. Now it mixes two whole paths, move by move.
+
+<Derivation>
+
+<Step>
+
+**Start and continuity.** $B_2$ starts at 0 and has continuous paths.
+
+<Why>
+
+It is a sum of two continuous paths that start at 0, each multiplied by a fixed number.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Independent moves.** The pair of moves after $s$ is independent of both paths up to $s$.
+
+<Why>
+
+The moves of $B_1$ and of $Z$ after $s$ are independent of everything before, and the pair is computed from them.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The right size.** The move of $B_2$ over a stretch of length $h$ is normal with mean 0 and variance
+
+$$
+\rho^2 h + (1-\rho^2)\,h = h .
+$$
+
+<Why>
+
+Sums of independent normals are normal, and their variances add up. This is where the square root is needed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The link.** The pair is jointly normal, and
+
+$$
+\begin{aligned}
+\mathbb E[\Delta B_1\,\Delta B_2] &= \rho\,\mathbb E[(\Delta B_1)^2] \\
+&\quad + \sqrt{1-\rho^2}\;\mathbb E[\Delta B_1\,\Delta Z] \\
+&= \rho\,h + 0 .
+\end{aligned}
+$$
+
+<Why>
+
+Every weighted sum of the two moves is a weighted sum of $\Delta B_1$ and $\Delta Z$, so it is normal. $\Delta B_1$ and $\Delta Z$ are independent with mean 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+It also works backwards. If $B_1$ and $B_2$ have correlation $\rho$ with $\rho^2 < 1$, then $Z = (B_2 - \rho B_1)/\sqrt{1-\rho^2}$ is a Brownian motion that is independent of $B_1$. So the recipe gives *every* such pair. (For $\rho = \pm1$, $B_2$ is $\pm B_1$.) Lesson 7.5 takes the recipe as its definition, and that is the same thing.
+
+### What the products add up to
+
+<Statement kind="Theorem" name="Products of small moves">
+
+Let $B_1$ and $B_2$ have correlation $\rho$. Cut $[0,T]$ into $n$ equal steps. When $n \to \infty$, in mean square
+
+$$
+\sum \Delta B_1\,\Delta B_2 \;\to\; \rho\,T .
+$$
+
+</Statement>
+
+The limit is called the <Term id="covariation">covariation</Term>. It is not an average over many paths. It can be read from one path.
+
+<Derivation>
+
+<Step>
+
+**Write a product with squares:**
+
+$$
+\begin{aligned}
+2\,\Delta B_1\,\Delta B_2 = {}& (\Delta B_1)^2 + (\Delta B_2)^2 \\
+&- (\Delta B_1 - \Delta B_2)^2 .
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out the last square.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The difference is a Brownian motion too,** with volatility $\sqrt{2(1-\rho)}$.
+
+<Why>
+
+$\Delta B_1 - \Delta B_2$ is normal with variance $h + h - 2\rho h$, and independent from step to step.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up the squares.** The three sums tend to $T$, $T$ and $2(1-\rho)\,T$. So the products add up to
+
+$$
+\tfrac12\bigl(T + T - 2(1-\rho)\,T\bigr) = \rho\,T .
+$$
+
+<Why>
+
+This is the <Term id="quadratic-variation">quadratic variation</Term> of lesson 6.4, used three times: the squared moves of $\sigma B$ add up to $\sigma^2T$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Lesson 7.5 writes this as $dB_1\,dB_2 = \rho\,dt$ and builds the product rule on it.
+
+### More than two
+
+Let $R$ be the table of all correlations and $R = LL^\top$. Take independent Brownian motions $W_1, \dots, W_k$. Then the rows of $B = L\,W$ are Brownian motions with the correlations in $R$. The table must be possible: no negative eigenvalue (lesson 0.7).
+
+Give path $i$ its own drift and volatility, $X_i(t) = \mu_i t + \sigma_i B_i(t)$. Then any mix with fixed amounts $w$ is one single Brownian motion with drift:
+
+$$
+\sum_i w_i X_i(t) \sim \mathcal N\bigl(w^\top\!\mu\;t,\;\; w^\top\Sigma\,w\;t\bigr),
+$$
+
+where $\Sigma$ holds the yearly covariances $\rho_{ij}\sigma_i\sigma_j$. A thousand linked shares in a fixed mix have one drift and one volatility.
+
+</Maths>
+
+<Animation title="One factor, two pictures">
+
+The same draws, twice: as a cloud of daily moves, and as two paths. Turn up the correlation and watch both.
+
+<SceneBySlug slug="cloud-and-paths" />
+
+The cloud shows the link at a glance. The paths do not. At 0.7 they often go their own ways for months. If you look at a chart of two prices and say "these belong together", you are judging the wrong picture. **Correlation lives in the moves.**
+
+</Animation>
+
+<QuantUse title="Long one, short the other">
+
+**A trader in pairs** buys 100,000 of share A and sells 100,000 of share B from the same industry. What remains is the <Term id="gap-of-two-prices">gap</Term> between the two. Let gains add up without compounding, with real-world probabilities. A has a volatility of 20% a year and B of 25%, and their correlation is 0.8. Then the gap is a Brownian motion with drift, and its yearly variance is
+
+$$
+\begin{aligned}
+&0.20^2 + 0.25^2 - 2 \times 0.8 \times 0.20 \times 0.25 \\
+&= 0.0400 + 0.0625 - 0.0800 = 0.0225 .
+\end{aligned}
+$$
+
+The volatility of the gap is 15%. That is three quarters of A alone, with a correlation that sounds high.
+
+Now the gap has widened to 10%. Is that a chance? Many people think that a high correlation will pull the prices back together.
+
+<SceneBySlug slug="not-a-leash" />
+
+In this model it will not. The next move of the gap has nothing to do with where the gap is. If there is a pull, it comes from something else, for example from a right to swap one asset for the other. It has to be shown with data on the *gap*. Lesson 3.10 calls it cointegration, and 8.3 builds the model.
+
+**Someone who prices options** meets the other half of the lesson. Lesson 8.2 puts the drift and the volatility into the exponent, so that a price cannot fall below zero. Lesson 13.6 prices claims on several shares with the recipe above.
+
+<InYourPapers>
+
+Which of your questions is about a drift, and which about a volatility or about the size of moves? For each, how many years before and after a date would the error formula $\sigma/\sqrt T$ ask for? And when you compare the moves of two series, were both numbers taken at the same moment of the day?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Judge a drift by its years, and a pair by its gap">
+
+<Compare title="A fund with five good years">
+
+<Without>
+
+"This fund earned 8% a year more than its index, with a volatility of 16% against it. We have 1,260 daily returns, a lot of data. The manager has skill. Invest."
+
+</Without>
+
+<With>
+
+"For the drift, the data are five years and not 1,260 days. The error is $16/\sqrt5 = 7.2$, so the range is −6% to +22%. We would need 15 years at this rate. Skill is possible, luck too. Decide by the fees and by how the manager works, and not by the 8%."
+
+</With>
+
+</Compare>
+
+<Compare title="The gap has widened">
+
+<Without>
+
+"The two shares have a correlation of 0.8. The gap is at 10%, so it has to come back. Double the position."
+
+</Without>
+
+<With>
+
+"The correlation says nothing about the gap. At 15% a year, a gap of 10% is an ordinary year. If nothing pulls it back, doubling doubles a fair bet: a swing of 30,000 a year instead of 15,000. First show me that old gaps closed faster than chance."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the gap between two linked prices">
+
+<ModelStep step="modelling">
+
+<Look at="not-a-leash" step={2} />
+
+We are modelling a position that is long one share and short another. The decision is how large it may be, and for how long, if a loss of 25,000 is the most we can bear.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Gains are added and not compounded. Over months the difference is small. Over many years it is not, and lesson 8.2 repairs it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatilities and the correlation are constant. Correlations move, and they can move just when you need them.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The moves are jointly normal. Calm and wild days come in clusters (lesson 3.11). If the wild days of two shares are the same days, they fall together more often than this model says, with the same correlation. The numbers are in "Where the link fails".
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+B_2 &= \rho\,B_1 + \sqrt{1-\rho^2}\,Z \\
+D_t &= (\mu_A - \mu_B)\,t \\
+&\quad + \sigma_A B_1(t) - \sigma_B B_2(t) \\
+\sigma_D^2 &= \sigma_A^2 + \sigma_B^2 - 2\rho\,\sigma_A\sigma_B
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\mu_A, \mu_B$ | Drift of each share | per year | 7%, 6% |
+| $\sigma_A, \sigma_B$ | Volatility of each share | per root of a year | 20%, 25% |
+| $\rho$ | Correlation of the moves | none | 0.8 |
+| $B_1, Z$ | Independent Brownian motions | root of years | random |
+| $D_t$ | Gap: gain of A minus gain of B | per unit of money | random |
+| $\sigma_D$ | Volatility of the gap | per root of a year | 15% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`X(t) = \htmlData{term=drift}{\mu\,t} + \htmlData{term=vol}{\sigma}\;\htmlData{term=factor}{L}\,\htmlData{term=luck}{W(t)}`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Drift' },
+    { id: 'vol', label: 'Volatility' },
+    { id: 'factor', label: 'Cholesky factor' },
+    { id: 'luck', label: 'Independent Brownian motions' },
+  ]}
+  lines={[
+    { code: 'L = np.linalg.cholesky(corr)', term: 'factor' },
+    { code: 'dW = np.sqrt(dt) * Z', term: 'luck' },
+    { code: 'dB = dW @ L.T', term: 'factor' },
+    { code: 'noise = vol * dB', term: 'vol' },
+    { code: 'moves = mu * dt + noise', term: 'drift' },
+    { code: 'X = np.cumsum(moves, axis=1)', term: 'luck' },
+  ]}
+/>
+
+In the array `Z` the two shares stand side by side in the last column index, so the factor is applied from the right, as `L.T`.
+
+<PythonCell cell={cells.pair} />
+
+The swing doubles from one year to four, and the average is four times as large. After one year, 1 case in 20 loses more than about 23,600. The limit of 25,000 allows this position for a year, and not for four.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Take drift and volatility out again, and test what is left. Are these two Brownian motions, linked at 0.8 and not linked across time?
+
+<PythonCell cell={cells.check} before={[cells.pair]} />
+
+The last lines need no average over paths. Along one single path the products of the moves add up to 0.801 with a million steps, and theory says 0.8. With 12 steps the same path gives 1.017.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.pair]} />
+
+**The volatility of the wilder share, the correlation and the time matter most.** A higher drift does not change the swing at all. It moves the loss by 5,000, and that is the number we know least about: from ten years of data, A's drift is known to about ±12 points.
+
+Selling only 64,000 of B gives the narrowest result, 12%. That is the <Term id="hedge-ratio">hedge ratio</Term> of lesson 2.9, and it now holds at every moment of the path. In the chart, equal amounts are *worse* than A alone if the correlation is below 0.625.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> data for two pairs. In pair 1 nothing holds the gap. In pair 2 the gap loses half of its size in 20 days. Can the correlation tell them apart?
+
+<PythonCell cell={cells.fit} before={[cells.pair]} />
+
+- The correlation of the daily moves is 0.80 in both. It sees no difference.
+- The chart does. In pair 1 the typical change of the gap follows the root of the time, up to 14.7% after a year. In pair 2 it stops growing near 5%.
+- What we cannot see: whether the pull will last. And the right end of the chart is less certain than it looks. Ten years contain only ten separate years.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the size of the swings over days and weeks, if the volatilities and the correlation were measured recently.
+
+**Do not trust** a drift from a few years of data. And do not trust the words "these two always come back" when the evidence is a correlation.
+
+**What I would do differently because of this:** before I trade a pair, I plot the typical change of the gap against the time between two looks. If it grows like the root, there is nothing to wait for.
+
+<SaveModel id="6.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.8 Drift, scaling and correlated Brownian motions" file="6-8-drift-correlation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the link fails">
+
+<Look at="cloud-and-paths" step={0}>
+
+**One correlation, two kinds of bad day.** Suppose share 1 falls by more than 3 daily swings. In a jointly normal pair with a correlation of 0.7, share 2 does so too in 17% of the cases. Now change one thing in the model: on one day in twenty, picked at random, both moves are three times as large. The correlation is still 0.7, but the 17% become 48%. So a correlation does not tell you how often two shares crash together. That has to be measured in the tails (lesson 3.13).
+
+</Look>
+
+**The clocks differ.** One price is from 16:00 and the other from 12:00 the same day. In a market that moves evenly around the clock, two such daily moves share only 20 of their 24 hours. A true correlation of 0.8 is then measured as 0.67. It looks like a loose link, and it is a loose clock.
+
+**One drift for all times.** The formula for $\hat\mu$ is an average over the whole record. If the drift changed halfway, the average describes neither half, and you cannot see the change in the data either.
+
+**A table that is not possible.** Correlations that were set by hand, or measured over different years, may have a negative eigenvalue. Then there is no factor $L$ and no such set of paths (lesson 0.7).
+
+**Paths that cannot go below zero.** $X_0 + \mu t + \sigma B_t$ becomes negative sooner or later with a positive chance. For the gap that is right. For a price it is not, and lesson 8.2 changes the model.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The first balloon">
+
+A balloon is carried east by 3 metres a minute. The random part has a standard deviation of 10 metres after one minute. (a) Where is it after 25 minutes, with 95% probability? (b) How likely is it to be west of its start by then? (c) What are the drift and the volatility per hour?
+
+<Hint>
+
+After $t$ minutes the position is normal with mean $3t$ and standard deviation $10\sqrt t$.
+
+</Hint>
+
+<Solution>
+
+(a) The mean is 75 and the standard deviation 50. So between $75 - 98 = -23$ and $75 + 98 = 173$ metres.
+
+(b) 0 is 1.5 standard deviations below the mean. The chance is 6.7%.
+
+(c) $c = 60$. The drift is 180 metres per hour, and the volatility $10\sqrt{60} = 77$ metres per root of an hour.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A pair with a negative link">
+
+$B_1$ and $Z$ are independent Brownian motions. (a) Build $B_2$ with a correlation of $-0.6$ to $B_1$. (b) What is the distribution of $B_1(4) + B_2(4)$? (c) What is the covariance of $B_1(2)$ and $B_2(5)$?
+
+<Hint>
+
+For (c), write $B_2(5)$ as $B_2(2)$ plus a later move. Which part has something to do with $B_1(2)$?
+
+</Hint>
+
+<Solution>
+
+(a) $B_2 = -0.6\,B_1 + 0.8\,Z$.
+
+(b) Normal with mean 0. The variance is $4 + 4 + 2 \times (-0.6) \times 4 = 3.2$, so the standard deviation is 1.79. For independent paths it would be 2.83.
+
+(c) The move of $B_2$ from 2 to 5 is independent of both paths up to 2. What is left is $\operatorname{Cov}(B_1(2), B_2(2)) = -0.6 \times 2 = -1.2$. In general the covariance is $\rho\,\min(s,t)$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `linked_paths(Z, corr, drift, vol, dt)`. It turns independent draws for $k$ paths and $n$ steps into $k$ linked paths, each with its own drift and volatility.
+
+<PythonCell cell={cells.many} />
+
+<Hint>
+
+First the factor: `L @ Z` links the rows. Then the size of a step: multiply by `np.sqrt(dt)`. Add up along `axis=1` and put a column of zeros in front. Drift and volatility come last, row by row.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.many.solution} />
+
+The volatility must be multiplied row by row, so it needs the shape $(k, 1)$. Note that `corr` is a table of correlations. If you put covariances in, leave `vol` out.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. How often do they agree?">
+
+Two Brownian motions have correlation $\rho$. What is the probability that both rise over the same stretch, or both fall? Compute it for $\rho = 0.5$ without a computer.
+
+<Hint>
+
+Write the two moves as $Z_1$ and $\rho Z_1 + \sqrt{1-\rho^2}\,Z_2$. The point $(Z_1, Z_2)$ lies in every direction with equal chance. What does each move being positive say about the direction?
+
+</Hint>
+
+<Solution>
+
+The first move is positive if the point $(Z_1, Z_2)$ lies on the side of the arrow $(1, 0)$. The second is positive if it lies on the side of the arrow $(\rho, \sqrt{1-\rho^2})$. Both arrows have length 1, and their angle $\theta$ has $\cos\theta = \rho$.
+
+The two half planes disagree in two wedges with the angle $\theta$ each, out of $2\pi$. All directions are equally likely. So
+
+$$
+\mathbb P(\text{same direction}) = 1 - \frac{\theta}{\pi} .
+$$
+
+For $\rho = 0.5$ the angle is 60 degrees, and the answer is $\frac23$. For $\rho = 0.7$ it is 74.7% and for $\rho = 0.9$ it is 85.6%.
+
+A strong answer adds two things. The length of the stretch does not matter, because both moves scale alike. And there must be no drift: over long stretches two positive drifts make the paths rise together even with $\rho = 0$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Zero correlation, and completely linked">
+
+$B$ is a Brownian motion, and $\xi$ is $+1$ or $-1$ with equal chances, independent of $B$. Let $B_1 = B$ and $B_2 = \xi B$.
+
+(a) Show that $B_2$ is a Brownian motion. (b) What is $\mathbb E[B_1(t)\,B_2(t)]$? (c) Are the two independent? (d) Which part of the definition of correlated Brownian motions fails? (e) What does $\sum \Delta B_1\,\Delta B_2$ tend to?
+
+<Hint>
+
+For (a): $B$ and $-B$ have the same distribution. For (d): how much do you know about $\xi$ once both paths have moved a little?
+
+</Hint>
+
+<Solution>
+
+(a) Given $\xi = 1$ the path is $B$, and given $\xi = -1$ it is $-B$, which is a Brownian motion as well. Both cases have the same distribution, so $B_2$ has it too.
+
+(b) $\mathbb E[\xi]\,\mathbb E[B_t^2] = 0 \times t = 0$.
+
+(c) No. $\lvert B_1(t)\rvert = \lvert B_2(t)\rvert$ at every time.
+
+(d) The pair of moves from $s$ to $t$ is not independent of the past: as soon as both paths have moved, you know $\xi$, and from then on one path gives you the other. The pair of moves is not jointly normal either. The sum $\Delta B_1 + \Delta B_2$ is exactly 0 with probability $\frac12$.
+
+(e) To $\xi\,T$, which is $+T$ or $-T$. The average over both cases is 0, as in (b), but on each path you see the truth. This is the reason to measure a link along the path.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The model:** $X_t = X_0 + \mu t + \sigma B_t$. The average grows like $t$, the swing like $\sqrt t$.
+- **Units:** for a new unit of $c$ old ones, the drift is multiplied by $c$ and the volatility by $\sqrt c$.
+- **Measuring:** the drift needs years, $\sigma/\sqrt T$. Looking more often does not help.
+- **Linking:** $B_2 = \rho B_1 + \sqrt{1-\rho^2}\,Z$. Over a step $h$, $\mathbb E[\Delta B_1\Delta B_2] = \rho h$, and along a path the products add up to $\rho T$.
+- **Mixing:** a fixed mix of linked paths is one Brownian motion with drift.
+- **No leash:** a correlation ties the moves and not the paths. The gap keeps growing like $\sqrt t$.
+
+This lesson builds on 6.2 (Brownian motion) and 0.7 (the Cholesky factor). Lesson 7.5 uses the product of two moves, 8.2 puts drift and volatility into a stock price, and 13.6 works with several stocks at once.
+
+<FinishLesson id="6.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

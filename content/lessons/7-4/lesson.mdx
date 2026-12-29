@@ -1,0 +1,617 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A quantity wanders without direction. A curved function of it gets a direction all the same. Where does it come from, and how large is it?
+
+</Question>
+
+<Intuition title="A bend turns wobble into drift">
+
+<SceneBySlug slug="wander-on-a-bend" />
+
+Stand on a curve that bends upwards, and take a small step to the right or to the left, by the toss of a coin. The step to the right lifts you by a little more than the step to the left lowers you. On average you go up, although the coin has no preference.
+
+On a curve that bends downwards it is the other way round. On a straight line nothing happens.
+
+One such step gives very little. But a Brownian path takes a vast number of them, and this small lift always has the same sign as the bend. Lesson 7.1 showed that such pieces add up to something that stays.
+
+**Slope passes the wobble on. Bend turns the wobble into a drift.** Itô's lemma is this sentence with numbers.
+
+</Intuition>
+
+<RealWorld title="The power of a wind that goes nowhere">
+
+The power in the wind grows with the cube of its speed. At 8 m/s call it $8^3 = 512$ units. (A real turbine stops gaining at some speed. Suppose that we are far below it.)
+
+The forecast says: 8 m/s, and each hour the speed goes up or down by 1, equally likely. How much power does the operator expect after one hour?
+
+| Speed after an hour | Power | Change |
+|---:|---:|---:|
+| 9 | 729 | +217 |
+| 7 | 343 | −169 |
+| **8 on average** | **536 on average** | **+24** |
+
+The average speed has not moved. The average power went up by 24.
+
+You can find the 24 without the table. The function is $f(v) = v^3$, its second derivative is $6v$, and half of that at $v = 8$ is 24. Times the squared move, $1^2$, it is still 24.
+
+Next hour the wind stands at 7 or 9. Half the bend is then 21 or 27, on average 24 again. So each hour adds 24 on average, and after 8 hours the operator should expect $512 + 8 \times 24 = 704$ units. That is 37.5% more than the power of the average wind. Someone who puts "8 m/s" into the formula and reports 512 is wrong by a large amount, every time in the same direction.
+
+This is Jensen's inequality from lesson 2.12, with something added: a running account of how the difference builds up, hour by hour.
+
+</RealWorld>
+
+<Maths title="The chain rule for rough paths">
+
+<Statement kind="Theorem" name="Itô's lemma for Brownian motion">
+
+Let $f$ have two continuous derivatives. Then, with probability 1, for all $t \ge 0$
+
+$$
+\begin{aligned}
+f(B_t) = f(B_0) &+ \int_0^t f'(B_s)\,dB_s \\
+&+ \frac12\int_0^t f''(B_s)\,ds .
+\end{aligned}
+$$
+
+The first integral is an <Term id="ito-integral">Itô integral</Term>, if need be in the wider sense from the end of lesson 7.2. The second is an ordinary one over time.
+
+</Statement>
+
+The short form is
+
+$$
+df(B) = f'(B)\,dB + \tfrac12 f''(B)\,dt .
+$$
+
+It means exactly the long form and nothing more. The first part is the school rule. The second part is what the rink keeper of lesson 7.1 forgot.
+
+### Why it is true
+
+We prove it at one time $t$ for functions whose first three derivatives are bounded. Cut $[0,t]$ into $n$ equal pieces of length $h$.
+
+<Derivation>
+
+<Step>
+
+**Taylor on every piece.**
+
+$$
+\begin{aligned}
+&f(B_t) - f(B_0) \\
+&= \sum_i f'(B_{t_i})\,\Delta B_i + \sum_i \tfrac12f''(B_{t_i})(\Delta B_i)^2 \\
+&\quad + \sum_i R_i
+\end{aligned}
+$$
+
+<Why>
+
+The change over $[0,t]$ is the sum of the changes over the pieces. Taylor's theorem (lesson 0.3) gives a remainder $|R_i| \le \frac{M}{6}|\Delta B_i|^3$, where $M$ is the largest size of $f'''$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The remainders vanish.**
+
+<Why>
+
+The table of powers in lesson 7.1: the cubed sizes add up to about $1.60\,t\sqrt h$ on average. That goes to 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The slope terms become an Itô integral.**
+
+$$
+\sum_i f'(B_{t_i})\,\Delta B_i \longrightarrow \int_0^t f'(B_s)\,dB_s
+$$
+
+<Why>
+
+This is how lesson 7.2 built the integral: the position $f'(B_{t_i})$ is known when the move begins. The staircase comes close to $f'(B_s)$, because $f'$ changes by at most a constant times the move of $B$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**In the bend terms, squares may be replaced by time.** The error is
+
+$$
+E_n = \sum_i \tfrac12f''(B_{t_i})\bigl[(\Delta B_i)^2 - h\bigr].
+$$
+
+Let $K$ be the largest size of $f''$. Then $\mathbb E[E_n^2] \le \tfrac12K^2\,t\,h$, so $E_n \to 0$ in mean square.
+
+<Why>
+
+The same argument as for the isometry (lesson 7.3). The bracket is independent of everything before it and has mean 0, so products of different terms average to 0. A bracket has variance $2h^2$, and there are $t/h$ of them: $\frac14K^2 \cdot 2h^2 \cdot \frac th$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What is left is an ordinary integral.**
+
+$$
+\sum_i \tfrac12f''(B_{t_i})\,h \longrightarrow \frac12\int_0^t f''(B_s)\,ds
+$$
+
+<Why>
+
+$f''(B_s)$ is a continuous function of time on every path, so its sums converge as in school. Put the five steps together, and both sides are equal with probability 1.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+For a general $f$ with two continuous derivatives, one first looks only at paths that stay between $-N$ and $N$. There $f$ can be replaced by a smooth function with bounded derivatives, with an error as small as you like. Then $N$ grows. Both sides are continuous in $t$, which gives the statement for all times at once. We leave out these details.
+
+</Aside>
+
+### Four examples
+
+| $f(B)$ | $f'$ | $\frac12f''$ | $df(B)$ |
+|---|---|---|---|
+| $B^2$ | $2B$ | $1$ | $2B\,dB + dt$ |
+| $B^3$ | $3B^2$ | $3B$ | $3B^2\,dB + 3B\,dt$ |
+| $e^B$ | $e^B$ | $\frac12e^B$ | $e^B\,dB + \frac12e^B\,dt$ |
+| $\sin B$ | $\cos B$ | $-\frac12\sin B$ | $\cos B\,dB - \frac12\sin B\,dt$ |
+
+The first line is lesson 7.2 again: $B_t^2 = 2\int_0^t B\,dB + t$.
+
+**Averages become easy.** The $dB$ part has mean 0 if $\mathbb E\int_0^t f'(B_s)^2\,ds$ is finite (lesson 7.3). If $\mathbb E\int_0^t |f''(B_s)|\,ds$ is finite too, average and integral may change places. Then
+
+$$
+\mathbb E[f(B_t)] = f(B_0) + \frac12\int_0^t \mathbb E[f''(B_s)]\,ds .
+$$
+
+For $f = e^x$, let $m(t) = \mathbb E[e^{B_t}]$. The formula says $m(t) = 1 + \frac12\int_0^t m(s)\,ds$, so $m' = \frac12m$ and $m(t) = e^{t/2}$. At $t = 1$ this is 1.65. The average of $B$ is 0, and yet the average of $e^B$ is not $e^0 = 1$.
+
+### When the input has a drift of its own
+
+Prices are not plain Brownian motion. An <Term id="ito-process">Itô process</Term> is
+
+$$
+dX_t = a_t\,dt + b_t\,dB_t,
+$$
+
+short for $X_t = X_0 + \int_0^t a_s\,ds + \int_0^t b_s\,dB_s$. Both $a$ and $b$ may be random and change with time, if they are known at the time (progressively measurable) and $\int_0^t |a_s|\,ds$ and $\int_0^t b_s^2\,ds$ are finite with probability 1.
+
+<Statement kind="Theorem" name="Itô's lemma for an Itô process">
+
+Let $X$ stay in an open interval on which $f$ has two continuous derivatives. Then $f(X)$ is an Itô process, with
+
+$$
+\begin{aligned}
+df(X) &= f'(X)\,dX + \tfrac12f''(X)\,b^2\,dt \\
+&= \bigl(a f' + \tfrac12b^2f''\bigr)\,dt + b f'\,dB .
+\end{aligned}
+$$
+
+</Statement>
+
+The proof takes the same steps, and we leave it out. The new point is the square of a small move. It is $(a\,dt + b\,dB)^2$. By the rules of lesson 6.4 only $b^2(dB)^2 = b^2\,dt$ survives when you add up. So **the drift of $X$ never enters the extra term. Only its noise does.**
+
+### The logarithm of a price
+
+This is the example that finance uses every day. Let the price follow $dS = \mu S\,dt + \sigma S\,dB$ with $S > 0$. So $a = \mu S$ and $b = \sigma S$. Take $f(S) = \log S$, with $f' = 1/S$ and $f'' = -1/S^2$:
+
+$$
+\begin{aligned}
+d\log S &= \Bigl(\mu S\cdot\tfrac1S - \tfrac12\sigma^2S^2\cdot\tfrac1{S^2}\Bigr)dt \\
+&\quad + \sigma S\cdot\tfrac1S\,dB \\
+&= \bigl(\mu - \tfrac12\sigma^2\bigr)\,dt + \sigma\,dB .
+\end{aligned}
+$$
+
+The logarithm bends downwards, so the wobble costs growth: half the squared volatility. Lesson 8.2 builds the standard model of a stock on this line.
+
+</Maths>
+
+<Animation title="One path, two kinds of pieces">
+
+The path stays the same, and the function of it is rebuilt from its pieces: slope times move in orange, half the bend times the squared move in blue.
+
+<SceneBySlug slug="ito-lemma" />
+
+The proof is in the right-hand chart. The orange total wanders. The blue one is hardly random. For $B^2$ it runs along the straight line $t$. For other functions it follows its own limit, half the bend added up over time.
+
+Choose $\sin B$ in **Explore**. When the path is above 0, the sine bends downwards, and the blue total falls. Below 0 it climbs. The extra term is not always a gain. It has the sign of the bend.
+
+</Animation>
+
+<QuantUse title="A fixed amount in a stock that goes nowhere">
+
+A fund keeps exactly 1,000 in one stock, all the time. After each rise it sells a little. After each fall it buys a little. Leave out interest and costs.
+
+If the price moves by $dS$, the fund holds $1{,}000/S$ shares and gains $1{,}000\,\frac{dS}{S}$. Itô's lemma for the logarithm says $d\log S = \frac{dS}{S} - \frac12\sigma^2\,dt$. Solve for $\frac{dS}{S}$ and add up over the year:
+
+$$
+\begin{aligned}
+\int_0^T \frac{1{,}000}{S}\,dS ={}& 1{,}000\log\frac{S_T}{S_0} \\
+&+ 1{,}000\cdot\tfrac12\sigma^2T .
+\end{aligned}
+$$
+
+With a volatility of 40%, the last term is $1{,}000 \times \frac12 \times 0.16 = 80$.
+
+<SceneBySlug slug="same-gap-every-path" />
+
+So the fund gains 80 in a year in which the stock ends where it began. If the stock rises to 150, the fund gains $405 + 80 = 485$. Somebody who bought once and waited would have 500. Selling into rises pays when the price returns, and costs when it runs away.
+
+The formula has a second use. Everything in it can be observed except the volatility. So the gap between a gain and a logarithm *measures* volatility, whatever the trend was. Lesson 14.10 turns this into a contract.
+
+<InYourPapers>
+
+The lemma of this lesson is for paths without jumps. Paper 2 looks at option prices at shorter and shorter times to expiry. What happens to $\frac12\sigma^2\,dt$ when the time is cut in half? And if a fall of 20% may come at any moment: when the time is cut in half, does the size of that fall change, or its chance?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Skill, or half the squared volatility?">
+
+<Compare title="Hire the manager?">
+
+<Without>
+
+"The stock was at 100 in January and at 100 in December. This manager kept trading around it and made 8% on the money. Nobody earns 8% on a flat stock without good timing. Hire them."
+
+</Without>
+
+<With>
+
+"The manager kept a fixed amount in the stock. With a volatility of 40% that earns $\frac12 \times 0.4^2 = 8\%$ over a flat year, with no timing at all. A computer can do it. And in a year with a volatility of 20% it is 2%. Do not pay for skill."
+
+</With>
+
+</Compare>
+
+<Compare title="Ten years in one stock">
+
+<Without>
+
+"The stock has a trend of 8% a year. After ten years, 1,000 become $1{,}000 \times e^{0.8} = 2{,}226$. Write that into the savings plan as the typical result."
+
+</Without>
+
+<With>
+
+"2,226 is the *average*, pulled up by a few very good paths. The logarithm grows by $0.08 - \frac12 \times 0.4^2 = 0$ a year. So the middle result after ten years is still 1,000, and half of all savers end below it. Do not put everything into one stock."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does a fixed amount earn?">
+
+<ModelStep step="modelling">
+
+<Look at="same-gap-every-path" step={1} />
+
+We are modelling the gain of a fund that always keeps the same amount in a stock. The decision is whether a gain shows skill, and which volatility it reveals.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The amount can be reset to 1,000 once a day.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading costs nothing, and money earns no interest.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is the same all year.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price never jumps.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+dS &= \mu S\,dt + \sigma S\,dB \\
+\text{gain} &= \int_0^T \frac AS\,dS \\
+\text{gain} - A\log\frac{S_T}{S_0} &= \tfrac12A\,\sigma^2T
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$ | Price of the stock | money | |
+| $\mu$ | Trend | per year | 8% |
+| $\sigma$ | Volatility | per root of a year | 40% |
+| $A$ | Amount kept in the stock | money | 1,000 |
+| $T$ | Length of the period | years | 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{gain} = \sum_i A\,\htmlData{term=ret}{\frac{\Delta S_i}{S_{t_i}}}`,
+    String.raw`\text{gap} = \text{gain} - A\,\htmlData{term=log}{\log\frac{S_T}{S_0}} \approx \htmlData{term=bend}{\tfrac12A\,\sigma^2T}`,
+  ]}
+  terms={[
+    { id: 'ret', label: 'Return of a day' },
+    { id: 'log', label: 'Growth of the logarithm' },
+    { id: 'bend', label: 'The part from the bend' },
+  ]}
+  lines={[
+    { code: 'ret = mu*h + sigma*dB', term: 'ret' },
+    { code: 'gain = A * ret.sum(axis=1)' },
+    { code: 'g = np.log(1 + ret).sum(axis=1)', term: 'log' },
+    { code: 'gap = gain - A * g' },
+    { code: 'theory = A * sigma**2 * T / 2', term: 'bend' },
+  ]}
+/>
+
+The price is built day by day from its returns. Itô's lemma is used nowhere in the simulation, so the comparison is a real test.
+
+<PythonCell cell={cells.keep} />
+
+Read the last column of the table. The five prices end anywhere between 71 and 210, and the gap lies between 78 and 91 each time.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.keep]} />
+
+- Check 1 rebuilds three functions from their slopes and bends. With 16 times as many steps the miss falls to about a quarter.
+- Check 2 is the wind after 8 hours. The simulated average agrees with 704.
+- Check 3: even with 12 trades a year the *average* gap is right. More trades only make each single year closer to it.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.keep]} />
+
+**The volatility matters most**, since it is squared: from 20% to 40% the gap grows from 20 to 80. The length of the period enters in proportion. The trend does nothing. A stock that loses 20% a year on average leaves the same gap as one that gains 30%.
+
+In the chart, 300 years with very different results lie along one line, 8% above the grey one.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Turn the formula round and read the volatility from the gap. The prices are <strong>synthetic</strong>: a volatility of 25%, and one day on which the price falls by 20%. You can load your own daily prices in their place.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} />
+
+- The gap gives a volatility of 32.6%, with a range of ± 2.8% that does not contain the 25% used for the ordinary days.
+- One day made up 43% of the gap. Without it the estimate is 24.6%, and the range contains the truth.
+- For that day even the rule itself is off. The jump adds 23.1 to the gap, and half the squared return says 20.0. Itô's lemma needs moves that shrink when you look closer. A jump does not.
+
+The range beside an estimate assumes that the model is right. The chart on the right shows that it is not: a steady model has no steps.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split into slope and bend.** For a smooth function of a path without jumps it holds on every path, up to an error that shrinks with the steps.
+
+**Do not trust a volatility read from the gap** before you have looked for single days that dominate it.
+
+**What I would do differently because of this:** when somebody shows a gain from a position that was adjusted all the time, subtract half the squared volatility times the bend first. Judge what is left.
+
+<SaveModel id="7.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="7.4 Itô's lemma" file="7-4-ito-lemma" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Kinks, jumps and coarse steps">
+
+<Look at="wander-on-a-bend" step={1}>
+
+**The function has a kink.** Take $f(x) = |x|$. It is straight on both sides, with $f'' = 0$ everywhere except at 0, where it has no derivative. A careless use of the lemma says: no bend, so no drift, so $\mathbb E|B_1| = 0$. In truth it is 0.80. All the bend sits in one point, and the path visits that point again and again. The right formula counts these visits with a <Term id="local-time">local time</Term>, which we do not need in this course. Option payoffs have such kinks at the strike. *Before* expiry, in the Black-Scholes model, the value of the option is a smooth function of the price, and the lemma applies.
+
+</Look>
+
+**The path jumps.** Then all powers of the jump count, not only the first two. Lesson 8.8 adds the missing term.
+
+**The path leaves the region.** The logarithm needs $S > 0$. If a price can reach 0, the formula for $\log S$ stops there.
+
+**The steps are coarse.** The lemma is exact in the limit. For a single day it says little: the squared move of one day is as random as ever.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="7.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two differentials">
+
+Write down $d(B_t^4)$ and $d(e^{2B_t})$. Which part of each has a direction?
+
+<Hint>
+
+Two derivatives, then half of the second one.
+
+</Hint>
+
+<Solution>
+
+$f = x^4$: $f' = 4x^3$ and $\frac12f'' = 6x^2$, so $d(B^4) = 4B^3\,dB + 6B^2\,dt$.
+
+$f = e^{2x}$: $f' = 2e^{2x}$ and $\frac12f'' = 2e^{2x}$, so $d(e^{2B}) = 2e^{2B}\,dB + 2e^{2B}\,dt$.
+
+The $dt$ parts have a direction. Both are never negative, because both functions bend upwards.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The fourth power without an integral">
+
+Use problem 1 to find $\mathbb E[B_t^4]$. State the condition that you need.
+
+<Hint>
+
+Take averages in $B_t^4 = \int_0^t 4B_s^3\,dB_s + \int_0^t 6B_s^2\,ds$. You know $\mathbb E[B_s^2]$.
+
+</Hint>
+
+<Solution>
+
+The $dB$ part has mean 0 if $\mathbb E\int_0^t 16B_s^6\,ds$ is finite. It is: $\mathbb E[B_s^6]$ is a constant times $s^3$. So
+
+$$
+\mathbb E[B_t^4] = \int_0^t 6\,\mathbb E[B_s^2]\,ds = \int_0^t 6s\,ds = 3t^2 .
+$$
+
+For $t = 1$ this is 3, the fourth moment of a standard normal. You did not need the normal density. Each even power follows from the one before.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `drift_of(f, x, a, b, eps)`: the $dt$ part of $df(X)$ at the point $x$, for $dX = a\,dt + b\,dB$. The function `f` is given as code, so find its slope and bend from small steps of size `eps` to both sides. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.driftOf} />
+
+<Hint>
+
+Slope: $\bigl(f(x+\varepsilon) - f(x-\varepsilon)\bigr)/2\varepsilon$. Bend: $\bigl(f(x+\varepsilon) - 2f(x) + f(x-\varepsilon)\bigr)/\varepsilon^2$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.driftOf.solution} />
+
+It prints 0. For the logarithm of a price with a trend of 8% and a volatility of 40%, trend and bend cancel exactly.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. An exchange rate and its mirror">
+
+An exchange rate has no trend: $dS = \sigma S\,dB$. A colleague looks at it from the other country, where the rate is $1/S$, and claims that *it* has a positive drift. Is that possible? For a volatility of 10%, how large is the drift? Can both sides make money from it?
+
+<Hint>
+
+Apply the lemma to $f(x) = 1/x$, with $f' = -1/x^2$ and $f'' = 2/x^3$.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+d\Bigl(\frac1S\Bigr) &= -\frac1{S^2}\,\sigma S\,dB + \frac12\cdot\frac2{S^3}\,\sigma^2S^2\,dt \\
+&= \sigma^2\,\frac1S\,dt - \sigma\,\frac1S\,dB .
+\end{aligned}
+$$
+
+So $1/S$ has a drift of $\sigma^2 = 1\%$ a year, under the same probability P under which $S$ has none. The function $1/x$ bends upwards.
+
+It is no free money. The two averages are counted in different currencies. In the first currency, holding the second one gains nothing on average. In the second currency, holding the first one gains 1% on average, because $1/S$ gains more when $S$ falls than it loses when $S$ rises by the same amount.
+
+A strong answer adds that "no drift" is a statement about one currency and one probability. Lesson 11.7 uses this: when you change the unit of account, you must change the drift too.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Up 20 before down 20">
+
+A price moves like $X_t = 5t + 20B_t$, in money and years. What is the chance that it gains 20 before it loses 20? Find a function $f$ for which $f(X)$ has no drift, and use it.
+
+<Hint>
+
+Try $f(x) = e^{-\theta x}$. The drift is $5f' + \frac12 \cdot 400\,f''$. Which $\theta > 0$ makes it 0?
+
+</Hint>
+
+<Solution>
+
+$f' = -\theta f$ and $f'' = \theta^2f$, so the drift is $(-5\theta + 200\theta^2)f$. It is 0 for $\theta = 5/200 = 0.025$.
+
+Stop at the first time $\tau$ at which $X$ reaches 20 or $-20$. Before that, $X$ is bounded, so the integrand in $df = -20\theta f\,dB$ is bounded, and $\mathbb E[f(X)]$ at the time $\min(t, \tau)$ is $f(0) = 1$ for each $t$. The path leaves the band sooner or later with probability 1, and $f$ is bounded in it. So we may let $t \to \infty$: $\mathbb E[f(X_\tau)] = 1$.
+
+Let $p$ be the chance to reach 20 first. With $20\theta = 0.5$,
+
+$$
+\begin{aligned}
+p\,e^{-0.5} + (1-p)\,e^{0.5} &= 1, \\
+p = \frac{e^{0.5} - 1}{e^{0.5} - e^{-0.5}} &= 0.62 .
+\end{aligned}
+$$
+
+Without the trend it would be 0.50. A trend of a quarter of the yearly spread moves the chance by only 12 points.
+
+The method is worth remembering: **choose the function so that the drift disappears, and the average is known.** Lesson 8.5 turns it into a system.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="7.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Itô's lemma:** $df(B) = f'(B)\,dB + \frac12f''(B)\,dt$, for $f$ with two continuous derivatives.
+- **With a drift:** for $dX = a\,dt + b\,dB$, the drift of $f(X)$ is $a f' + \frac12b^2f''$ and the noise is $b f'$.
+- **Reading it:** slope passes the wobble on, bend turns it into drift. The sign of the bend is the sign of the drift.
+- **Logarithm:** $d\log S = (\mu - \frac12\sigma^2)\,dt + \sigma\,dB$.
+- **Limits:** no kinks where the path goes, and no jumps.
+
+This lesson builds on 7.1 (the squares that remain), 7.2 (the integral) and 7.3 (its mean is 0). Next, 7.5 lets the function depend on time and on several paths. With that, 8.2 solves the equation of a stock and 11.2 derives the Black-Scholes equation.
+
+<FinishLesson id="7.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,579 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Zoom into a smooth curve from school, and it becomes a straight line. That is what a slope means. What do you see when you zoom into a price chart?
+
+</Question>
+
+<Intuition title="How fast is the dog?">
+
+A train passes a village at 100 km/h. Measure it over an hour, a minute or a second, and you get the same speed. "How fast is it right now?" has an answer.
+
+A dog roams along a beach, a little left, a little right. After an hour it is typically 2 km away from where it started. How fast is it?
+
+<SceneBySlug slug="speed-never-settles" />
+
+It depends on how long you measure. Over an hour the dog's way is mostly cancelled by turning back. Over a short time there is less to cancel. **The shorter you look, the faster it seems, and there is no end to it.**
+
+So the dog's path has no speed "right now". A path like that is continuous, for the dog never leaves the ground. But it has no slope. This lesson shows that both are true of <Term id="brownian-motion">Brownian motion</Term>, and what they do to anybody who measures prices.
+
+</Intuition>
+
+<RealWorld title="A distance needs a time beside it">
+
+Let the dog's distance after $h$ hours have a <Term id="standard-deviation">standard deviation</Term> of $2\sqrt h$ km. The speed is the distance divided by the time.
+
+| Measured over | Train: distance | speed | Dog: distance | speed |
+|---|---:|---:|---:|---:|
+| 1 hour | 100 km | 100 | 2 km | 2 |
+| 1 minute | 1.67 km | 100 | 258 m | 15.5 |
+| 1 second | 28 m | 100 | 33 m | 120 |
+
+Over one second the dog beats the train. Over one hour it loses by a factor of 50. A sign on the beach with a speed limit of 10 km/h would make no sense: whether the dog breaks it depends on the stopwatch and not on the dog.
+
+What can you say about the dog that does not depend on the stopwatch? Its distance divided by the *root* of the time. That is 2 in every row.
+
+(No real dog runs at 120 km/h. Between two turns it runs like a small train. Below a few seconds the model stops being about dogs.)
+
+</RealWorld>
+
+<Maths title="Continuous everywhere, a slope nowhere">
+
+By lesson 6.2, the move $B_{t+h} - B_t$ is normal with variance $h$. So its typical size is $\sqrt h$. Watch what that does when the time shrinks.
+
+| Time $h$ | Typical move $\sqrt h$ | Move divided by time $1/\sqrt h$ |
+|---:|---:|---:|
+| 1 | 1 | 1 |
+| 0.01 | 0.1 | 10 |
+| 0.0001 | 0.01 | 100 |
+
+The middle column goes to 0, as it must for a path that does not jump. The last column grows without limit: the path has no slope. The whole lesson is in these two columns.
+
+### Large moves in a short time hardly ever happen
+
+Fix a size, say 0.1. A Brownian path moves by more than that within a time of 0.01 in 32 of 100 cases. Within 0.001 it is 0.16 of 100. In general
+
+$$
+\mathbb P\bigl(\lvert B_{t+h}-B_t\rvert > \varepsilon\bigr) = 2\,\Phi\Bigl(-\frac{\varepsilon}{\sqrt h}\Bigr),
+$$
+
+where $\Phi$ is the distribution function of the standard normal. As $h$ shrinks, $\varepsilon$ becomes more and more standard deviations, and the chance collapses. It goes to 0 even after you divide it by $h$. A <Term id="jump">jump</Term> behaves in another way: if jumps arrive at a steady rate, half the time has half the chance. Keep this difference in mind.
+
+It is also what continuity needs, line 4 of the definition in lesson 6.2. A small typical move is not enough: a price that rests and jumps now and then has one too. So cut one unit of time into $n$ pieces. The chance that some piece holds a move above $\varepsilon$ is at most $n$ times the chance for a single one. For the Brownian path this goes to 0. For jumps it does not.
+
+### No slope at a given time
+
+The <Term id="difference-quotient">difference quotient</Term> is the average speed over a time $h$. If it settles on a number as $h$ shrinks, that number is the derivative.
+
+<Statement kind="Theorem" name="No derivative at a fixed time">
+
+For every time $t \ge 0$ chosen in advance, with probability 1 the path $B$ is not differentiable at $t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find the law of the speed.** For $h > 0$,
+
+$$
+D_h = \frac{B_{t+h} - B_t}{h} \sim N\Bigl(0, \frac1h\Bigr).
+$$
+
+<Why>
+
+The move has variance $h$. Dividing by $h$ divides the variance by $h^2$, and $h/h^2 = 1/h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A derivative would keep the speeds bounded.** If $B$ has a derivative at $t$, there is a whole number $K$ with $\lvert D_{1/n}\rvert \le K$ for all $n = 1, 2, 3, \dots$
+
+<Why>
+
+Then $D_{1/n}$ would tend to a finite number. A sequence of numbers with a finite limit is bounded.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**But any bound fails.** For every $n$,
+
+$$
+\begin{aligned}
+&\mathbb P\bigl(\lvert D_{1/m}\rvert \le K \text{ for all } m\bigr) \\
+&\quad\le \mathbb P\bigl(\lvert D_{1/n}\rvert \le K\bigr) \\
+&\quad= \mathbb P\Bigl(\lvert Z\rvert \le \frac{K}{\sqrt n}\Bigr) \longrightarrow 0.
+\end{aligned}
+$$
+
+<Why>
+
+"For all $m$" includes the one $n$ we look at, so it is at most as likely. $D_{1/n}$ has standard deviation $\sqrt n$, so it is $\sqrt n\,Z$ with a standard normal $Z$. The left side does not depend on $n$, so it must be 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up over all bounds.** The chance that some $K = 1, 2, 3, \dots$ works is at most $0 + 0 + 0 + \cdots = 0$.
+
+<Why>
+
+There are countably many whole numbers, and probabilities add over countably many events (lesson 2.1).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+More is true, and the difference is worth a moment.
+
+<Statement kind="Theorem" name="Nowhere differentiable">
+
+With probability 1, there is **no** time at all at which the path $B$ has a derivative.
+
+</Statement>
+
+The first theorem speaks about a time fixed before you see the path, such as noon. There are uncountably many times, so you cannot add up its zeros to get the second one. The second also covers times that you find by looking, such as the moment of the highest point. A smooth curve is flat at its top. A Brownian path is not even flat there.
+
+<Aside>
+
+The proof of "<Term id="nowhere-differentiable">nowhere differentiable</Term>" looks at three neighbouring moves at once and is a page long. We state the result without it. Module 7 does not rest on it. What counts there is the size $\sqrt h$ of the moves.
+
+</Aside>
+
+### The same picture at every scale
+
+The dog had one number that did not depend on the stopwatch. Here is the full statement behind it.
+
+<Statement kind="Theorem" name="Self-similarity">
+
+Let $c > 0$. If $B$ is a Brownian motion, then so is
+
+$$
+W_t = \frac{B_{ct}}{\sqrt c}, \qquad t \ge 0.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Three things are inherited.** $W_0 = 0$, the paths of $W$ are continuous, and $W$ is a <Term id="gaussian-process">Gaussian process</Term> with mean 0.
+
+<Why>
+
+$W$ is $B$ with a stretched clock and a fixed factor. A weighted sum of values of $W$ is a weighted sum of values of $B$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The covariance is the right one.**
+
+$$
+\operatorname{Cov}(W_s, W_t) = \frac{\min(cs, ct)}{c} = \min(s,t)
+$$
+
+<Why>
+
+Each value carries a factor $1/\sqrt c$, so the covariance carries $1/c$. By the theorem of lesson 6.2, this makes $W$ a Brownian motion.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read it as a recipe for a microscope. Take a piece of a path that lasts a hundredth of the time. Stretch it 100 times in width and 10 times in height. The result has the *same law* as the whole path. The picture itself is another one. By "start again anywhere" from lesson 6.2, this works around every fixed moment, and not only at time 0.
+
+A path that is a scaled copy of its own parts in this sense is called <Term id="self-similar">self-similar</Term>. One consequence: whatever you know about one unit of time, you know about all times. The <Term id="price-range">range</Term> of a path, highest minus lowest value, is $\sqrt{8/\pi} = 1.596$ on average over one unit of time. Over a time $h$ it must be $1.596\sqrt h$.
+
+</Maths>
+
+<Animation title="Zoom without end">
+
+Two curves under one microscope. Between any two known points of the path, new ones are drawn as you zoom in, with the right spread around the line between their neighbours. Lesson 6.7 shows why this gives one and the same Brownian path, and not a new one.
+
+<SceneBySlug slug="zoom-without-end" />
+
+Look at the chart on the right. On logarithmic scales, the height of the smooth curve falls with slope 1: height goes like time. The height of the path falls with slope $\frac12$. That single number, one half, separates the two worlds. Try the third choice in **Explore**: without stretching, the path looks flat, which is how it manages to be continuous.
+
+</Animation>
+
+<QuantUse title="An alarm for a fast market">
+
+A trading desk wants to be warned when a price moves unusually fast. Somebody proposes a speed limit: *sound the alarm when the price moves faster than 10% a day.* The software measures the last five minutes.
+
+Take a price whose typical day is 1%, and a trading day of 360 minutes. (Both are assumptions of this example, and the chances are real-world ones.) On a calm day the price is $\sigma B_t$ with $\sigma = 1\%$. Then the measured speed over $h$ days has a standard deviation of $\sigma/\sqrt h$:
+
+| Window | Typical move | Typical speed | Calm windows above 10% a day |
+|---|---:|---:|---:|
+| 1 minute | 0.053% | 19.0% a day | 60% |
+| 5 minutes | 0.118% | 8.5% a day | 24% |
+| 60 minutes | 0.408% | 2.4% a day | 0.004% |
+
+Nothing is happening, and the five-minute alarm rings in every fourth window. The hourly one stays silent up to a move of 1.67%, four times the typical one. **The speed limit measures the window and not the market.**
+
+The cure is to put the limit on the move divided by the root of the time. For one false alarm in 100 calm windows, 2.576 standard deviations are needed (lesson 2.14):
+
+$$
+\text{level}(h) = 2.576\,\sigma\sqrt h .
+$$
+
+For five minutes that is 0.304%.
+
+<InYourPapers>
+
+Fix a level 6% below today's price. For a continuous path, how does the chance of getting there within a time $h$ behave as $h$ shrinks? And if a jump of that size arrives at a steady rate? Draw both chances against $h$ with logarithmic axes. Which feature of such a picture does the test of Carr and Wu in Paper 2 read off, and what has a price of an option got to do with a chance?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Stop, or carry on?">
+
+<Compare title="The five-minute alarm">
+
+<Without>
+
+"The price moved 0.153% in the last five minutes. That is a speed of 11% a day, above our limit of 10%. The market is running away. Stop quoting."
+
+</Without>
+
+<With>
+
+"A typical five-minute move is 0.118%. We saw 1.3 of those. One calm window in five has a move like that. Our level for this window is 0.304%. Keep quoting."
+
+</With>
+
+</Compare>
+
+<Compare title="From a daily to an hourly limit">
+
+<Without>
+
+"A move of 3% in a day calls the risk manager. A day has six hours, so for one hour we set 0.5%."
+
+</Without>
+
+<With>
+
+"Moves scale with the root: $3\%/\sqrt 6 = 1.22\%$. With 0.5% the phone would ring in 22 of 100 calm hours, and soon nobody would pick it up."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: an alarm that fits its window">
+
+<ModelStep step="modelling">
+
+We are modelling the moves of a price over windows from one minute to one day. The decision is at which move to stop and look. An alarm that rings too often is switched off. One that never rings is useless.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The price moves continuously, without jumps. That is what the alarm is meant to detect.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Moves are independent down to one minute.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is the same at every time of the day. Lesson 6.1 had a day that was busy at both ends.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The average move over such short windows is close to 0.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{move} &= \sigma\,(B_{t+h} - B_t) \sim N(0, \sigma^2 h) \\
+\text{speed} &= \text{move}/h \\
+\text{level}(h) &= z\,\sigma\sqrt h
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\sigma$ | Typical move of a day | per root of a day | 1% |
+| $h$ | Length of the window | days | minutes / 360 |
+| $z$ | Standard deviations until the alarm | none | 2.576 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{typical move} = \htmlData{term=size}{\sigma\sqrt h}`,
+    String.raw`\text{typical speed} = \htmlData{term=speed}{\sigma\sqrt h \,/\, h}`,
+    String.raw`\htmlData{term=fires}{2\,\Phi\bigl(-\text{limit}/\text{typical speed}\bigr)}`,
+    String.raw`\text{level} = \htmlData{term=z}{z}\;\sigma\sqrt h`,
+  ]}
+  terms={[
+    { id: 'size', label: 'Grows with the root' },
+    { id: 'speed', label: 'Explodes for short windows' },
+    { id: 'fires', label: 'False alarms of a speed limit' },
+    { id: 'z', label: 'From the share we accept' },
+  ]}
+  lines={[
+    { code: 'h = minutes / day' },
+    { code: 'move = sigma * np.sqrt(h)', term: 'size' },
+    { code: 'speed = move / h', term: 'speed' },
+    { code: 'p = 2 * norm.sf(limit / speed)', term: 'fires' },
+    { code: 'z = norm.ppf(1 - share / 2)', term: 'z' },
+    { code: 'level = z * move' },
+  ]}
+/>
+
+`norm.sf(x)` is the chance that a standard normal is above `x`. `norm.ppf` goes the other way, from a chance to a value.
+
+<PythonCell cell={cells.alarm} />
+
+The first four columns are the table from above, with two more windows. The last one holds the levels that treat all windows alike.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+First we count alarms on 4,000 simulated days. Then we test self-similarity directly: the average range of paths over three very different times, each stretched by $1/\sqrt h$.
+
+<PythonCell cell={cells.check} before={[cells.alarm]} />
+
+All five windows ring in 1% of cases, within 1.4 standard errors. The three ranges agree with each other within about two standard errors, although the times differ by a factor of 10,000. They lie a little below 1.596, because a path that is seen at 2,000 moments hides its highest and lowest points between them.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Suppose the level was set for one hour and is carried over to other windows. What spoils it more: a wrong exponent or a wrong volatility?
+
+<PythonCell cell={cells.sensitivity} before={[cells.alarm]} />
+
+- **The exponent decides when you change the window.** With 0.6 in place of 0.5, the one-minute alarm rings in 8.7% of cases. With 0.4 it hardly ever rings.
+- A speed limit is the case of exponent 1. In one-minute windows it rings 74 times out of 100.
+- A volatility of 1.5% that you took for 1% gives 8.6% in *every* window. That mistake is as large, but it shows everywhere, so you will notice it.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Here is a <strong>synthetic</strong> year. Six sudden jumps are hidden among 90,000 minutes. Does the root law still hold?
+
+<PythonCell cell={cells.fit} before={[cells.alarm, cells.sensitivity]} />
+
+- **The median move follows the line.** The slope is 0.502, with a standard error of 0.006. For ordinary movement, the law holds from one minute to a day.
+- **The largest move does not.** In one minute it is 1.56%, where the continuous model expects about 0.24%. In a whole day it is 3.37%, close to the 2.99% that are normal for a year.
+- So jumps are easy to see in short windows and hard to see in long ones. This is the last step of the zoom: ordinary movement shrinks under the microscope, a jump does not.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the root** for carrying levels, limits and typical moves from one window to another.
+
+**Do not trust the normal tail** for the largest moves. Six minutes out of 90,000 break the model, and they are the ones that matter to the desk.
+
+**What I would do differently because of this:** never write down a limit without its window. And use the shortest window that I can trust, because there a jump stands out most.
+
+<SaveModel id="6.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.3 Path properties" file="6-3-paths" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the microscope stops">
+
+**There is a smallest scale.** Between two trades a price does nothing at all, and a price changes in steps of one <Term id="tick">tick</Term>. Look at real prices second by second, and you see a staircase. The root law then fails for short windows: typical moves are larger than the line says, because the last trade bounces between buyers and sellers. Lesson 6.4 measures how much.
+
+<Look at="zoom-without-end" step={3}>
+
+**Jumps.** Under the microscope, ordinary movement shrinks and a jump stays. You see it when the largest moves have the same size in one minute and in one hour.
+
+</Look>
+
+**Volatility that changes.** In calm months and wild months the root law holds with two different factors. Over long times this blurs the picture: the distribution of a month is not a stretched copy of the distribution of a day.
+
+**Another exponent.** There are continuous random paths whose moves scale like $h^{0.1}$ or $h^{0.7}$. They are rougher or smoother than Brownian motion, and their moves are not independent. Lesson 14.11 meets one in volatility. You see it as a straight line of points with a slope that is not $\frac12$.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A quarter of an hour">
+
+A stock typically moves 2% in a trading day of six hours. What is a typical move in 15 minutes? In how much time is the typical move 1%?
+
+<Hint>
+
+Count how many quarter hours the day has, and take the root. For the second question: half the move needs which part of the time?
+
+</Hint>
+
+<Solution>
+
+There are 24 quarter hours, so $2\%/\sqrt{24} = 0.41\%$.
+
+Half the move takes a quarter of the time: 1.5 hours. Half a day would give $2\%/\sqrt2 = 1.41\%$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A path or a jump?">
+
+One model says that a price moves like a Brownian path with 1% a day. Another says that it stays put, and once in 100 days, at a random moment, it jumps by a little more than 1%. How likely is a move of more than 1% within a day, a quarter of a day, and a 25th of a day (about a quarter of an hour), under each model? Which model would you believe after seeing such a move within a quarter of an hour?
+
+<Hint>
+
+For the path, count standard deviations: $1/\sqrt h$ with $h$ in days. For the jump, the chance is about $h/100$.
+
+</Hint>
+
+<Solution>
+
+| Time | Path | Jump |
+|---|---:|---:|
+| 1 day | 1 sd: 32% | 1% |
+| ¼ day | 2 sd: 4.6% | 0.25% |
+| 1/25 day | 5 sd: 1 in 1.7 million | 0.04% |
+
+Over a day the path explains the move far better. Over a 25th of a day, the jump is 700 times more likely. The same move, in a shorter time, points to the other model.
+
+By Bayes' rule (lesson 2.2) the odds of the two models are multiplied by this ratio. **Short windows separate jumps from continuous movement. Long ones hide the difference.**
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write the microscope">
+
+Write `magnify(path, c)`. It takes the first $1/c$ of a path on $[0,1]$ and stretches it, so that the result has the law of a Brownian path on $[0,1]$ again.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Two things to decide: how many points belong to the piece, and by which factor its height grows. A path with $n$ steps has $n+1$ points.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+In the notation of the theorem this is $W_t = \sqrt c\,B_{t/c}$: the same statement with $1/c$ in place of $c$. The factor is above 1, because a short time has small moves.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Volatility from highs and lows">
+
+You only know that the difference between a day's high and low is 1.6% on average. Estimate the standard deviation of a day's move. What average range do you expect over five days? You may use that the highest point of a Brownian path on $[0,1]$ is $\sqrt{2/\pi}$ on average.
+
+<Hint>
+
+The lowest point of $B$ is minus the highest point of $-B$, and $-B$ is a Brownian motion too.
+
+</Hint>
+
+<Solution>
+
+By symmetry the lowest point is $-\sqrt{2/\pi}$ on average. So the average range on $[0,1]$ is $2\sqrt{2/\pi} = \sqrt{8/\pi} = 1.596$, and for a price with standard deviation $\sigma$ per day it is $1.596\,\sigma$. Hence $\sigma \approx 1.6\%/1.596 = 1.0\%$.
+
+By self-similarity, five days have $\sqrt5$ times the range: 3.6%.
+
+A strong answer names the weak point: we see the price only when it trades, so the true high and low are missed and the range comes out too small. Then the estimate of $\sigma$ is too low as well. The nights between the days are a second problem: a price can open far from where it closed.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. It never only rises">
+
+Show that with probability 1, a Brownian path is not increasing throughout $[0,1]$. Then show more: with probability 1, there is no interval at all, however short, on which it only rises or only falls.
+
+<Hint>
+
+Cut $[0,1]$ into $n$ equal pieces. If the path increases throughout, what is the sign of each of the $n$ moves? For the second part, use intervals with rational ends.
+
+</Hint>
+
+<Solution>
+
+If the path increases throughout $[0,1]$, all $n$ moves over the pieces are at least 0. They are independent and symmetric, so this has probability $2^{-n}$. That holds for every $n$, so the chance is 0. The same goes for "decreasing".
+
+For any fixed interval $[a,b]$ the argument is the same. It does not matter how short the interval is, because the signs of the moves do not depend on their size.
+
+There are only countably many intervals with rational ends. So with probability 1, the path is monotone on none of them. If it were monotone on *some* interval, it would also be monotone on a smaller one with rational ends inside it. So there is none.
+
+This is the zoom in another form: however far you go in, there are ups and downs. A trader who looks for "a clean stretch without a setback" in such a path finds one only because the chart leaves out the detail.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two columns:** over a time $h$ the move is $\sqrt h$ and the speed is $1/\sqrt h$. The first goes to 0, as continuity needs. The second explodes, so the path has no slope.
+- **Self-similarity:** $B_{ct}/\sqrt c$ is a Brownian motion. Time by $c$, height by $\sqrt c$, and the law is the same.
+- **The use:** limits, alarms and typical moves go with the root of the window. A speed limit measures the window.
+- **Jumps** keep their size in every window. That is how short windows give them away.
+- **The limits:** the time between trades, jumps, and volatility that changes.
+
+This lesson builds on 6.2 (definition and covariance). A path without a slope breaks ordinary calculus, and lesson 7.1 shows where. The way out begins in lesson 6.4: the moves are too large to have a slope, but their *squares* add up to something very simple.
+
+<FinishLesson id="6.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

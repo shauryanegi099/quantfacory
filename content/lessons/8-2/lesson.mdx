@@ -1,0 +1,532 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share grows by 8% a year on average. A thousand people each buy such a share and keep it for ten years. How much has the person in the middle gained?
+
+</Question>
+
+<Intuition title="The average is somebody else">
+
+<SceneBySlug slug="volatility-drag" />
+
+A share that falls by 50% must rise by 100% to come back. Lesson 0.1 had this in small: up by $x$ and down by $x$ leaves you with $1 - x^2$. Swings cost growth, and large swings cost much more than small ones.
+
+The average of all owners does not notice. For each owner whose swings end badly, somebody else had swings that ended very well. And there is no limit to "very well", while nobody can lose more than everything. So a few owners become rich and carry the average, and most owners stand below it.
+
+This lesson turns that picture into the standard model of a share price. It is the model behind the Black-Scholes formula, and you will be able to simulate it without any error from the time step.
+
+</Intuition>
+
+<RealWorld title="A summer for bees">
+
+A beekeeper has 100 units of bees. In a good summer the bees multiply by 1.5. In a bad one they multiply by 0.6. Both have a chance of one half, and the summers are independent. (The numbers are made up.)
+
+The average factor is $\frac{1.5 + 0.6}{2} = 1.05$, so on average the bees grow by 5% a year. But take one good and one bad summer: $1.5 \times 0.6 = 0.9$. Two typical years together lose 10%.
+
+After ten summers:
+
+| Good summers | Chance | Bees left |
+|---:|---:|---:|
+| 3 | 11.7% | 9 |
+| 4 | 20.5% | 24 |
+| 5 | 24.6% | 59 |
+| 6 | 20.5% | 148 |
+| 7 | 11.7% | 369 |
+| 10 | 0.1% | 5,767 |
+
+The average over all cases is $100 \times 1.05^{10} = 163$. The middle case is 59. In 62% of all cases the keeper has fewer bees than at the start. The keepers with eight or more good summers are 5.5% of all, and 42% of the average comes from them.
+
+What can a single keeper do about the weather? Nothing. But ten keepers can do something together.
+
+<SceneBySlug slug="share-the-bees" />
+
+Sharing does not create one extra bee in any summer. It makes sure that after a bad summer there are bees left for the good one that follows.
+
+</RealWorld>
+
+<Maths title="A price that grows by percentages">
+
+A share price should do two things. Its moves should scale with the price: 1% of 10 is less money than 1% of 1,000. And it should never be negative. The simplest equation with these two properties says that the *percentage* move has a constant push and constant luck:
+
+$$
+\frac{dS_t}{S_t} = \mu\,dt + \sigma\,dB_t .
+$$
+
+$\mu$ is the average growth rate a year, and $\sigma$ is the <Term id="volatility">volatility</Term>. In this lesson all probabilities are real-world ones, P.
+
+<Statement kind="Theorem" name="Geometric Brownian motion">
+
+Let $\mu$ and $\sigma \ge 0$ be constants and $S_0 > 0$. The equation $dS = \mu S\,dt + \sigma S\,dB$ has exactly one strong solution:
+
+$$
+S_t = S_0\,e^{(\mu - \frac12\sigma^2)\,t + \sigma B_t}.
+$$
+
+It is called <Term id="geometric-brownian-motion">geometric Brownian motion</Term>.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find a candidate: look at the logarithm.**
+
+$$
+d\log S = \bigl(\mu - \tfrac12\sigma^2\bigr)dt + \sigma\,dB
+$$
+
+<Why>
+
+This is Itô's lemma for $\log$, from lesson 7.4. The right side does not contain $S$ any more, so it can be added up at once: $\log S_t = \log S_0 + (\mu - \frac12\sigma^2)t + \sigma B_t$. It uses $S > 0$, which we do not know yet. So we take the result as a candidate and test it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Test it.** Write $S_t = f(t, B_t)$ with $f(t,b) = S_0e^{(\mu - \frac12\sigma^2)t + \sigma b}$. Then
+
+$$
+\begin{aligned}
+dS &= f_t\,dt + f_b\,dB + \tfrac12 f_{bb}\,dt \\
+&= \bigl(\mu - \tfrac12\sigma^2\bigr)S\,dt + \sigma S\,dB \\
+&\quad + \tfrac12\sigma^2 S\,dt \\
+&= \mu S\,dt + \sigma S\,dB .
+\end{aligned}
+$$
+
+<Why>
+
+Itô's lemma with time, from lesson 7.5. Each derivative with respect to $b$ brings down one factor $\sigma$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There is no other solution.**
+
+<Why>
+
+The functions $\mu x$ and $\sigma x$ satisfy both conditions of lesson 8.1, with $K = |\mu| + \sigma$. So the solution is unique. It is an exponential, so it is positive at all times, and we did not have to assume it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Average and middle
+
+$B_T$ is normal with mean 0 and variance $T$. So $\log S_T$ is normal, and $S_T$ is <Term id="lognormal">lognormal</Term>, with everything that lesson 2.6 found out about it.
+
+| Quantity | Formula | 8%, 40%, ten years, from 100 |
+|---|---|---:|
+| Average | $S_0e^{\mu T}$ | 223 |
+| Middle (<Term id="median">median</Term>) | $S_0e^{(\mu - \frac12\sigma^2)T}$ | 100 |
+| Standard deviation | $S_0e^{\mu T}\sqrt{e^{\sigma^2T} - 1}$ | 442 |
+| Chance to end below the average | $\Phi\bigl(\tfrac12\sigma\sqrt T\bigr)$ | 74% |
+
+For $\sigma > 0$ and $T > 0$, write $m = \log S_0 + (\mu - \frac12\sigma^2)T$ for the middle of $\log S_T$. The <Term id="density">density</Term> of the price is then
+
+$$
+f(s) = \frac{1}{s\,\sigma\sqrt{2\pi T}}\;e^{-\frac{(\log s - m)^2}{2\sigma^2T}}
+$$
+
+for $s > 0$, and 0 for all other $s$. It is the bell curve of the logarithm. The extra factor $1/s$ is the slope of $\log s$, because equal steps of the logarithm are wider steps in money at a high price.
+
+The average contains $e^{\sigma B_T}$, whose mean is $e^{\sigma^2T/2}$. That cancels the $-\frac12\sigma^2$ in the exponent, and $\mu$ is left. For the middle, put $B_T = 0$.
+
+The gap between the two growth rates, $\frac12\sigma^2$, is the <Term id="volatility-drag">volatility drag</Term>. Twice the volatility means four times the drag.
+
+### In the long run
+
+Divide the logarithm by the time:
+
+$$
+\frac{\log S_t}{t} = \frac{\log S_0}{t} + \mu - \tfrac12\sigma^2 + \sigma\,\frac{B_t}{t} .
+$$
+
+$B_t$ grows only like $\sqrt t$, so $B_t/t$ goes to 0 with probability 1. **In the long run every path grows at the rate of the middle, not of the average.** Take $\mu$ positive but smaller than $\frac12\sigma^2$. Then every single path goes to 0 in the long run, with probability 1, while the average over all paths goes to infinity. Both are true. The average is carried by ever fewer paths that stand ever higher.
+
+</Maths>
+
+<Animation title="Ten years in one step">
+
+The solution is also a recipe. Between any two dates that lie $h$ years apart,
+
+$$
+S_{t+h} = S_t\;e^{(\mu - \frac12\sigma^2)h + \sigma\sqrt h\,Z},
+$$
+
+with a new standard normal $Z$ for each step. No approximation was made, so $h$ may be a second or ten years. This is the recipe that lesson 2.13 asked you to take on trust. There the growth rate was the interest rate $r$ in place of $\mu$, and lesson 10.2 explains why.
+
+The other way is to follow the equation in small steps, as in lesson 8.1: multiply by $1 + \mu h + \sigma\sqrt h Z$. Watch what that does when the steps are long.
+
+<SceneBySlug slug="one-long-step" />
+
+"Exact" has a limit. The prices are right **on the dates that you simulate**. Between them you know nothing yet. If you ask whether the price ever touched 70, you need many dates or a formula for the lowest point (lesson 6.6).
+
+</Animation>
+
+<QuantUse title="Sharing the bees with shares">
+
+A portfolio manager has the same tool as the beekeepers. Take $n$ shares, each with the same $\mu$ and $\sigma$, and keep an equal part of the money in each. When some have risen and others have fallen, trade back to equal parts. This is <Term id="rebalancing">rebalancing</Term>.
+
+The percentage move of the whole is the average of the percentage moves:
+
+$$
+\frac{dV}{V} = \mu\,dt + \frac{\sigma}{n}\bigl(dB^1 + \dots + dB^n\bigr).
+$$
+
+If the shares are independent, the variance of the bracket is $n\,dt$. So the whole is again a geometric Brownian motion, with the same $\mu$ and the volatility $\sigma/\sqrt n$. Its drag is $n$ times smaller. For ten shares with 8% and 40%, the middle path grows at
+
+$$
+8\% - \tfrac12 \times \frac{16\%}{10} = 7.2\%
+$$
+
+a year. After ten years the middle owner has 205 and not 100.
+
+Shares are not independent. If every pair has the correlation $\rho$ (lesson 6.8), the variance is $\sigma^2\bigl(\rho + \frac{1-\rho}{n}\bigr)$. With $\rho = 0.3$ the growth is 5.0% and the middle owner has 166. The part $\frac12\sigma^2\rho$ stays, however many shares you add. All of this assumes trading without costs, at every moment.
+
+<InYourPapers>
+
+Which facts of real returns are missing from this model? For each one: would it change the price of an option with three days left, or does it need months to matter? Which two of them would look alike in your data? "Continuous movement" in your second paper is a wider idea than this lesson. Which of the assumptions here does it need, and which can go?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Which fund for a goal?">
+
+A family has 100,000 and needs 150,000 in ten years. Suppose there are two funds. The wild one has $\mu = 8\%$ and $\sigma = 40\%$, the quiet one $\mu = 5\%$ and $\sigma = 10\%$.
+
+<Compare title="Wild or quiet">
+
+<Without>
+
+"The wild fund grows to 222,554 on average, the quiet one to 164,872. Both are above 150,000, and the wild one has far more room. Take the wild fund."
+
+</Without>
+
+<With>
+
+"The middle result of the wild fund is 100,000. It reaches 150,000 with a chance of 37%, and half of the time it ends with a loss. The quiet fund has a middle of 156,831, reaches the goal with 56%, and loses with 8%. Take the quiet fund."
+
+</With>
+
+</Compare>
+
+The average is not wrong. It is the right number for somebody who holds a small piece of a very large number of independent funds. The family has one fund and one life.
+
+<Compare title="A simulation in yearly steps">
+
+<Without>
+
+"We multiply by $1 + \mu + \sigma Z$ each year. In 3.4% of the paths a price reaches zero or less. We will take 250 steps a year. The run takes 250 times as long."
+
+</Without>
+
+<With>
+
+"We need the price on one date. The exact recipe gives it in one step, without a price below zero and without an error from the step size. The run takes a tenth of the time."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which fund reaches the goal?">
+
+<ModelStep step="modelling">
+
+<Look at="volatility-drag" step={0} />
+
+We are modelling the value of a fund after ten years. The decision is which of the two funds the family should take. What counts is the chance of reaching 150,000.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Moves scale with the price. A fund of 200 swings about twice as far in money as a fund of 100.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Moves in separate times are independent. The direction of a move is hard to predict from the past, but its size is not.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Growth and volatility are the same on every day of the ten years.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+S_T = S_0\,e^{(\mu - \frac12\sigma^2)T + \sigma\sqrt T\,Z}
+$$
+
+| Symbol | Meaning | Unit | Wild | Quiet |
+|---|---|---|---:|---:|
+| $S_0$ | Money today | money | 100,000 | 100,000 |
+| $\mu$ | Average growth | per year | 0.08 | 0.05 |
+| $\sigma$ | Volatility | per $\sqrt{\text{year}}$ | 0.40 | 0.10 |
+| $T$ | Time | years | 10 | 10 |
+| $Z$ | Luck of the whole time | none | random | random |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} \log\frac{S_T}{S_0} ={}& \htmlData{term=growth}{\bigl(\mu - \tfrac12\sigma^2\bigr)T} \\ &+ \htmlData{term=swing}{\sigma\sqrt T\,Z} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'growth', label: 'Growth of the middle path' },
+    { id: 'swing', label: 'Luck of the whole time' },
+  ]}
+  lines={[
+    { code: 'Z = rng.normal(0, 1, n)', term: 'swing' },
+    { code: 'growth = (mu - sigma**2 / 2) * T', term: 'growth' },
+    { code: 'swing = sigma * np.sqrt(T) * Z', term: 'swing' },
+    { code: 'S = S0 * np.exp(growth + swing)' },
+  ]}
+/>
+
+One normal draw for each path covers all ten years. There is no loop over time.
+
+<PythonCell cell={cells.goal} />
+
+The wild fund wins on the average and loses on everything that the family cares about.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.goal]} />
+
+The first three lines compare with the formulas. The next line runs the same noise twice, in 120 months and in one step of ten years, and the end points agree. Then the rough recipe with ten yearly steps: its middle is 2.6% too high, and 3.4% of its paths reach zero or less, which this model never does.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.goal]} />
+
+**The volatility matters most over these ranges.** At 10% the goal is reached in 86% of the cases, at 60% in 23%. The average growth moves the chance from 26% to 50% between 4% and 12% a year. More years help less than one would hope: the middle does not grow at all, and only the wider spread lets more paths reach the goal.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now measure $\mu$ and $\sigma$ from daily returns, and ask whether the fitted model looks like the data. The returns are <strong>synthetic</strong>, with waves of volatility and rare shocks. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} />
+
+The volatility comes out well, 20.4% for a truth of 20%. The growth does not: 7.2%, give or take 12.9%. Ten years cannot tell a growth of 8% from none.
+
+Here is the reason. The daily log returns add up to the log of the last price over the first, so the measured growth of the logarithm uses only two prices. Its standard error is $\sigma/\sqrt T = 20\%/\sqrt{10} = 6.3$ points a year, whether you have daily prices or prices for every minute (lesson 2.13). The "give or take" is about two of these. The volatility is built from the sizes of all $n$ moves. If the moves are independent and normal, its standard error is about $\sigma/\sqrt{2n}$. For 2,520 days that is 0.3 points, and it shrinks when you look more often. Waves and shocks make it larger, but it stays far smaller than the error of the growth.
+
+Then the model fails three tests at once. The largest daily fall is 5.3 standard deviations, and in 300 worlds of the model it is nearly always between 3 and 4.1. There are 9 days beyond four standard deviations, where the model expects none or one. And large days are followed by large days, while the model knows no such link. Look at the two charts. The volatility over ten years is the same, and you can still tell them apart at a glance.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the gap between average and middle.** It comes from multiplying, and it holds for rougher models as well.
+
+**Do not trust the model for single days**, and do not trust the growth rate you put in.
+
+**What I would do differently because of this:** report the middle and the chance of reaching the goal next to every average. And simulate with the exact recipe.
+
+<SaveModel id="8.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.2 Geometric Brownian motion" file="8-2-geometric-brownian-motion" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What the model misses">
+
+| Fact about many real returns | In the model | Where it is mended |
+|---|---|---|
+| Calm and wild days come in waves | constant $\sigma$ | 3.11, 14.7 |
+| Very large moves are too frequent for a normal | normal moves | 2.7, 8.8 |
+| Prices jump over levels | continuous path | 8.8, 14.9 |
+| Volatility tends to rise when share prices fall | no link | 14.7 |
+| Growth changes with the times | constant $\mu$ | hard to see at all |
+
+<Look at="volatility-drag" step={2}>
+
+**A simulated average can mislead.** With a volatility of 60%, a thousand paths are too few for a good average, because a handful of owners carry it. The middle is estimated far better than the average.
+
+</Look>
+
+**"8% a year" is ambiguous.** It may be the average growth $\mu$, or the growth that an owner really had, $\mu - \frac12\sigma^2$. With a volatility of 40% the two are 8 points apart. Ask which one is meant before you put it into a formula.
+
+**Sharing has costs.** Trading back to equal weights means selling what rose and buying what fell. With trading costs there is a best number of times to do it, and it is not "all the time". And if one share goes bankrupt, rebalancing keeps feeding it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.2" />
+
+<Problem level="Easy" title="1. Average and middle">
+
+A share stands at 50. Its average growth is 6% a year and its volatility 30%. Find the average and the middle of its price after five years. How likely is it to end below the average?
+
+<Hint>
+
+$\frac12 \times 0.3^2 = 4.5\%$. The chance is $\Phi(\frac12\sigma\sqrt T)$.
+
+</Hint>
+
+<Solution>
+
+Average: $50\,e^{0.06 \times 5} = 67.49$. Middle: $50\,e^{(0.06 - 0.045) \times 5} = 53.89$.
+
+Below the average: $\Phi\bigl(\frac12 \times 0.3 \times \sqrt 5\bigr) = \Phi(0.335) = 63\%$. The growth and the starting price do not matter for this chance, only the volatility and the time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write the recipe">
+
+Write `price_paths(S0, mu, sigma, h, z)`, which turns normal draws into exact price paths. The lines below it ask how often a share at 100 stands below 70 within a year. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.paths} />
+
+<Hint>
+
+First compute the move of the logarithm in each step. Add the moves up along each row with `np.cumsum(…, axis=1)`. The exponential comes last.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.paths.solution} />
+
+18.5% of the paths end below 70 (exact: 18.6%), but 35.2% are below 70 on at least one of the 252 days. A stop order at 70 is hit almost twice as often as the final price suggests. Prices between the daily closes would add a little more.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Borrow to buy more?">
+
+A share has $\mu = 8\%$ and $\sigma = 20\%$. Money can be borrowed at 3%. You keep $w$ times your own money in the share at all times, so your wealth follows
+
+$$
+\frac{dV}{V} = \bigl(0.03 + w \times 0.05\bigr)dt + 0.2\,w\,dB .
+$$
+
+How fast does the middle path of $V$ grow for $w = 1, 2, 3$? Which $w$ is best for the middle?
+
+<Hint>
+
+$V$ is a geometric Brownian motion. Its drag is $\frac12 (0.2w)^2 = 0.02w^2$.
+
+</Hint>
+
+<Solution>
+
+The growth of the middle is $0.03 + 0.05w - 0.02w^2$: 6% for $w = 1$, 5% for $w = 2$, 0% for $w = 3$. The slope is $0.05 - 0.04w$, which is zero at $w = 1.25$, with a growth of 6.125%.
+
+The average growth rises with every step, 8%, 13%, 18%. With three times the money in the share, the average owner does splendidly and the middle owner stands still. Lesson 18.7 builds a rule for the size of bets on this.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Two sides of an exchange rate">
+
+Let $S$ be the price of one euro in dollars, with $dS = 0.2\,S\,dB$. So on average the euro does not move. What does the price of one dollar in euros do on average? Is there free money in this?
+
+<Hint>
+
+Use Itô's lemma on $1/S$.
+
+</Hint>
+
+<Solution>
+
+With $f = 1/S$, $f' = -1/S^2$ and $f'' = 2/S^3$:
+
+$$
+d\Bigl(\frac1S\Bigr) = -0.2\,\frac1S\,dB + 0.2^2\,\frac1S\,dt .
+$$
+
+The dollar grows by 4% a year on average, about 4.1% after one year. So seen from one side nothing moves on average, and seen from the other the dollar gains. This is known as Siegel's paradox.
+
+There is no free money. The two averages are measured in different currencies. An average in euros counts the worlds in which the dollar is dear, and an average in dollars counts the same worlds with other weights. The middle path is a better guide: the middle of $S$ falls by 2% a year, and the middle of $1/S$ rises by 2%. These two do fit together. Lesson 11.7 shows how prices change with the unit in which one counts.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Which fund is ahead?">
+
+Take the wild fund ($8\%$, $40\%$) and the quiet fund ($5\%$, $10\%$). How likely is it that the wild one is ahead after ten years, if the two are independent? And if their Brownian motions have a correlation of 0.5?
+
+<Hint>
+
+Look at the logarithm of the ratio $S^{\text{wild}}/S^{\text{quiet}}$. It is normal. Lesson 6.8 has the variance of a difference of linked Brownian motions.
+
+</Hint>
+
+<Solution>
+
+The logarithm of the ratio has the mean $\bigl[(0.08 - 0.08) - (0.05 - 0.005)\bigr] \times 10 = -0.45$.
+
+Independent: its variance is $(0.16 + 0.01) \times 10 = 1.7$. The wild fund is ahead with the chance $\Phi(-0.45/\sqrt{1.7}) = \Phi(-0.345) = 36.5\%$.
+
+With $\rho = 0.5$ the variance is $(0.16 + 0.01 - 2 \times 0.5 \times 0.4 \times 0.1) \times 10 = 1.3$, and the chance is $\Phi(-0.395) = 34.7\%$. So the fund with the higher average loses about two races out of three. The ratio of two geometric Brownian motions is again one, and the price of an option to exchange one share for another is built on that.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The model:** percentage moves with constant push and constant luck. $S_T = S_0e^{(\mu - \frac12\sigma^2)T + \sigma B_T}$.
+- **Average and middle:** the average grows at $\mu$, the middle at $\mu - \frac12\sigma^2$. In the long run each path grows at the rate of the middle.
+- **Exact simulation:** move the logarithm. One step is as good as a thousand, for the dates you simulate.
+- **Less swing is more growth for the middle owner:** sharing or rebalancing lowers the volatility and with it the drag.
+- **From data,** the volatility comes out well. The growth does not: with a volatility of 20%, ten years leave a standard error of 6.3 points.
+- **What it misses:** waves of volatility, frequent large moves, jumps, and the link between falls and volatility.
+
+This lesson builds on 8.1 (what an SDE says), 7.4 and 7.5 (Itô's lemma) and 2.6 (the lognormal). Next, 8.3 studies a quantity that is pulled back to its usual level. Lesson 8.7 measures the error of rough steps, 8.8 adds jumps, and 11.1 prices options in this model.
+
+<FinishLesson id="8.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

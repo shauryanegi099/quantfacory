@@ -1,0 +1,537 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You own something calm. You swap a fifth of it for something twice as risky, and the whole becomes calmer. How can that be?
+
+</Question>
+
+<Intuition title="Two products, one stall">
+
+<SceneBySlug slug="umbrellas-and-sunscreen" />
+
+A stall by the sea sells umbrellas and sunscreen. Each product alone is a shaky business: some days are good, some are bad.
+
+If umbrellas sell on rainy days and sunscreen on sunny days, one makes up for the other and the total hardly moves. If both sell only when the beach is full, good days are very good and bad days are very bad.
+
+In both cases you could study umbrellas for years, and sunscreen for years, and never find a difference. **The risk of the total is not in the parts. It is in how they go together.**
+
+</Intuition>
+
+<RealWorld title="A table with four boxes">
+
+Here are the stall's days. A good umbrella day earns 600, a bad one 100. A good sunscreen day earns 500, a bad one 100. The table gives the share of days in each box.
+
+| | Sunscreen bad | Sunscreen good | Together |
+|---|---:|---:|---:|
+| **Umbrellas good** | 35% | 5% | 40% |
+| **Umbrellas bad** | 10% | 50% | 60% |
+| **Together** | 45% | 55% | 100% |
+
+The four boxes inside are the <Term id="joint-distribution">joint distribution</Term>. The sums at the edges are the <Term id="marginal-distribution">marginal distributions</Term>: what you see if you look at one product and ignore the other.
+
+From the edges: umbrellas earn $0.4 \times 600 + 0.6 \times 100 = 300$ a day on average, and sunscreen $0.55 \times 500 + 0.45 \times 100 = 320$. The total averages 620.
+
+From the edges you *cannot* find the four boxes. Fill them with 5%, 35%, 40% and 20%, row by row, and the edges are the same. That is the stall whose two products both need a full beach.
+
+The rent is 250 a day. It is not covered when both products have a bad day, because then they earn 200 together. In the first table that is 1 day in 10. In the second it is 4 days in 10. Same products, same averages, and a very different need for cash in the drawer.
+
+</RealWorld>
+
+<Maths title="One number for going together">
+
+<Statement kind="Definition" name="Joint distribution and independence">
+
+For two random variables that take separate values, the joint distribution is
+
+$$
+p(x, y) = \mathbb P(X = x \text{ and } Y = y).
+$$
+
+They are <Term id="independent">independent</Term> if $p(x,y) = \mathbb P(X=x)\,\mathbb P(Y=y)$ for every pair. For variables with densities, the joint density takes the place of $p$, and areas take the place of sums.
+
+</Statement>
+
+For the stall, $0.4 \times 0.55 = 0.22$, but the box with both good holds 0.05. So the two products are not independent.
+
+<Statement kind="Definition" name="Covariance and correlation">
+
+Let $X$ and $Y$ have means $\mu_X, \mu_Y$ and finite standard deviations $\sigma_X, \sigma_Y > 0$. Their <Term id="covariance">covariance</Term> and <Term id="correlation">correlation</Term> are
+
+$$
+\begin{aligned}
+\operatorname{Cov}(X,Y) &= \mathbb E\bigl[(X-\mu_X)(Y-\mu_Y)\bigr], \\
+\rho &= \frac{\operatorname{Cov}(X,Y)}{\sigma_X\,\sigma_Y}.
+\end{aligned}
+$$
+
+</Statement>
+
+$\rho$ is read "rho". The product inside is positive when both are above their mean or both below it, and negative when they are on opposite sides. The covariance is the average of these products.
+
+Multiplying out gives a form that is easier to compute with: $\operatorname{Cov}(X,Y) = \mathbb E[XY] - \mu_X\mu_Y$. For the stall, $\mathbb E[XY] = 62{,}000$ and $\mu_X\mu_Y = 96{,}000$, so the covariance is $-34{,}000$. Its unit is "money squared", which says little. Divided by both standard deviations it becomes $-0.70$.
+
+### The formula that matters
+
+<Statement kind="Theorem" name="Variance of a weighted sum">
+
+If $X$ and $Y$ have finite variances, then for any numbers $a$ and $b$
+
+$$
+\begin{aligned}
+\operatorname{Var}(aX+bY) ={}& a^2\sigma_X^2 + b^2\sigma_Y^2 \\
+&+ 2ab\operatorname{Cov}(X,Y).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look at the distance of the sum from its mean.** Write $U = X-\mu_X$ and $V = Y-\mu_Y$. Then the distance is $aU + bV$.
+
+<Why>
+
+The mean of $aX+bY$ is $a\mu_X + b\mu_Y$. That holds for any two variables, linked or not.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Square it:** $(aU+bV)^2 = a^2U^2 + b^2V^2 + 2ab\,UV$.
+
+<Why>
+
+Ordinary algebra, for each single outcome.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average each piece.** $\mathbb E[U^2] = \sigma_X^2$, $\mathbb E[V^2] = \sigma_Y^2$ and $\mathbb E[UV] = \operatorname{Cov}(X,Y)$.
+
+<Why>
+
+The average of a sum is the sum of the averages. The third average exists because $|UV| \le \tfrac12(U^2+V^2)$, and the right side has a finite average.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Check it on the stall: $60{,}000 + 39{,}600 - 2 \times 34{,}000 = 31{,}600$, and $\sqrt{31{,}600} = 178$.
+
+**A correlation lies between $-1$ and $1$.** Take $a = 1/\sigma_X$ and $b = \pm 1/\sigma_Y$ in the theorem. The variance becomes $2 \pm 2\rho$. A variance is never negative, so $\rho \ge -1$ and $\rho \le 1$. At the ends the variance is 0, which means that $Y$ is a straight line in $X$.
+
+So $\sigma_{X+Y}$ is largest when $\rho = 1$. Then $\sigma_X^2 + \sigma_Y^2 + 2\sigma_X\sigma_Y$ is a square, and the risks add up: $\sigma_{X+Y} = \sigma_X + \sigma_Y$. **In every other case the whole is less risky than the sum of its parts.**
+
+### Independent and uncorrelated are not the same
+
+<Statement kind="Theorem" name="Independence gives zero covariance">
+
+If $X$ and $Y$ are independent and have finite variances, then $\operatorname{Cov}(X,Y) = 0$.
+
+</Statement>
+
+For separate values the reason is one line. The double sum splits into a product:
+
+$$
+\begin{aligned}
+\mathbb E[XY] &= \sum_x\sum_y xy\;\mathbb P(X=x)\,\mathbb P(Y=y) \\
+&= \mathbb E[X]\,\mathbb E[Y].
+\end{aligned}
+$$
+
+The other direction is false. Let $X$ be standard normal and $Y = X^2$. Then $\mathbb E[XY] = \mathbb E[X^3] = 0$ by symmetry, and $\mathbb E[X] = 0$, so the covariance is 0. Yet $X$ tells you $Y$ exactly.
+
+</Maths>
+
+<Animation title="What the average area says">
+
+Count both quantities in standard deviations from their mean. Then the correlation is the average of $x \cdot y$, and $x \cdot y$ is the area of a rectangle, with a sign.
+
+<SceneBySlug slug="correlation-cloud" />
+
+The last step deserves a second look. The wild point has $x = y = 8$ and an area of 64. Among 60 points it adds $64/60 = 1.07$ to the average, all alone. An average of products gives large values a very large say.
+
+</Animation>
+
+<QuantUse title="Buy something risky to be safer">
+
+**A portfolio manager** holds 1,000,000 in asset A, with a <Term id="volatility">volatility</Term> of 15% a year. Someone proposes asset B, with a volatility of 30%. The correlation of their returns is 0.1.
+
+With a share $w$ in B, the return is $(1-w)$ times A plus $w$ times B. The theorem gives the variance:
+
+$$
+\begin{aligned}
+\sigma^2 ={}& (1-w)^2\sigma_A^2 + w^2\sigma_B^2 \\
+&+ 2w(1-w)\,\rho\,\sigma_A\sigma_B.
+\end{aligned}
+$$
+
+For $w = 0.2$ this is $0.0144 + 0.0036 + 0.00144 = 0.01944$, and the volatility is 13.9%.
+
+<SceneBySlug slug="adding-risk" />
+
+When does the first bit of B help? Take the slope of the variance at $w = 0$. It is $2\sigma_A(\rho\,\sigma_B - \sigma_A)$, which is negative exactly when
+
+$$
+\rho < \frac{\sigma_A}{\sigma_B}.
+$$
+
+Here that is $0.15/0.30 = 0.5$. That is for the first bit. For a whole fifth in B to lower the risk, the correlation must stay below 0.31. B does not need to be calm, and it does not need to move against A. It only needs to be different enough. The risk that disappears is called <Term id="diversification">diversification</Term>.
+
+**A trader** uses the same formula with a minus sign. She buys 1,000,000 of one asset and sells 1,000,000 of a similar one short, both with a volatility of 30%. This is a <Term id="long-short">long-short trade</Term>. With $a = 1$ and $b = -1$ her volatility is $0.3\sqrt{2-2\rho}$. At a correlation of 0.9 that is 13.4%. She now wants the correlation *high*.
+
+<InYourPapers>
+
+On any given day, contracts with neighbouring strikes react to the same news. If you compare many strikes on the same days, how many separate pieces of evidence do you have? What could you compute from your own data to find out, before you choose a standard error?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Look at the pair, not at the part">
+
+<Compare title="Should B go into the portfolio?">
+
+<Without>
+
+"B is twice as risky as what we own. A fifth of B lifts our risk from 15% to $0.8 \times 15 + 0.2 \times 30 = 18\%$. Rejected."
+
+</Without>
+
+<With>
+
+"The correlation is 0.1. A fifth of B lowers our risk from 15% to 13.9%, and it helps as long as the correlation stays below 0.31. Buy it, and watch the correlation."
+
+</With>
+
+</Compare>
+
+<Compare title="How risky is the long-short trade?">
+
+<Without>
+
+"We are long one and short the other, so we are hedged. The risk was 13.4% last year. Keep the size."
+
+</Without>
+
+<With>
+
+"13.4% rests on a correlation of 0.9. At 0.5 it is 30%, more than double. Our limit is 200,000, so at 1,000,000 on each side we would break it. Cut to 660,000, where even the bad case costs 198,000."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: mixing two assets">
+
+<ModelStep step="modelling">
+
+<Look at="adding-risk" />
+
+We are modelling how the risk of a portfolio depends on its mixture. The decision is whether to move money from A to B, and how much.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Both volatilities are finite. Lesson 2.7 shows what happens when they are not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatilities and the correlation are known. In practice they are estimates, and the correlation is the shakiest of them.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The standard deviation says all we need about risk.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One correlation holds on calm days and on wild days.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+R_A &= \mu + \sigma_A Z_1 \\
+R_B &= \mu + \sigma_B\bigl(\rho Z_1 + \sqrt{1-\rho^2}\,Z_2\bigr) \\
+R &= (1-w)R_A + wR_B
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $R_A, R_B, R$ | Returns of A, B and the whole | per year | random |
+| $Z_1, Z_2$ | Independent standard normals | none | random |
+| $\mu$ | Average return of both | per year | 0.05 |
+| $\sigma_A, \sigma_B$ | Volatilities | per year | 0.15, 0.30 |
+| $\rho$ | Correlation | none | 0.10 |
+| $w$ | Share in B | none | 0.20 |
+
+The second line is a recipe for a pair with a chosen correlation. The bracket has variance $\rho^2 + (1-\rho^2) = 1$, and its covariance with $Z_1$ is $\rho$. Lesson 2.9 does the same for any number of assets.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} \sigma^2 ={}& \htmlData{term=calm}{(1-w)^2\sigma_A^2} + \htmlData{term=risky}{w^2\sigma_B^2} \\ &+ \htmlData{term=link}{2w(1-w)\,\rho\,\sigma_A\sigma_B} \end{aligned}`,
+  ]}
+  terms={[
+    { id: 'calm', label: 'Risk from A alone' },
+    { id: 'risky', label: 'Risk from B alone' },
+    { id: 'link', label: 'How they go together' },
+  ]}
+  lines={[
+    { code: 'cov = rho * vol_A * vol_B', term: 'link' },
+    { code: 'variance = (1 - w)**2 * vol_A**2', term: 'calm' },
+    { code: 'variance += w**2 * vol_B**2', term: 'risky' },
+    { code: 'variance += 2 * w * (1 - w) * cov', term: 'link' },
+    { code: 'risk = np.sqrt(variance)' },
+  ]}
+/>
+
+<PythonCell cell={cells.mixture} />
+
+A fifth of the money in something twice as risky, and the total risk is down from 15.0% to 13.9%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.mixture]} />
+
+The check at correlation $-1$ is worth doing by hand. With a third in B, the two parts are $\tfrac23 \times 15\% = 10\%$ and $\tfrac13 \times 30\% = 10\%$. They are the same size and always opposite, so nothing is left.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.mixture]} />
+
+The dashed line is the risk of holding only A. All three inputs can push the total across it. **The correlation matters most:** over its range the risk goes from 10.4% to 17.6%. The volatility of B comes next, and then the share. You choose the share yourself, and a volatility can be measured quite well. So the input that matters most is also the one most likely to be wrong.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How well can a correlation be measured? This cell uses <strong>synthetic</strong> moves with 10% wild days, so that we know the truth. If you have a CSV file with two columns of prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.mixture, cells.sensitivity]} />
+
+Look at three things.
+
+- The estimate is close to the true 0.387. So the method works on average.
+- The simple range is too narrow. Drawing days again from the data gives a range more than half as wide again, because the few wild days carry most of the products. Lesson 3.7 explains this method, the bootstrap.
+- The model fails in the corner. Both assets fell hard together on 13 days, and one correlation for all days expects about 4. The number 0.387 is a mixture of quiet days at 0.1 and wild days at 0.8. It describes neither.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the formula.** It is exact for any two assets with finite variance, normal or not.
+
+**Do not trust one correlation on the worst days.** That is when assets fall together, and when you need the protection most.
+
+**What I would do differently because of this:** never judge an asset alone, and always recompute the portfolio's risk with the correlation of the wild days.
+
+<SaveModel id="2.8" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.8 Covariance and correlation" file="2-8-correlation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where correlation misleads you">
+
+<Look at="correlation-cloud" step={3}>
+
+**It sees only straight lines.** A position that gains on every large move, up or down, can have zero correlation with the market. It is still a bet on the market.
+
+</Look>
+
+<Look at="correlation-cloud" step={4}>
+
+**One day can make it.** Remove the largest day and compute again. If the number changes a lot, it was a statement about that day.
+
+</Look>
+
+**It is not a cause.** Umbrellas do not drive sunscreen away. The weather moves both. If the link comes from a third thing, it can vanish when that thing changes.
+
+**Clocks matter.** If two markets close at different hours, the same news falls on different dates. Their daily correlation then looks lower than it is, and the portfolio looks safer than it is.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.8" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Bus and train">
+
+Your bus is late on 20% of days and your train on 30%. Both are late on 12% of days. Are the two independent? Let $X$ and $Y$ be 1 when the bus or the train is late and 0 otherwise. Find their covariance and correlation. On how many days is at least one of them late?
+
+<Hint>
+
+For quantities that are 0 or 1, $\mathbb E[XY]$ is the chance that both are 1, and the variance is $p(1-p)$.
+
+</Hint>
+
+<Solution>
+
+Independent would mean $0.2 \times 0.3 = 6\%$. It is 12%, so they are not.
+
+The covariance is $0.12 - 0.06 = 0.06$. The standard deviations are $\sqrt{0.16} = 0.4$ and $\sqrt{0.21} = 0.458$, so the correlation is $0.06/0.183 = 0.33$.
+
+At least one is late on $20 + 30 - 12 = 38\%$ of days. If they were independent it would be 44%. The link makes trouble *rarer* and *worse*: fewer bad days, but more days with both.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `two_asset_volatility(w, vol_a, vol_b, rho)` for a portfolio with a share `w` in b and the rest in a. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.risk} />
+
+<Hint>
+
+First compute how much risk each part brings: `(1 - w) * vol_a` and `w * vol_b`. Then use the theorem on these two.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.risk.solution} />
+
+Half at 20% and half at 30% gives 20.0% at a correlation of 0.25. Half of the money is in the riskier asset, and the whole is as calm as the calm one.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A bet with zero correlation">
+
+A price moves by $X = -1$, $0$ or $1$, each with probability $1/3$. A position pays $Y = X^2$. Show that the correlation is 0 and that the two are not independent. What does a risk report that lists only correlations with the market say about this position?
+
+<Hint>
+
+Compute $\mathbb E[X^3]$ for the covariance. For independence, one box of the joint table is enough.
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[X] = 0$ and $\mathbb E[XY] = \mathbb E[X^3] = \frac{-1+0+1}{3} = 0$, so the covariance is 0.
+
+For independence, look at $X = 0$ and $Y = 1$. That pair never happens. But $\mathbb P(X=0)\,\mathbb P(Y=1) = \frac13 \times \frac23 = \frac29$. So they are not independent.
+
+The report says "no market exposure". In truth the position depends on the market completely, through the size of the move and not its direction. Options positions often look like this.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. How low can they go?">
+
+Three assets all have the same volatility, and every pair has the same correlation $\rho$. How low can $\rho$ be? What about $n$ assets?
+
+<Hint>
+
+Look at the variance of the sum. It can never be negative. How many pairs are there?
+
+</Hint>
+
+<Solution>
+
+Set the volatility to 1. The sum of three has variance $3 + 2 \times 3\rho = 3 + 6\rho$. It must be at least 0, so $\rho \ge -\frac12$.
+
+For $n$ assets there are $n(n-1)/2$ pairs, and the variance is $n + n(n-1)\rho$. So $\rho \ge -\frac{1}{n-1}$.
+
+A strong answer adds two things. The bound is reached: take independent draws and subtract their average from each. And the meaning: two people can be enemies, but three cannot all be enemies of each other to the full. With many assets, strongly negative correlations between all pairs are impossible.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The floor">
+
+You hold $n$ assets in equal parts. Each has volatility $\sigma$, and each pair has correlation $\rho \ge 0$. Show that the variance of the portfolio is $\sigma^2\bigl(\rho + \frac{1-\rho}{n}\bigr)$. With $\sigma = 30\%$ and $\rho = 0.3$, what is the volatility for 10 assets, for 100, and for a very large number? Compare with $\rho = 0$.
+
+<Hint>
+
+Each asset has the weight $1/n$. Count the terms: $n$ variances, and $n(n-1)$ covariances if you count each pair twice.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\frac{1}{n^2}\bigl(n\sigma^2 &+ n(n-1)\rho\sigma^2\bigr) \\
+&= \sigma^2\Bigl(\frac1n + \frac{n-1}{n}\rho\Bigr) \\
+&= \sigma^2\Bigl(\rho + \frac{1-\rho}{n}\Bigr).
+\end{aligned}
+$$
+
+For $\rho = 0.3$: 18.2% with 10 assets, 16.6% with 100, and never below $30\% \times \sqrt{0.3} = 16.4\%$. The first ten do nearly all the work.
+
+For $\rho = 0$: 9.5% with 10, 3% with 100, and it goes to 0. That is the insurer's world of lesson 2.13. The difference between the two worlds is the shared part, and no number of assets removes it.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.8" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Joint, not separate:** two distributions do not tell you how the two go together.
+- **Covariance:** the average product of distances from the mean, $\mathbb E[XY] - \mu_X\mu_Y$. Correlation is the same without units.
+- **The formula:** $\operatorname{Var}(aX+bY) = a^2\sigma_X^2 + b^2\sigma_Y^2 + 2ab\,\rho\,\sigma_X\sigma_Y$.
+- **Diversification:** a riskier asset lowers the total risk when $\rho < \sigma_A/\sigma_B$. A shared part always stays.
+- **Zero correlation is not independence.** It only rules out a straight line.
+
+This lesson builds on 2.4 (expectation and variance) and 0.5 (finding a minimum). Next, 2.9 describes many linked quantities at once, and 2.10 asks what one of them tells you about another. Lesson 2.13 needs independence, and 3.12 measures correlations for many assets.
+
+<FinishLesson id="2.8" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

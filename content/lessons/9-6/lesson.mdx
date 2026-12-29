@@ -1,0 +1,538 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You are sure that a share will move a lot, but you have no idea which way. So you buy a bet on both directions. The share moves, just as you said, and you lose money. How?
+
+</Question>
+
+<Intuition title="Shapes that add up">
+
+<SceneBySlug slug="stack-the-legs" />
+
+A single <Term id="call">call</Term> says "up". A single <Term id="put">put</Term> says "down". Many views are neither. "It will move, but I do not know where." "It will stay where it is." "It will rise, but not beyond 110."
+
+Each of these views has a shape: a picture of how much you want to earn at every final price. An <Term id="option-strategy">option strategy</Term> is a few options, held together so that their payoffs add up to that shape. Each option in it is called a <Term id="leg">leg</Term>.
+
+Drawing the shape is the easy half. The hard half is its price. Everybody can see that a V gains from any large move, so nobody gives it away. **What counts is not whether you are right, but whether you are more right than the price.**
+
+</Intuition>
+
+<RealWorld title="A school that heats with gas">
+
+A school will use 50,000 units of gas this winter. The market price is 0.20 a unit and can go anywhere. The supplier offers three contracts.
+
+- **Follow:** pay the market price.
+- **Cap:** pay the market price, but never more than 0.24. This costs a fee of 0.01 a unit.
+- **Cap and floor:** never more than 0.24, and never less than 0.17. No fee.
+
+| Market price | Follow | Cap | Cap and floor |
+|---:|---:|---:|---:|
+| 0.12 | 6,000 | 6,500 | 8,500 |
+| 0.20 | 10,000 | 10,500 | 10,000 |
+| 0.32 | 16,000 | 12,500 | 12,000 |
+
+The cap is a bundle of 50,000 calls with a <Term id="strike">strike</Term> of 0.24. If gas costs 0.32, each one pays the school 0.08.
+
+And the third contract, the one without a fee? The school has bought the same calls, and paid for them by *selling* the supplier 50,000 puts with a strike of 0.17. In a mild winter those puts cost it 2,500 compared with the market. The contract is not free. It is paid for in the winters when gas is cheap.
+
+Traders call this shape a <Term id="collar">collar</Term>. An owner of shares uses it the other way round: a put bought below, a call sold above.
+
+</RealWorld>
+
+<Maths title="One corner, one strike">
+
+Throughout this lesson the share stands at 100, all options are European (lesson 9.5) and end in three months. The quotes are the model prices of module 11 with 20% <Term id="volatility">volatility</Term>. Interest is left out, so that only the shapes matter. Lesson 9.7 puts it back.
+
+| Strike | 90 | 95 | 100 | 105 | 110 |
+|---|---:|---:|---:|---:|---:|
+| Call | 10.71 | 6.89 | 3.99 | 2.06 | 0.95 |
+| Put | 0.71 | 1.89 | 3.99 | 7.06 | 10.95 |
+
+Write $S$ for the share price on the last day.
+
+<Statement kind="Theorem" name="Any payoff with corners">
+
+Let $g(S)$ be a payoff for $S \ge 0$ that is continuous and made of straight pieces, with corners at $0 < K_1 < \dots < K_n$. Let $m_0$ be its slope before the first corner and $m_i$ its slope just after $K_i$. Then for every $S \ge 0$
+
+$$
+\begin{aligned}
+g(S) ={}& g(0) + m_0\,S \\
+&+ \sum_{i=1}^{n}(m_i - m_{i-1}) \\
+&\qquad\times \max(S - K_i, 0).
+\end{aligned}
+$$
+
+</Statement>
+
+In words: hold $g(0)$ in cash, $m_0$ shares, and at each corner as many calls as the slope changes there. A negative number means "sell".
+
+<Derivation>
+
+<Step>
+
+**Below the first corner both sides agree.** There $g(S) = g(0) + m_0 S$.
+
+<Why>
+
+A line is fixed by its height at 0 and its slope. Every call has a strike of $K_1$ or higher, so for $S \le K_1$ all of them pay nothing.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At each corner, one call starts to count.** When $S$ passes $K_i$, the slope of the right side grows by $m_i - m_{i-1}$, from $m_{i-1}$ to $m_i$.
+
+<Why>
+
+$\max(S-K_i,0)$ has slope 0 before $K_i$ and slope 1 after it. All other terms keep the slope they had.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So both sides start at the same height and always have the same slope.** They are the same function.
+
+<Why>
+
+Both are continuous. Two continuous functions that agree at 0 and climb equally fast on every piece never separate. A payoff with a *jump* is not covered: no finite number of calls makes one.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**Try it on the V.** A <Term id="straddle">straddle</Term> is one call and one put with the same strike $K$. It pays the distance to the strike:
+
+$$
+\begin{aligned}
+\max(S-K,0)& + \max(K-S,0) \\
+&= |S-K|.
+\end{aligned}
+$$
+
+With $K = 100$ the height at 0 is 100, the first slope is $-1$, and at 100 the slope changes by 2. So the V is also 100 in cash, one share sold, and two calls. Its cost must be the same either way: $100 - 100 + 2 \times 3.99 = 7.98$.
+
+### Four shapes and what they cost
+
+| Strategy | Legs | Cost | Zero profit at |
+|---|---|---:|---|
+| Straddle | call and put at 100 | 7.98 | 92.0 and 108.0 |
+| <Term id="strangle">Strangle</Term> | put at 95, call at 105 | 3.95 | 91.0 and 109.0 |
+| <Term id="call-spread">Call spread</Term> | call at 100, minus call at 110 | 3.03 | 103.0 |
+| <Term id="butterfly">Butterfly</Term> | calls at 90 and 110, minus 2 calls at 100 | 3.69 | 93.7 and 106.3 |
+
+A price at which the profit is zero is called a <Term id="break-even">break-even price</Term>. You find it by setting the payoff equal to the cost. For the straddle, $|S - 100| = 7.98$.
+
+The strangle is half as dear as the straddle, and people like it for that. But its break-even prices lie further out. You pay less and need more.
+
+</Maths>
+
+<Animation title="How often does the buyer win?">
+
+The quotes above are fair in this sense: each one equals the average payoff, if the share really swings with 20% volatility and has no tendency up or down. So the average profit of every strategy is zero. Does the buyer then win half of the time?
+
+<SceneBySlug slug="fair-straddle" />
+
+Look at the grey paths once more. The share is close to 100, day after day, and the profit slides down. Without interest, an option on something that does not move loses value with every day that passes. Lesson 12.2 gives this a name, theta, and finds out who gets the money.
+
+<Aside>
+
+**Which probabilities?** The average that gives a price is taken under the <Term id="risk-neutral">risk-neutral</Term> probabilities Q of lesson 10.2. The share of buyers who win is a question about the real world, P. In this example the two are the same, because we assumed no interest, no tendency, and quotes that hit the real volatility. In the second and third step of the animation, only the real volatility changes. The quotes stay.
+
+</Aside>
+
+</Animation>
+
+<QuantUse title="Reading a price, building a product">
+
+**A volatility desk** reads the straddle backwards. It pays the distance $|S-100|$ and costs 7.98. So the market charges for an average move of about 8% in three months. For a normal spread, the average distance from the middle is $\sqrt{2/\pi} \approx 0.8$ standard deviations, which gives a rule that fits in your head:
+
+$$
+\text{straddle} \approx 0.8\; S\,\sigma\sqrt{T}.
+$$
+
+Here $\sigma$ is the volatility and $T$ the time in years: $0.8 \times 100 \times 0.20 \times 0.5 = 8$. The rule holds for a strike at the current price, without interest, as long as $\sigma\sqrt T$ is small. A trader who thinks that the share will move by 5% on average does not need a model to know what to do.
+
+**A structuring desk** uses the theorem as a building plan. A client wants a certain payoff. The desk draws it, marks the corners, and buys or sells options at one strike for each.
+
+<SceneBySlug slug="bend-the-line" />
+
+Products of this kind are called <Term id="structured-product">structured products</Term>. The client sees one investment with a name. The desk sees cash and a list of strikes, and it knows what each costs. If you are the client, you can do the same sum.
+
+<InYourPapers>
+
+Your plan measures the smile at a low strike, in the middle and at a high strike. Which strategy of this lesson earns money when the low strike becomes dearer compared with the high one? And which one when both ends become dearer compared with the middle? Who might want to hold those two, a week before expiry and a month before?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Right about the share, wrong about the trade">
+
+<Compare title="Big news on Thursday">
+
+<Without>
+
+"The results come out this quarter, and I expect a move of 5, up or down. A straddle gains in both directions. Buy it."
+
+</Without>
+
+<With>
+
+"A straddle gains on moves larger than its price. This one costs 7.98, so the market already charges for a larger move than I expect. With a move of 5 I lose 2.98. Do not buy. If I really trust my 5, I am on the seller's side."
+
+</With>
+
+</Compare>
+
+<Compare title="Free insurance for the share">
+
+<Without>
+
+"A put at 95 costs 1.89, and a call sold at 105.62 brings in 1.89. The collar costs nothing and protects us below 95. Put it on every share we own."
+
+</Without>
+
+<With>
+
+"We pay with every rise above 105.62. If the share goes to 115, that is 9.38 a share. We hold it because we expect a rise, so we would be selling a part of what we bought it for. If our worry is that we own too much, it is simpler to hold fewer shares. A collar on every share is not free."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which strategy fits my view?">
+
+<ModelStep step="modelling">
+
+<Look at="stack-the-legs" step={3} />
+
+We are modelling the profit of a strategy on its last day. The decision is which combination of options to buy or sell, given what I believe about the share and what the options cost.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Interest is left out. Over three months it moves these prices a little, and no shape changes.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Each leg can be traded at its quote. In truth you buy at the ask and sell at the bid, once for every leg.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The strategy is held to the last day. Many are closed before that, at whatever the options then cost.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The share is lognormal with one constant volatility. Real shares have calm and wild quarters.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T &= S_0\,e^{-\sigma^2T/2 + \sigma\sqrt T Z} \\
+\text{cost} &= \mathbb E\Bigl[\textstyle\sum_i n_i\,g_i(S_T)\Bigr] \\
+\text{profit} &= \textstyle\sum_i n_i\,g_i(S_T) - \text{cost}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$, $S_T$ | Share today, and on the last day | currency | 100, random |
+| $n_i$ | Number of leg $i$, negative if sold | none | 1, −2, … |
+| $g_i$ | Payoff of one option of leg $i$ | currency | computed |
+| $\sigma$ | Volatility in the quotes | per square root of a year | 0.20 |
+| $T$ | Time to expiry | years | 0.25 |
+| $Z$ | A standard normal draw | none | random |
+
+The recipe for $S_T$ is taken from lesson 8.2. The average $\mathbb E$ is taken at the volatility of the quotes, under Q.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\begin{aligned} g(S) ={}& \htmlData{term=call}{n\max(S-K,0)} \\ &+ \htmlData{term=put}{n'\max(K'-S,0)} \end{aligned}`,
+    String.raw`\text{cost} = \htmlData{term=average}{\int g\bigl(\htmlData{term=final}{S_0e^{-\sigma^2T/2+\sigma\sqrt Tz}}\bigr)\varphi(z)\,dz}`,
+  ]}
+  terms={[
+    { id: 'call', label: 'A call leg' },
+    { id: 'put', label: 'A put leg' },
+    { id: 'final', label: 'Final price' },
+    { id: 'average', label: 'Average over z' },
+  ]}
+  lines={[
+    { code: 'n * np.maximum(S - K, 0)', term: 'call' },
+    { code: 'n * np.maximum(K - S, 0)', term: 'put' },
+    { code: 'final = mean * np.exp(-sigma**2 * T / 2 + sigma * np.sqrt(T) * z)', term: 'final' },
+    { code: 'np.trapezoid(g(final) * density, z)', term: 'average' },
+  ]}
+/>
+
+$\varphi$ is the density of the standard normal. `np.trapezoid` adds up thin strips, as in lesson 0.4. A strategy is a *list* of legs, and each leg holds three things: how many, which kind, which strike.
+
+`lambda S: payoff(legs, S)` is a short way to write a function without a name. It hands "the payoff of these legs" to `average`, which can then call it.
+
+<PythonCell cell={cells.strategies} />
+
+All four are fairly priced, and none of them wins half of the time.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.strategies]} />
+
+The second check is the theorem at work: the straddle and its recipe agree at all 80,001 prices. The third says that a bundle costs what its parts cost, because an average of a sum is the sum of the averages.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now the share does not behave as the quotes assume. First it swings more or less. Then it swings by 20%, but around a different average price.
+
+<PythonCell cell={cells.sensitivity} before={[cells.strategies]} />
+
+The chart sorts the four. For the straddle and the strangle, **the real volatility matters most**: from 10% to 30% the straddle's average goes from −3.99 to +3.98. The butterfly leans the other way and gains from calm. Only the call spread cares more about the direction. Before you choose a strategy, ask which of the two you have an opinion about.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Suppose the quotes always say 20%, and the share swings a little less on average. Then selling straddles earns money in the long run. Could you tell from ten years of results? This cell sells one straddle in each of 40 <strong>synthetic</strong> quarters, whose volatility comes in waves.
+
+<PythonCell cell={cells.fit} before={[cells.strategies]} />
+
+- The seller gained in 70% of the quarters, 1.52 on average. The uncertainty is ±1.80, so zero is still possible. The truth is 0.89.
+- After about 162 quarters, forty years, the uncertainty is as small as the edge itself. Even then only about half of all such sellers would see their edge stand out from luck.
+- One quarter lost 20.9, more than the profits of thirteen average quarters. The waves make this worse. In a lognormal model with the same overall spread, the typical worst quarter of ten years is −14.7. Here it is −17.4.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the picture of the last day.** The payoff of a strategy is arithmetic.
+
+**Do not trust a high share of winning quarters.** It says nothing until you know the size of the losing ones.
+
+**What I would do differently because of this:** write down the break-even prices before I trade, and compare them with the move I expect. Never judge a seller of options by how often the seller wins.
+
+<SaveModel id="9.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.6 Option strategies" file="9-6-option-strategies" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the picture misleads">
+
+<Look at="fair-straddle" step={3}>
+
+**Before the last day the shape is not there yet.** A tent drawn for expiry is only a gentle hill two months earlier. If the share stands at 100 after a week, the butterfly has earned almost nothing. You have to stay, and the share has to stay too.
+
+</Look>
+
+**Every leg pays its own spread.** Suppose half a spread is 0.05, and you pay it on each option. A butterfly has four options, so 0.20 is gone at the start, 5.4% of its price of 3.69. Shapes with many legs look clever on paper and feed the market maker.
+
+**The quotes change with the news.** Suppose the quotes assume 30% before a company's results. The straddle costs 11.96. The results come, the share jumps to 105, and the quotes fall back to 20%. The straddle is now worth 9.07. You were right about the move and lost a quarter of your money overnight.
+
+<Look at="stack-the-legs" step={0}>
+
+**A seller's loss has no limit.** The buyer of a straddle can lose 7.98. The seller can lose any amount, and has to leave more <Term id="margin">margin</Term> as the loss grows. A seller who cannot find that money is forced out before the last day.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.6" />
+
+Try each problem in your notes before you open the hint. The quotes are those of the table above.
+
+<Problem level="Easy" title="1. A call spread around 100">
+
+You buy the call at 95 and sell the call at 105. What does it cost? What is the most you can gain and lose, where is the break-even price, and what is your profit if the share ends at 103?
+
+<Hint>
+
+Above 105 the two calls together pay the same amount, whatever the price.
+
+</Hint>
+
+<Solution>
+
+Cost: $6.89 - 2.06 = 4.82$ with the unrounded prices.
+
+Above 105 it pays 10, a profit of 5.18. Below 95 it pays nothing, a loss of 4.82. Break-even: $95 + 4.82 = 99.82$. At 103 it pays 8, a profit of 3.18.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two ways to bet on calm">
+
+You expect the share to end close to 100. You can sell the straddle for 7.98 or buy the butterfly for 3.69. Compute the profit of each at final prices of 97 and 120. Which would you choose?
+
+<Hint>
+
+The butterfly pays 7 at a price of 97, because it rises with slope 1 from 90 on.
+
+</Hint>
+
+<Solution>
+
+| Final price | Sold straddle | Butterfly |
+|---:|---:|---:|
+| 97 | $7.98 - 3 = 4.98$ | $7 - 3.69 = 3.31$ |
+| 120 | $7.98 - 20 = -12.02$ | $-3.69$ |
+
+The straddle earns more if you are right. If you are wrong, its loss grows with every step of the share, and the butterfly stops at 3.69.
+
+It depends on what a large loss would do to you. The butterfly is a sold straddle with two bought options as insurance: one at 90 and one at 110. The difference in profit is what that insurance costs.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `recipe(corners, values, left, right)`. It turns a drawing with corners into cash, shares and calls. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.recipe} />
+
+<Hint>
+
+First collect all slopes from left to right: `left`, then the ones between the corners, then `right`. `np.diff` gives the differences of neighbours, both for the values and for the slopes.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.recipe.solution} />
+
+With one corner there is nothing between corners, so `inside` is empty and the slopes are only `left` and `right`.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. Your money back, guaranteed">
+
+A bank offers a five-year investment: "Pay 100. After five years you get your 100 back, plus a share of any rise of the index above 100." The interest rate is 4%, continuously compounded. A five-year call on the index with strike 100 costs 26.70, and one with strike 150 costs 10.31. How large a share of the rise can the bank promise? What if the rise is capped at 150? What does the client give up?
+
+<Hint>
+
+How much must the bank put aside today to have 100 in five years? What can it buy with the rest?
+
+</Hint>
+
+<Solution>
+
+The bank puts $100\,e^{-0.04\times5} = 81.87$ into a safe bond. The other 18.13 buys calls: $18.13/26.70 = 67.9\%$ of a call. So it can promise 67.9% of the rise, before its own costs and profit.
+
+With a cap, each unit costs $26.70 - 10.31 = 16.39$. Now $18.13/16.39 = 110.6\%$: more than the full rise, up to 150.
+
+The client gives up the interest. In a savings account, 100 would become 122.14 for certain. "Your money back" is the promise to return 100 when 122.14 was available. The guarantee is paid for by the client.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Nearly always right">
+
+A trader sells a put at 85 and a call at 115 every quarter and collects 0.60. "I win in 88 quarters out of 100," the trader says. The quotes are fair. What do you ask, and what would you expect to find?
+
+<Hint>
+
+If the average profit is zero, how large must the losses be in the other 12 quarters?
+
+</Hint>
+
+<Solution>
+
+Ask for the average loss in a losing quarter.
+
+With fair quotes the average is zero. The seller loses in 11.7% of quarters and keeps an average of 0.59 in the others. So the average loss must be about $0.59 \times 88.3/11.7 = 4.47$, with unrounded numbers. One bad quarter eats the gains of seven and a half good ones.
+
+A strong answer adds three points. A high share of wins is a property of the *shape* and not of the trader. A few good years look the same with and without an edge, because the bad quarter has not come yet. And real shares have calmer calms and wilder storms than this model, so the bad quarters can be worse than 4.47 on average.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A tent that measures a probability">
+
+Take a butterfly with strikes $K-h$, $K$, $K+h$. Show that without interest its cost is close to $h^2 f(K)$ for a small $h$, where $f$ is the density of the final price under the pricing probabilities Q. Test it with $K = 100$ and $h = 2$: the calls at 98 and 102 cost 5.0281 and 3.1063, and the one at 100 costs 3.9878. The density of the model at 100 is 0.0398. What have you measured?
+
+<Hint>
+
+The cost is the average payoff. What is the area under the tent?
+
+</Hint>
+
+<Solution>
+
+The payoff is a tent of height $h$ over a base from $K-h$ to $K+h$, so its area is $h^2$. The cost is the average payoff under Q:
+
+$$
+\int_{K-h}^{K+h} \text{tent}(x)\,f(x)\,dx \approx f(K)\,h^2,
+$$
+
+because a continuous $f$ hardly changes across a small base.
+
+With $h = 2$: $5.0281 - 2\times3.9878 + 3.1063 = 0.1588$, and $0.1588/4 = 0.0397$. The density is 0.0398. The wide butterfly of this lesson gives $3.69/100 = 0.0369$, a coarser picture.
+
+So the prices of three neighbouring calls tell you how much probability the market puts near $K$. It is the probability used for *pricing*, under Q. Lesson 10.2 explains why that is not a forecast, and lesson 14.5 does this at every strike.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The recipe:** cash for the height, shares for the first slope, one strike for each corner. The number of calls is the change of slope.
+- **Straddle:** pays the size of the move. Its price says how large a move is already paid for.
+- **Spread, butterfly, collar:** cheaper or safer, and each one says what it gives up.
+- **Fair is not half:** a fair bet can lose most of the time.
+- **Winning often** is a shape and not a skill.
+
+This lesson builds on 9.5. Next, 9.7 puts interest back and finds a link between calls and puts that no opinion can break. Lesson 12.6 shows who earns when real and quoted volatility differ, and 14.5 reads a whole probability distribution out of butterflies.
+
+<FinishLesson id="9.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

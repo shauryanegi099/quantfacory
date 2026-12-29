@@ -1,0 +1,603 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You own an option, it is hedged, and today nothing happens. Tonight it is worth less. Who got the money, and what did you get for it?
+
+</Question>
+
+<Intuition title="Rent for a place where something might happen">
+
+<SceneBySlug slug="soup-and-ice" />
+
+A stall on a beach walk sells soup on cold days and ice on hot ones. On a normal day nobody stops. The rent is due every evening.
+
+Look at the bars. The stall loses a little on most days, and earns a lot on a few. Somebody who sees only one ordinary week will say that the business is failing. Somebody who sees only the hottest day will want to open ten more.
+
+Neither has looked at the right thing. The question is whether the strange days, *all together*, bring in more than the rent, *all together*. It is not enough that they come. They must be stranger than the landlord thought when the rent was fixed.
+
+The owner of a <Term id="delta-hedged">delta-hedged</Term> option runs this stall. The bend earns on large moves of the share, up or down. The rent is what time takes from the option, and its name is <Term id="theta">theta</Term>.
+
+</Intuition>
+
+<RealWorld title="Fair, and still two losing days out of three">
+
+The stall earns 4 for each squared degree of distance from normal weather. (The numbers are made up.)
+
+| Distance | Earned | Rent | Result |
+|---:|---:|---:|---:|
+| 0 degrees | 0 | 100 | −100 |
+| 2 degrees | 16 | 100 | −84 |
+| 5 degrees | 100 | 100 | 0 |
+| 10 degrees | 400 | 100 | +300 |
+
+Let the distance be normal around 0 with a standard deviation of 5 degrees. Then the average squared distance is 25, the average earnings are $4 \times 25 = 100$, and the rent is fair.
+
+But a normal value lies within one standard deviation on 68% of the days. On all these days the stall loses, 71 on average. On the other 32% it earns, 153 on average. The two balance: $0.683 \times 70.9 \approx 0.317 \times 152.5 \approx 48.4$.
+
+So "it lost on two days out of three" says nothing about the business. And neither does "the landlord takes 100 every day". The rent is the price of the strange days.
+
+</RealWorld>
+
+<Maths title="What the clock takes, and what for">
+
+$V(S,t)$ is the value of an option on a share without dividends, and $\tau = T - t$ is the time left.
+
+<Statement kind="Definition" name="Theta">
+
+$$
+\Theta = \frac{\partial V}{\partial t}
+$$
+
+It is the change of the value when time passes and neither the share, nor the volatility, nor the interest rate moves. Here it is stated per year. For a trading day, divide by 252.
+
+</Statement>
+
+Lesson 11.2 called $V_t$ the clock. For most options it is negative, and the loss is called <Term id="time-decay">time decay</Term>.
+
+### Theta has two parts
+
+<Statement kind="Theorem" name="Rent and interest">
+
+In the Black-Scholes model without dividends, for $\tau > 0$ and every European claim on the share whose price solves the Black-Scholes equation,
+
+$$
+\Theta = \underbrace{-\tfrac12\sigma^2S^2\,\Gamma}_{\text{rent for the bend}} + \underbrace{r\,(V - S\Delta)}_{\text{interest}} .
+$$
+
+For a call and a put with strike $K$ this is
+
+$$
+\begin{aligned}
+\Theta_{\text{call}} &= -\frac{S\varphi(d_1)\sigma}{2\sqrt\tau} - rKe^{-r\tau}N(d_2) \\[4pt]
+\Theta_{\text{put}} &= -\frac{S\varphi(d_1)\sigma}{2\sqrt\tau} + rKe^{-r\tau}N(-d_2)
+\end{aligned}
+$$
+
+</Statement>
+
+$N$, $\varphi$, $d_1$ and $d_2$ are those of module 11, and $\varphi$ is the height of the bell.
+
+<Derivation>
+
+<Step>
+
+**The first line is the Black-Scholes equation**, solved for $V_t$.
+
+<Why>
+
+Lesson 11.2 has it as clock + bend = interest. Write $\Theta$, $\Gamma$ and $\Delta$ for $V_t$, $V_{SS}$ and $V_S$, and bring the bend to the other side.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rent.** With $\Gamma = \varphi(d_1)/(S\sigma\sqrt\tau)$,
+
+$$
+\tfrac12\sigma^2S^2\,\Gamma = \frac{S\varphi(d_1)\sigma}{2\sqrt\tau} .
+$$
+
+<Why>
+
+Lesson 12.1. One $S$ and one $\sigma$ cancel. Call and put have the same gamma, so they pay the same rent.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The interest.** For a call, $V - S\Delta = -Ke^{-r\tau}N(d_2)$. For a put it is $+Ke^{-r\tau}N(-d_2)$.
+
+<Why>
+
+Read the price formula as a shopping list (lesson 11.5). What is not in shares is in the bank. The copy of a call has a loan and pays interest. The copy of a put is short in shares, has money in the bank and receives interest.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the options of module 11, with share and strike at 100, one year, 5% and 20%:
+
+| | Rent | Interest | Theta per year | Per day |
+|---|---:|---:|---:|---:|
+| Call | −3.75 | −2.66 | −6.41 | −0.0255 |
+| Put | −3.75 | +2.09 | −1.66 | −0.0066 |
+| Put, share at 60 | −0.21 | +4.72 | **+4.51** | +0.0179 |
+
+The last line shows that not every option loses with time. A put far in the money has nearly no bend, so there is nothing to pay for. Its owner waits for 100, and every day the wait gets shorter.
+
+### One day, exactly
+
+Now the owner of one option hedges for a short time $\Delta t$, for example one trading day. They sell $\Delta$ shares short and leave the rest, $S\Delta - V$, in the bank. Nothing is changed until the end of the step.
+
+<Statement kind="Theorem" name="The result of a hedged step">
+
+Let the price of the option solve the Black-Scholes equation with the volatility $\sigma$, before and after the step, and let it be smooth near $(S,t)$. Let the share make a move $\Delta S$ of the size $\sqrt{\Delta t}$. Then the owner's result is
+
+$$
+\tfrac12\Gamma S^2\Bigl[\Bigl(\frac{\Delta S}{S}\Bigr)^2 - \sigma^2\Delta t\Bigr]
+$$
+
+apart from a remainder of the size $\Delta t^{3/2}$. The seller's result is the opposite.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The option.** $\Delta V \approx \Theta\,\Delta t + \Delta\cdot\Delta S + \frac12\Gamma(\Delta S)^2$
+
+<Why>
+
+Taylor's formula in time and price. Here $\Delta S$ and $\Delta V$ are changes, and $\Delta$ alone is the delta. The next terms are $\Delta S\,\Delta t$ and $(\Delta S)^3$, both of the size $\Delta t^{3/2}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The shares and the bank.** Together they bring $-\Delta\cdot\Delta S + r\,(S\Delta - V)\,\Delta t$.
+
+<Why>
+
+The short shares lose what the first-order part of the option gains. The bank pays interest on what stands there.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add them.** What is left without $(\Delta S)^2$ is
+
+$$
+\bigl[\Theta - r\,(V - S\Delta)\bigr]\Delta t = -\tfrac12\sigma^2S^2\,\Gamma\,\Delta t .
+$$
+
+<Why>
+
+This is the theorem on rent and interest. The interest inside theta and the interest from the bank cancel. Only the rent stays.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If $r = 0$, there is no bank to count, and the rent is the whole theta: $\Theta = -\frac12\sigma^2S^2\Gamma$. If $r \ne 0$ and you leave out the bank, you will find a loss or a gain every day that has nothing to do with the bend.
+
+Two numbers follow at once.
+
+**The <Term id="break-even-move">break-even move</Term>** is $\sigma\sqrt{\Delta t}$, up or down. With 20% it is $20\%/\sqrt{252} = 1.26\%$ a day. The gamma has cancelled. So to this accuracy *every* option priced with 20% breaks even at the same move, whatever its strike and its expiry. (Close to expiry the remainder is no longer small. Priced again, a one-week call with strike 105 breaks even at 1.6% up or 0.9% down.)
+
+**The share of losing days.** If the daily move is about normal with this same volatility, it is smaller than its standard deviation on 68% of the days. The hedged owner is the stall.
+
+So who got the money? The seller did. And what the seller sold for it is the duty to pay the square of every move. If the share really moves with the $\sigma$ of the price, the two are equal on average, and the clock has made nobody rich.
+
+</Maths>
+
+<Animation title="The clock is the bend, upside down">
+
+First a question about the value of an option that waits. Then look at the left picture, which has the reason for the answer.
+
+<SceneBySlug slug="mirror-of-the-bend" />
+
+With interest at zero there is one picture and its mirror. Set the rate back to 5% in **Explore** and compare call and put: the blue curve is the same for both. Only the interest tells them apart.
+
+### The last quarter costs as much as the first three
+
+At the strike the rent grows as expiry comes closer, because the gamma does. Without interest and with $S = K$ the value is about $0.4\,S\sigma\sqrt\tau$ (lesson 11.5). The root has a simple consequence: with a quarter of the time left, half of the value is still there.
+
+</Animation>
+
+<QuantUse title="Is there cheap gamma?">
+
+A desk wants to earn on large moves in the next days, so it wants to own <Term id="gamma">gamma</Term>. It compares three calls at the strike, all priced with 20%, with the share at 100. The numbers are for 1,000 calls.
+
+| Time left | Gamma | Rent per day | Rent per unit of gamma | Break-even move |
+|---|---:|---:|---:|---:|
+| One year | 18.8 | 14.9 | 0.79 | 1.26% |
+| One month | 68.7 | 54.6 | 0.79 | 1.26% |
+| One week | 143.7 | 114.0 | 0.79 | 1.26% |
+
+The short calls look expensive to hold: 114 a day against 15. But they also bring almost eight times the bend. One unit of gamma costs $\frac12 \times 0.04 \times 100^2/252 = 0.79$ a day in each of them.
+
+**With one volatility for all options there is no cheap gamma and no dear gamma.** What makes the bend of one option cheaper than that of another is a lower implied volatility. Other things do differ: how the gamma moves when the share does (lesson 12.1), and what happens if the implied volatility itself changes (lesson 12.3).
+
+### Twelve rents or one
+
+The same thing from the other side of the trade:
+
+<SceneBySlug slug="twelve-rents-or-one" />
+
+Short options bring in more rent per year because they have more bend per year. With the right volatility in the price, the seller pays it all out again.
+
+<InYourPapers>
+
+Paper 2 looks at how fast option values fall when the time left gets short, on two log axes. What slope does the root rule of this lesson give for an option at the strike, if the price cannot jump? Which condition of the rule fails for an option away from the strike? And which part of theta would remain if the share could move only by jumps?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Reading a loss, and reading an income">
+
+<Compare title="Fourteen losing days out of twenty">
+
+<Without>
+
+"We own hedged options, and we lost money on 14 of the last 20 days. The share does not move enough. Sell the options."
+
+</Without>
+
+<With>
+
+"With 20 days we expect about 14 losing ones, even if everything is fair. So I count the squares. Each day costs $1.26^2 = 1.59$, which makes 31.7 for 20 days. The squared moves, in percent, add up to 38, so these days brought in more than the rent. Twenty days prove little in either direction, but they are no reason to sell. Keep them."
+
+</With>
+
+</Compare>
+
+<Compare title="Which contract to sell">
+
+<Without>
+
+"Selling a one-month <Term id="straddle">straddle</Term> each month brings in 55 a year. The one-year straddle brings in 16. Sell the short ones. They earn more than three times as much for the same work."
+
+</Without>
+
+<With>
+
+"The short ones have three and a half times the bend, so they also pay out three and a half times as much. On average nothing is left of either, and the results of the short ones swing three times as widely. I sell neither until I have a reason to expect less than 20%. Then the choice is about the size of the bet."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: did the year pay its rent?">
+
+<ModelStep step="modelling">
+
+<Look at="soup-and-ice" step={0} />
+
+We are modelling the daily result of a delta-hedged option. The decision is whether to go on owning it, and for that we need to know what an ordinary day should look like.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Within one day the value is well described by theta, delta and gamma. This holds as long as expiry is not very near.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The option is priced with one constant volatility, today and tomorrow. If the quoted volatility changes, the owner gains or loses on top of this (lesson 12.3).
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Each trading day is worth the same. A weekend or a day with an announcement is not an average day.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Daily moves are normal and never jump. The average result needs only the average square, but the 68% needs the bell curve.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Theta &= -\tfrac12\sigma^2S^2\Gamma + r\,(V - S\Delta) \\
+\text{result} &= \tfrac12\,\Gamma S^2\bigl(R^2 - \sigma^2\Delta t\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Theta$ | Theta | money per year | −6.41 for the call |
+| $\Gamma S^2$ | Cash gamma (lesson 12.1) | money | 187.6 |
+| $R = \Delta S/S$ | Move of the share | none | about 0.0126 a day |
+| $\sigma$ | Volatility in the price | per root of a year | 0.20 |
+| $\Delta t$ | One trading day | years | 1/252 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{result} = \tfrac12\,\htmlData{term=cash}{\Gamma S^2}\,\bigl(\htmlData{term=square}{R^2} - \htmlData{term=rent}{\sigma^2\Delta t}\bigr)`,
+  ]}
+  terms={[
+    { id: 'cash', label: 'Cash gamma' },
+    { id: 'square', label: 'The square of the move' },
+    { id: 'rent', label: 'The rent, as a squared move' },
+  ]}
+  lines={[
+    { code: 'cash_gamma = gamma * S**2', term: 'cash' },
+    { code: 'square = move**2', term: 'square' },
+    { code: 'rent = sigma**2 / 252', term: 'rent' },
+    { code: 'gap = square - rent' },
+    { code: 'result = cash_gamma / 2 * gap' },
+  ]}
+/>
+
+The cell gets every value as an average payoff, and theta as the difference between a little less time and a little more. `lambda s, life: …` is a short way to write a small function on one line.
+
+<PythonCell cell={cells.clock} />
+
+Rent and interest add up to the theta in each row. They are computed from gamma and delta, and theta from the passing of time, so this is a test and not a definition.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.clock]} />
+
+The table compares the rule with a full repricing, bank account included. Up to 3% the rule is off by about 3 at most. It treats +3% and −3% alike and the option does not, because its bend is stronger below 100. At −10% the rule is 75 too low.
+
+The second part lets the share grow by 8% a year. The average day still brings nothing, within its error: the hedge has removed the direction. And 68% of the days lose.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.clock, cells.check]} />
+
+**The time left changes the rent and not the break-even move. The volatility changes the break-even move, in proportion.** It also changes the rent, but only about in proportion and not with its square, because the gamma at the strike falls when the volatility rises.
+
+In the chart, the value at the strike stays above the dashed line of even decay and then drops. For a share 20% below the strike it is the other way round. There the value melts early.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Take two years of daily prices. The first year gives a volatility, and somebody sells you options at that price. In the second year you own them, hedge every day and count. To keep the count free from the wandering gamma, the cell holds the cash gamma at 200,000 the whole time. The built-in prices are **synthetic**, with 24% in the first year and 27% in the second.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.clock]} />
+
+- 63% of the days lose, and the year is still a good one.
+- For each 1 of rent, 1.53 came in, give or take 0.38. The truth is $(27/24)^2 = 1.27$, which lies inside. Two years of daily data leave a wide range for this ratio.
+- Without the best five days the gain falls from 2,584 to 1,405. A hedged owner lives on few days. So does the risk of the seller.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split of theta** into rent and interest. In this model it is exact, for each option and each moment.
+
+**Do not trust the daily rule near expiry**, on a day with a large move, or on a day when the quoted volatility changes.
+
+**What I would do differently because of this:** never report theta without the gamma beside it, take the interest out before calling anything rent, and judge a hedged position by its sum of squares and not by the number of losing days.
+
+<SaveModel id="12.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="12.2 Theta and gamma" file="12-2-theta-and-gamma" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the rent is not what it seems">
+
+**On the last day.** A call at the strike with one trading day left is worth 0.51, and its theta says that it loses 0.26 per day. If the share stands still it loses all 0.51. Theta is a slope, and near expiry the curve is far from straight. Use the difference of two prices.
+
+**On a large move.** The half square knows nothing about the far parts of the curve. After a jump, price again (lesson 8.8).
+
+**When days are not alike.** The formula spreads the variance evenly over the time you put in. Suppose that a share moves less over a weekend than on three trading days. Then a clock that counts three equal days takes too much rent from Friday to Monday. Which clock to use is a choice, and lesson 14.1 discusses it.
+
+<Look at="twelve-rents-or-one" step={2}>
+
+**When the volatility is wrong.** The rent is fixed by the volatility in the price, and the earnings by the one that happens. If they differ, the average day is not zero any more. Its average is $\frac12\Gamma S^2(\sigma_{\text{real}}^2 - \sigma^2)\Delta t$. Lesson 12.6 follows this through a whole life of an option.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="12.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Break even in your head">
+
+An option is priced with a volatility of 16%. By how much must the share move in a day for a hedged owner to break even? And with 24%? Find a rule that you can use without a calculator.
+
+<Hint>
+
+$\sqrt{252} = 15.9$, which is nearly 16.
+
+</Hint>
+
+<Solution>
+
+$16\%/15.87 = 1.01\%$ and $24\%/15.87 = 1.51\%$.
+
+The rule: divide the volatility by 16. So 16% means 1% a day, 32% means 2% a day. The other way round, a share that typically moves by 1.5% a day has a volatility of about 24%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The put that gains by waiting">
+
+A European put with strike 100 has one year left. The share is at 60, the rate is 5%, the volatility 20%. The put is worth 35.18, its delta is −0.986 and its gamma 0.0029. Compute its theta. Explain in words why it is positive, and what the owner of an *American* put would think about.
+
+<Hint>
+
+Put the numbers into rent and interest. How much money is in the bank account of the copy?
+
+</Hint>
+
+<Solution>
+
+Rent: $\frac12 \times 0.04 \times 3{,}600 \times 0.0029 = 0.21$.
+
+Interest: the copy is short 0.986 shares, so its bank account holds $35.18 + 60 \times 0.986 = 94.3$. At 5% this brings 4.72.
+
+$\Theta = -0.21 + 4.72 = +4.51$ per year.
+
+The put will nearly surely bring 100 for a share, but only at the end of the year. Today the 100 are worth 95.12. Each day that passes brings them closer.
+
+The owner of an American put can have the 100 now. Used today, the put brings 40, which is more than 35.18. So they would not wait (lesson 10.5).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `hedged_day(V0, V1, delta, S0, S1, r, dt)`: the exact result of one step for the owner of one option who is short `delta` shares. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.hedged} />
+
+<Hint>
+
+Three things change: the option, the short shares and the bank account. The bank account starts with what the short sale brought in, less what the option cost.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.hedged.solution} />
+
+For the still day it gives −0.0149. That is 14.9 for 1,000 calls, the rent. The theta alone would say 25.5. The difference is the interest that the bank account earns.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. One percent every day">
+
+You own 1,000 delta-hedged calls, priced with 20% (gamma 0.01876 each, share at 100). The share moves by exactly 1% every day, up or down. Do you make money? Then somebody offers you another week: 1% on four days and 3% on the fifth. Do you take it?
+
+<Hint>
+
+Compare squares with $1.26^2$. The direction does not matter.
+
+</Hint>
+
+<Solution>
+
+For 1,000 calls $\frac12\Gamma S^2 = 93{,}800$. A move of 1% has the square 0.0001, so it brings 9.38. With the move $R$ in percent, a day brings $9.38 \times (R^2 - 1.587)$.
+
+- 1% every day: $9.38 \times (1 - 1.587) = -5.5$ each day. You lose every single day, although the share never rests.
+- The other week: the squares add up to $4 + 9 = 13$, the rent to $5 \times 1.587 = 7.94$. The result is $9.38 \times 5.06 = +47.5$. Take it.
+
+A strong answer adds that the average *size* of the moves is only 1.4% against 1%, and that the squares do not see it that way. It also names the conditions: the gamma stays about the same, and the quoted volatility does not move.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How much do the losing days cost?">
+
+Let the daily move be $\sigma\sqrt{\Delta t}\,Z$ with a standard normal $Z$. In units of the daily rent the result is $Z^2 - 1$. Show that the average result on a losing day is
+
+$$
+\frac{-2\varphi(1)}{2N(1) - 1} = -0.709
+$$
+
+and find the average on a winning day.
+
+<Hint>
+
+You need $\int_{-1}^{1}z^2\varphi(z)\,dz$. Integrate by parts with $z \cdot z\varphi(z)$, and use $\varphi'(z) = -z\varphi(z)$.
+
+</Hint>
+
+<Solution>
+
+Integration by parts gives
+
+$$
+\begin{aligned}
+&\int_{-1}^{1} z^2\varphi(z)\,dz \\
+&\quad= \bigl[-z\varphi(z)\bigr]_{-1}^{1} + \int_{-1}^{1}\varphi(z)\,dz \\
+&\quad= -2\varphi(1) + \bigl(2N(1) - 1\bigr) .
+\end{aligned}
+$$
+
+A losing day has $|Z| < 1$, with probability $p = 2N(1) - 1 = 0.6827$. So
+
+$$
+\begin{aligned}
+&\mathbb E\bigl[Z^2 - 1 \mid |Z| < 1\bigr] \\
+&\quad= \frac{-2\varphi(1)}{p} = \frac{-0.4839}{0.6827} = -0.709 .
+\end{aligned}
+$$
+
+$Z^2 - 1$ has the average 0, so the winning days must give back $0.4839$ in total, with probability $1 - p = 0.3173$. Their average is $0.4839/0.3173 = +1.525$.
+
+With the stall's rent of 100 these are the 71 and 153 of the beginning. Notice that a volatility of any size drops out. The pattern of many small losses and few large gains belongs to every hedged owner, also in a fair market.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="12.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Theta has two parts:** rent for the bend, $-\frac12\sigma^2S^2\Gamma$, and interest on the money in the copy, $r(V - S\Delta)$.
+- **A hedged day** brings $\frac12\Gamma S^2(R^2 - \sigma^2\Delta t)$ once the interest is counted. The seller has the opposite.
+- **The break-even move** is $\sigma\sqrt{\Delta t}$, 1.26% a day at 20%, whatever the strike and the expiry. Only the last days are an exception.
+- **Two losing days out of three** are normal for the owner, even at a fair price.
+- **Theta is not income.** It is the price of a promise to pay for the squares.
+
+This lesson builds on 11.2 (clock, bend, interest) and 12.1 (gamma). Lesson 12.3 asks what happens when the volatility in the price itself changes, 12.5 adds up many hedged days, and 12.6 compares the volatility you paid for with the one you got.
+
+<FinishLesson id="12.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

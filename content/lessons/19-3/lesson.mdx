@@ -1,0 +1,626 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You try a hundred trading strategies on four years of data. The best one has a Sharpe ratio of 1.75. How much of that will you see again?
+
+</Question>
+
+<Intuition title="The snail you should not buy">
+
+A hundred snails race up a wall. After a hundred hours one of them is far ahead, at 351 cm. The others are at 100 cm on average. Would you pay a high price for the winner?
+
+<SceneBySlug slug="snail-race" />
+
+All snails were equally good. But a hundred snails had a hundred chances to be lucky, and the race picks the luckiest. So the winner's result has two parts: what the snail can do, and what the picking adds. The second part does not come with the snail.
+
+The wall shows something else. Each snail leaves a wet trail, so you see the highest point it has reached. Most of the time the snail sits below that point, because it slips back again and again. That gap is the <Term id="drawdown">drawdown</Term>.
+
+This lesson puts numbers on three questions about a track record. How exact is its Sharpe ratio? How deep a fall is normal? And what does the best of many tries show if nobody has any skill?
+
+</Intuition>
+
+<RealWorld title="Snails and strategies, line by line">
+
+The race is a picture of a real situation, with the same numbers in other units.
+
+| | Snail | Strategy |
+|---|---:|---:|
+| True average | 1 cm an hour | ratio 0.5 a year |
+| Luck | 10 cm each hour | the usual daily swings |
+| Length of the test | 100 hours | 4 years |
+| Average result | 100 cm | 0.5 |
+| Spread by luck | 100 cm | 0.5 |
+| Best of 100, on average | 351 cm | 1.75 |
+| The same one, next period | 100 cm | 0.5 |
+
+The fifth line is the rule of lesson 3.7: after $Y$ years a yearly ratio has an error of about $1/\sqrt Y$, and $1/\sqrt4 = 0.5$.
+
+Now follow one snail for five hours. Its heights are 0, 12, 5, 20, 8 and 15 cm. The <Term id="running-high">high so far</Term> is 0, 12, 12, 20, 20, 20. The gaps are 0, 0, 7, 0, 12, 5, so its largest fall is 12 cm. For money we divide by the high: a fall from 120 to 108 is a drawdown of 10%.
+
+</RealWorld>
+
+<Maths title="Three numbers with error bars">
+
+### The error of a Sharpe ratio
+
+Let $r_1, \dots, r_n$ be returns above cash, with $q$ of them in a year, so $Y = n/q$. The ratio of one period is $s = m/\sigma$, and the yearly ratio is $S = s\sqrt q$. The step $\sqrt q$ needs returns that are uncorrelated from period to period and have the same average and spread. Then the returns of a year, added up, have the average $qm$ and the variance $q\,\sigma^2$.
+
+<Statement kind="Theorem" name="Error of a Sharpe ratio">
+
+Let the returns be independent with the same distribution, with $\sigma > 0$ and a finite fourth moment. Let $\gamma$ be their <Term id="skewness">skewness</Term> and $\kappa$ their <Term id="kurtosis">kurtosis</Term> (3 for a normal). Then for large $n$
+
+$$
+\operatorname{SE}(\hat S) \approx \frac{1}{\sqrt Y}\sqrt{1 - \gamma\,s + \frac{\kappa - 1}{4}\,s^2}.
+$$
+
+For normal returns this is $\sqrt{(1 + S^2/2q)/Y}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the estimate with standardised returns** $z_i = (r_i - m)/\sigma$. For small errors
+
+$$
+\hat s \approx s + \bar z - \frac s2\,\bigl(\overline{z^2} - 1\bigr).
+$$
+
+<Why>
+
+The estimated average is $m + \sigma\bar z$, and the estimated spread is close to $\sigma\sqrt{\overline{z^2}}$. For numbers near 1, $1/\sqrt{x} \approx 1 - (x-1)/2$. Products of two small errors are dropped. This is the delta method.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the variance** of one term, and divide by $n$:
+
+$$
+\begin{aligned}
+&\operatorname{Var}\bigl(z - \tfrac s2 (z^2-1)\bigr) \\
+&\qquad = 1 - s\,\gamma + \tfrac{s^2}{4}(\kappa - 1).
+\end{aligned}
+$$
+
+<Why>
+
+$\operatorname{Var}(z) = 1$, $\operatorname{Cov}(z, z^2) = \mathbb E[z^3] = \gamma$ and $\operatorname{Var}(z^2) = \mathbb E[z^4] - 1 = \kappa - 1$. Independent returns let us divide by $n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Go to years.** $S = s\sqrt q$ multiplies the variance by $q$, and $q/n = 1/Y$. For a normal, $\gamma = 0$ and $\kappa = 3$, which leaves $1 + s^2/2$ with $s^2 = S^2/q$.
+
+<Why>
+
+A constant factor comes out of a variance as a square.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+How large are the extra terms?
+
+| Record | $s$ | $\gamma$ | $\kappa$ | Error, against $1/\sqrt Y$ |
+|---|---:|---:|---:|---:|
+| Daily, $S = 1$, normal | 0.063 | 0 | 3 | +0.1% |
+| Monthly, $S = 1.73$, normal | 0.5 | 0 | 3 | +6% |
+| Monthly, $S = 1.73$, rare crashes | 0.5 | −2 | 12 | +64% |
+
+So for daily returns the plain error is enough, unless the skewness or the tails are extreme. For monthly returns with rare crashes it is far too small: **a negative skewness widens the error of a good ratio, and fat tails widen it too.**
+
+<Term id="autocorrelation">Autocorrelation</Term> is not in the formula, because the theorem assumes independent returns. If each return keeps the share $\varphi$ of the last one, the variance of the average grows by about $(1+\varphi)/(1-\varphi)$, as in lesson 3.9. Then use the <Term id="block-bootstrap">block bootstrap</Term>. The step from months to years changes too: with $\varphi = 0.4$ the yearly ratio is 2.4 times the monthly one, and not $\sqrt{12} = 3.5$ times.
+
+### How deep is normal?
+
+<Statement kind="Theorem" name="Distance below the high">
+
+Let the log value of a strategy be a Brownian motion with volatility $\sigma$ and drift $S\sigma$, with $S > 0$. In the long run, the distance $D$ between the high so far and the value has
+
+$$
+\mathbb P(D > d) = e^{-2Sd/\sigma}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Look back from today.** The distance is the largest amount by which some earlier value lies above today's. Seen backwards in time, the path is a Brownian motion with drift $-S\sigma$. So $D$ is the highest point of a path that drifts down.
+
+<Why>
+
+The steps of a Brownian motion are independent and have the same distribution, so their order does not matter.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The chance that such a path ever reaches $d$** is $e^{-2(S\sigma)d/\sigma^2} = e^{-2Sd/\sigma}$.
+
+<Why>
+
+If $B$ has drift $-\mu$ and volatility $\sigma$, then $e^{2\mu B/\sigma^2}$ is a martingale that starts at 1. At $d$ it is worth $e^{2\mu d/\sigma^2}$, and if $d$ is never reached it falls to 0. The average must stay 1, so the chance is $1/e^{2\mu d/\sigma^2}$. Lesson 6.6 treats such hitting problems with care.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The distance is measured in logs. A fall of 10% is $d = -\ln 0.9 = 0.105$. So with $S = 1$ and $\sigma = 10\%$ the value is more than 10% below its high for $e^{-2.1} = 12\%$ of the time. With $S = 0.5$ it is 35%.
+
+### The best of $N$ useless strategies
+
+A useless strategy has $s = 0$. Then the terms with skewness and kurtosis vanish, and its ratio after $Y$ years is close to $Z/\sqrt Y$ with $Z$ standard normal, if its returns are independent and $n$ is large. So the question is: how large is the largest of $N$ normal numbers?
+
+<Statement kind="Theorem" name="Expected best">
+
+Let $Z_1, \dots, Z_N$ be standard normal, in any way linked with each other. Then
+
+$$
+\mathbb E[\max_i Z_i] \le \sqrt{2\ln N}.
+$$
+
+If they are independent, the average is exactly $e_N = \int x\,N\varphi(x)\,\Phi(x)^{N-1}\,dx$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**For any $\lambda > 0$**, $\;e^{\lambda\,\mathbb E[\max Z]} \le \mathbb E[e^{\lambda\max Z}] \le \sum_i \mathbb E[e^{\lambda Z_i}] = N e^{\lambda^2/2}.$
+
+<Why>
+
+The first step is Jensen's inequality for the convex function $e^{\lambda x}$ (lesson 2.12). The second replaces the largest of positive numbers by their sum. Neither needs independence. The last average is that of a lognormal.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take logarithms**: $\mathbb E[\max Z] \le \ln N/\lambda + \lambda/2$. The best choice $\lambda = \sqrt{2\ln N}$ gives the ceiling.
+
+<Why>
+
+The derivative $-\ln N/\lambda^2 + 1/2$ is zero there. (For $N = 1$ let $\lambda$ go to 0.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**With independence**, $\mathbb P(\max Z \le x) = \Phi(x)^N$. Its derivative is the density in the integral.
+
+<Why>
+
+The largest is below $x$ only if all are.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+| Tries $N$ | 1 | 10 | 100 | 1,000 |
+|---|---:|---:|---:|---:|
+| <Term id="expected-best">Expected best</Term> $e_N$, independent | 0 | 1.54 | 2.51 | 3.24 |
+| Ceiling $\sqrt{2\ln N}$ | 0 | 2.15 | 3.03 | 3.72 |
+| Best ratio after 4 years | 0 | 0.77 | 1.25 | 1.62 |
+
+Lesson 2.15 used the same $\Phi(x)^N$ to find a hurdle that luck rarely clears. Here is the average instead. For large $N$ there is a quick approximation without an integral, with Euler's constant $g = 0.5772$:
+
+$$
+\begin{aligned}
+e_N \approx{}& (1-g)\,\Phi^{-1}\bigl(1 - \tfrac1N\bigr) \\
+&+ g\,\Phi^{-1}\bigl(1 - \tfrac1{Ne}\bigr).
+\end{aligned}
+$$
+
+For 100 tries it gives 2.53 where 2.51 is exact, and for 10 tries 1.57 where 1.54 is exact.
+
+If the $Z_i$ are jointly normal and all pairs have the same correlation $\rho \ge 0$, the expected best is $\sqrt{1-\rho}\;e_N$. The part they share lifts or lowers all of them together, and picking gains nothing from it.
+
+</Maths>
+
+<Animation title="A good strategy, seen from its high">
+
+The formula for the distance says that a good strategy is often below its high. How often?
+
+<SceneBySlug slug="under-water" />
+
+This matters on a bad day. Suppose you stop the strategy with ratio 1 and 10% volatility as soon as it closes 10% below its high. Simulate ten years of daily values, with the drift and volatility of the theorem. This happens to **97% of the records**. The rule stops nearly every good strategy sooner or later.
+
+</Animation>
+
+<QuantUse title="Is it real, and how large is it?">
+
+**An allocator** at a pension fund gets a proposal: 100 strategies were tested on four years of daily data, and the best one shows a ratio of 1.75.
+
+**Is it luck?** On average the best of 100 useless independent strategies shows 1.25. How often would it show 1.75? One of them passes 3.5 standard errors with probability 0.02%. For the best of 100 it is
+
+$$
+1 - \Phi(3.5)^{100} = 2.3\%.
+$$
+
+This is the correction of lesson 3.3 for many tests. At a 5% level the result passes. Something in there may be real.
+
+**How large is it?** That is another question, and here the snails answer. A winner that is real can still be mostly luck.
+
+<SceneBySlug slug="picked-then-lived" />
+
+Suppose the true ratios of such strategies are normal around 0 with a spread $\tau$, and that $e = 1/\sqrt Y$ is the error. Then on average the share $\tau^2/(\tau^2 + e^2)$ of a shown ratio is skill. With $\tau = 0.25$ and four years that is 20%, and 1.75 becomes 0.35.
+
+**A name you will meet:** the <Term id="deflated-sharpe-ratio">deflated Sharpe ratio</Term> of Bailey and López de Prado (2014). In spite of its name it is a probability and not a ratio:
+
+$$
+\text{DSR} = \Phi\Bigl(\frac{\hat S - S_0}{\operatorname{SE}(\hat S)}\Bigr).
+$$
+
+$S_0$ is the expected best of $N$ independent useless tries, computed with the quick approximation: $e_N$ times the spread of the ratios that all the tries have shown. The error is the one with the shape. (The paper counts $n - 1$ returns in it, not $n$.) So five things go in beside the ratio itself: the length of the record, its skewness, its kurtosis, the number of independent tries, and the spread of their ratios.
+
+Say that the returns are normal and the 100 ratios have the spread 0.5. Then $S_0 = 2.53 \times 0.5 = 1.27$, and 1.75 lies 0.97 errors above it. The deflated ratio is 83%, below the 95% that the paper asks for in its example. This is stricter than the test above. That test asks whether luck can reach 1.75. This one asks whether the strategy is better than what the average lucky winner shows.
+
+All of this needs one number that is in no price file: the <Term id="number-of-trials">number of trials</Term>.
+
+<InYourPapers>
+
+Is there a list of all versions of your measure that you have computed, also of those you dropped? If you pick the largest of several differences, do your comparison dates go through the same picking? For any ratio that you quote, how many separate periods are behind it, and how skewed are they? Would a reader be able to repeat the correction from what you write down?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two funds, judged again">
+
+<Compare title="The steady seller">
+
+<Without>
+
+"Five years of monthly returns, yearly ratio 1.73, error $1/\sqrt5 = 0.45$. That is almost four errors above zero. The safest fund on our list."
+
+</Without>
+
+<With>
+
+"The returns have a skewness of −2 and a kurtosis of 12. The error is 64% larger: 0.73. The range is $1.73 \pm 1.44$. The fund earns a little most months and loses a lot in a few. We have seen few of those."
+
+</With>
+
+</Compare>
+
+<Compare title="The fund that is 12% down">
+
+<Without>
+
+"It is 12% below its high, and has been below it for 14 months. It has stopped working. Sell."
+
+</Without>
+
+<With>
+
+"We believed in a ratio of 1 at 10% volatility. Such a strategy is that deep about 8% of the time, and in ten years its longest time below the high is about two years on average. This fall is only weak evidence against it. We look at the reason for the strategy again before we sell."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the best of 120">
+
+<ModelStep step="modelling">
+
+<Look at="picked-then-lived" step={2} />
+
+We are modelling what a table of tested strategies would show if none of them had any skill. The decision is whether to fund the best one.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+With four years of daily returns, the ratio of a useless strategy is close to normal.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The returns of different periods are independent and have the same distribution. Calm and wild times follow each other, so the errors are only roughly right.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know how many versions were tried. People forget the ones that failed.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The tries are independent. Versions of one idea are close relatives.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat S &= \frac{\bar r}{\hat\sigma}\,\sqrt q \\
+\operatorname{SE} &= \sqrt{\frac qn}\,\sqrt{1 - \gamma s + \tfrac{\kappa-1}{4}s^2}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\bar r,\ \hat\sigma$ | Average and spread of the returns above cash | % | data |
+| $q,\ n$ | Periods in a year, periods in the record | none | 12, 120 |
+| $s$ | Ratio of one period, $\bar r/\hat\sigma$ | none | computed |
+| $\gamma,\ \kappa$ | Skewness and kurtosis of the returns | none | computed |
+| $\hat S$, SE | Yearly ratio and its error | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`\operatorname{SE} = \htmlData{term=years}{\sqrt{\tfrac qn}}\;\sqrt{1 - \htmlData{term=skew}{\gamma s} + \htmlData{term=kurt}{\tfrac{\kappa-1}{4}s^2}}`,
+  ]}
+  terms={[
+    { id: 'years', label: 'One over the root of the years' },
+    { id: 'skew', label: 'Skewness' },
+    { id: 'kurt', label: 'Fat tails' },
+  ]}
+  lines={[
+    { code: 's = r.mean() / r.std(ddof=1)' },
+    { code: 'z = (r - r.mean()) / r.std()' },
+    { code: 'skew = (z**3).mean()', term: 'skew' },
+    { code: 'kurt = (z**4).mean()', term: 'kurt' },
+    { code: 'shape = 1 - skew * s', term: 'skew' },
+    { code: 'shape += (kurt - 1) / 4 * s**2', term: 'kurt' },
+    { code: 'error = np.sqrt(shape * q / len(r))', term: 'years' },
+  ]}
+/>
+
+<PythonCell cell={cells.ratio} />
+
+Both funds have the same true ratio, $0.5\sqrt{12} = 1.73$. The plain error is the same for both. The error with the shape sees the crashes of the second fund and is much wider.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.ratio]} />
+
+- For the calm fund the formula is right.
+- For the seller, the plain error is half of the truth. The formula with the shape comes much closer, but it is still about 10% too small. In 120 months there are only about five crashes, and "large $n$" is not large.
+- For linked months both are far too small. The formula cannot know about links.
+- **The best of $N$ agrees with the integral,** and stays below the ceiling.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.ratio, cells.check]} />
+
+**Years matter most.** Four times as many years halve the hurdle for any number of tries. The number of tries matters less and less: from 10 to 100 tries the best gains 0.48, from 100 to 1,000 only 0.37. Links between the versions pull the hurdle down, to a third at a correlation of 0.9.
+
+So a rough count of the tries is much better than none. If you do not know whether it was 100 or 200, the hurdle changes by about 0.1.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A desk tests 12 ideas in 10 versions each, on <strong>synthetic</strong> returns. The tries are linked, and nobody knows a formula for these links. So we let the data tell: take each average away, redraw whole days with all 120 strategies together, and note the best ratio of each made-up world.
+
+<PythonCell cell={cells.fit} before={[cells.ratio, cells.check]} />
+
+- **In the first world nothing is real.** The best ratio is 1.21, and one test without correction gives 2.4 errors. But luck alone does this well in 29% of the worlds.
+- **In the second world one idea is real,** with a true ratio of 1.5. The best version shows 1.86, and luck does that in about 1% of the worlds. Even here the number is too high.
+- The best by luck is 1.05 on average, and not 1.29. The 120 linked versions count like fewer separate tries.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the comparison** with the best of all tries, redrawn together.
+
+**Do not trust the size of the winner's ratio.** It is too high on average, also when the winner is real.
+
+**What I would do differently because of this:** I write each version that I run into a list, with its result, on the day I run it.
+
+<SaveModel id="19.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.3 Sharpe ratio, drawdown and the number of trials" file="19-3-sharpe-trials" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Ratios that flatter">
+
+**The crash has not come yet.** Take the seller of insurance from the Python section. With probability $0.96^{36} = 23\%$ a record of three years holds no crash. Such a record shows a ratio of about 4.2, while the true one is 1.73. Its measured skewness is near 0, so the formula with the shape sees nothing either. **No formula corrects for what is not in the data.**
+
+<Look at="under-water" step={1}>
+
+**The largest fall is one number from one path.** It grows with the length of the record and depends on a single bad stretch. A comparison of two largest falls is weak evidence, even at the same length.
+
+</Look>
+
+**Smoothed values.** If a fund values its holdings with old prices, neighbouring months are linked, the volatility looks too low, and the ratio too high. Lesson 3.9 has the correction.
+
+**The list is not complete.** A hundred versions of yours, plus those of a colleague, plus the ideas you read about because they had worked for others. Nobody can count all of them. What helps is new data, seen once.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Falls by hand">
+
+A strategy goes through the values 100, 110, 104.5, 121, 108.9 and 115. Find the high so far, each drawdown in percent, and the largest one. How much must the strategy gain from 115 to be at its high again?
+
+<Hint>
+
+The high so far never falls. Divide each gap by the high above it.
+
+</Hint>
+
+<Solution>
+
+High so far: 100, 110, 110, 121, 121, 121.
+
+Drawdowns: 0, 0, $5.5/110 = 5\%$, 0, $12.1/121 = 10\%$, $6/121 = 5.0\%$. The largest is 10%.
+
+From 115 it needs $121/115 - 1 = 5.2\%$. That is a little more than the 5.0% it is down, since the gain is measured on a smaller value.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. An honest error bar">
+
+Five years of monthly returns have an average of 0.8% and a spread of 2%, a skewness of −1.5 and a kurtosis of 9. Find the yearly ratio, its plain error, and its error with the shape. Give both 95% ranges.
+
+<Hint>
+
+$s = 0.4$. Put it into $1 - \gamma s + \frac{\kappa-1}{4}s^2$.
+
+</Hint>
+
+<Solution>
+
+$S = 0.4\sqrt{12} = 1.39$, and the plain error is $1/\sqrt5 = 0.45$, which gives $1.39 \pm 0.88$.
+
+The shape gives $1 + 0.6 + 2 \times 0.16 = 1.92$, with the root 1.39. The error is 0.62 and the range $1.39 \pm 1.21$. The fund may be excellent or close to worthless. (With only 60 months, the measured skewness and kurtosis are themselves uncertain.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `max_drawdown(returns)`. The hidden check knows the usual mistakes: a forgotten start value, a fall in money and not in percent, and a low that came before the high.
+
+<PythonCell cell={cells.fall} />
+
+<Hint>
+
+Compound the returns with `np.cumprod`, put 100 in front, and use `np.maximum.accumulate` for the high so far.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.fall.solution} />
+
+`np.maximum.accumulate(value)` gives for each day the largest value up to that day. The start value belongs to the record. Without it, a loss on the first day would not count.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The best of fifty">
+
+A candidate shows you a strategy with a ratio of 1.5 over three years. You ask, and learn that it is the best of 50 versions. You guess that their returns have a correlation of about 0.5. What do you say? For 50 independent tries, $e_{50} = 2.25$.
+
+<Hint>
+
+First the error of one ratio after three years. Then the expected best of 50, and the factor for the link.
+
+</Hint>
+
+<Solution>
+
+The error of one ratio is $1/\sqrt3 = 0.58$. The best of 50 useless independent versions shows $2.25 \times 0.58 = 1.30$ on average. With the link it is $1.30 \times \sqrt{0.5} = 0.92$.
+
+So 1.5 is above the average lucky winner, but not far. The best of 50 linked useless versions is itself uncertain by about 0.45, mostly from the luck that all versions share. If the ratios are jointly normal and every pair has the correlation 0.5, it reaches 1.5 in about 10% of the cases. That is no proof.
+
+A strong answer then asks for more: the list of all 50 results, the reason behind the idea, and the result on years that were not used. It also says what it would expect if the strategy is real: well below 1.5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two versions of one idea">
+
+$Z_1$ and $Z_2$ are jointly normal with mean 0, variance 1 and correlation $\rho$. Show that
+
+$$
+\mathbb E[\max(Z_1, Z_2)] = \sqrt{\frac{1-\rho}{\pi}}.
+$$
+
+How much does a second version add to the best ratio after four years, if it is unrelated to the first? And if the two are linked with 0.98?
+
+<Hint>
+
+$\max(a, b) = \frac{a+b}{2} + \frac{|a-b|}{2}$. The average size of a normal number with mean 0 and spread $v$ is $v\sqrt{2/\pi}$.
+
+</Hint>
+
+<Solution>
+
+The first part of the hint has the average 0. The difference $Z_1 - Z_2$ is normal with the variance $2(1-\rho)$. So
+
+$$
+\mathbb E[\max] = \tfrac12\sqrt{2(1-\rho)}\,\sqrt{\tfrac2\pi} = \sqrt{\frac{1-\rho}{\pi}}.
+$$
+
+For $\rho = 0$ this is 0.564, which is $e_2$. After four years the error is 0.5, so one more unrelated useless try adds 0.28 to the best ratio on average. With a link of 0.98 it adds $0.5 \times 0.080 = 0.04$.
+
+The formula has the factor $\sqrt{1-\rho}$ of the lesson in it. A tiny change of a window is almost no new try, and a new idea is a full one.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Error of a yearly ratio:** about $1/\sqrt Y$. With monthly data, negative skewness and fat tails widen it a lot. With links between the periods, use the block bootstrap.
+- **Drawdown:** the distance below the high so far. A strategy with a ratio of 1 is below its high on 91% of its days, and the largest fall grows with the length of the record.
+- **Expected best** of $N$ useless independent tries: $e_N/\sqrt Y$. After four years, 100 tries give 1.25. The ceiling $\sqrt{2\ln N/Y}$ holds for linked tries too.
+- **Two questions:** is it more than luck, and how large is it? A real winner still shows too much.
+- **Count your tries.** Without this number, no correction is possible.
+
+This lesson builds on 19.2 (honest backtests) and 2.13 (the error of an average). Lesson 19.4 tests momentum with these tools, lesson 19.6 looks at many signals at once, and lesson 18.5 shrinks estimates for a portfolio.
+
+<FinishLesson id="19.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,649 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A random path has a value at every moment, so it holds infinitely many random numbers. How do you describe them all, and how alike are two of them?
+
+</Question>
+
+<Intuition title="A boat without an engine">
+
+The engine of a fishing boat fails at noon, in thick fog. The boat drifts along the coast, sometimes east, sometimes west. Where should the rescuers look at four o'clock?
+
+<SceneBySlug slug="boat-in-the-fog" />
+
+Two things in this picture carry the whole lesson.
+
+**The search area grows with the root of the time.** Each hour of drift adds the same amount of *variance*. Some hours take back what others gave.
+
+**Knowledge starts the clock again.** Once somebody has seen the boat, only the time since then counts. The road it took to get there tells you nothing more.
+
+Both together say how alike two moments are. The position at 14:00 and the position at 16:00 are not the same, but they are linked: the first two hours of drift are part of both.
+
+</Intuition>
+
+<RealWorld title="Where to send the ship">
+
+Say that the drift of one hour has a standard deviation of 2 km, so a variance of 4 km², and that the hours are independent. Then the variance after $h$ hours is $4h$. The area that holds the boat in 95 cases of 100 reaches 1.96 standard deviations to each side.
+
+| Hours since the boat was last seen | Variance | Standard deviation | Search area |
+|---:|---:|---:|---:|
+| 1 | 4 | 2.00 km | ± 3.9 km |
+| 2 | 8 | 2.83 km | ± 5.5 km |
+| 4 | 16 | 4.00 km | ± 7.8 km |
+| 9 | 36 | 6.00 km | ± 11.8 km |
+
+Now a fisherman reports that he saw the boat at 14:00, 3 km east of where the engine failed. For the search at 16:00, use the row with 2 hours and put the middle at 3 km: from −2.5 to 8.5 km. That is 11.1 km of coast. Without the report it would be 15.7 km, around the wrong place.
+
+How alike are the positions at 14:00 and at 16:00? They share two hours of drift with a variance of 8 km². The rest is separate. So 8 is their <Term id="covariance">covariance</Term>, and their <Term id="correlation">correlation</Term> is
+
+$$
+\frac{8}{2.83 \times 4} = 0.71.
+$$
+
+(A real boat drifts with a current that keeps its direction for hours. Then the hours are linked, and these numbers are too small. Look at the last part of this lesson.)
+
+</RealWorld>
+
+<Maths title="Four lines that say everything">
+
+Lesson 6.1 made Brownian motion out of coin flips. Now we say what it *is*, without a coin.
+
+<Statement kind="Definition" name="Brownian motion">
+
+A family of random variables $B_t$, one for each time $t \ge 0$, is a (standard) <Term id="brownian-motion">Brownian motion</Term> if
+
+1. $B_0 = 0$.
+2. It has <Term id="independent-increments">independent increments</Term>: for any times $t_1 < t_2 < \dots < t_n$, the moves $B_{t_2}-B_{t_1},\ \dots,\ B_{t_n}-B_{t_{n-1}}$ are independent.
+3. For $s < t$, the move $B_t - B_s$ is normal with mean 0 and variance $t - s$.
+4. Its paths are continuous.
+
+</Statement>
+
+An <Term id="increment">increment</Term> is the move between two times. Line 3 says that its variance is the time it lasts. It does not matter when the span begins, or where the path stands.
+
+The boat was $2B_t$, with $t$ in hours. A price that moves by $\sigma$ in a typical year is described by $\sigma B_t$, with $t$ in years.
+
+<Aside>
+
+Does anything with these four properties exist? Yes. Lesson 6.1 makes it believable, as the limit of finer and finer walks. Lesson 6.7 builds a path that has all four, step by step.
+
+</Aside>
+
+### One moment at a time is not enough
+
+From lines 1 and 3, $B_t$ is normal with mean 0 and variance $t$. It is tempting to take that as the whole story. But a much simpler process passes the same test: draw *one* standard normal number $Z$ and set $X_t = \sqrt t\,Z$.
+
+<SceneBySlug slug="same-bell-other-paths" />
+
+At every moment the two histograms are the same bell. Yet all the randomness of the left picture is decided in the first instant. Its moves break line 3: $X_4 - X_1 = 2Z - Z = Z$ has variance 1, and not 3.
+
+So we need to know how the moments hang together. That takes one short calculation.
+
+<Derivation>
+
+<Step>
+
+**Split the later value.** For $s < t$, write
+
+$$
+B_t = B_s + (B_t - B_s).
+$$
+
+<Why>
+
+The later value is the earlier one plus the move in between. By line 2, the two parts are independent.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Multiply by $B_s$ and average.**
+
+$$
+\begin{aligned}
+\mathbb E[B_s B_t] &= \mathbb E[B_s^2] + \mathbb E\bigl[B_s\,(B_t - B_s)\bigr] \\
+&= s + 0
+\end{aligned}
+$$
+
+<Why>
+
+$B_s$ has mean 0 and variance $s$, so the average of its square is $s$. The second average is a product of two means, because the parts are independent, and both means are 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read the result.** Whichever of the two times is earlier,
+
+$$
+\operatorname{Cov}(B_s, B_t) = \min(s,t).
+$$
+
+<Why>
+
+All means are 0, so the covariance is the average of the product. The shared time is the earlier one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by the standard deviations.** For $0 < s \le t$,
+
+$$
+\operatorname{Corr}(B_s, B_t) = \frac{s}{\sqrt s\,\sqrt t} = \sqrt{\frac st}.
+$$
+
+<Why>
+
+Only the ratio of the times counts. Hours 1 and 4 are as strongly linked as years 1 and 4.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Try it on a sum. $\operatorname{Var}(B_1 + B_4) = 1 + 4 + 2 \times 1 = 7$. Adding the variances alone would give 5. And $\operatorname{Var}(B_4 - B_1) = 1 + 4 - 2 \times 1 = 3$, the length of the span, as line 3 demands.
+
+### A path in one line
+
+These covariances are all you need. The reason is that every value is built from independent normal moves, so every weighted sum of values is normal. Such a path is called a <Term id="gaussian-process">Gaussian process</Term>.
+
+<Statement kind="Theorem" name="Brownian motion as a Gaussian process">
+
+A process with continuous paths and $B_0 = 0$ is a Brownian motion **if and only if** it is a Gaussian process with mean 0 and $\operatorname{Cov}(B_s,B_t) = \min(s,t)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**From the four lines to the covariance.** Any weighted sum of $B_{t_1}, \dots, B_{t_n}$ can be written as a weighted sum of the moves between these times.
+
+<Why>
+
+The moves are independent and normal, and a weighted sum of independent normals is normal (lesson 2.9). The covariance was computed above.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Back again: the moves are independent.** Take two spans that do not overlap, $u < v \le s < t$. Then
+
+$$
+\begin{aligned}
+&\operatorname{Cov}(B_v - B_u,\ B_t - B_s) \\
+&\quad = v - v - u + u = 0.
+\end{aligned}
+$$
+
+<Why>
+
+Multiply out and use $\min$ four times: $\min(v,t) = v$, $\min(v,s) = v$, $\min(u,t) = u$, $\min(u,s) = u$. The moves are *jointly* normal, and for jointly normal quantities covariance 0 means independence. That holds for any number of separate moves at once. Without joint normality this step fails.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**And each move has the right variance:** $t + s - 2\min(s,t) = t - s$.
+
+<Why>
+
+This is $\operatorname{Var}(B_t) + \operatorname{Var}(B_s) - 2\operatorname{Cov}(B_s,B_t)$. Lines 1 and 4 were assumed, so all four hold.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The theorem gives you an easy test. To see whether something is a Brownian motion, check that it is Gaussian, starts at 0, is continuous, and has covariance $\min(s,t)$. Two that pass:
+
+- **Upside down:** $-B_t$. Two minus signs cancel in the covariance.
+- **Started again:** $B_{s+t} - B_s$ for a fixed $s$. This is the boat after the sighting. By line 2, it is also independent of everything up to time $s$.
+
+Lesson 6.3 adds a third, which stretches time and height together. Problem 6 has the strangest one.
+
+</Maths>
+
+<Animation title="Slide one moment towards the other">
+
+The later time is fixed at 4. Move the earlier time $s$, and watch the cloud and the bar on the right.
+
+<SceneBySlug slug="the-part-they-share" />
+
+The blue part of the bar is the shared variance $s$. The orange part, $4 - s$, is what one value has and the other does not. The teal line is the best guess of the later value: it is the earlier value itself, for every $s$. Knowing where the path is moves your guess. It does not make the rest of the way any less random.
+
+</Animation>
+
+<QuantUse title="Twelve payments and one exchange rate">
+
+An importer of bicycles must pay a bill in a foreign currency. At today's rate it costs 12 million. It is paid in 12 equal parts, at the end of each month, at the rate of that day. How much money must be set aside, so that it is enough in 97.5 years of 100?
+
+Take a made-up exchange rate with a <Term id="volatility">volatility</Term> of 10% a year. After $t$ years it stands at $1 + 0.10\,B_t$ times today's rate. The drift is left out, and all chances here are the real-world ones of this model. The extra cost is
+
+$$
+12 \text{ million} \times 0.10 \times \frac1{12}\sum_{i=1}^{12} B_{t_i}.
+$$
+
+So we need the variance of an average of 12 linked numbers. Write the times in months. The variance of the sum is the total of a table with 12 rows and 12 columns, with $\min(i,j)$ in each cell:
+
+$$
+\begin{array}{cccc}
+1 & 1 & 1 & \cdots \\
+1 & 2 & 2 & \cdots \\
+1 & 2 & 3 & \cdots \\
+\vdots & \vdots & \vdots & \ddots
+\end{array}
+\qquad \text{total } 650
+$$
+
+The average has the variance $650/144 = 4.51$ months, or 0.376 years. Its root times 10% is 6.13%.
+
+| How the 12 rates are treated | Spread of the average | Reserve |
+|---|---:|---:|
+| as one rate at the end of the year | 10.00% | 2.35 million |
+| as 12 independent rates | 2.12% | 0.50 million |
+| as 12 points on one path | 6.13% | 1.44 million |
+
+Averaging helps, but far less than people expect. **The rates err together, because they share their early moves.**
+
+The same table of minimums prices contracts on an average (lesson 13.3) and adds up the risk of cash flows at many dates.
+
+<InYourPapers>
+
+Paper 1 compares averages of a daily measure of the smile, before and after a reform, with errors that allow for linked days. Is such a measure more like the *level* of a path, which shares its history with yesterday, or more like a fresh move each day? What would happen to the error of an average if you treated linked days as independent, as in the second row of the table?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same facts, another decision">
+
+<Compare title="The importer's reserve">
+
+<Without>
+
+"Twelve different days, so the ups and downs will average out. The spread of the average is 2.12%. We set aside 0.50 million and use the rest of the money for a new store."
+
+</Without>
+
+<With>
+
+"The 12 rates are points on one path. The spread of the average is 6.13%. With 0.50 million we would run short in one year of four. We set aside 1.44 million, and the store waits."
+
+</With>
+
+</Compare>
+
+<Compare title="The search at 16:00">
+
+<Without>
+
+"The boat has been drifting for four hours. That makes 15.7 km of coast around the place where the engine failed. Our ship can search 12 km before dark. We need a second ship."
+
+</Without>
+
+<With>
+
+"The report from 14:00 is the only thing that counts. Two hours of drift make 11.1 km, from 2.5 km west to 8.5 km east. One ship is enough. Send it east."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how large must the reserve be?">
+
+<ModelStep step="modelling">
+
+We are modelling an exchange rate on 12 payment days. The decision is how much money to set aside. Too little, and the last payments are missing. Too much, and the money lies idle for a year.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The moves of the rate in different months are independent.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is 10% all year long. Real volatility comes in waves.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Dates and amounts of the payments are fixed.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Daily moves are normal. Very large ones are more frequent than that.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{extra cost} &= N\,\sigma \sum_{i=1}^{12} w_i B_{t_i} \\
+K_{ij} &= \min(t_i, t_j) \\
+\text{spread} &= \sigma\sqrt{w^\top K w} \\
+\text{reserve} &= 1.96 \times \text{spread} \times N
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $N$ | Bill at today's rate | money | 12 million |
+| $\sigma$ | Volatility of the rate | per year | 0.10 |
+| $t_i$ | Day of payment $i$ | years | $i/12$ |
+| $w_i$ | Share of the bill paid on that day | none | $1/12$ |
+| $K$ | Covariance matrix of the path at these days | years | computed |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=cov}{K_{ij} = \min(t_i, t_j)}`,
+    String.raw`v = \htmlData{term=quad}{\sum_{i,j} w_i w_j K_{ij}}`,
+    String.raw`\text{reserve} = \htmlData{term=z}{1.96}\;\htmlData{term=root}{\sigma\sqrt v}\; N`,
+  ]}
+  terms={[
+    { id: 'cov', label: 'Shared time of each pair' },
+    { id: 'quad', label: 'Weight every pair, add up' },
+    { id: 'z', label: 'Enough in 97.5%' },
+    { id: 'root', label: 'From variance to spread' },
+  ]}
+  lines={[
+    { code: 'K = np.minimum.outer(t, t)', term: 'cov' },
+    { code: 'v = w @ K @ w', term: 'quad' },
+    { code: 'spread = sigma * np.sqrt(v)', term: 'root' },
+    { code: 'reserve = 1.96 * spread * bill', term: 'z' },
+  ]}
+/>
+
+`np.minimum.outer(t, t)` builds the table of minimums: one row and one column per date. `w @ K @ w` adds up all its cells, each multiplied by the two weights that belong to it. You met this product in lesson 0.7.
+
+<PythonCell cell={cells.reserve} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Now we build 100,000 paths from lines 1 to 3 of the definition, by adding independent normal moves. Three things are tested: the covariance of every pair of months, the independence of separate spans, and the promise of the reserve.
+
+<PythonCell cell={cells.check} before={[cells.reserve]} />
+
+All 78 covariances are within 1.4 standard errors of $\min(s,t)$. The reserve holds in 97.4% of the simulated years. The smaller one, built on independence, holds in only 75.3%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Three inputs could be wrong: the volatility, the number of payments, and when most of the money is due.
+
+<PythonCell cell={cells.sensitivity} before={[cells.reserve]} />
+
+- **Volatility** counts in full: twice the volatility, twice the reserve.
+- **Timing** comes second. With most of the money paid early in the year, 0.95 million is enough. With most of it late, it takes 2.03 million.
+- **More payments** help up to about a dozen. From 12 to 250 the reserve falls only from 1.44 to 1.36 million. A third of the variance always stays, as lesson 6.1 found.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The next cell makes a <strong>synthetic</strong> exchange rate over 40 years. Its true volatility is 10%, but its moves come in calm and in wild times.
+
+<PythonCell cell={cells.fit} before={[cells.reserve, cells.sensitivity]} />
+
+- The volatility is found: 10.09%.
+- All 78 covariances agree with $\min(s,t)$ within their errors. But 40 years are a small sample. Each of these errors is at least 22% of the value, so a weak link between months could hide here.
+- **The normal distribution fails.** There are 34 days beyond 4 standard deviations, where a normal model expects 0.6.
+- One year had a volatility of 4.4%, another one of 19.6%. In the wild year the reserve should have been about twice as large.
+
+So the covariance passes, and two lines of the definition fail. Line 3 fails, because the moves are not normal. Line 2 fails too: separate moves have covariance 0, but after a wild month another wild one is likely, so they are not independent.
+
+The covariance needs only that separate moves have covariance 0 and that variance grows evenly. The *chance* of 97.5% needs more: the normal shape and a steady volatility.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the addition.** Values on one path are combined with $w^\top K w$, and never as if they were independent.
+
+**Do not trust the 97.5%** in a year that is wilder than usual.
+
+**What I would do differently because of this:** update the reserve every month. After each payment the path starts again from the rate of that day, with one payment less. And I would use the volatility of recent months, not of 40 years.
+
+<SaveModel id="6.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.2 Definition, covariance and basic properties" file="6-2-covariance" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Which line fails, and how you see it">
+
+**Line 2 fails: moves are linked.** A current pushes the boat the same way for hours. Then positions spread faster than $\sqrt t$. If moves tend to be taken back, they spread more slowly. You see it by comparing the variance of a week with five times the variance of a day.
+
+**Line 3 fails: the spread is not constant.** Calm months and wild months follow each other. You see it in the bars of the fit: the volatility of one year is not that of the next. If wild months make further wild months likely, line 2 fails with it.
+
+**Line 4 fails: the path jumps.** News arrives, and the price stands somewhere else without having passed the values between. You see single moves that are far too large for their short time.
+
+<Look at="same-bell-other-paths" step={1}>
+
+**The most common mistake is not in the data.** It is to check a model at one date only. Two models can agree on the distribution at every single date and still disagree about what depends on the path: a highest point, an average, a level that is reached and left again.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A windier day">
+
+Another boat drifts with a standard deviation of 3 km after one hour. How far does the search area (95%) reach to each side after 9 hours? After how many hours does it reach twice as far? After 9 hours the boat is seen 5 km west. Where do you search one hour later?
+
+<Hint>
+
+Variance grows with time. To double the standard deviation, the variance must be four times as large.
+
+</Hint>
+
+<Solution>
+
+After 9 hours the standard deviation is $3 \times 3 = 9$ km, and the area reaches 17.6 km to each side.
+
+Twice as far takes four times as long: 36 hours.
+
+After the sighting, one hour of drift counts: 5 km west, plus or minus $1.96 \times 3 = 5.9$ km.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Sums of values on one path">
+
+Compute $\operatorname{Cov}(B_1 + B_3,\ B_2)$ and $\operatorname{Var}(B_1 + B_2 + B_3)$. How likely is it that $B_1 + B_2 + B_3$ is above 5?
+
+<Hint>
+
+Covariances add over the terms of a sum. For the variance, add up the table of minimums for the times 1, 2 and 3.
+
+</Hint>
+
+<Solution>
+
+$\operatorname{Cov}(B_1 + B_3, B_2) = \min(1,2) + \min(3,2) = 1 + 2 = 3$.
+
+The table is
+
+$$
+\begin{array}{ccc} 1&1&1\\ 1&2&2\\ 1&2&3 \end{array}
+$$
+
+with total 14. So the sum is normal with variance 14 and standard deviation 3.74. The value 5 lies $5/3.74 = 1.34$ standard deviations up, and the chance is 9.1%.
+
+If you had added only the diagonal, you would have a variance of 6 and a chance of 2.1%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `variance_of_sum(a, times)`: the variance of $a_1 B_{t_1} + a_2 B_{t_2} + \cdots$ for one Brownian path. The hidden check tries the mistakes that people make most often.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+First build the table of minimums. Then weight each cell with the two weights that belong to it.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+A second way: rewrite the sum in independent moves. The move from $t_{i-1}$ to $t_i$ is part of every later value, so its weight is $a_i + a_{i+1} + \cdots$. Square these weights, multiply by the lengths of the spans, and add. Both ways give the same number.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. After three months">
+
+The importer has made three payments. The rate is known again. What reserve is needed for the nine payments that are left, against moves from *today's* rate? Each is still 1 million at the first day's rate, and you may use that amount.
+
+<Hint>
+
+From today on, the path is a new Brownian motion. The payments are due 1, 2, …, 9 months from now.
+
+</Hint>
+
+<Solution>
+
+The table of minimums for 9 months has the total $9 \times 10 \times 19/6 = 285$. The weights are still $\frac1{12}$ of the whole bill, so the spread is
+
+$$
+0.10 \times \sqrt{\frac{285}{144 \times 12}} = 4.06\%.
+$$
+
+The reserve is $1.96 \times 4.06\% \times 12 = 0.96$ million. That covers moves from here on. What the rate has already done in three months is known and belongs in the budget, not in the reserve.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Above zero twice">
+
+What is the probability that $B_1 > 0$ and $B_2 > 0$? Then: you are told that $B_2 > 0$. How likely is it that $B_1 > 0$?
+
+<Hint>
+
+Write $B_1 = X$ and $B_2 = X + Y$ with two independent standard normals. The pair $(X,Y)$ is equally likely to point in every direction.
+
+</Hint>
+
+<Solution>
+
+We need $X > 0$ and $X + Y > 0$. In the plane these are the directions from $-45°$ to $90°$, an angle of $135°$ out of $360°$. All directions are equally likely, so the probability is $\frac{135}{360} = \frac38$.
+
+Independent signs would give $\frac14$, and equal signs $\frac12$.
+
+Given $B_2 > 0$, which has probability $\frac12$, the chance of $B_1 > 0$ is $\frac{3/8}{1/2} = \frac34$.
+
+A strong answer gives the general rule. Two jointly normal quantities with mean 0 and correlation $\rho$ are both positive with probability $\frac14 + \frac{\arcsin\rho}{2\pi}$. Here $\rho = \sqrt{1/2}$ and the arcsine is $\pi/4$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Time turned inside out">
+
+Set $X_0 = 0$ and $X_t = t\,B_{1/t}$ for $t > 0$. Show that $X$ is a Brownian motion. What does this say about $B_u/u$ for large $u$?
+
+<Hint>
+
+Use the theorem. The covariance is quick. The delicate point is whether the path is continuous at $t = 0$.
+
+</Hint>
+
+<Solution>
+
+**Gaussian with mean 0:** a weighted sum of values of $X$ is a weighted sum of values of $B$.
+
+**Covariance:** for $s, t > 0$,
+
+$$
+\begin{aligned}
+\operatorname{Cov}(X_s, X_t) &= s\,t\,\min\Bigl(\frac1s, \frac1t\Bigr) \\
+&= \frac{s\,t}{\max(s,t)} = \min(s,t).
+\end{aligned}
+$$
+
+**Continuity for $t > 0$** comes from $B$.
+
+**Continuity at 0:** on $t > 0$, the values of $X$ at any set of times have the same joint distribution as those of $B$. Whether a continuous path tends to 0 as $t \downarrow 0$ can be decided from its values at the rational times, and there are only countably many. So this event has the same probability for $X$ as for $B$, and for $B$ it is 1.
+
+Now put $u = 1/t$. That $X_t$ tends to 0 as $t \downarrow 0$ means $B_u/u \to 0$ as $u \to \infty$, with probability 1. This is a law of large numbers for Brownian motion. The path wanders without bound, but slower than any straight line that is not flat.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The definition:** starts at 0, independent moves, a move over a span $h$ is $N(0,h)$, continuous paths.
+- **The covariance is the shared time:** $\operatorname{Cov}(B_s,B_t) = \min(s,t)$, and the correlation is $\sqrt{s/t}$ for $s \le t$.
+- **One line instead of four:** a continuous Gaussian process from 0 with mean 0 and covariance $\min(s,t)$.
+- **Start again anywhere:** from a known point, the rest of the path is a new Brownian motion.
+- **One moment at a time is not enough.** $\sqrt t\,Z$ has the right bell at every moment and is a different process.
+- **The use:** anything that depends on one path at several dates has variance $w^\top K w$.
+
+This lesson builds on 6.1 (from random walk to Brownian motion) and 2.9 (the multivariate normal). Next, 6.3 looks at a single path through a magnifying glass. Lesson 6.5 turns "start again anywhere" into the Markov property, and 6.7 asks what lies between two known points.
+
+<FinishLesson id="6.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

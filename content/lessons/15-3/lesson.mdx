@@ -1,0 +1,580 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Four times the paths for half the error: that is the price of randomness. Do the points have to be random?
+
+</Question>
+
+<Intuition title="Chance leaves holes">
+
+A price is an average over all that can happen, and an average over all that can happen is an area under a curve. A simulation measures this area by looking at the curve in a few places.
+
+If chance chooses the places, some parts of the curve are looked at twice and others not at all. The error of lesson 15.1 has no other source. So choose the places yourself, and spread them evenly.
+
+Two things make this harder than it sounds. You want to be able to *stop at any time*, so the points have to be spread evenly after each new one. And you want to know *how wrong* you are. Random points tell you that themselves. Even points do not.
+
+</Intuition>
+
+<RealWorld title="Counting weeds behind a wall">
+
+A groundskeeper wants to know how many weeds grow on a square metre along a path of 100 metres. A wall keeps the first half in the shade. There every square metre has 30 weeds, and in the sun, from 50 m on, it has 10. The groundskeeper does not know that. There is time for 16 spots.
+
+- **Random spots.** The number of spots in the shade varies: 8 on average, with a spread of 2. So the average count is 20 with a spread of 2.5.
+- **Every sixth metre or so, from left to right.** That is perfect at the end. But if it starts to rain after eight spots, the groundskeeper has only seen the shade, and reports 30.
+- **Halves, then quarters, then eighths.** The first spot is at 50 m, then 25, 75, 12.5, 62.5, 37.5, 87.5, and so on. The spots alternate between sun and shade. After every even number of spots the count is exactly right, and rain can come at any time.
+
+The third list has a simple rule. Write the counter in base 2 and mirror its digits at the point.
+
+| Counter | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| In base 2 | 1 | 10 | 11 | 100 | 101 |
+| Mirrored | 0.1 | 0.01 | 0.11 | 0.001 | 0.101 |
+| Point | 1/2 | 1/4 | 3/4 | 1/8 | 5/8 |
+
+These are the van der Corput points. For two directions, take base 2 for the first and base 3 for the second. For $d$ directions, take the first $d$ prime numbers. These are the Halton points.
+
+<SceneBySlug slug="seed-for-every-plot" />
+
+</RealWorld>
+
+<Maths title="How uneven, and how wrong?">
+
+First, turn the price into an area. A standard normal number is $Z = \Phi^{-1}(U)$ with $U$ uniform between 0 and 1. A payoff made from $d$ normals is then a function $f$ on the cube $[0,1]^d$, and
+
+$$
+C = \int_{[0,1]^d} f(u)\,du \approx \frac1n\sum_{i=1}^n f(x_i) .
+$$
+
+This is called <Term id="quasi-monte-carlo">quasi-Monte Carlo</Term> if the $x_i$ come from a rule.
+
+### The largest gap
+
+In one direction, let $F_n(u)$ be the share of the points that are at most $u$. If the points lay perfectly evenly, this would be $u$ itself. The <Term id="star-discrepancy">star discrepancy</Term> is the largest gap:
+
+$$
+D_n^* = \sup_{0 \le u \le 1}\bigl|F_n(u) - u\bigr| .
+$$
+
+In $d$ directions, replace $u$ by the volume of a box from the origin to a corner $u$, and $F_n$ by the share of points in it.
+
+<Statement kind="Theorem" name="Koksma's inequality">
+
+Let $f$ have a continuous derivative on $[0,1]$. Then for any points $x_1, \dots, x_n$
+
+$$
+\begin{aligned}
+\Bigl|\frac1n\sum_{i=1}^n f(x_i) &- \int_0^1 f(u)\,du\Bigr| \\
+&\le D_n^*\int_0^1 |f'(u)|\,du .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write $f$ from its right end.**
+
+$$
+f(x) = f(1) - \int_0^1 \mathbf 1\{x \le u\}\,f'(u)\,du
+$$
+
+<Why>
+
+The indicator is 1 for $u$ between $x$ and 1. So the integral is $f(1) - f(x)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over the points, and over all $x$.**
+
+$$
+\begin{aligned}
+\frac1n\sum_i f(x_i) &= f(1) - \int_0^1 F_n(u)\,f'(u)\,du \\
+\int_0^1 f(x)\,dx &= f(1) - \int_0^1 u\,f'(u)\,du
+\end{aligned}
+$$
+
+<Why>
+
+The average of the indicators $\mathbf 1\{x_i \le u\}$ over the points is $F_n(u)$ by definition. Over all $x$ between 0 and 1 it is $u$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.** The error is
+
+$$
+-\int_0^1 \bigl(F_n(u) - u\bigr)\,f'(u)\,du ,
+$$
+
+and its size is at most $D_n^*\int_0^1|f'(u)|\,du$.
+
+<Why>
+
+The bracket is never larger than $D_n^*$ in size, so it can be pulled out of the integral of $|f'|$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The bound is a product: how uneven the points are, times how far the function goes up and down. No chance is involved.
+
+The proof uses less than the statement asks for. It only needs that $f$ is the integral of its slope, and that $\int_0^1|f'(u)|\,du$ is finite. So the bound also holds for a payoff with a kink, and for one that gets steeper without limit at an end, as the put does near $u = 0$.
+
+For the put of module 11 the payoff falls from 95.12 at $u = 0$ to 0 and never rises. So its way is 95.12. For 1,024 van der Corput points $D_n^* = 1/1{,}024$, and the bound is 0.093. The true error is 0.020.
+
+For the *call*, the payoff grows without limit as $u \to 1$. Its way is infinite, and the bound says nothing.
+
+### Several directions
+
+<Statement kind="Theorem" name="Koksma-Hlawka inequality">
+
+If $f$ on $[0,1]^d$ has a finite variation $V(f)$ in the sense of Hardy and Krause, then
+
+$$
+\Bigl|\frac1n\sum_{i=1}^n f(x_i) - \int f\Bigr| \le D_n^*\;V(f) .
+$$
+
+</Statement>
+
+We use this without proof. In one direction $V(f)$ is $\int|f'|$. In several it also counts how $f$ changes in many directions at once. **The condition is strong.** A function without an upper limit does not meet it. In two or more directions, a payoff with a jump usually does not meet it either.
+
+How small can the gap be? For Halton points $D_n^*$ is at most a constant times $(\ln n)^d/n$. Points whose gap falls almost like $1/n$ are called <Term id="low-discrepancy-points">low-discrepancy points</Term>. Random points have an error like $1/\sqrt n$. So if $V(f)$ is finite, the even points win for large $n$. But look at the numbers. For $d = 12$ and a million points, $(\ln n)^{12}/n$ is 48 million, and it *rises* until $n = e^{12} \approx 163{,}000$. As a forecast such a bound is worth nothing. The errors that you see are far smaller. (The inequality, the rate and this warning are in [Owen's survey](https://arxiv.org/abs/2608.17143).)
+
+**So there is a theorem that promises a gain for some payoffs, and none here that tells you its size for yours.** You have to measure it.
+
+### An error bar
+
+The formula $\hat s_n/\sqrt n$ needs independent draws. Even points are not independent, since each goes where the others are not. The formula gives the error that *random* points would have.
+
+The way out is a small dose of chance. Draw one random vector $U$, uniform on the cube, and move all points by it. What passes 1 comes in again at 0:
+
+$$
+\tilde x_i = (x_i + U) \bmod 1 .
+$$
+
+This is a <Term id="random-shift">random shift</Term>. Each single point $\tilde x_i$ is now uniform, so the average of $f(\tilde x_i)$ is right in the mean. All points together still keep their pattern. Repeat it with $R$ independent shifts, and you have $R$ independent averages $\hat C_1, \dots, \hat C_R$. With their average $\bar C$ and their standard deviation $s_R$,
+
+$$
+\bar C \pm t_{0.975,\,R-1}\,\frac{s_R}{\sqrt R} .
+$$
+
+For $R = 16$ the factor from the <Term id="student-t">Student t</Term> law is 2.13.
+
+There are finer ways. A scrambling shuffles the digits of the points in place of moving them. For certain families of points, called digital nets, the variance then falls faster than $1/n$ for every payoff with a finite variance, and for smooth payoffs almost like $1/n^3$. The proof is not for this lesson. The survey above has the statements. In practice one uses Sobol points with scrambling, and SciPy has them.
+
+</Maths>
+
+<Animation title="A ninth of the error, and how to know it">
+
+<SceneBySlug slug="even-points" />
+
+For the same 16,384 payoffs, 16 shifts of 1,024 points have a standard error of about 0.009, and random paths have 0.115. That is 13 times less.
+
+</Animation>
+
+<QuantUse title="Twelve months in the right order">
+
+A desk prices the call on the average of twelve month ends from lesson 15.1. Each path needs twelve normal numbers, so the points live in twelve directions. The first directions use the bases 2 and 3, and the last ones 31 and 37.
+
+You know from the first animation what happens in large bases: the points lie in rows. So the late directions are filled badly. What can you do?
+
+**Give the late directions nothing important to decide.** Lesson 6.7 built a path from the end. The first number fixes the last price. The second fixes the middle, given the two ends. Then come the middles of the halves, and so on. The path has the same law as one that is built month by month.
+
+<SceneBySlug slug="first-number-decides" />
+
+If the average runs over all moments of the year, the shares are round numbers. The end alone explains 3/4 of the variance of the average of a Brownian motion. End and middle explain 15/16. Problem 5 shows why.
+
+<InYourPapers>
+
+Your studies on made-up data use random draws. Is there a step in them that is an area under a curve, with a few directions and a smooth function? Which steps need real independence between the draws, so that evenly spread points would ruin them? How would you print an error bar for each kind?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What would you conclude?">
+
+<Compare title="Are even points worth it?">
+
+<Without>
+
+"I replaced the random points by 1,024 Halton points. The program prints 10.40 ± 0.89. With random points it printed about ±0.9 as well. There is no gain, so we leave it."
+
+</Without>
+
+<With>
+
+"The ±0.89 is the error of random points, printed next to other points. Sixteen shifts give 10.441 ± 0.011. The same work with random points gives ±0.224. We switch."
+
+</With>
+
+</Compare>
+
+<Compare title="Do they fail for 32 dates?">
+
+<Without>
+
+"For 32 dates the Halton points cut the error only by a factor of 2.6. Everybody knows that these points fail in many dimensions. For long contracts we stay with random ones."
+
+</Without>
+
+<With>
+
+"The luck of an average sits in a few directions, and ours were the wrong ones. With the end of the path first, the same points cut the error by a factor of 12.7. We change the order."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: even points for a price that is needed often">
+
+<ModelStep step="modelling">
+
+<Look at="seed-for-every-plot" step={1}>
+
+We model the price of a call on an average, as in lesson 15.1. The new question is which points to use, and what error to print. The price is needed a hundred times a day, so a smaller error for the same work is worth some thought.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The random shifts are independent, and each is uniform on the cube.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Sixteen averages are close enough to a normal law for a Student factor. The averages come from many points each, but the usual central limit theorem does not cover them. We test it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Most of the luck sits in a few directions. That is true for an average, if the order is right. For other payoffs it has to be looked at.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The share follows a geometric Brownian motion with a constant volatility.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+x_{i,j} &= \text{digits of } i \text{ in base } p_j, \text{ mirrored} \\
+\hat C_r &= \frac1n\sum_{i=1}^n f\bigl((x_i + U_r) \bmod 1\bigr) \\
+\text{range} &= \bar C \pm t_{0.975,\,R-1}\,\frac{s_R}{\sqrt R}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x_{i,j}$ | Point $i$ in direction $j$ | none | between 0 and 1 |
+| $p_j$ | The $j$th prime number | none | 2, 3, 5, … |
+| $U_r$ | Shift number $r$, a random vector | none | random |
+| $n$, $R$ | Points per shift, shifts | none | 1,024 and 16 |
+| $f$ | Discounted payoff as a function of the point | money | from the contract |
+| $s_R$ | Spread of the $R$ averages | money | measured |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\tilde x_i = (x_i + \htmlData{term=shift}{U_r}) \bmod 1`,
+    String.raw`\htmlData{term=normal}{Z = \Phi^{-1}(\tilde x_i)}`,
+    String.raw`\bar C \pm \htmlData{term=student}{t_{0.975,\,R-1}}\,\htmlData{term=spread}{\frac{s_R}{\sqrt R}}`,
+  ]}
+  terms={[
+    { id: 'shift', label: 'One shift for all points' },
+    { id: 'normal', label: 'From a share to a normal' },
+    { id: 'student', label: 'Factor for few results' },
+    { id: 'spread', label: 'Spread of the averages' },
+  ]}
+  lines={[
+    { code: 'u = (points + rng.random(d)) % 1', term: 'shift' },
+    { code: 'z = ndtri(u)', term: 'normal' },
+    { code: 'res.append(payoff(z).mean())' },
+    { code: 'tq = student.ppf(0.975, R - 1)', term: 'student' },
+    { code: 'half = tq * np.std(res, ddof=1)/R**0.5', term: 'spread' },
+  ]}
+/>
+
+The first cell writes the points. `counter % base` is the last digit, and `//` cuts it off.
+
+<PythonCell cell={cells.points} />
+
+Next, the gaps of these points and Koksma's bound for the put.
+
+<PythonCell cell={cells.koksma} before={[cells.points]} />
+
+The largest gap of 1,000 points is 2.5 times as large as that of 1,024. **In base 2, stop at a power of two.** Then the points fill a full grid.
+
+Last, the call, for which the bound is empty, with the two kinds of range.
+
+<PythonCell cell={cells.shifts} before={[cells.points, cells.koksma]} />
+
+The usual formula prints ±0.892 for an error of 0.052. The sixteen shifts print ±0.011. That is a lucky set of shifts: most sets give about ±0.018, as in the animation. Against ±0.224 this is still 12 times better.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+- **The bound holds.** In each row of the second cell the error of the put is below it.
+- **The range holds.** In the last line, 95% of 400 ranges from 16 shifts contain the known price of the call. The doubtful assumption has passed for this payoff.
+- **The points are the right ones.** SciPy has Sobol points with scrambling, a different rule written by other people. With them the call on the average costs 6.159 ± 0.005, and lesson 15.1 had 6.156. The cell uses functions from step 6.
+
+<PythonCell cell={cells.sobol} before={[cells.points, cells.koksma, cells.shifts, cells.order]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which matters more, the points or the order of the normals?
+
+<PythonCell cell={cells.order} before={[cells.points, cells.koksma, cells.shifts]} />
+
+With 4,096 points the random error is 0.133. The even points cut it to 0.027 month after month, and to 0.012 with the end first.
+
+What if there are more dates, or if the payoff jumps?
+
+<PythonCell cell={cells.sensitivity} before={[cells.points, cells.koksma, cells.shifts, cells.order]} />
+
+**With the usual order the gain melts away as dates are added,** from 22.7 to 2.6. With the end first it stays at about 10 or more. A bet that pays 10 or nothing gains less than the call as soon as there is more than one date. Its jump cuts through the cube at a slant, and these points do not line up with it.
+
+In daily work you would not write the points yourself, but use those of SciPy from step 5.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Even points do not need a bell. A share $u$ between 0 and 1 can pick a day from a file of past returns: sort the days, and take the one at the place $u$. The cell prices a put over one week in this way, from <strong>synthetic</strong> returns. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.points, cells.koksma, cells.shifts]} />
+
+The range is 3.2 times smaller than with random points for the same work. That is less than for the call in the bell-shaped model. The put pays in less than a quarter of the weeks, and the days of a file make many small steps.
+
+Do not forget what the range covers. It is the error of the simulation. The error from having only 1,000 days in the file is not in it, and even points cannot make that one smaller.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the shifted points** for payoffs that depend on averages or on the last price, with a range from the shifts.
+
+**Do not trust** a range from $\hat s/\sqrt n$ next to even points, a rate from a theorem as a forecast, or a gain that was measured for another contract.
+
+**What I would do differently because of this:** I would ask first which random numbers decide the payoff, and only then which points to use.
+
+<SaveModel id="15.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.3 Quasi-Monte Carlo" file="15-3-quasi-monte-carlo" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where even points disappoint">
+
+<Look at="seed-for-every-plot" step={2}>
+
+**Large bases.** In the 10th and 11th direction Halton points lie in rows. Mixing the digits helps. The survey also says that digital nets, such as Sobol points, have largely replaced Halton points. Never plot only the first two directions to convince yourself.
+
+</Look>
+
+**Payoffs with jumps.** The gain gets smaller, and more so in many directions. A price that is averaged over the last step by a formula has no jump any more, and that is often worth the trouble.
+
+**No repeats.** One set of even points gives one number and no error. If you see an error next to it, ask where it comes from.
+
+**Uses that need independence.** A bootstrap, a test on made-up samples or a simulation that stops when something happens needs independent draws. Points that avoid each other would make everything look too regular.
+
+**A bias.** As in the last lesson, better points do not repair a barrier that is checked too rarely.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three points by hand">
+
+Which points do the counters 5 and 6 give in base 2, and the counter 5 in base 3?
+
+<Hint>
+
+Write the counter in the base. Then read the digits from right to left, behind the point.
+
+</Hint>
+
+<Solution>
+
+5 is 101 in base 2, mirrored 0.101. This is $1/2 + 1/8 = 5/8$.
+
+6 is 110 in base 2, mirrored 0.011. This is $1/4 + 1/8 = 3/8$.
+
+5 is 12 in base 3, mirrored 0.21. This is $2/3 + 1/9 = 7/9$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A range from eight shifts">
+
+Eight random shifts of 512 even points give the prices 4.12, 4.05, 4.09, 4.16, 4.10, 4.07, 4.13 and 4.08. One payoff spreads by 6. (a) Find the 95% range. The Student factor for 7 degrees of freedom is 2.365. (b) Compare it with random paths for the same work.
+
+<Hint>
+
+The eight prices are your sample. The number 512 is only needed for part (b).
+
+</Hint>
+
+<Solution>
+
+(a) The average is 4.10 and the standard deviation 0.0355. The range is $2.365 \times 0.0355/\sqrt8 = 0.030$, so $4.10 \pm 0.03$.
+
+(b) The same work is $8 \times 512 = 4{,}096$ paths. Their range is $1.96 \times 6/64 = 0.18$, six times as wide. For random paths this would take 36 times the work.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `van_der_corput(n, base)` for the first $n$ points in any base. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`counter % base` is the last digit. In the mirrored number it stands first, so it is worth `1/base`. Then cut it off with `counter // base`. The next digit is worth `1/base**2`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The loop is slow for a million points. The cell `points` above does the same for all counters at once.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. It worked for the call">
+
+"We tested Sobol points on a plain call, and the error fell by a factor of 30. For a barrier option with 250 daily steps we see almost no gain. Is there a mistake in the code?" What do you answer?
+
+<Hint>
+
+Compare the two payoffs: how many directions, how smooth, and which numbers decide?
+
+</Hint>
+
+<Solution>
+
+**Perhaps not.** The call is one direction with a kink. The barrier option has 250 directions and a jump: a tiny change in one step decides between alive and dead.
+
+**The order first.** If the paths are built day by day, the luck is spread over 250 directions. I would build them with the end first, or take the directions that explain most of the variance.
+
+**Then the jump.** With the formula for a touch between two known prices, from lesson 6.7, each path carries a chance of being alive in the place of a yes or no. The payoff becomes smooth again, and fewer steps are needed.
+
+**And the error bar.** How was the factor measured? It has to come from random shifts or scramblings, with equal work on both sides.
+
+A strong answer adds that a gain is a property of points *and* payoff together. A test on a call says little about a barrier.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Three quarters, fifteen sixteenths">
+
+Let $W$ be a Brownian motion on $[0,1]$ and $A = \int_0^1 W_t\,dt$ its average. Lesson 6.7 builds $W$ from the end: first $W_1 = Z_1$, then the midpoint, then the midpoints of the halves. After the end there are rounds $k = 1, 2, \dots$ with $2^{k-1}$ new numbers each. Each number of round $k$ adds a tent to the path. The tent is $2^{-(k+1)/2}$ high and $2^{-(k-1)}$ wide, and all tents of one round stand side by side.
+
+(a) Which share of the variance of $A$ does $Z_1$ explain? Use $\operatorname{Var}(A) = 1/3$. (b) Which share is explained after the first $m$ rounds?
+
+<Hint>
+
+A tent adds its area to the average. The area is half of height times width. Independent numbers add their squared areas.
+
+</Hint>
+
+<Solution>
+
+(a) $Z_1$ adds the straight line $t\,Z_1$, whose average is $Z_1/2$. That is a variance of 1/4, and $\frac{1/4}{1/3} = \frac34$.
+
+(b) One tent of round $k$ has the area
+
+$$
+\tfrac12 \cdot 2^{-(k+1)/2} \cdot 2^{-(k-1)} = 2^{-k}\,2^{-(k+1)/2} .
+$$
+
+Its square is $2^{-3k-1}$. There are $2^{k-1}$ such numbers, so round $k$ adds $2^{-2k-2} = \frac14\,4^{-k}$. The first $m$ rounds together add
+
+$$
+\tfrac14\sum_{k=1}^m 4^{-k} = \tfrac1{12}\bigl(1 - 4^{-m}\bigr) .
+$$
+
+With the 1/4 from the end, divided by 1/3, the share is
+
+$$
+\tfrac34 + \tfrac14\bigl(1 - 4^{-m}\bigr) = 1 - 4^{-(m+1)} .
+$$
+
+After the end it is 3/4, after one round 15/16, and after two rounds, which means four numbers in all, 63/64. All the other numbers share the last sixty-fourth.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Random points leave holes.** Halton points mirror the digits of a counter, with one prime number per direction, and fill the cube evenly.
+- **Koksma:** the error is at most the largest gap times the way that the function goes up and down. For unbounded payoffs, and for most jumps in several directions, the bound is empty.
+- **The usual range is wrong for even points.** Shift them at random several times and use the spread of the averages.
+- **The order of the normals** decides in many directions. End first, then the middles.
+- **The gain** has to be measured for each payoff, with equal work.
+
+This lesson builds on 15.1 (the random error), 6.7 (the path from its end) and 15.2 (compare by work). Next, 15.4 looks for the hedge: how much does the price move if the share does?
+
+<FinishLesson id="15.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

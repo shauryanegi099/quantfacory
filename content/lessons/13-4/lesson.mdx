@@ -1,0 +1,621 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Some options fix their strike only later: at the best price of the year, or at the price of a day that has not come yet. What do they cost, and can the options that trade today tell us?
+
+</Question>
+
+<Intuition title="A strike that waits">
+
+An ordinary option knows its strike from the first day. The options of this lesson do not. The first kind chooses it when all is over, with perfect hindsight.
+
+<SceneBySlug slug="best-price-in-hindsight" />
+
+This is a <Term id="lookback-option">lookback option</Term>. It costs 17.2 where the ordinary call costs 10.45. That is a lot more, and less than many people guess. In a year that only rises, the lowest price is the first one, and hindsight has nothing to add.
+
+The second kind sets its strike on a fixed day in the future, at the price of that day. It is a <Term id="forward-start-option">forward-start option</Term>. This sounds harmless. But it raises a question that no option of today can answer: *how uncertain will people be a year from now?*
+
+</Intuition>
+
+<RealWorld title="A shop and a savings account">
+
+**The shop.** You buy a lamp for 100. The shop promises: "If our price falls within four weeks, we refund the difference to the lowest price." In the next weeks the lamp costs 96, 88, 93 and 104. You get 12 back, although the last price is above yours. The promise looks at the whole path and picks the best moment for you.
+
+**The savings account.** A made-up account credits each year the rise of a share index, never less than 0 and never more than 8%. The next year starts afresh from the price of that day.
+
+| Year | Index | Change | Credit without a cap | Credit with the cap |
+|---|---:|---:|---:|---:|
+| 1 | 120.00 | +20% | 20% | 8% |
+| 2 | 102.00 | −15% | 0% | 0% |
+| 3 | 107.10 | +5% | 5% | 5% |
+| 4 | 117.81 | +10% | 10% | 8% |
+| Sum | | | 35% | 21% |
+
+The index has gained 17.81% in four years, with a bad year in the middle. The account with the cap has credited 21%, because it forgets each fall. Such a row of forward-start options is a <Term id="cliquet">cliquet</Term>, or a ratchet: a wheel that turns only one way.
+
+What must the bank set aside for this promise? For year 1 it can look at the options that trade today. For year 4 it needs to know what options will cost three years from now.
+
+</RealWorld>
+
+<Maths title="The low, the late start, and the row">
+
+The share pays no dividends, the bank rate $r$ is constant, and all averages with $\mathbb Q$ are under the pricing probability. $D = e^{-rT}$.
+
+### The right to buy at the lowest price
+
+The contract pays $S_T - m_T$ with $m_T = \min_{t\le T}S_t$. The first part costs $S$ today, the price of the share. So
+
+$$
+V = S - D\,\mathbb E^{\mathbb Q}[m_T] ,
+$$
+
+in every model without arbitrage. The average of a minimum is a sum of touch chances:
+
+$$
+\mathbb E^{\mathbb Q}[m_T] = S - \int_0^S \mathbb Q(m_T \le y)\,dy .
+$$
+
+(The distance $S - m_T$ is the length of all levels $y$ that were touched. Take the average of that length.) Lesson 13.2 has the chance of a touch for constant $\sigma$ and a watch at every moment. With the usual numbers the average low is 87.03, and
+
+$$
+V = 100 - 0.9512 \times 87.03 = 17.22 .
+$$
+
+Is there a simple size to remember? For a price without a trend there is.
+
+<Statement kind="Proposition" name="Two options in one">
+
+Let $X_t = X_0 + \sigma B_t$ with a Brownian motion $B$, steps in money and no trend. Then
+
+$$
+\begin{aligned}
+&\mathbb E\bigl[X_T - \min_{t\le T}X_t\bigr] \\
+&\quad = 2\,\mathbb E\bigl[\max(X_T - X_0, 0)\bigr] .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The end averages out.** The left side is $\sigma\,\mathbb E[-\min_{t\le T} B_t]$.
+
+<Why>
+
+$\mathbb E[X_T] = X_0$, because $B$ has no trend. What is left is the average depth of the low.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The depth has the law of** $\lvert B_T\rvert$.
+
+<Why>
+
+By reflection the highest point of $B$ up to $T$ has the law of $\lvert B_T\rvert$ (lesson 6.6). $-B$ is a Brownian motion too, so the depth of the low has the same law.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Half of** $\lvert B_T\rvert$ **is above zero.** So $\mathbb E\lvert B_T\rvert = 2\,\mathbb E[\max(B_T,0)]$.
+
+<Why>
+
+$B_T$ and $-B_T$ have the same law, so the part above zero and the part below zero have the same average size.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With steps of 20 a year this gives $15.96 = 2\times7.98$. For our share, which has a trend and steps in percent, it is only a rule of thumb: call and put at the money cost 16.02 together, hindsight costs 17.22.
+
+### An option that starts later
+
+A forward-start call is paid today. On day $t_1$ its strike is set to $k\,S_{t_1}$, and at $T$ it pays $\max(S_T - kS_{t_1}, 0)$. Let $c_{t_1}(k)$ be the price on day $t_1$ of a call with this strike, **per unit of the share**. So on day $t_1$ the contract is worth $S_{t_1}c_{t_1}(k)$.
+
+<Statement kind="Theorem" name="The price of a later start">
+
+Without dividends and without arbitrage,
+
+$$
+V = S\;\mathbb E^{S}\bigl[c_{t_1}(k)\bigr] ,
+$$
+
+where $\mathbb E^S$ is the average under the share measure. If $c_{t_1}(k)$ is the same number $c(k)$ in all futures, then $V = S\,c(k)$, and $c(k)$ shares are a perfect hedge until $t_1$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Measure in shares.** A price divided by the share price has no trend under the <Term id="share-measure">share measure</Term>. So $V/S$ is the average of $S_{t_1}c_{t_1}/S_{t_1} = c_{t_1}$.
+
+<Why>
+
+This is the change of the yardstick of lesson 11.5. It is allowed because the share has a positive price and pays nothing on the way.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**If $c$ is known today,** buy $c(k)$ shares and wait. On day $t_1$ sell them for $c(k)S_{t_1}$ and buy the option with that money.
+
+<Why>
+
+This is the exact price of the option on that day, whatever $S_{t_1}$ is. So the cost today is $c(k)S$, by one price for the same payment.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+In the model with one constant volatility, $c$ depends only on $k$, on the length and on $r$. So a one-year call at the money that starts in a year costs 10.45, as much as the one that starts today. Until its start it has a constant delta of 0.1045 and no gamma.
+
+### What today's options do not say
+
+The formula needs the prices of options *on day* $t_1$. In other words, it needs the <Term id="forward-smile">forward smile</Term>.
+
+<Statement kind="Theorem" name="Same today, different tomorrow">
+
+There are two models without arbitrage that give the same prices to all calls and puts with expiries of one and two years, at all strikes, and different prices to a call that starts in a year.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Build the worlds.** In each year the share follows the usual model with a volatility that is drawn by chance, apart from the share's own moves. Take the yearly variances $v_H = 0.25^2$ and $v_L = 0.18^2$, each with chance ½ in the first year. In world 1 the second year repeats the first. In world 2 the *total* of both years is drawn on its own: $2v_H$ or $2v_L$, each with chance ½.
+
+<Why>
+
+In world 2 the second year gets the total less the first year. Since $2v_L > v_H$, this is always above zero. In both worlds the discounted share has no trend under $\mathbb Q$, so there is no arbitrage (lesson 10.4 for the idea).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at each expiry.** The first year has the variance $v_H$ or $v_L$ with chance ½ in both worlds. The two years together have $2v_H$ or $2v_L$ with chance ½ in both worlds.
+
+<Why>
+
+Given the total variance, the log of the price is normal. So the law of the price on each of the two dates is the same in both worlds, and a call or put of today needs nothing else.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Look at the second year alone.** In world 1 its volatility is 25% or 18%. In world 2 it is 25%, 4.8%, 30.4% or 18%, each with chance ¼. The averages of $c$ are not the same: 11.02 and 10.42 per 100.
+
+<Why>
+
+The volatilities do not depend on the share's own moves. So the share measure gives them the same chances as $\mathbb Q$ does, and we can average the four prices with equal weights.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is not a matter of better data. **A perfect list of prices for both dates leaves the question open.** Options with other expiries, such as 18 months, would tell these two worlds apart. But lesson 14.6 has a pair of worlds that agree on every expiry and still differ later.
+
+### One piece of a ratchet
+
+Let $R = S_{t_2}/S_{t_1} - 1$ be the change over one period and $c$ the cap. Then
+
+$$
+\begin{aligned}
+&\min(\max(R,0), c) \\
+&\quad = \max(R, 0) - \max(R - c, 0) .
+\end{aligned}
+$$
+
+So each piece is a <Term id="call-spread">call spread</Term> that starts later: long the option at 100% and short the one at $1+c$. For one year and a cap of 8%, with one volatility of 20%, it is worth $10.45 - 6.78 = 3.67$ per 100 at its start. The credits are based on a fixed amount and not on shares, so each later piece is discounted to today from its start. Three years cost $3.67\,(1 + 0.951 + 0.905) = 10.48$.
+
+</Maths>
+
+<Animation title="Two worlds that nobody can tell apart">
+
+<SceneBySlug slug="same-today-different-tomorrow" />
+
+The options on the left are pictures of the price on one day each. The later call asks for a film: how does the price of the second day depend on what has happened up to the first?
+
+</Animation>
+
+<QuantUse title="What a cap really sells">
+
+A desk that sells a ratchet wants to know what it is exposed to. For ordinary options the first answer is the level of the volatility.
+
+<SceneBySlug slug="cap-hides-the-volatility" />
+
+The capped piece is long one option and short another, and their volatility risks nearly cancel. What does not cancel is the *difference* between the two volatilities. If the option at the cap trades two points lower, as on a falling smile, the piece costs 4.47 and not 3.67.
+
+So the desk works like this:
+
+1. It splits each piece into its two options.
+2. It writes down a volatility for each of them, **for the day on which the piece starts**. For the level, today's options give a guide, the forward volatility of lesson 14.3. For the slope they give nothing as firm.
+3. It adds a reserve for the slope, because nothing that trades today will pay for a mistake there.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Too dear, and too cheap">
+
+A seller offers you 1,000 rights to buy a share after a year at its lowest daily close, for 15.00 each.
+
+<Compare title="Do you buy at 15.00?">
+
+<Without>
+
+"The ordinary call costs 10.45. This one is dearer by nearly half, for a strike that will be only a little lower. **Too expensive, I pass.**"
+
+</Without>
+
+<With>
+
+"The lowest close is 88 on average. With daily closes the right is worth 16.62. **Buy**, that is 1,620 below its value." And you check the word *close* in the contract. With month ends it would be worth 14.68, and you would pass.
+
+</With>
+
+</Compare>
+
+A bank wants a three-year ratchet with a cap of 8% on an amount of 1,000,000, and bids 11.80 per 100.
+
+<Compare title="Do we sell the ratchet at 11.80?">
+
+<Without>
+
+"The volatility is 20%. The model says 10.48 per 100, so we earn 13,200. And the vega is almost zero, so there is no risk. **Sell.**"
+
+</Without>
+
+<With>
+
+"The vega is small because two large ones cancel. With a slope of two points the ratchet costs 12.76, and at 11.80 we lose 9,600. **Do not sell below 12.76**, and add a reserve, since nobody can sell us the slope of the year after next."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: hindsight and later starts">
+
+<ModelStep step="modelling">
+
+<Look at="cap-hides-the-volatility" step={1}>
+
+We are modelling two contracts on one share: the right to buy at the lowest price, and the sum of capped yearly rises. The decision is the price at which a desk sells the second one, and how large its reserve is.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The contract names the prices that count, closes or every trade, and the amount on which the credits are based.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The share does not jump and has one volatility. For the lowest price this matters twice: for how far the price falls, and for how often it comes back.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Each later year will begin with the smile that we put in today. Two worlds with the same options today have shown that this is a choice and not a fact.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+Given both ends $x$ and $y$ of a stretch of length $\Delta t$, the lowest log price between them can be drawn with one uniform number $U$ (lesson 6.7):
+
+$$
+\begin{aligned}
+m &= \tfrac12\Bigl(x + y \\
+&\quad - \sqrt{(y-x)^2 - 2\sigma^2\Delta t\,\log U}\Bigr) .
+\end{aligned}
+$$
+
+A piece of the ratchet is
+
+$$
+\begin{aligned}
+P &= 100\,\bigl(c(1;\sigma) - c(1+\text{cap};\sigma - s)\bigr) .
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $m$ | Lowest log price between two ends | none | 0 or less |
+| $c(k;\sigma)$ | Call with strike $k$, per unit of the share | none | 0.1045 for $k = 1$ |
+| $s$ | Slope: how much lower the volatility is at the cap | per root of a year | 0 to 0.03 |
+| cap | Largest credit of a year | none | 0.08 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`c = \htmlData{term=luck}{-2\sigma^2\Delta t\,\log U}`,
+    String.raw`m = \tfrac12\Bigl(\htmlData{term=ends}{x + y} - \sqrt{(y-x)^2 + c}\Bigr)`,
+    String.raw`V = D\;\htmlData{term=mean}{\mathbb E}\bigl[\htmlData{term=pay}{S e^{y} - S e^{m}}\bigr]`,
+  ]}
+  terms={[
+    { id: 'ends', label: 'Both ends of the path' },
+    { id: 'luck', label: 'How deep it went between them' },
+    { id: 'pay', label: 'Last price less lowest price' },
+    { id: 'mean', label: 'Average over all paths' },
+  ]}
+  lines={[
+    { code: 'c = -2 * s**2 * dt * np.log(u)', term: 'luck' },
+    { code: 'm = x + y - np.sqrt((y-x)**2 + c)', term: 'ends' },
+    { code: 'm = m / 2' },
+    { code: 'pay = S * (np.exp(y) - np.exp(m))', term: 'pay' },
+    { code: 'D * pay.mean()', term: 'mean' },
+  ]}
+/>
+
+For a look at every moment we need no path. The end of the year and one uniform number are enough.
+
+<PythonCell cell={cells.hindsight} />
+
+The price depends strongly on who looks: 17.2 for every moment, about 16.6 for daily closes and 14.7 for month ends.
+
+Now the two worlds. `call` averages the payoff over a grid of outcomes, for a volatility that we give it.
+
+<PythonCell cell={cells.later} before={[cells.hindsight]} />
+
+The first two lines of both worlds agree in every digit. The third does not.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three witnesses for the lookback: a grid without any random numbers, a year cut into two halves, and the proposition about the price without a trend.
+
+<PythonCell cell={cells.check} before={[cells.hindsight]} />
+
+The grid gives 17.217, as the formula does. The third pair of numbers is the proposition: hindsight costs a call and a put.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.hindsight, cells.later]} />
+
+- **The slope matters most.** Two points add 2.28, more than a fifth of the price.
+- **The level hardly matters.** Two points take away 0.13. Every line in the picture is almost flat.
+- **The cap decides which of the two rules.** With a cap of 30% the contract is close to an ordinary option, and a higher volatility makes it dearer again.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Which slope should we put in? Here is a <strong>synthetic</strong> record of 60 month ends, with the volatilities at 100% and at 108%.
+
+<PythonCell cell={cells.fit} before={[cells.hindsight, cells.later, cells.sensitivity]} />
+
+- One volatility without a slope gives 3.79. Today's smile, kept for ever, gives 4.26. The smiles of the past five years give between 4.10 and 4.67.
+- The changes of the slope move the price more than three times as much as the changes of the level, although the level moved by ten points and the slope by less than two.
+
+**What this does not explain** is the price of the risk. The record shows how smiles *were*, under $\mathbb P$. The value of a later option is an average under pricing weights, and no record contains those. The range is a guide for a reserve and not a price.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the splitting of a piece into two options, and the sign and the size of its risk to the slope.
+
+**Do not trust** a ratchet price with two decimals. Two people with the same data and different models of the future are both without a mistake.
+
+**What I would do differently because of this:** if a contract shows no vega, I ask which two large numbers have cancelled.
+
+<SaveModel id="13.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.4 Lookback, forward-start and cliquet options" file="13-4-lookback-forward-start-cliquet" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where late strikes go wrong">
+
+**The looks are rare.** The low of the closes lies above the true low. For looks at even distances there is an exact sum (Spitzer's identity for random walks). It gives 16.62 for daily closes and 14.68 for month ends. The simulation above agrees, within its errors of 0.20 and 0.09.
+
+The rule of lesson 6.6 is a quick way to nearly the same: raise the average low by $0.5826$ typical moves between two looks. For daily closes this gives 16.61. For month ends it gives 14.38, and that is too rough.
+
+<Look at="same-today-different-tomorrow" step={1}>
+
+**A model is fitted to today's options and then trusted for tomorrow.** Fitting well is no evidence here. Both worlds fit perfectly.
+
+</Look>
+
+**The share pays dividends.** Then a share bought today is not worth a share on day $t_1$, and the hedge with $c(k)$ shares needs fewer or more of them. The formula $V = S\,c$ uses that there are none.
+
+**The credits depend on each other.** Some contracts put a cap or a floor on the *sum* of the credits. Then the pieces cannot be priced one by one, and it matters whether calm years follow calm years. In the two worlds above this is the whole difference.
+
+**The bank rate moves.** The later pieces are discounted from their start, and their calls depend on the rate of that time.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three promises">
+
+You buy a bicycle for 400. Its price in the next four weeks is 420, 380, 360 and 390. What do you get back from (a) a refund to the lowest price of the four weeks, (b) a refund to the price of the last day, (c) a refund to the average price? None of them ever asks you to pay.
+
+<Hint>
+
+The average is $(420+380+360+390)/4$.
+
+</Hint>
+
+<Solution>
+
+(a) $400 - 360 = 40$.
+
+(b) $400 - 390 = 10$.
+
+(c) The average is 387.50, so 12.50.
+
+The first is never smaller than the others. It is a lookback, the second is an ordinary put, the third is a put on an average (lesson 13.3).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Pay now, start later">
+
+A share costs 40 and pays no dividends. With $r = 3\%$ and a volatility of 25%, a call at the money for half a year costs 3.10. (a) What does the same call cost if it starts in a year, at the price of that day, and the volatility stays at 25%? (b) How do you hedge it for the first year? (c) The year is over, the share stands at 50, and the volatility is now 30%. The call costs 4.57. Is your hedge enough?
+
+<Hint>
+
+Write the price of 3.10 as a number of shares.
+
+</Hint>
+
+<Solution>
+
+(a) 3.10. The time before the start costs nothing.
+
+(b) Hold $3.10/40 = 0.0775$ shares and do nothing.
+
+(c) The shares are worth $0.0775 \times 50 = 3.88$. The option costs 4.57, so 0.69 is missing. The rise of the share is covered in full. The rise of the volatility is not, because no share can hedge it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `ratchet_pays(prices, cap, amount)`. It adds up the credits of all years. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`prices[1:] / prices[:-1] - 1` gives the change of each year. `np.clip(x, 0, cap)` cuts a number off at both ends.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+Each year is measured from its own start. This is what makes the option start later again and again.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. No vega, no risk?">
+
+"A trader has sold yearly ratchets with a cap of 8%. The report shows almost no vega. Is the book safe?"
+
+<Hint>
+
+Take the report apart: which options are behind the number?
+
+</Hint>
+
+<Solution>
+
+No. The report moves all volatilities up together, and that is the one change this book does not mind.
+
+Each piece is short a call at 100% and long a call at 108%. Both have a large vega. If the smile becomes steeper by two points, a piece that was sold for 3.67 costs 4.47, a loss of 0.80 per 100 and per year of the contract.
+
+There is a second problem. The pieces start in one, two or three years. The trader cannot buy the smile of those years. Today's options say how large the variance of each later year is on average, but not how steep its smile will be. So the loss cannot be hedged well, only limited with a reserve or with other clients who want the opposite.
+
+A strong answer names a better report: the change in value when the volatility of each strike and each year moves on its own. And it asks what happens after a fall of 20%, when the pieces that start next sit on a new smile.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When does volatility make a capped piece cheaper?">
+
+Take one volatility $\sigma$ for both strikes and a piece of length $T$. Show that its price falls when $\sigma$ rises, exactly if
+
+$$
+\log(1+c) < 2rT + \sigma^2T .
+$$
+
+Check it with a year and a cap of 8%, and with a month and a cap of 3%, both at $\sigma = 20\%$ and $r = 5\%$.
+
+<Hint>
+
+Per unit of the share, the vega of a call with strike $k$ is $\varphi(d_1(k))\sqrt T$ with $d_1(k) = \dfrac{-\log k + (r + \frac12\sigma^2)T}{\sigma\sqrt T}$ (lesson 12.2). Compare two heights of the bell.
+
+</Hint>
+
+<Solution>
+
+The vega of the piece is $\sqrt T\,\bigl(\varphi(d_1(1)) - \varphi(d_1(1+c))\bigr)$. It is negative if $d_1(1)$ lies further from zero than $d_1(1+c)$.
+
+Write $a = (r+\frac12\sigma^2)T > 0$ and $\ell = \log(1+c) > 0$. Up to the factor $\sigma\sqrt T$, the two numbers are $a$ and $a - \ell$. Now $\lvert a\rvert > \lvert a - \ell\rvert$ holds exactly if $a^2 > (a-\ell)^2$, that is $2a\ell > \ell^2$, or $\ell < 2a = 2rT + \sigma^2T$.
+
+**A year, cap 8%:** $\log 1.08 = 0.077$ and $2a = 0.14$. The condition holds, so the price falls. This is the picture in the lesson.
+
+**A month, cap 3%:** $\log 1.03 = 0.0296$ and $2a = 0.0117$. It does not hold, so the price rises, from 1.24 to 1.28 when the volatility goes from 20% to 25%. It would fall only above 50.5%.
+
+In both cases the vega is a difference of two close numbers. That is why it is small.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Hindsight:** the right to buy at the lowest price costs $S - D\,\mathbb E^{\mathbb Q}[\min S]$, in the example 17.22. For a price without a trend and with steps in money it is worth two ordinary options.
+- **Who looks matters:** 17.22 for every moment, 16.62 for daily closes, 14.68 for month ends.
+- **A later start** costs $S\,c(k)$ if the volatility never changes, and shares alone are the hedge until the start.
+- **Today's options do not fix the later smile.** Two worlds agree on every call and put of both expiries, and price a later call at 11.02 and 10.42.
+- **A capped piece is a call spread.** Its price hardly feels the level of the volatility and strongly feels the slope.
+- **No vega is not no risk.** Look for the two large numbers that cancel.
+
+This lesson builds on 13.2 (the chance of a touch) and 11.5 (counting in shares). Lesson 14.6 builds a model that fits all options of today, and then has to say something about the smile of next year.
+
+<FinishLesson id="13.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

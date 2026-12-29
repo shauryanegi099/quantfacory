@@ -1,0 +1,595 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Four banks offer the same loan for one year. They ask for 4.90%, 4.92%, 4.95% and 5.00%. The last one is the cheapest. How can that be?
+
+</Question>
+
+<Intuition title="A number without a unit">
+
+A sign on a road says 50. In one country that means 50 kilometres in an hour, in another one 50 miles. The number alone does not tell you how fast you may drive.
+
+An interest rate is a speed too: the speed at which a debt grows. It also comes in several units, and the unit often stands only in the small print. You need to know two things.
+
+- **When is interest added?** Interest that is added early earns interest itself. So 5% paid every month grows faster than 5% paid once.
+- **How long is a year?** Contracts turn days into years by a rule. Some divide by 365. Some divide by 360, although no year is that short. Some pretend that every month has 30 days.
+
+The second one sounds like a joke until you see it in money.
+
+<SceneBySlug slug="three-calendars" />
+
+There is nothing wrong with any of the three rules. A mistake happens only when one side reads the rate by one rule and the other side by another.
+
+</Intuition>
+
+<RealWorld title="New seats for a cinema">
+
+A cinema borrows 1 million for a year of 365 days, to buy new seats. The offers are made up.
+
+| Offer | What the contract says | Interest after one year |
+|---|---|---:|
+| 5.00% | interest added once, at the end | 50,000 |
+| 4.95% | days divided by 360, no interest on interest | 50,188 |
+| 4.92% | interest added every month | 50,325 |
+| 4.90% | interest added at every instant | 50,220 |
+
+Take the second line. The year has 365 days, so the contract counts $365/360 = 1.0139$ years. The interest is $4.95\% \times 1.0139 = 5.019\%$ of the loan.
+
+In the third line, 0.41% is added twelve times: $1.0041^{12} = 1.05032$.
+
+**The lowest number on the list is not the cheapest loan, and the highest one is.** The differences are small, a few hundred on 1 million. On 1 billion, the same small print is worth a few hundred thousand.
+
+</RealWorld>
+
+<Maths title="From an amount to a rate, and back">
+
+The way out is to stop thinking in rates. Ask how much 1 grows to. That number has no unit and needs no convention.
+
+<Statement kind="Definition" name="The same growth in several units">
+
+Let 1 grow to $G$ in one year. Then
+
+$$
+G = 1 + R = \Bigl(1 + \frac{R_m}{m}\Bigr)^{m} = e^{r},
+$$
+
+where $R$ is the rate with interest added once a year, $R_m$ with interest added $m$ times, and $r$ with continuous interest.
+
+</Statement>
+
+So every conversion goes through $G$. For example $r = \ln(1+R)$ and $R_m = m\,(e^{r/m} - 1)$. For the same positive growth, the more often interest is added, the smaller the number: $R \ge R_m \ge r$.
+
+### Counting days
+
+For loans of less than a year a contract often uses a <Term id="simple-rate">simple rate</Term> $L$, without interest on interest. The interest on 1 is $L\,\alpha$, where the <Term id="day-count">day count</Term> turns two dates into the fraction $\alpha$:
+
+| Rule | $\alpha$ | 15 Jan to 15 Jul 2027 |
+|---|---|---:|
+| Actual/360 | days that passed, over 360 | $181/360 = 0.5028$ |
+| Actual/365 | days that passed, over 365, also in a leap year | $181/365 = 0.4959$ |
+| 30/360 | every month counts 30 days | $180/360 = 0.5000$ |
+
+There are several versions of 30/360. They differ on the last days of a month. This lesson uses the one called 30E/360. From day $d_1$ of month $m_1$ in year $y_1$ to day $d_2$ of month $m_2$ in year $y_2$ it counts
+
+$$
+\begin{aligned}
+&360\,(y_2 - y_1) + 30\,(m_2 - m_1) \\
+&\quad + (d_2 - d_1)
+\end{aligned}
+$$
+
+days. Before that, a 31 is replaced by a 30, at the start and at the end. The last day of February is left as it is.
+
+For the same dates, the first two rules are linked exactly:
+
+$$
+L_{365} = L_{360} \times \frac{365}{360}.
+$$
+
+So 5% over 360 is 5.069% over 365. There is no such factor for 30/360, because it depends on the dates.
+
+### One curve for all rates
+
+The price today of 1 paid for certain at time $T$ is the <Term id="discount-factor">discount factor</Term> $D(T)$. All of them together are the <Term id="discount-curve">discount curve</Term>. It starts at $D(0) = 1$. From now on, a payment $C_i$ at time $T_i$ gets a rate of its own, and a bundle of payments costs
+
+$$
+P = \sum_i C_i\,D(T_i).
+$$
+
+Every other rate is a way of reading this curve. We use continuous interest, because there the formulas are shortest.
+
+- The <Term id="zero-rate">zero rate</Term> $z(T)$ is the rate for one single payment at $T$. From $D(T) = e^{-z(T)\,T}$ follows $z(T) = -\ln D(T)/T$.
+- The <Term id="forward-rate">forward rate</Term> between $T_1$ and $T_2$ is the rate for that stretch alone, locked in today.
+- The <Term id="par-rate">par rate</Term> $c_n$ is the coupon with which a new bond over $n$ years costs its <Term id="face-value">face value</Term>.
+
+How do the first two fit together? Think of the computer on a bicycle. It shows two speeds: the average since the start, and the speed right now. The zero rate is the average. The forward rate is the speed at one place on the road.
+
+<Statement kind="Theorem" name="Zero rates are averages of forward rates">
+
+Let $D$ be positive with $D(0) = 1$, and suppose that one can lend and borrow for every date at the curve, without costs. Then for $0 \le T_1 < T_2$ the forward rate is
+
+$$
+f(T_1, T_2) = \frac{z(T_2)\,T_2 - z(T_1)\,T_1}{T_2 - T_1}.
+$$
+
+If $D$ also has a continuous derivative, the rate for a very short loan at $T > 0$ is
+
+$$
+\begin{aligned}
+f(T) &= -(\ln D)'(T) = z(T) + T z'(T) \\
+z(T) &= \frac1T\int_0^T f(s)\,ds .
+\end{aligned}
+$$
+
+</Statement>
+
+$f(T)$ is called the <Term id="instantaneous-forward">instantaneous forward rate</Term>.
+
+<Derivation>
+
+<Step>
+
+**Build the loan.** Lend $D(T_1)$ until $T_2$, and borrow $D(T_1)$ until $T_1$. This costs nothing today. At $T_1$ you pay 1. At $T_2$ you receive $\dfrac{D(T_1)}{D(T_2)}$.
+
+<Why>
+
+An amount $x$ lent until $T$ becomes $x/D(T)$, since $D(T)$ is the price of 1 at $T$. So this is a loan from $T_1$ to $T_2$, and everything about it is known today.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read off its rate.**
+
+$$
+e^{f\,(T_2 - T_1)} = \frac{D(T_1)}{D(T_2)} = e^{z(T_2)T_2 - z(T_1)T_1}
+$$
+
+Take logarithms and divide by $T_2 - T_1$.
+
+<Why>
+
+Any other rate for this stretch would be a free gain: build the cheaper one of the two loans and sell the dearer one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let the stretch become short.** With $T_1 = T$ and $T_2 = T + h$, the formula is the slope of $z(T)\,T$ between two points. As $h \to 0$ it becomes the derivative, $z(T) + T z'(T)$.
+
+<Why>
+
+The product rule. And $z(T)\,T = -\ln D(T)$, which has a derivative because $D$ has one and is not zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Go back.** The derivative of $z(T)\,T$ is $f(T)$, so $z(T)\,T = \int_0^T f(s)\,ds$. Divide by $T$.
+
+<Why>
+
+This is the fundamental theorem of calculus. At $T = 0$ both sides are 0, because $\ln D(0) = 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Read $f = z + T z'$ once more. **The forward rate lies above the zero rate exactly where the zero rate rises.** The distance is the slope times the whole time $T$. So the same slope counts more for distant dates.
+
+**Par rates.** A bond with yearly coupon rate $c$ costs its face value if $c\,(D_1 + \dots + D_n) + D_n = 1$. So
+
+$$
+c_n = \frac{1 - D_n}{D_1 + D_2 + \dots + D_n}.
+$$
+
+This is the <Term id="swap-rate">swap rate</Term> of lesson 9.8, and for the same reason: it is an average of the forward rates, weighted with discount factors.
+
+For the curve of lesson 9.8, all with interest once a year:
+
+| Years | $D$ | Zero rate | Forward for that year | Par rate |
+|---:|---:|---:|---:|---:|
+| 1 | 0.9804 | 2.000% | 2% | 2.000% |
+| 2 | 0.9518 | 2.499% | 3% | 2.493% |
+| 3 | 0.9152 | 2.997% | 4% | 2.977% |
+| 4 | 0.8716 | 3.494% | 5% | 3.451% |
+
+Any one of the four columns gives you the other three. They hold the same information.
+
+</Maths>
+
+<Animation title="An average and the rate that enters it">
+
+<SceneBySlug slug="three-curves-from-one" />
+
+Look at the size of the gap on the right side of the rising curve. The zero rate climbs by a fifth of a point a year, and in ten years that lifts the forward rate two full points above it. This is a good reason to look at forward rates: they show what a smooth curve of zero rates hides.
+
+</Animation>
+
+<QuantUse title="A bond, a yield and a system with the wrong year">
+
+**A bond desk** used one <Term id="yield">yield</Term> for all payments of a bond, as in lesson 9.2. Now each payment has its own rate. What is left of the yield? It is still a correct way to write a price. But it is a mixture.
+
+<SceneBySlug slug="yield-is-a-mixture" />
+
+So "this bond yields more, it must be cheap" is a mistake. On the rising curve, the bond without a coupon yields 4.00% and the one with a coupon of 10% yields 3.75%. Both cost exactly what their payments are worth. Compare *prices* with the curve, and not yields with each other.
+
+**A bank's computer.** A bank lends 500 million for 90 days at 5%. The contract says actual/360. Somebody typed actual/365 into the system.
+
+- By the contract: $500{,}000{,}000 \times 0.05 \times \frac{90}{360} = 6{,}250{,}000$.
+- By the system: $500{,}000{,}000 \times 0.05 \times \frac{90}{365} = 6{,}164{,}384$.
+
+The invoice is **85,616 too low**. Nothing looks wrong: the amount, the dates and the rate on the screen are all correct. If the loan is renewed four times a year, so is the loss.
+
+**An options desk** needs $e^{-rT}$ with $T$ in years and $r$ continuous. Suppose that the rate it finds is a simple one over 360 days. The safe way is through money: first $D = 1/(1 + L\,\alpha)$ with the rule that belongs to the rate, and then $r = -\ln D/T$ with the desk's own $T$.
+
+<InYourPapers>
+
+Your plan turns the yield of a Treasury bill into a discount factor. By which rule is that yield quoted: which days, over which year, with interest added how often? And how do you count $T$ for the option? If you put the quoted number straight into $e^{-rT}$, by how much is $D$ wrong for 7 days, and for 90?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="When the smaller rate is the better one">
+
+A bank can borrow 500 million for 90 days at 5.04% and lend it on at 5.00%. The first contract counts actual/365, the second one actual/360.
+
+<Compare title="Borrow at 5.04%, lend at 5.00%">
+
+<Without>
+
+"We would pay 5.04% and get 5.00%. That loses 4 <Term id="basis-point">basis points</Term>. We do not do it."
+
+</Without>
+
+<With>
+
+"We receive $500 \text{ million} \times 5.00\% \times \frac{90}{360} = 6{,}250{,}000$. We pay $500 \text{ million} \times 5.04\% \times \frac{90}{365} = 6{,}213{,}699$. That is a gain of 36,301. If we trust the borrower, we do it."
+
+</With>
+
+</Compare>
+
+<Compare title="A bond with a 6% coupon at 109.30">
+
+<Without>
+
+"It runs for four years, and four-year money costs 3.494%. At that rate the bond is worth 109.21. The seller wants 109.30. Too expensive."
+
+</Without>
+
+<With>
+
+"Only the last payment is four-year money. The coupons come earlier, where rates are lower. With a rate for each payment the bond is worth 109.48. We buy. On a face value of 100 million that is a gain of 179,000."
+
+</With>
+
+</Compare>
+
+In both cases the facts were the same on both sides. The wrong decision came from comparing numbers that were not in the same unit, or from using one rate for money that comes at different times.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is this bond worth?">
+
+<ModelStep step="modelling">
+
+<Look at="yield-is-a-mixture" step={0} />
+
+We are modelling the value today of payments that are certain. The decision is whether to buy a four-year bond at 109.30. On the way we need one tool: turning any offer into the same unit.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+We can lend and borrow at the rates of the curve. A large bank comes close, a private person does not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All payments will be made. For most borrowers there is some doubt, and then the bond is worth less (module 17).
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The discount factor is known for every date we need. The market quotes only some dates, and lesson 16.2 fills the gaps.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P &= \sum_i C_i\,D_i \\
+Z_n &= D_n^{-1/n} - 1 \\
+F_n &= \frac{D_{n-1}}{D_n} - 1 \\
+c_n &= \frac{1 - D_n}{D_1 + \dots + D_n}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $D_n$ | Value today of 1 paid after $n$ years | none | from the curve |
+| $C_i$ | Payment after $i$ years | per 100 face | 6, 6, 6, 106 |
+| $Z_n$ | Zero rate, interest once a year | per year | computed |
+| $F_n$ | Forward rate for year $n$ | per year | 2, 3, 4, 5% |
+| $c_n$ | Par rate | per year | computed |
+| $P$ | Value of the bond | per 100 face | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+First the four offers to the cinema. The trick is one line for each contract, which says what 1 has grown to.
+
+<PythonCell cell={cells.offers} />
+
+`min(growth, key=growth.get)` finds the name whose value is smallest. Now the curve.
+
+<EquationCode
+  tex={[
+    String.raw`Z_n = \htmlData{term=zero}{D_n^{-1/n} - 1}`,
+    String.raw`F_n = \htmlData{term=fwd}{\frac{D_{n-1}}{D_n} - 1}`,
+    String.raw`c_n = \htmlData{term=par}{\frac{1 - D_n}{D_1 + \dots + D_n}}`,
+    String.raw`P = \htmlData{term=price}{\sum_i C_i\,D_i}`,
+  ]}
+  terms={[
+    { id: 'zero', label: 'Zero rates' },
+    { id: 'fwd', label: 'Forward rates' },
+    { id: 'par', label: 'Par rates' },
+    { id: 'price', label: 'Price of the bond' },
+  ]}
+  lines={[
+    { code: 'zero = D ** (-1 / T) - 1', term: 'zero' },
+    { code: 'before = np.concatenate([[1], D[:-1]])' },
+    { code: 'forward = before / D - 1', term: 'fwd' },
+    { code: 'par = (1 - D) / np.cumsum(D)', term: 'par' },
+    { code: 'price = pay @ D', term: 'price' },
+  ]}
+/>
+
+`pay @ D` multiplies the two arrays entry by entry and adds up. `np.cumsum` adds as it goes along, so its last entry is the sum of all four.
+
+<PythonCell cell={cells.curve} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A forward rate is a claim: this loan can be had today. So we build it, and then we forget the curve and see whether the par rates bring it back.
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+Nothing is paid today, 1,000,000 goes out after three years, and 1,050,000 comes back after four. That is a loan for year four at 5%. The curve also comes back from the par rates without any loss. Rebuilding it date by date is what lesson 16.2 does with market prices.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve]} />
+
+**Each of these mistakes is as large as a move of the whole market by five to seven basis points.** One basis point on all rates moves 100 million of this bond by 39,000. Using one rate for all payments is wrong by seven times as much, reading a yearly rate as a continuous one by six times, and mixing up 360 and 365 by nearly five times.
+
+The plot shows when to worry. The mistake with compounding grows roughly with the square of the rate. At 2% it is 2 basis points, at 10% it is 47. The mistake with days grows in a straight line.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Real quotes are never perfectly smooth. With <strong>synthetic</strong> quotes we can see what a small error in the zero rates does to the forward rates.
+
+<PythonCell cell={cells.fit} before={[cells.curve]} />
+
+- Every zero rate is off by about 2 basis points. In the plot you can hardly see it.
+- The forward rate for year ten is off by 27. It is the difference of two large numbers, $10\,z_{10} - 9\,z_9$, and their errors are multiplied by 10 and by 9.
+- The formula is $\sqrt{n^2 + (n-1)^2}$ times the error of a quote, if the errors of the quotes are independent.
+- So a jagged forward curve can come from small errors in the quotes alone. It need not mean that the market expects strange things in year seven.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the price** of payments that are certain and fall on quoted dates. It is a sum of prices.
+
+**Do not trust single forward rates far out**, until you have checked how smooth the zero rates are.
+
+**What I would do differently because of this:** I would never type a rate into a formula before I have written its unit beside it. And I would compare offers by the money they cost.
+
+<SaveModel id="16.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.1 Compounding, day counts and three curves" file="16-1-rates" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where a curve is not enough">
+
+**The payments are not certain.** Then the price is lower than the curve says, and the difference is the price of the risk that the borrower fails.
+
+**There is more than one curve.** Lending for three months to a bank and lending overnight ninety times are not the same risk. Lesson 16.4 uses one curve for the forward rates and another one for discounting.
+
+<Look at="three-calendars" step={1}>
+
+**The dates move.** A payment day can fall on a Sunday. Contracts say whether money then comes on the Friday or on the Monday, and whether the interest changes with it. The end of a month is the place where versions of 30/360 differ. Read the rule, and test it on February.
+
+</Look>
+
+**The curve has a corner.** If $D$ is drawn as straight lines between quoted dates, it has no derivative at the corners. Then $f(T)$ jumps there. The formula for a stretch still holds, and only the one with the derivative fails.
+
+**Rates below zero.** All formulas still work, and $D$ is then above 1. But code that takes the logarithm of a *rate* breaks.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three units for one loan">
+
+A loan costs 6% a year, with interest added every month. Write the same loan with interest added once a year, twice a year, and continuously.
+
+<Hint>
+
+First find what 1 grows to in one year. For two payments a year you need the growth over half a year.
+
+</Hint>
+
+<Solution>
+
+$G = 1.005^{12} = 1.06168$.
+
+- Once a year: 6.168%.
+- Twice a year: $2\,(1.005^{6} - 1) = 6.076\%$.
+- Continuously: $\ln G = 12 \ln 1.005 = 5.985\%$.
+
+The more often interest is added, the smaller the number for the same loan.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Thirty days">
+
+You lend 200 million for 30 days at 4.8%. How much interest is that with actual/360, and how much with actual/365? Which rate with actual/365 gives the same money as 4.8% with actual/360?
+
+<Hint>
+
+Multiply amount, rate and fraction of the year. For the second question no dates are needed.
+
+</Hint>
+
+<Solution>
+
+Over 360: $200{,}000{,}000 \times 0.048 \times \frac{30}{360} = 800{,}000$.
+
+Over 365: $200{,}000{,}000 \times 0.048 \times \frac{30}{365} = 789{,}041$. The difference is 10,959 for one month.
+
+The matching rate is $4.8\% \times \frac{365}{360} = 4.867\%$. The days cancel, so the answer is the same for 30 days or 300.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `forward_rates(z, T)`: from continuous zero rates at the dates `T`, the forward rate for each stretch between two dates. The first stretch starts today. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The total interest up to $T$ is $z(T)\,T$. `np.diff(x, prepend=0)` gives the differences between neighbours, and starts from 0.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The total interest is the distance on the road, the zero rate is the average speed, and the forward rate is the distance of one stretch over its time.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Too good to be true">
+
+The ten-year zero rate is 4.0% and the eleven-year zero rate is 3.6%, both with continuous interest. Is anything wrong with that? If so, what do you do, and what do you earn on 100 million?
+
+<Hint>
+
+Compute the forward rate for year eleven. What can you always do with cash instead?
+
+</Hint>
+
+<Solution>
+
+The forward rate is $3.6\% \times 11 - 4.0\% \times 10 = -0.4\%$. Money for year eleven costs less than nothing.
+
+Borrow 100 million for eleven years at 3.6%, and lend it for ten years at 4.0%. After ten years you receive $100 \times e^{0.4} = 149.18$ million. Keep it as cash for a year. Then you owe $100 \times e^{0.396} = 148.59$ million. About 595,500 is left, and you paid nothing at the start.
+
+A strong answer names the conditions. Both loans must be free of the risk of failure, you must be able to borrow at the curve, and cash must be free to keep. Forward rates below zero are possible where holding cash costs something. The falling zero rate itself is no problem: it may fall as long as $z(T)\,T$ does not.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Which curve lies lower?">
+
+Use interest once a year, with $D_i = (1 + Z_i)^{-i}$. Suppose that $0 < Z_1 < Z_2 < \dots < Z_n$ and $n \ge 2$. Show that the par rate $c_n$ is smaller than the zero rate $Z_n$. What happens on a falling curve, and on a flat one?
+
+<Hint>
+
+Compare the sum $D_1 + \dots + D_n$ with what it would be if every payment were discounted at $Z_n$.
+
+</Hint>
+
+<Solution>
+
+For $i < n$ we have $Z_i < Z_n$, so $D_i = (1+Z_i)^{-i} > (1 + Z_n)^{-i}$. For $i = n$ the two are equal. Hence
+
+$$
+\begin{aligned}
+\sum_{i=1}^n D_i &> \sum_{i=1}^n (1+Z_n)^{-i} \\
+&= \frac{1 - (1+Z_n)^{-n}}{Z_n} = \frac{1 - D_n}{Z_n}.
+\end{aligned}
+$$
+
+The middle step is the geometric sum, which needs $Z_n \ne 0$. Divide $1 - D_n > 0$ by both sides:
+
+$$
+c_n = \frac{1 - D_n}{\sum_i D_i} < Z_n .
+$$
+
+On a falling curve with positive rates all inequalities turn around, and $c_n > Z_n$. On a flat curve they are equal.
+
+In words: a bond at par gets some of its value from coupons. On a rising curve these are discounted at lower rates, so they are worth more, and a smaller coupon is enough.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A rate has a unit:** how often interest is added, and how days become years. Convert through the money: $1 + R = (1 + R_m/m)^m = e^r$.
+- **Days:** a rate over 360 becomes a rate over 365 when you multiply it by $365/360$. Forgetting that costs 1.4% of all interest.
+- **One discount curve** gives every payment its own price. Zero, forward and par rates are three ways to read it.
+- **The zero rate is an average** of forward rates: $f = z + T z'$. The forward rate lies above it exactly where it rises.
+- **A yield is a mixture** and depends on the coupon. Two fair bonds can have different yields.
+- **Small errors grow:** for distant years, the forward rate for year $n$ multiplies the error of a zero rate by about $1.4\,n$, if the errors are independent.
+
+This lesson builds on 9.2 (discount factors, bonds) and uses the swap of 9.8. Lesson 16.2 builds the curve from market prices, 16.3 measures how much a price moves with it, and 16.5 lets it move at random.
+
+<FinishLesson id="16.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

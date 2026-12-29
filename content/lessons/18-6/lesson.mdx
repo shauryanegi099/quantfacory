@@ -1,0 +1,586 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Average returns are so hard to measure that some investors leave them out. They spread the *risk* instead of the money. What does "the risk of one position" mean, how do you spread it evenly, and what do you give up?
+
+</Question>
+
+<Intuition title="Three sliders at the same height">
+
+A sound engineer puts the sliders for drums, bass and flute at the same height. The flute can hardly be heard. Equal sliders are not equal sound.
+
+A portfolio with equal amounts of money has the same problem. The position that swings the most makes nearly all of the noise.
+
+<SceneBySlug slug="equal-sliders-unequal-sound" />
+
+Two things decide how much of the sound an instrument makes: how loud it is, and **who plays along with it**. The first one is easy to correct. The second one is not.
+
+</Intuition>
+
+<RealWorld title="By heads or by branches">
+
+A grandmother leaves 12,000 to her six grandchildren. (Made-up numbers.) Four of them are the children of her eldest daughter. Each of her two sons has one child.
+
+- **By heads:** everyone gets 2,000. The eldest daughter's branch gets 8,000 in total.
+- **By branches:** each of the three branches gets 4,000. The four siblings in the large branch get 1,000 each, and the two only children 4,000 each.
+
+Neither way is wrong. But the second one needs to know who belongs together, and it depends on where you draw the lines. Suppose that one of the four is counted as a branch of its own. Now there are four branches with 3,000 each. That grandchild gets 3,000, and the other three 1,000 each.
+
+Assets have families too: five share indices from Europe, two kinds of bonds. **By heads** the largest family gets the most money and brings the most risk. The hierarchical method at the end of this lesson divides **by branches**. It has to find the branches in the correlations, and it can draw a line in the wrong place.
+
+</RealWorld>
+
+<Maths title="Dividing one number among many">
+
+The $n$ assets have the positive definite covariance matrix $\Sigma$, with volatilities $\sigma_i$ and correlations $\rho_{ij}$. A portfolio with weights $w$ has the volatility $\sigma(w) = \sqrt{w^\top\Sigma w}$.
+
+### What one position brings
+
+If all weights double, the volatility doubles. Such a function is called homogeneous of degree 1. For those there is a natural way to divide the whole.
+
+<Statement kind="Theorem" name="Euler, for degree 1">
+
+Let $f$ be differentiable at $w$, with $f(tw) = t\,f(w)$ for all $t > 0$. Then
+
+$$
+f(w) = \sum_i w_i\,\frac{\partial f}{\partial w_i}(w).
+$$
+
+</Statement>
+
+*Proof.* Take the derivative of $f(tw) = t f(w)$ with respect to $t$. The chain rule gives $\sum_i w_i\,\partial_i f(tw)$ on the left and $f(w)$ on the right. Set $t = 1$. $\square$
+
+For the volatility the slope is $\partial\sigma/\partial w_i = (\Sigma w)_i/\sigma(w)$. So the <Term id="risk-contribution">risk contribution</Term> of position $i$, and its share, are
+
+$$
+c_i = \frac{w_i(\Sigma w)_i}{\sigma(w)}, \qquad \frac{c_i}{\sigma(w)} = \frac{w_i(\Sigma w)_i}{w^\top\Sigma w}.
+$$
+
+$(\Sigma w)_i$ is the covariance of asset $i$ with the whole portfolio. In lesson 18.4 we split the common terms of the factor risk in this way. Here is the reason: $c_i$ is a size times a slope. **Make position $i$ larger by 1%, and the volatility rises by about 1% of $c_i$.**
+
+Take 60% shares and 40% bonds, with volatilities of 16% and 6% and a correlation of 0.1:
+
+$$
+\begin{aligned}
+\text{shares} &= (0.6 \times 16)^2 = 92.16 \\
+\text{bonds} &= (0.4 \times 6)^2 = 5.76 \\
+\text{common} &= 2 \times 0.1 \times 9.6 \times 2.4 = 4.61
+\end{aligned}
+$$
+
+Each gets half of the common term. Shares bring $94.46/102.53 = 92\%$ of the risk, with 60% of the money.
+
+A contribution is a statement about *small* changes. It does not say how much risk disappears if you sell everything. Here the shares contribute 9.3 points of 10.1. Without them the volatility falls by 7.7 points, to 2.4.
+
+### The portfolio with the shares you want
+
+A <Term id="risk-budget">risk budget</Term> is a list $b$ of positive numbers that add up to 1. We look for weights with $w_i(\Sigma w)_i = b_i\,w^\top\Sigma w$ for every $i$. With $b_i = 1/n$ this is <Term id="risk-parity">risk parity</Term>.
+
+These are equations with products of unknowns. Do they have a solution? Only one? A detour through a minimum answers both.
+
+<Statement kind="Theorem" name="One portfolio for each budget">
+
+Let $\Sigma$ be positive definite, $b_i > 0$ and $\sum b_i = 1$. Over all $y$ with positive entries, the function
+
+$$
+F(y) = \tfrac12\,y^\top\Sigma\,y - \sum_i b_i\ln y_i
+$$
+
+has exactly one minimum $y^*$. Divided by its sum, $y^*$ is the only portfolio with positive weights whose risk shares are $b$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**At most one.** $F$ is strictly convex.
+
+<Why>
+
+Its matrix of second derivatives is $\Sigma$ plus a diagonal matrix with $b_i/y_i^2 > 0$. Both are positive definite.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At least one.** Let $m > 0$ be the smallest eigenvalue of $\Sigma$. Then
+
+$$
+F(y) \ge \sum_i\bigl(\tfrac m2\,y_i^2 - b_i\ln y_i\bigr).
+$$
+
+<Why>
+
+$y^\top\Sigma y \ge m\,y^\top y$. Each term on the right has a lowest value, and grows without end when $y_i$ goes to 0 or to infinity. So outside of a large enough box $[\varepsilon, K]^n$ the function is above $F(1, \dots, 1)$. Inside the box a continuous function reaches its minimum.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It has the right shares.** At the minimum
+
+$$
+(\Sigma y)_i = \frac{b_i}{y_i}, \quad\text{so}\quad y_i(\Sigma y)_i = b_i.
+$$
+
+<Why>
+
+Set the slopes to zero. The sum over $i$ gives $y^\top\Sigma y = 1$, so the $b_i$ are the shares. Shares do not change when all weights are multiplied by the same number.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No other portfolio does.** If $w > 0$ has the shares $b$, then $y = w/\sigma(w)$ is the minimum.
+
+<Why>
+
+For this $y$ we get $y_i(\Sigma y)_i = b_i$. So all slopes of $F$ are zero at $y$, and a strictly convex function has only one such point.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The logarithm builds a wall at zero. So **no asset is ever left out**, unlike in the safest mix without short positions.
+
+To compute it, solve for one amount and keep the others fixed. With $c = \sum_{j \ne i}\Sigma_{ij}y_j$ the condition is $\Sigma_{ii}y_i^2 + c\,y_i = b_i$, and its positive solution is
+
+$$
+y_i = \frac{-c + \sqrt{c^2 + 4\,\Sigma_{ii}\,b_i}}{2\,\Sigma_{ii}}.
+$$
+
+Go round and round. No step raises $F$, and the amounts settle at the minimum.
+
+### When dividing by the volatility is enough
+
+<Statement kind="Proposition" name="Inverse volatility">
+
+The weights $w_i \propto 1/\sigma_i$ have equal risk contributions exactly when every row of the correlation matrix has the same sum.
+
+</Statement>
+
+*Proof.* With $w_i = k/\sigma_i$ we get $w_i(\Sigma w)_i = k^2\sum_j\rho_{ij}$. $\square$
+
+With two assets both rows add up to $1 + \rho$, so it always holds. It also holds if all correlations are the same. In the sound check it stopped working when bass and flute began to play the same tune.
+
+### When is it the best portfolio?
+
+In the best mix of lesson 18.2, $\Sigma w$ is proportional to the averages above cash $e$. Multiply both sides by $w_i$: **in the best mix, each position's share of the risk is its share of the average gain.** So the equal risk portfolio is the best one exactly when every position earns the same, that is, when all $w_i e_i$ are equal and above zero. This is the case, for example, if all assets have the same ratio $e_i/\sigma_i$ and all correlations are equal.
+
+"We use no averages" is therefore only half true. Equal risk *is* the best answer to one particular belief about averages.
+
+### Borrowing
+
+An equal risk portfolio holds many calm assets, so it swings little. To reach the volatility of 60/40, which is 10.1%, the mix of shares and bonds must be held with 156% of the money. The rest is a loan. (Investors call this leverage. Lesson 3.5 uses the word for something else.) If the loan costs $c$ more than cash, then with a position of $L \ge 1$ times the money
+
+$$
+\text{average above cash} = L\,w^\top e - (L - 1)\,c.
+$$
+
+### The hierarchical method, step by step
+
+López de Prado proposed it in 2016. It answers another question: how to get a calm portfolio without solving equations with an estimated matrix.
+
+1. **Turn correlations into distances:** $d_{ij} = \sqrt{\frac12(1 - \rho_{ij})}$.
+2. **Compare whole columns:** $\tilde d_{ij} = \sqrt{\sum_k(d_{ki} - d_{kj})^2}$. Two assets are close if they are equally far from everything else.
+3. **Build a tree.** Join the two closest groups, again and again. This is <Term id="hierarchical-clustering">hierarchical clustering</Term>. The distance of two groups is that of their two closest members (<Term id="single-linkage">single linkage</Term>).
+4. **Write the assets in the order of the tree.** Similar ones now stand side by side.
+5. **Cut this list in the middle.** (With an odd number of assets, the first half is the shorter one.) Give each half weights in proportion to $1/\sigma_i^2$ and compute its variance, $V_1$ and $V_2$. The first half gets the part $a = 1 - V_1/(V_1 + V_2)$ of the money, the second one the rest.
+6. **Repeat step 5** inside each half until every asset stands alone. Multiply the parts.
+
+Why is $d$ a distance? Let $Z_i$ and $Z_j$ be the two returns, each with its mean taken off and divided by its volatility. Then
+
+$$
+\mathbb E[(Z_i - Z_j)^2] = 1 + 1 - 2\rho_{ij} = 4\,d_{ij}^2.
+$$
+
+So $d$ is half of the typical gap between the two.
+
+**By hand.** Assets A and B have volatilities of 20 and a correlation of 0.8. C has a volatility of 10 and D of 5, and both are uncorrelated with everything. The order is A, B, C, D.
+
+| | First half: A, B | Second half: C, D |
+|---|---:|---:|
+| Weights inside | 0.5, 0.5 | 0.2, 0.8 |
+| Variance | 360 | 20 |
+| Part of the money | 5.3% | 94.7% |
+
+The next cuts give A and B 2.6% each, C $0.2 \times 94.7 = 18.9\%$ and D 75.8%.
+
+Two things to notice. When it splits the money, the method **does not look at the correlation between the two halves**. And if all correlations are zero, it gives exactly the safest mix (problem 5). So it is a relative of the safest mix, not of the equal risk portfolio.
+
+</Maths>
+
+<Animation title="Three walkers, one valley">
+
+Here is the function $F$ for shares and bonds, scaled so that its lowest point has a volatility of 10%. Both axes are parts of the investor's own money.
+
+<SceneBySlug slug="bowl-with-two-walls" />
+
+The dashed ray holds all portfolios with the same split. Along it only the size changes, and the shares of the risk stay the same.
+
+</Animation>
+
+<QuantUse title="Budgets, reports and trees">
+
+**In a risk report** the shares show where to look first. A position with 5% of the money and 30% of the risk needs a reason.
+
+**A committee that sets risk budgets** says "shares may bring half of the risk" instead of "shares get half of the money". When shares become wilder than before, the first rule sells some of them, and the second one does not.
+
+**A team with hundreds of assets** and a short history may use the hierarchical method, because it works even if the covariance matrix cannot be inverted.
+
+<SceneBySlug slug="cutting-the-ordered-list" />
+
+The second step shows the grandchild counted as a branch of its own. Which of the five it is depends only on their order in the list.
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two claims that sound right">
+
+<Compare title="A balanced fund">
+
+<Without>
+
+"Our fund is balanced: 60% shares, 40% bonds. If shares have a bad year, the bonds hold it up."
+
+</Without>
+
+<With>
+
+"With our numbers, shares bring 92% of the risk. A bad year for shares is a bad year for the fund. That may be what we want, because we expect more from shares. But then we should call it a share fund with some calm added, and not a balanced one."
+
+</With>
+
+</Compare>
+
+<Compare title="Equal risk across ten funds">
+
+<Without>
+
+"We hold ten funds with equal risk, so no single bet can hurt us much."
+
+</Without>
+
+<With>
+
+"Seven of the ten are share funds. Equal risk over ten names puts 70% of the risk into shares. The method is fair to *names*, and we chose the names. I first group the funds, give each group a budget, and divide inside the group afterwards."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: shares of risk and a contest of seven rules">
+
+<ModelStep step="modelling">
+
+<Look at="bowl-with-two-walls" step={0} />
+
+We are modelling how volatility is divided among positions. The decision is how much of each asset to hold if we do not dare to state averages.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Volatilities and correlations can be measured much better than averages.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility is the risk that matters. A loan adds others, for example that it is called back.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The list of assets is a fair picture of the choices. Each name counts once.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Correlations stay as they were in the sample.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{share}_i &= \frac{w_i(\Sigma w)_i}{w^\top\Sigma w} \\
+y_i(\Sigma y)_i &= b_i, \qquad w = \frac{y}{\sum_j y_j}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\sigma_i$ | Volatilities | % a year | 6 to 16 |
+| $\rho_{ij}$ | Correlations | none | 0 to 0.8 |
+| $b_i$ | Risk budget | none | 0.25 each |
+| $y$ | Amounts before scaling | 1/% | solved for |
+| $w$ | Weights | none | solved for |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`c = \htmlData{term=other}{\textstyle\sum_{j \ne i}\Sigma_{ij}\,y_j}`,
+    String.raw`y_i = \frac{\htmlData{term=root}{\sqrt{c^2 + 4\,\Sigma_{ii}\,b_i}} - c}{\htmlData{term=own}{2\,\Sigma_{ii}}}`,
+  ]}
+  terms={[
+    { id: 'other', label: 'What the other positions add' },
+    { id: 'root', label: 'Root of the quadratic equation' },
+    { id: 'own', label: 'Own variance' },
+  ]}
+  lines={[
+    { code: 'c = S[i] @ y - S[i, i] * y[i]', term: 'other' },
+    { code: 'root = sqrt(c**2 + 4*S[i, i]*b[i])', term: 'root' },
+    { code: 'y[i] = (root - c) / (2 * S[i, i])', term: 'own' },
+  ]}
+/>
+
+<PythonCell cell={cells.shares} />
+
+These are the four made-up funds of lesson 18.2. Shares and property move together, so weights by inverse volatility give each of them more than 30% of the risk.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.shares]} />
+
+The first line measures the slopes with a tiny step and does not know the formula. The second starts a general solver at 100 random points, and they all end in the same place. The third runs the hierarchical method on the example that we did by hand.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How good must bonds be so that borrowing for them pays? Shares have a ratio of 0.3 here, and both portfolios have the same volatility.
+
+<PythonCell cell={cells.sensitivity} before={[cells.shares]} />
+
+**The ratio of bonds decides, and the cost of the loan comes next.** With a loan at the cash rate, equal risk is ahead once bonds have a ratio of about 0.19. If the loan costs one point more, they need 0.32, and with two points 0.44. None of this can be read off the covariance matrix.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a contest on <strong>synthetic</strong> data. Because we chose the true covariances, we can judge each rule by the truth. There are two scores, because the rules have different goals: the lowest volatility, and the ratio in a world where all assets have the same ratio.
+
+<PythonCell cell={cells.fit} before={[cells.shares, cells.check]} />
+
+- **For the lowest volatility** the shrunk safest mix wins in every column but one. After 250 days the raw one is just as good.
+- **The hierarchical method is steady.** It is at about 1.8 in world A, whether it sees 25 days or 250. With 25 days that beats the raw safest mix, which is at 2.4. With 60 days the raw one is far ahead, at 1.24.
+- **For the ratio** equal risk and inverse volatility come close to 1. That is no surprise: in worlds A and C they are the best portfolios by construction. In world B, with families of different sizes, equal risk (0.97) is ahead of inverse volatility (0.95). Plain equal weights reach 0.95 to 0.99, so on this score there was little to win.
+- **The safest mixes pay for their calm.** The raw one reaches 20% to 49% of the best ratio, and the shrunk one about 60%. A ban on short positions brings it to 83% or more.
+- **What this does not explain:** which goal is yours. And the worlds were chosen by us. Other volatilities or families give other numbers, so a claim that one of these rules is best needs its conditions.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the risk shares** as a description of a portfolio. They are exact for the matrix you put in.
+
+**Do not trust "equal risk" as a proof of balance.** It depends on the list of names, on correlations that change, and on a hidden belief about averages.
+
+**What I would do differently because of this:** I print the risk shares beside the weights in every report. And before I compare two rules, I write down which score they are meant to win.
+
+<SaveModel id="18.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="18.6 Risk parity and hierarchical methods" file="18-6-risk-parity" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the shares are equal and the trouble is not">
+
+<Look at="equal-sliders-unequal-sound" step={2}>
+
+**Correlations rise together.** If shares and bonds begin to fall on the same days, the split between two assets stays the same, but the volatility of the whole rises. The position with a volatility of 10% at a correlation of 0.1 has 12.8% at 0.8.
+
+</Look>
+
+**The loan ends first.** A lender can ask for more security after a loss. Then the calm assets must be sold at the worst moment. Volatility does not show this risk.
+
+**Calm on paper.** Something that is valued only once in a while has a low measured volatility. A rule that divides by volatility gives them too much.
+
+**Copies.** Take ten funds with equal risk, and add an eleventh that is nearly a copy of one of them. The pair now brings $2/11 = 18\%$ of the risk, where the one fund brought 10%.
+
+**A tree out of noise.** With few days, single linkage can join assets by accident, and a small change of the data can change the order. The cut then runs through another place.
+
+**Short positions.** The theorem needs positive amounts. If signs are free, there can be many portfolios with equal risk shares.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="18.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Half and half">
+
+Two uncorrelated funds have volatilities of 20% and 10%. You hold half of your money in each. Which share of the risk comes from the first? Which weights make the shares equal?
+
+<Hint>
+
+Without correlation, the share goes with the square of weight times volatility.
+
+</Hint>
+
+<Solution>
+
+$(0.5 \times 20)^2 = 100$ and $(0.5 \times 10)^2 = 25$. The first fund brings $100/125 = 80\%$.
+
+Equal shares need weights in proportion to $1/20$ and $1/10$: one third and two thirds.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two friends and a stranger">
+
+Three assets have the same volatility. A and B have a correlation of 0.5, and C is uncorrelated with both. Find the equal risk weights and the safest mix. What is the difference?
+
+<Hint>
+
+By symmetry A and B get the same amount $a$, and C gets $c$. Set the volatility to 1 and write down $y_i(\Sigma y)_i$.
+
+</Hint>
+
+<Solution>
+
+A: $a(a + 0.5a) = 1.5a^2$. C: $c^2$. They must be equal, so $c = \sqrt{1.5}\,a = 1.225\,a$. The weights are $1/3.225 = 31\%$ for A and for B, and 38% for C.
+
+The safest mix needs equal $(\Sigma w)_i$: $1.5a = c$. That gives 28.6%, 28.6% and 42.9%.
+
+Both prefer the stranger. The safest mix does so more strongly, because it asks for equal *slopes*, and equal risk asks for equal *size times slope*.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `risk_shares(w, cov)`. It returns the share of the risk that each position brings. It must work for short positions too. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+`cov @ w` holds the covariance of each asset with the portfolio. What is missing, and what do the shares add up to?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+The sum of `w * (cov @ w)` is the variance of the portfolio. So dividing by the sum is all that is needed.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Minus five percent">
+
+A risk report says that the gold position brings −5% of the portfolio's risk. A colleague says: "Then doubling it lowers the risk again." Is that right? What would you check?
+
+<Hint>
+
+What does a contribution say about small changes, and what about large ones? How does the variance depend on the size of one position?
+
+</Hint>
+
+<Solution>
+
+**A little more gold does lower the risk.** The contribution is size times slope, so with a long position the slope is negative.
+
+**Doubling may not.** As a function of the gold weight $g$ the variance is a parabola, $g^2\sigma_g^2 + 2gk + \text{rest}$, where $k$ is the covariance of gold with the rest. Its lowest point is at $g^* = -k/\sigma_g^2$. A negative contribution says only that $g < g^*$. Doubling helps if $2g$ is still closer to $g^*$ than $g$ is, that is, if $g < \frac23 g^*$.
+
+**What I would check:** where $g^*$ is, how uncertain the covariance $k$ is, and whether it was negative in all parts of the sample or only in one bad month. And what is sold to pay for the gold, because that changes the risk too.
+
+A strong answer adds that −5% is a share of the volatility today. It is not a promise about the next crisis.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A tree without correlations">
+
+All correlations are zero. Show that the hierarchical method gives the safest mix, $w_i \propto 1/\sigma_i^2$, for any order of the list and any number of assets.
+
+<Hint>
+
+Let $p_i = 1/\sigma_i^2$. First compute the variance $V$ of a group with weights in proportion to $p_i$. Then look at one cut.
+
+</Hint>
+
+<Solution>
+
+For a group $G$ let $P_G = \sum_{i \in G}p_i$. With weights $p_i/P_G$ its variance is
+
+$$
+V_G = \sum_{i \in G}\frac{p_i^2\,\sigma_i^2}{P_G^2} = \frac{P_G}{P_G^2} = \frac1{P_G}.
+$$
+
+One cut of $G$ into $G_1$ and $G_2$ gives the first part
+
+$$
+\begin{aligned}
+\frac{V_2}{V_1 + V_2} &= \frac{1/P_2}{1/P_1 + 1/P_2} \\
+&= \frac{P_1}{P_1 + P_2} = \frac{P_1}{P_G}.
+\end{aligned}
+$$
+
+Now multiply along the path from the whole list down to asset $i$. The fractions cancel one after the other, and $p_i/P$ remains, where $P$ is the sum over all assets. That is the safest mix for uncorrelated assets (lesson 0.5). The order played no role.
+
+With correlations two things change: $V_G$ is no longer the lowest variance of the group, and the link between the halves is ignored.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="18.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A risk contribution is size times slope,** $w_i(\Sigma w)_i/\sigma$. All of them add up to the volatility, by Euler's theorem.
+- **Equal money is not equal risk.** With our numbers, 60/40 takes 92% of its risk from shares.
+- **For every risk budget there is exactly one long portfolio.** It is the lowest point of a convex function.
+- **Inverse volatility is enough** if all rows of the correlation matrix have the same sum, and always for two assets.
+- **Equal risk is not free of beliefs.** It is best if every position earns the same, and it often needs a loan.
+- **The hierarchical method** orders the assets by a tree and hands the money down by halves. In our made-up worlds it is steady with little data. It can cut a family in two.
+
+This lesson builds on 0.7 (eigenvalues), 3.12 (noisy tables), 18.2 (the best mix) and 18.4 (factor risk). Next, 18.7 asks how much to bet if you want your money to grow as fast as possible.
+
+<FinishLesson id="18.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

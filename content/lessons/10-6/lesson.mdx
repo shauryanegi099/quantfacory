@@ -1,0 +1,600 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+In the tree of lesson 10.3 a share makes three moves in a year. Real shares move all the time. What happens to the price of an option when you cut the year into ever shorter steps? And why does the price jump up and down on the way?
+
+</Question>
+
+<Intuition title="Cut the steps, but how small should the moves be?">
+
+More steps alone do not make a better model. If you cut a day into hours, the share should not move as much in each hour as it did in the whole day. How much less?
+
+<SceneBySlug slug="the-right-step" />
+
+Only one of these three rules gives the share the same amount of risk for every number of steps: moves that shrink like the *square root* of the step. Then the bars settle into a bell, and the option price settles too. Its limit is a famous price, the one of Black and Scholes.
+
+</Intuition>
+
+<RealWorld title="A copy of a copy of a copy">
+
+An old photocopier never gets the size right. Each copy comes out 10% too large or shrunk by the same factor ($1/1.1$), each half of the time. You copy a page, then you copy the copy, and so on, four times.
+
+There are five possible results: 0.68, 0.83, 1, 1.21 or 1.46 times the original size. They come with 1, 4, 6, 4 and 1 chances in 16. So a page ends more than 20% too large with a chance of 5 in 16, or 31%.
+
+A better machine makes errors of only 4.9%, about half as much. How often can you copy until the pages are spread out as widely as before? Not eight times, but **sixteen**, because errors in both directions partly cancel. The variances add up, and half the error is a quarter of the variance.
+
+| Error per copy | Copies | More than 20% too large |
+|---:|---:|---:|
+| 10% | 4 | 31% |
+| 4.9% | 16 | 23% |
+| 2.4% | 64 | 19% |
+| smaller and smaller | more and more | 17% |
+
+Two things are worth noticing. The chances settle on a number. And they do not depend on what the machine does in detail: any machine with small, independent errors, no lean towards larger or smaller, and the same total variance leads to the same 17%. The size of the page is then **lognormal**, which means that its logarithm follows a bell curve.
+
+</RealWorld>
+
+<Maths title="From the tree to the lognormal model">
+
+### Which trees have the right limit?
+
+Fix the time $T$, the rate $r$ and a volatility $\sigma > 0$. For each number of steps $n$ take a tree with step $\Delta t = T/n$ and factors $u_n$ and $d_n$, where $d_n < e^{r\Delta t} < u_n$. The weight of an up move is the one from lesson 10.2:
+
+$$
+q_n = \frac{e^{r\Delta t} - d_n}{u_n - d_n} .
+$$
+
+<Statement kind="Theorem" name="The limit of the tree">
+
+Suppose that, as $n \to \infty$,
+
+1. **every single move becomes small:** $\log u_n \to 0$ and $\log d_n \to 0$,
+2. **the variance of the year is right:**
+
+$$
+n\,q_n(1-q_n)\Bigl(\log\frac{u_n}{d_n}\Bigr)^2 \to \sigma^2 T .
+$$
+
+Then under the weights $q_n$ the last price $S_n$ has a limit distribution, and it is that of
+
+$$
+S_0\,e^{(r - \frac12\sigma^2)T + \sigma\sqrt T\,Z}
+$$
+
+with a standard normal $Z$.
+
+The tree price of every claim with a continuous and bounded payoff $g$ converges to $e^{-rT}$ times the average of $g$ under this distribution. The same holds for calls.
+
+</Statement>
+
+The left side of condition 2 is the variance of the log return over all $n$ steps: one step takes two values that lie $\log(u/d)$ apart, with weights $q$ and $1-q$.
+
+<Derivation>
+
+<Step>
+
+**The average growth comes for free.** Let $R$ be the log return of one step. Then $n\,\mathbb E[R] \to (r - \frac12\sigma^2)T$.
+
+<Why>
+
+The weights are made so that $\mathbb E[e^R] = e^{r\Delta t}$. By Taylor's formula (lesson 0.3) $e^R = 1 + R + \frac12R^2$, up to an error that is small against $R^2$, because $R$ is small by condition 1. Average, subtract 1 and multiply by $n$:
+
+$$
+n\,\mathbb E[R] + \tfrac12\,n\,\mathbb E[R^2] \to rT .
+$$
+
+By condition 2, $n\,\mathbb E[R^2] \to \sigma^2T$. (The square of the average, $n\,\mathbb E[R]^2$, vanishes, because $n\mathbb E[R]$ stays bounded and $\mathbb E[R] \to 0$.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The sum of $n$ log returns becomes normal.** Take away the average, and write $v_n$ for the variance of one step. The characteristic function of one step is $1 - \frac12v_nt^2$, up to an error, and that of the sum is its $n$-th power:
+
+$$
+\Bigl(1 - \frac{n v_n\,t^2}{2n} + \dots\Bigr)^n \to e^{-\sigma^2T\,t^2/2} .
+$$
+
+<Why>
+
+This is the proof of the central limit theorem in lesson 2.14, with one difference: the steps change with $n$. The error of one step is at most $\frac16\lvert t\rvert^3$ times the average of $\lvert R - \mathbb E R\rvert^3$, which is at most $v_n$ times the largest possible move. After $n$ steps this adds up to $nv_n$ times the largest move, and by condition 1 it vanishes.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The prices converge.** For a bounded and continuous payoff this is what "converges in distribution" means. A call has no upper limit, but $C = P + S_0 - Ke^{-rT}$ holds on every tree, and the put is bounded by $K$.
+
+<Why>
+
+<Term id="put-call-parity">Put-call parity</Term> (lesson 9.7) needs no model. So if the put converges, the call converges too, and to the matching limit.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The $-\frac12\sigma^2$ was not put in by hand. It is what you pay for changing from percentages to logs.
+
+### Three trees that work
+
+| Tree | $\log u$ | $\log d$ | $q$ tends to |
+|---|---|---|---:|
+| Lesson 10.3 | $\sigma\sqrt{\Delta t}$ | $-\sigma\sqrt{\Delta t}$ | 0.50 |
+| Equal chances | $(r-\frac{\sigma^2}{2})\Delta t + \sigma\sqrt{\Delta t}$ | $(r-\frac{\sigma^2}{2})\Delta t - \sigma\sqrt{\Delta t}$ | 0.50 |
+| Lopsided | $1.5\,\sigma\sqrt{\Delta t}$ | $-\sigma\sqrt{\Delta t}/1.5$ | 0.31 |
+
+For the first one, condition 2 is quick: $\log(u/d) = 2\sigma\sqrt{\Delta t}$, so the variance is $n \times \frac14 \times 4\sigma^2\Delta t = \sigma^2T$. This is why lesson 10.3 could use the volatility of the share to choose $u$.
+
+In this tree the up move is as large as the down move, in logs. So where does the growth come from? The weight $q$ is only close to ½. It is about
+
+$$
+q \approx \frac12 + \frac{(r - \frac12\sigma^2)\sqrt{\Delta t}}{2\sigma} .
+$$
+
+The small excess goes to zero, but there are more and more steps. Each one adds $(2q - 1)\,\sigma\sqrt{\Delta t} \approx (r - \frac12\sigma^2)\Delta t$ on average, and all of them together $(r - \frac12\sigma^2)T$.
+
+**And the real chances $p$?** They are in no condition, because they are not in the price. But if you compute the variance with the real $p$, and $p$ has the same limit as $q$, you get the same $\sigma^2T$. So a volatility that was measured in the real world may be used under Q. An average growth may not.
+
+### The limit has a formula
+
+For a call, the average under the lognormal distribution can be worked out:
+
+$$
+C = S_0\,N(d_1) - Ke^{-rT}N(d_2),
+$$
+
+$$
+\begin{aligned}
+d_1 &= \frac{\log(S_0/K) + (r + \frac12\sigma^2)T}{\sigma\sqrt T}, \\
+d_2 &= d_1 - \sigma\sqrt T .
+\end{aligned}
+$$
+
+$N$ is the standard normal distribution function. $N(d_2)$ is the limit of the weight that the tree gives to all nodes above the strike. This is the **Black-Scholes formula**, and lesson 11.3 does the integral step by step. For $S_0 = K = 100$, one year, $r = 5\%$ and $\sigma = 20\%$ it gives 10.4506 for the call and 5.5735 for the put.
+
+</Maths>
+
+<Animation title="Why the price jumps up and down">
+
+The limit is 10.4506. The tree does not walk towards it. It jumps over it with every step you add.
+
+<SceneBySlug slug="corner-between-nodes" />
+
+The tree knows the payoff only at its last nodes. Replace the payoff by straight lines from node to node, and the tree price does not change at all. But near the strike, those lines cut off the corner. So the tree prices a payoff that is too large by a small triangle.
+
+<Derivation>
+
+<Step>
+
+**The size of the triangle.** Measure in log prices. Neighbouring nodes lie $h = 2\sigma\sqrt{\Delta t}$ apart. If the strike lies at the part $\theta$ of its gap, the triangle has the area $\frac12\theta(1-\theta)\,h^2 K$.
+
+<Why>
+
+From the lower node to the strike it is $\theta h$, and from the strike to the upper node $(1-\theta)h$, where the payoff is about $K(1-\theta)h$. A triangle with the base $\theta h$ and this height has half the product as its area.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its price.** Multiply by the density $f$ of the log price at the strike, and discount:
+
+$$
+e^{-rT}K f \cdot 2\,\theta(1-\theta)\,\frac{\sigma^2T}{n} .
+$$
+
+<Why>
+
+The gap is narrow, so the density hardly changes across it. And $h^2 = 4\sigma^2T/n$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put in the numbers.** With $K = S_0$ and an even $n$, one node lies at the strike and $\theta = 0$. With an odd $n$ the strike is in the middle, $\theta = \frac12$, and the triangle costs $3.75/n$.
+
+<Why>
+
+At the strike the bell has the height $f = 1.972$, and $0.9512 \times 100 \times 1.972 \times \frac12 \times 0.04 = 3.75$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The rest of the error is nearly the same for neighbouring trees, about $-2.0/n$. So even trees are too low by $2.0/n$ and odd trees too high by $1.75/n$. (This is an approximation for large $n$. The Python part checks it.) The numbers 2.0, 1.75 and 3.75 belong to this option: share and strike at 100, one year, $r = 5\%$ and $\sigma = 20\%$. Another option has other numbers.
+
+**One cure.** Let each last node pay the *average* payoff over the gap around it. The gaps cover the line without holes, so the corner is always counted in full, wherever it lies. What remains is an error of almost exactly $c/n$, with the same $c$ for all trees. Such an error can be cancelled with two trees:
+
+$$
+2P_{2n} - P_n, \qquad 2 \cdot \frac{c}{2n} - \frac cn = 0 .
+$$
+
+This is called <Term id="extrapolation">extrapolation</Term>. In general it works only after the smoothing. With a zigzag there is no fixed $c$.
+
+</Animation>
+
+<QuantUse title="A test piece for harder options">
+
+For a European call nobody needs a tree, because the formula is faster. Trees are used where there is no formula, above all for options that may be exercised early (lesson 10.5). There you cannot look up the right answer. So how do you know that your number is good?
+
+**First test the method where the answer is known.** Price a European option on the same tree and compare it with the formula. Multiply the error by $n$. If the result stays about the same when you double the steps, the error falls like $1/n$, as it should. This is called the <Term id="convergence-order">order of convergence</Term>. If the result keeps growing, look for a mistake in the code or for a jump in the payoff (Problem 5). Smooth the payoff first, or the result jumps with the zigzag.
+
+**Then buy precision wisely.**
+
+<SceneBySlug slug="better-steps" />
+
+<InYourPapers>
+
+Which numbers in your project depend on a grid that you chose: a step in time, a spacing of strikes, a width of bins? What happens to your result when the grid becomes twice as fine? Does it settle, or does it hang on where one special value happens to fall between two grid points?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about two hundredths">
+
+<Compare title="A quote for 10,000 calls, with a margin of 0.02">
+
+<Without>
+
+"The tree with 100 steps says 10.43. With the margin we ask 10.45. That should be fine, since 100 steps are a lot."
+
+</Without>
+
+<With>
+
+"An even tree with the strike at the share price is too low by $2.0/n$, here 0.02. The value is 10.45. If we ask 10.45 we give the margin away. We ask 10.47, which is 200 more for the 10,000 calls."
+
+</With>
+
+</Compare>
+
+<Compare title="Three decimals for a whole book of options">
+
+<Without>
+
+"To get the error down to 0.001 we take 2,000 steps. That is 2 million nodes for each option. We need more computers."
+
+</Without>
+
+<With>
+
+"Two smoothed trees with 100 and 200 steps get every strike from 80 to 120 to within 0.001. They have about 25,000 nodes, some 80 times fewer. We need no new computers."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: watch the tree settle, and help it">
+
+<ModelStep step="modelling">
+
+We are modelling a share that moves in many small steps, and we want the price of a European option. The decision is how many steps, and which kind of tree, are good enough for a quote.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The interest rate is known and constant. Over a year it matters little here.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is constant, and the steps are independent of each other.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Every single move is small. Shares jump when news arrives. Condition 1 fails then, and step 7 tests it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+You can trade at every step without costs. The shorter the steps, the more this one costs.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_j &= S_0\,e^{\,j\log u + (n-j)\log d} \\
+P_n &= e^{-rT}\sum_{j=0}^n \binom nj q^j(1-q)^{n-j}\,g(S_j)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_0$, $K$ | Share price today, strike | currency | 100 |
+| $n$ | Number of steps | none | 1 to 5,000 |
+| $\log u$, $\log d$ | Log moves of one step | none | $\pm\sigma\sqrt{\Delta t}$ |
+| $q$ | Weight of an up move | none | about 0.5 |
+| $h$ | Gap between two last nodes, in logs | none | $\log(u/d)$ |
+| $\sigma$ | Volatility | per year | 20% |
+| $r$ | Interest rate | per year | 5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`q = \htmlData{term=weight}{\frac{e^{r\Delta t} - d}{u - d}}`,
+    String.raw`S_j = \htmlData{term=nodes}{S_0\,e^{\,j\log u + (n-j)\log d}}`,
+    String.raw`P_n = \htmlData{term=discount}{e^{-rT}}\sum_j \htmlData{term=chance}{w_j}\;g(S_j)`,
+  ]}
+  terms={[
+    { id: 'weight', label: 'Weight of an up move' },
+    { id: 'nodes', label: 'Last prices' },
+    { id: 'chance', label: 'Weight of a node' },
+    { id: 'discount', label: 'Discount' },
+  ]}
+  lines={[
+    { code: 'q = (np.exp(r * dt) - np.exp(down)) / (np.exp(up) - np.exp(down))', term: 'weight' },
+    { code: 'S = S0 * np.exp(j * up + (n - j) * down)', term: 'nodes' },
+    { code: 'weight = stats.binom.pmf(j, n, q)', term: 'chance' },
+    { code: 'np.exp(-r * T) * (weight * payoff(S)).sum()', term: 'discount' },
+  ]}
+/>
+
+`up` and `down` are the logs of the two factors. `stats.binom.pmf` gives the binomial weights without huge numbers on the way.
+
+<PythonCell cell={cells.tree} />
+
+The price settles, and the sign of the error changes between 50 and 51 steps and between 200 and 201.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Five trees with 5,000 steps each. The first three satisfy both conditions. The fourth breaks condition 2, and the fifth breaks condition 1: on most steps the share creeps down a little, and now and then it jumps up by 28%.
+
+<PythonCell cell={cells.check} before={[cells.tree]} />
+
+- The first three trees agree with each other and with the known limits 10.4506 and 5.5735, which are typed in. The lopsided one is slower and still 0.008 off.
+- With moves that shrink too fast, the call costs 4.88. That is the price in a world without risk, $100 - 100e^{-0.05}$.
+- **The tree with jumps has the right volatility and another price, 11.07.** The variance alone is not enough. Many small moves are not the same as a few large ones.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Is the zigzag as large as we predicted?
+
+<PythonCell cell={cells.sensitivity} before={[cells.tree]} />
+
+The error times $n$ stays at −2.0 for even and at +1.75 for odd numbers of steps, so the error falls like $1/n$. The difference of 3.752 is the price of the triangle.
+
+With a strike of 110 the same effect makes waves. Look at the right picture near 28 steps and near 54. Neighbouring trees nearly agree there, as if the price had settled. But it is still one or two hundredths too high, and a few steps later the zigzag is back. **A price that seems to have settled may only be passing by.**
+
+Now the cure:
+
+<PythonCell cell={cells.cure} before={[cells.tree]} />
+
+After smoothing, 100 and 101 steps give nearly the same error. Combining two trees then removes most of it, and the last column stays below 0.001 for each strike.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The limit needs moves that are all small. Is this true for a share? In the model, no single day matters much: the largest of 252 days makes up about 4% of the year's sum of squared returns. Compare that with your own prices, or use the <strong>synthetic</strong> year in the code.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.tree]} />
+
+For the synthetic share the largest day alone makes 15% of the variance. In 95% of the model's years it is less than 5%. So the limit theorem does not describe this share, although its volatility of 18.9% looks harmless. More steps in the tree cannot repair that. The tree converges, but to the price of another share.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the limit** as the price in a world of many small, independent moves. All sensible trees agree on it.
+
+**Do not trust a single tree** to better than about $2/n$ for an option like this one, and do not trust "it has settled" from looking at a few numbers of steps.
+
+**What I would do differently because of this:** quote from two smoothed trees, and test every new pricing program first on an option whose price is known.
+
+<SaveModel id="10.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.6 From the tree to Black-Scholes" file="10-6-tree-to-black-scholes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When finer steps do not help">
+
+**The share jumps.** If one move stays large however short the steps are, the limit is not lognormal. Our tree with jumps gives 11.07 for the call and not 10.45. Worse, if the share can creep up, creep down or jump in the same step, no hedge with the share alone fits all three (lesson 14.9).
+
+**The payoff has a step and not a corner.** An option that pays a fixed sum above the strike has a jump in its payoff. Its error falls only like $1/\sqrt n$, and a rounding error can decide whether a node pays. Problem 5 shows how bad this gets.
+
+**The steps are too long.** The tree of lesson 10.3 needs $\sqrt{\Delta t} < \sigma/\lvert r\rvert$. With $\sigma = 2\%$ and $r = 5\%$ a year needs at least 7 steps, or the weight $q$ is larger than 1.
+
+**Trading costs money.** In the limit you trade without pause, and costs in proportion to each trade add up without end. The limit is a price, not a plan. Lesson 12.5 shows what hedging at real intervals does.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A hundred steps">
+
+A share has a volatility of 30%, and the interest rate is 4%. You build a tree of the kind in lesson 10.3 with 100 steps for one year. How large are $u$, $d$ and $q$? What becomes of the size of a move with 400 steps?
+
+<Hint>
+
+$\sqrt{\Delta t} = 0.1$. For $q$ you need $e^{0.0004}$.
+
+</Hint>
+
+<Solution>
+
+$u = e^{0.03} = 1.0305$ and $d = e^{-0.03} = 0.9704$. The weight is
+
+$$
+q = \frac{1.0004 - 0.9704}{1.0305 - 0.9704} = 0.499 .
+$$
+
+With 400 steps $\sqrt{\Delta t}$ is half as large. The moves are $e^{\pm0.015}$, about 1.5%: four times the steps, half the move.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A lopsided tree">
+
+Let $a > 0$, $\log u = a\,\sigma\sqrt{\Delta t}$ and $\log d = -\sigma\sqrt{\Delta t}/a$. Show that $q \to \frac{1}{1+a^2}$, and that both conditions of the theorem hold for every $a$.
+
+<Hint>
+
+For small $x$ use $e^x \approx 1 + x$. The term $r\Delta t$ is much smaller than $\sigma\sqrt{\Delta t}$.
+
+</Hint>
+
+<Solution>
+
+Both log moves go to zero, so condition 1 holds. In
+
+$$
+q = \frac{e^{r\Delta t} - d}{u - d}
+$$
+
+the top is about $\sigma\sqrt{\Delta t}/a$ and the bottom about $\sigma\sqrt{\Delta t}\,(a + 1/a)$. The ratio tends to $\frac{1/a}{a + 1/a} = \frac1{1+a^2}$.
+
+For the variance,
+
+$$
+\begin{aligned}
+&n\,q(1-q)\Bigl(\log\frac ud\Bigr)^2 \\
+&\quad\to \frac{a^2}{(1+a^2)^2}\,\frac{(1+a^2)^2}{a^2}\,\sigma^2T \\
+&\quad= \sigma^2T .
+\end{aligned}
+$$
+
+With $a = 1.5$ the weight is 0.31, as in the table. Large ups are rarer than small downs, and the two effects balance.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+A colleague gives you a tree: $u = 1.02$, $d = 0.985$, 252 steps for a year, and an interest rate of 5%. Which volatility is in it? Write `tree_volatility(u, d, r, T, n)`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Compute $q$ first and test $d < e^{r\Delta t} < u$. The variance of the whole time is on the left side of condition 2. Divide it by $T$ to make it yearly.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The answer is 27.5%. The moves look small, and the tree is still made for a wilder share than one with 20%.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. 10.431 or 10.468?">
+
+You price the same call, strike and share both at 100, on two trees. With 100 steps you get 10.4306, with 101 steps 10.4680, and with 200 steps 10.4406. Is there a mistake? What do you quote, without using the formula?
+
+<Hint>
+
+Which of the three numbers have an error of the same form? What does $2P_{2n} - P_n$ need?
+
+</Hint>
+
+<Solution>
+
+There is no mistake. With an even number of steps one last node lies exactly at the strike, and with an odd number the strike lies between two nodes. The two families approach the limit from different sides.
+
+100 and 200 belong to the same family, so their errors are $c/100$ and $c/200$ with the same $c$. Then $2 \times 10.4406 - 10.4306 = 10.4506$. This is the limit to four decimals.
+
+It would be a mistake to use 100 and 101 like this. A good answer adds that the trick with even numbers works only because the strike equals today's price. For other strikes you smooth the payoff first.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The rounding error that costs seven cents">
+
+An option pays 1 if the share ends *above* 100, and nothing otherwise. The share stands at 100, with $r = 5\%$, $\sigma = 20\%$ and one year. In the limit it costs 0.5323. Two correct programs with 100 steps give 0.4948 and 0.5696. How can that be? How does the error depend on $n$, and what is the cure?
+
+<Hint>
+
+One last node lies at 100. In the computer it may be 100.00000000000001. How much weight does the middle node have? For large $n$ the largest binomial weight is about $\sqrt{2/(\pi n)}$.
+
+</Hint>
+
+<Solution>
+
+The middle node lies exactly at 100 on paper, and there the option pays nothing. In the computer the node may come out a tiny bit above 100, and then it pays 1. So the two prices differ by the discounted weight of one node:
+
+$$
+0.9512 \times \sqrt{\frac{2}{100\pi}} = 0.076 .
+$$
+
+The programs differ by 0.075.
+
+The limit lies in the middle of the two. So each program is off by about half a node, $0.9512 \times \frac12\sqrt{2/(\pi n)}$, or 0.038 here. This falls only like $1/\sqrt n$: a hundred times the steps for a tenth of the error.
+
+The cure is the same as for the call. Average the payoff over the gap around the node. The gap from below 100 to above 100 pays half of the time, so the node pays ½. The price is then $(0.4948 + 0.5696)/2 = 0.5322$, off by 0.0001 with 100 steps.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two conditions** give a tree the right limit: every move becomes small, and the variance of the log return adds up to $\sigma^2T$. With the weight $q$ the average then follows by itself.
+- **The limit** is the lognormal distribution, and the price is the Black-Scholes price.
+- **The error** falls like $1/n$ and jumps, because the corner of the payoff lies at another place between the nodes for each $n$.
+- **The cure:** average the payoff over each gap, then combine two trees as $2P_{2n} - P_n$.
+- **If moves do not become small,** the volatility can be right and the price wrong.
+
+This lesson builds on 10.3 and 2.14. Module 11 reaches the same price without trees, first by hedging (11.2) and then by averaging (11.3). For American options the tree remains one of the best tools (10.5).
+
+<FinishLesson id="10.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

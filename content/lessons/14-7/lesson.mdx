@@ -1,0 +1,639 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share has never jumped, and it has never moved by 10% in a week. With three months to run, a put 10% below its forward price costs three times as much as a call 10% above. What kind of share does that?
+
+</Question>
+
+<Intuition title="A class that gets restless when it is late">
+
+A class walks to the museum. When the children are ahead of the plan, they are calm, and the rest of the walk goes as expected. When they fall behind, they get restless. They run, they stop, someone loses a shoe. Now anything can happen in the second half of the way, good or bad.
+
+On average the class arrives on time. But the arrivals are lopsided. A class that is early will be a little early. A class that is late can be **very** late, because being late makes everything more random.
+
+A share can behave like this. Its volatility changes from week to week, and it tends to rise when the price falls. Then falls grow long and rises stay short. Nobody has to believe in a crash, and nothing has to jump.
+
+</Intuition>
+
+<RealWorld title="Three classes, one average">
+
+The walk has two halves. In the first, each class wins or loses 4 minutes against the plan, with equal chances. In the second half:
+
+- the **steady** class wins or loses 4.5 minutes,
+- the **moody** class wins or loses 6 minutes on a restless day and 2 on a calm one, and which day it is has nothing to do with the first half,
+- the **linked** class wins or loses 6 if it is behind, and 2 if it is ahead.
+
+The bus driver charges 1 for each minute beyond 8 minutes late. The museum charges 1 for each minute beyond 8 minutes early. Fair fees are the averages:
+
+| Class | Too late | Too early |
+|---|---:|---:|
+| Steady | 0.12 | 0.12 |
+| Moody | 0.25 | 0.25 |
+| Linked | 0.50 | 0.00 |
+
+All three classes arrive on time on average, and with the same variance of 36. **The mood makes both fees dearer. The link moves everything to one side.** This is the whole lesson in a table.
+
+</RealWorld>
+
+<Maths title="Heston's two equations">
+
+### The model
+
+<Statement kind="Definition" name="Heston's model">
+
+Under the pricing measure $\mathbb Q$,
+
+$$
+\begin{aligned}
+dS_t &= rS_t\,dt + \sqrt{v_t}\,S_t\,dB_t , \\
+dv_t &= \kappa(\theta - v_t)\,dt + \xi\sqrt{v_t}\,dW_t ,
+\end{aligned}
+$$
+
+where $B$ and $W$ are Brownian motions with correlation $\rho$. The numbers $\kappa$, $\theta$, $\xi$ and $v_0$ are positive, and $-1 < \rho < 1$.
+
+</Statement>
+
+It is due to Steven Heston (1993), and it is the standard example of a model with <Term id="stochastic-volatility">stochastic volatility</Term>. $v_t$ is the variance per year at time $t$, and the volatility is its root. The variance follows the square-root process of lesson 8.4: it is pulled back to $\theta$, and it never falls below zero.
+
+The five numbers are $v_0$ (the variance today), $\theta$ (its usual level), $\kappa$ (the speed of return), $\xi$ (the <Term id="vol-of-vol">luck of the variance</Term>) and $\rho$ (the link). Our example: a volatility of 20% today and usually, so $v_0 = \theta = 0.04$, and $\kappa = 2$, $\xi = 0.6$, $\rho = -0.7$.
+
+**Does the variance touch zero?** Feller's condition from lesson 8.4 asks for $2\kappa\theta \ge \xi^2$. Here $0.16 < 0.36$, so it fails, and the variance does touch zero from time to time. The model has no problem with that. The simulation has one, as you will see.
+
+### Two sources of chance, one share
+
+An option now depends on $S$ and on $v$. With shares you can cancel one source of chance and not the other. So the market is incomplete, and as with jumps (lesson 14.9) the pricing measure is a choice. What the measure may change is the drift of the variance. The rest it cannot change: $v_0$, $\xi$ and $\rho$ can be read off a path, so they are the same in the real world and under $\mathbb Q$.
+
+If sellers of options want a reward for the risk that the variance rises, $\kappa$ and $\theta$ in prices differ from those of the past. This reward is the <Term id="variance-premium">variance risk premium</Term>.
+
+If you trade only the share, how many should you hold? When the share moves by $dS$, the variance moves by $\rho\,\xi\,dS/S$ on average. The rest is independent of the share. So the least risk is left with
+
+$$
+\frac{\partial V}{\partial S} + \frac{\rho\,\xi}{S}\,\frac{\partial V}{\partial v} .
+$$
+
+For the three-month call at 100 this is $0.61 - 0.0042 \times 40.5 = 0.44$ shares.
+
+### Where the bend and the tilt come from
+
+**The bend comes from $\xi$.** The class table shows it. Futures with a high variance fill both ends of the distribution, and calm futures fill the middle.
+
+**The tilt comes from $\rho\,\xi$.** Here is why, for a short time. This is a sketch and no proof.
+
+<Derivation>
+
+<Step>
+
+**If the log price has moved by $x$, the variance is about $v_0 + \rho\,\xi\,x$,** on average over the futures that got there.
+
+<Why>
+
+In a short time the two drifts hardly matter. What is left of $dv$ is $\rho\,\xi$ times the move of the log price, plus something independent with average zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the volatility there is about** $\sqrt{v_0} + \dfrac{\rho\,\xi\,x}{2\sqrt{v_0}}$.
+
+<Why>
+
+The slope of the root at $v_0$ is $1/(2\sqrt{v_0})$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**An option with log strike $k = \log(K/F)$ feels the average of this on the way from 0 to $k$:**
+
+$$
+\sigma_{\text{imp}}(k) \approx \sqrt{v_0} + \frac{\rho\,\xi}{4\sqrt{v_0}}\,k .
+$$
+
+<Why>
+
+A path that ends near the strike has passed all the levels between. The average of a straight line is its value halfway. Lesson 14.6 has the exact version of this step.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Lesson 14.3 stated the result: as $T \to 0$, the slope at the forward tends to $\rho\,\xi/(4\sqrt{v_0})$. In the example that is $-0.525$, half a volatility point for each percent of the strike. The sketch left out what is small, so the result needs a test. One week before expiry, Heston's exact prices give a slope of $-0.525$ at the forward, and three months before expiry $-0.47$.
+
+And here is the difference to jumps. As expiry comes closer, this smile settles down to a curve with a **finite** height at each strike. With jumps the height grows without limit.
+
+### The characteristic function
+
+There is no formula for the density of $S_T$. But there is one for its characteristic function (lesson 2.11). Write $X_t = \log(F_t/F_0)$, where $F_t$ is the forward price for the expiry $T$.
+
+<Statement kind="Theorem" name="Heston's characteristic function">
+
+For every real $u$,
+
+$$
+\mathbb E^{\mathbb Q}\bigl[e^{iuX_T}\bigr] = e^{A(T) + B(T)\,v_0} ,
+$$
+
+where $A(0) = B(0) = 0$ and
+
+$$
+\begin{aligned}
+B' &= \tfrac{\xi^2}{2}B^2 + (iu\rho\xi - \kappa)\,B - \tfrac{u^2 + iu}{2} , \\
+A' &= \kappa\theta\,B .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Guess the form.** Look for functions $A$ and $B$ of the remaining time $\tau = T - t$ such that $M_t = e^{iuX_t + A(\tau) + B(\tau)v_t}$ is a martingale.
+
+<Why>
+
+At $t = T$ it is $e^{iuX_T}$, because $A(0) = B(0) = 0$. A martingale has the same average at both ends, and $X_0 = 0$. So the average we want is $M_0$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Itô's lemma.** With $dX = -\frac12 v\,dt + \sqrt v\,dB$, the drift of $M$ divided by $M$ is
+
+$$
+\begin{aligned}
+&-A' - B'v - \tfrac{iu}{2}v - \tfrac{u^2}{2}v \\
+&+ \kappa(\theta - v)B + \tfrac{\xi^2}{2}vB^2 + iu\rho\xi\,vB .
+\end{aligned}
+$$
+
+<Why>
+
+The last term comes from the product of $dX$ and $dv$, which is $\rho\,\xi\,v\,dt$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Sort by $v$.** The drift is zero for every $v$ exactly if the terms with $v$ add to zero, and those without $v$ too. That gives the two equations.
+
+<Why>
+
+Every drift, variance and covariance of the model is a constant or a constant times $v$. So no $v^2$ and no $\sqrt v$ is left over. Models with this property are called <Term id="affine-model">affine</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A martingale, and not only without drift.**
+
+<Why>
+
+The real part of $B$ is never above zero, and $v \ge 0$. So $M$ stays bounded, and a bounded process without drift is a martingale.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The equation for $B$ has a solution in exponentials. With
+
+$$
+\begin{aligned}
+b &= \kappa - iu\rho\xi, \\
+d &= \sqrt{b^2 + \xi^2(u^2 + iu)}, \\
+g &= \frac{b - d}{b + d},
+\end{aligned}
+$$
+
+it is
+
+$$
+\begin{aligned}
+B(T) &= \frac{b - d}{\xi^2}\cdot\frac{1 - e^{-dT}}{1 - g\,e^{-dT}} , \\
+A(T) &= \frac{\kappa\theta}{\xi^2}\Bigl((b - d)T \\
+&\qquad - 2\log\frac{1 - g\,e^{-dT}}{1 - g}\Bigr) .
+\end{aligned}
+$$
+
+You can check it by putting it into the equations. Books also print a form with $e^{+dT}$. It is the same function on paper, but on a computer its logarithm can jump to a wrong branch for long expiries. Use the form above.
+
+That is all a pricing method needs. Lesson 15.8 turns such a function into prices.
+
+</Maths>
+
+<Animation title="The cloud and the smile">
+
+Each dot is a future of the example. To the right: how far the price went. Upwards: how restless the share is now.
+
+<SceneBySlug slug="cloud-that-leans" />
+
+After three months, the futures that fell by more than 5% have an average volatility of 28%. Those that rose by more than 5% have 10%. All of them started at 20%. The put lives on the first group and the call on the second: 1.07 against 0.37, where a fixed volatility gives 0.71 and 0.95.
+
+</Animation>
+
+<QuantUse title="Reading five numbers from a surface">
+
+**As a way to speak about a surface.** Five numbers stand for all strikes and expiries, and each has its place.
+
+<SceneBySlug slug="five-knobs" />
+
+| Number | Where you see it |
+|---|---|
+| $v_0$ | Level of the shortest expiries |
+| $\theta$ | Level of the longest ones |
+| $\kappa$ | How soon the first becomes the second |
+| $\rho$ | Tilt, and its direction |
+| $\xi$ | Bend, and the strength of the tilt |
+
+**For options that depend on the path.** A model that fits all quoted options and has a believable way to move is used to price contracts without a quote: barriers, or an option that starts later. The quoted smiles do not settle that price alone, because models that agree on all smiles can disagree on such a contract.
+
+**For the hedge.** The correction with $\rho\,\xi$ tells a desk how much of its volatility risk already comes and goes with the share.
+
+**Against jumps.** Two models, one three-month smile:
+
+<SceneBySlug slug="twins-for-three-months" />
+
+<InYourPapers>
+
+A curve from this model can stand beside your data as a comparison. Which of its five numbers matter for a strike below the forward with days to run, and which hardly at all? Who chooses them, and when: before you look at the slopes, or after? This model has no jumps. What does its line do on logarithmic axes at *your* distances and *your* expiries, and is that the same as its limit? If two shares had different values of $\xi$, how far apart would the two lines be?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same smile, two answers">
+
+<Compare title="A quote for next week">
+
+<Without>
+
+"A client wants a one-week put 10% below on 10,000 shares and offers 100. Our random-volatility model fits the three-month smile to about 0.2 points. It says the put is worth 13. **We sell.**"
+
+</Without>
+
+<With>
+
+"A share with jumps fits the same three-month smile, and it says 458. The three-month prices cannot tell me which of the two I am dealing with. **I do not sell at 100 before I have seen one-week prices.**"
+
+</With>
+
+</Compare>
+
+<Compare title="How many shares?">
+
+<Without>
+
+"We are short 10,000 calls at the forward, with three months to run. The derivative by the share price is 0.61. **Buy 6,100 shares.** The volatility is another matter."
+
+</Without>
+
+<With>
+
+"It is not another matter. When this share rises by 1, its variance falls by 0.0042 on average, and the call loses 0.17 of its gain. With 6,100 shares we would be betting on a rise. **Buy 4,400,** and cover the rest of the variance risk with other options."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a variance that must not fall below zero">
+
+<ModelStep step="modelling">
+
+<Look at="cloud-that-leans" step={0}>
+
+We are modelling a share together with its variance, under a pricing measure. The decision: prices and hedges for options away from the forward price, where one volatility is not enough.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The variance changes at random, and it is pulled back to a usual level.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Prices never jump. Over a night or at an announcement they can, and options with days to run feel it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+There is one speed of return. Variance can have a part that calms down in days and a part that takes a year. One number $\kappa$ has to stand for both.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The five parameters stay the same. If a desk fits them each morning and gets new ones each morning, they are not what the model says they are.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+One step of length $\Delta$, with independent standard normal $Z_1$ and $Z_2$, and $v^+ = \max(v, 0)$:
+
+$$
+\begin{aligned}
+X &\leftarrow X - \tfrac12 v^+\Delta + \sqrt{v^+\Delta}\,Z_1 \\
+v &\leftarrow v + \kappa(\theta - v^+)\Delta \\
+&\quad + \xi\sqrt{v^+\Delta}\,\bigl(\rho Z_1 + \sqrt{1-\rho^2}\,Z_2\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $v_0$ | Variance today | per year | 0.04 |
+| $\theta$ | Usual variance | per year | 0.04 |
+| $\kappa$ | Speed of return | per year | 2 |
+| $\xi$ | Luck of the variance | per year | 0.6 |
+| $\rho$ | Correlation | none | −0.7 |
+| $F$ | Forward price | currency | 100 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`X \leftarrow X \htmlData{term=drift}{- \tfrac12 v^+\Delta} + \htmlData{term=move}{\sqrt{v^+\Delta}\,Z_1}`,
+    String.raw`v \leftarrow v + \htmlData{term=pull}{\kappa(\theta - v^+)\Delta}`,
+    String.raw`\quad + \xi\sqrt{v^+\Delta}\,\htmlData{term=link}{\bigl(\rho Z_1 + \sqrt{1-\rho^2}Z_2\bigr)}`,
+  ]}
+  terms={[
+    { id: 'drift', label: 'Drift that keeps the average price' },
+    { id: 'move', label: 'Move of the log price' },
+    { id: 'pull', label: 'Pull to the usual variance' },
+    { id: 'link', label: 'Luck, linked to the price' },
+  ]}
+  lines={[
+    { code: 'up = np.maximum(v, 0)' },
+    { code: 'root = np.sqrt(up * dt)' },
+    { code: 'x += -up / 2 * dt', term: 'drift' },
+    { code: 'x += root * z1', term: 'move' },
+    { code: 'v += kappa * (theta - up) * dt', term: 'pull' },
+    { code: 'z = rho * z1 \\', term: 'link' },
+    { code: '  + np.sqrt(1 - rho**2) * z2', term: 'link' },
+    { code: 'v += xi * root * z' },
+  ]}
+/>
+
+<PythonCell cell={cells.market} />
+
+The average price is 100 in both rows. The put has become half as dear again, and the call has lost more than half of its price. Now only the correlation changes:
+
+<PythonCell cell={cells.tilt} before={[cells.market]} />
+
+At $\rho = 0$ put and call cost about what they cost with a fixed 20%. The bend shows further out. **The tilt is the work of one number.**
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.market]} />
+
+- The average price and the average variance are where the formulas want them, the second for a start at 30% volatility.
+- The simulated <Term id="characteristic-function">average arrows</Term> agree with the formula of the theorem. That checks the derivation and the code at once, since neither knows about the other.
+- The one-year call comes from the site's own library. The simulation agrees within its error.
+
+Now the pitfall. A step can carry the variance below zero, where it has no root. Three repairs are common: set it to zero, mirror it, or <Term id="full-truncation">remember the debt</Term>.
+
+<PythonCell cell={cells.steps} before={[cells.market]} />
+
+With 12 steps a year the variance is below zero 22% of the time. Mirroring it makes this put 21% too dear, setting it to zero 10%. Both add variance that is not in the model. Remembering the debt is off by 3%, and by nothing you could see at 52 steps. **None of the three errors shows in the average price of the share.** You find them only with more steps or with a price that you know.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.market]} />
+
+- **For the put,** the variance of today matters most at three months, and the usual level at one year.
+- **For the call,** the correlation decides. A quarter more of it takes away half of the price at three months.
+- **The speed** matters little here because today's variance is the usual one. With $v_0$ far from $\theta$ it matters a lot.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can you read $\rho$ from a record of returns? $\rho$ is the same in the real world and in prices, so the past should help. A <strong>synthetic</strong> test: 100 shares, each with eight years of daily returns, and a true correlation of −0.7. (The records are made with the parameters above and no reward for risk.)
+
+<PythonCell cell={cells.record} before={[cells.market]} />
+
+- **With the hidden variance** the answer would be −0.70, give or take 0.04.
+- **With what you can measure,** the variance of each month from 21 daily returns, it is −0.31 on average, and a single record can say anything from −0.6 to 0.
+- Two things blur it. Twenty-one returns give a rough variance. And a month mixes what came before a fall with what came after.
+- **What it costs:** with $\rho = -0.3$ the put 10% below would be worth 0.89, with −0.7 it is 1.07. If you sell at 1.00 because of the record, you sell too cheaply.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the directions.** A negative correlation makes low strikes dear, a restless variance makes both ends dear, and the hedge needs the correction.
+
+**Doubt the numbers** if they come from a record of returns, and doubt the model for far strikes in the last days before expiry.
+
+**What I would do differently because of this:** hold the smaller number of shares, and never check a variance simulation by the average price alone.
+
+<SaveModel id="14.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.7 Stochastic volatility: Heston" file="14-7-heston" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where random volatility is not enough">
+
+<Look at="twins-for-three-months" step={1}>
+
+**The last days.** The model has no gaps. To lift a strike 10% below with a week to run, $\xi$ must be so large that the three-month smile no longer fits. A fit that is asked for both gives parameters that are wrong for both.
+
+</Look>
+
+**The slope over the expiries.** Near expiry the slope of this smile stops growing. If the gap between two fixed strikes keeps growing towards the shortest expiries, no choice of the five numbers follows it. Jumps can do that for far strikes (lesson 14.9), and a rougher variance also at the forward price (lesson 14.11).
+
+**Parameters that trade places.** A larger $\xi$ with a larger $\kappa$ gives nearly the same smile. Lesson 15.9 shows how far such pairs can wander while the prices stay the same.
+
+**Large powers of the price.** In this model $\mathbb E[S_T^p]$ can be infinite for a large $p$, although every option price is finite. Contracts that pay a power of the price, and some Fourier methods, must check this first (lesson 15.8).
+
+**Calling $\kappa$ and $\theta$ a forecast.** They belong to $\mathbb Q$. With a reward for variance risk in prices, they do not say where the variance will go.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Reading the five numbers">
+
+$v_0 = 0.0225$, $\theta = 0.04$, $\kappa = 3$, $\xi = 0.4$, $\rho = -0.5$. (a) What is the volatility today, and what is it usually? (b) Does the variance ever touch zero? (c) The share falls by 2% in one day. Where do you expect its volatility after that? (d) How much higher is the implied volatility of a strike 10% below the forward, a few days before expiry?
+
+<Hint>
+
+(c) The variance moves by $\rho\,\xi$ times the move of the log price. (d) Use the slope $\rho\,\xi/(4\sqrt{v_0})$ and $\log 0.9 = -0.105$.
+
+</Hint>
+
+<Solution>
+
+(a) 15% and 20%.
+
+(b) $2\kappa\theta = 0.24$ and $\xi^2 = 0.16$. The condition holds, so it does not.
+
+(c) $0.0225 + (-0.5)(0.4)(-0.02) = 0.0265$, a volatility of 16.3%.
+
+(d) The slope is $-0.2/0.6 = -0.333$. Times $-0.105$ that is 3.5 points. The exact difference at seven days is also 3.5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two expiries, two unknowns">
+
+(a) With $v_0 = 0.09$, $\theta = 0.04$, $\kappa = 3$, what is the average variance over one month and over one year, and what volatility is its root? (b) The exact implied volatilities at the forward, for $\xi = 0.4$ and $\rho = -0.5$, are 28.8% and 22.8%. Why are they lower than your numbers? (c) A colleague reads $v_0$ and $\theta$ off these two quotes and assumes $\kappa = 3$. What is wrong with their $\theta$ if the true $\kappa$ is 1.5?
+
+<Hint>
+
+The average variance until $T$ is $\theta + (v_0 - \theta)\dfrac{1 - e^{-\kappa T}}{\kappa T}$ (lesson 8.4).
+
+</Hint>
+
+<Solution>
+
+(a) One month: the fraction is 0.885, the variance 0.0842, the root 29.0%. One year: 0.317, 0.0558 and 23.6%.
+
+(b) Near the forward the price of an option is almost a straight line in the volatility, and the average volatility is below the root of the average variance. The tilt takes a little more away.
+
+(c) It comes out too high. With the slower return, more of today's 0.09 stays in the first year: the fraction is 0.518 and not 0.317. To explain the same average of 0.0558, $\theta$ must be 0.019 and not 0.04. **Speed and level can trade places if there are only two expiries.** You need a third one, or an opinion.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `one_step(x, v, dt, z1, z2, kappa, theta, xi, rho)`: one step of the log price and the variance, with the debt remembered.
+
+<PythonCell cell={cells.step} />
+
+<Hint>
+
+First make the positive part of $v$ and use it in all drifts and roots. The old $v$ appears once, as the place from which the variance goes on.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.step.solution} />
+
+Look at the second share of the example. Its variance is −0.01, so its price stands still, and the variance moves up by $\kappa\theta\Delta = 0.0008$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two stories for one smile">
+
+"Low strikes of an index trade at higher volatilities than high strikes. Give me two explanations, and tell me how you would find out which one is right."
+
+<Hint>
+
+One needs a gap in the price, the other does not. Where do they give different prices?
+
+</Hint>
+
+<Solution>
+
+First, volatility rises when the index falls. Then falls come with larger moves than rises, and low strikes are dearer. Heston's model says it with a negative correlation. Second, the price can jump, more often or further down than up. Merton's model says that.
+
+At three months the two can give the same smile. I would look at far strikes with a few days to run. Without jumps, their implied volatility stays near a finite value as expiry comes closer. With jumps it keeps rising. I would hold the distance fixed in percent for this comparison, and I would distrust prices that are only a few ticks high.
+
+Two honest remarks. Both can be true at the same time. And a third story needs neither: people pay more for protection than its average payoff. That is about the price of risk, and in these models it is a part of the parameters under $\mathbb Q$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The third moment">
+
+Let $M_T = \int_0^T \sqrt{v_t}\,dB_t$, the random part of the log price, and let $T$ be small. (a) Show that $\mathbb E[M_t v_t] \approx \rho\,\xi\,v_0\,t$. (b) Show with Itô's lemma that $\mathbb E[M_T^3] = 3\int_0^T \mathbb E[M_t v_t]\,dt$. (c) Find the skewness $\mathbb E[M_T^3]/\mathbb E[M_T^2]^{3/2}$. (d) For small $T$, the slope of the smile in $k$ is about the skewness divided by $6\sqrt T$. Compare with the slope of this lesson.
+
+<Hint>
+
+(a) Use the product rule for $M_t v_t$. (b) $d(M^3) = 3M^2\,dM + 3M\,(dM)^2$, and $(dM)^2 = v\,dt$.
+
+</Hint>
+
+<Solution>
+
+(a) $d(Mv) = M\,dv + v\,dM + \rho\,\xi\,v\,dt$. The part $v\,dM$ has average zero. The drift of $M\,dv$ is $\kappa(\theta - v)M\,dt$. Its average is of the size $t\,dt$ and small next to $\rho\,\xi\,v_0\,dt$. Integrate.
+
+(b) In $d(M^3) = 3M^2\,dM + 3Mv\,dt$ the first part has average zero.
+
+(c) $\mathbb E[M_T^3] \approx \frac32\rho\,\xi\,v_0T^2$ and $\mathbb E[M_T^2] \approx v_0T$. So the skewness is
+
+$$
+\frac{\frac32\,\rho\,\xi\,v_0T^2}{(v_0T)^{3/2}} = \frac32\,\rho\,\xi\,\sqrt{\frac{T}{v_0}} .
+$$
+
+(d) Divided by $6\sqrt T$ this is $\dfrac{\rho\,\xi}{4\sqrt{v_0}}$, the same slope.
+
+So the log price becomes *less* lopsided as $T$ gets small, like $\sqrt T$. The slope in $k$ stays finite only because a fixed $k$ is then many typical moves away.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Heston's model** gives the variance its own random path, pulled back to a usual level and linked to the price by $\rho$.
+- **$\xi$ bends the smile, $\rho$ tilts it.** $v_0$, $\theta$ and $\kappa$ set its level over the expiries.
+- **Near expiry the slope tends to $\rho\,\xi/(4\sqrt{v_0})$** and the smile stays finite. With jumps far strikes rise without limit. Both can fit the same three-month smile.
+- **The model is affine,** so its characteristic function is $e^{A + Bv_0}$, with two ordinary equations for $A$ and $B$.
+- **One share cannot cover two sources of chance.** The best number of shares contains a correction with $\rho\,\xi$.
+- **In a simulation, remember the debt** when the variance falls below zero, and test with more steps.
+- **A record of returns hides $\rho$,** because the variance itself is never seen.
+
+This lesson builds on 8.4 (the square-root process), 2.11 (characteristic functions) and 14.3 (reading a smile). Lesson 14.9 has the jumps, 14.11 a rougher variance, 15.8 turns the characteristic function into prices, and 15.9 fits the five numbers.
+
+<FinishLesson id="14.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

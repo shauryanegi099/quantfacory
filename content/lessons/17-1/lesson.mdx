@@ -1,0 +1,585 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Firms of one kind have failed at a rate of 0.5% a year for as long as anybody has kept records. The prices of their bonds make sense only if they fail at 2% a year. Who is wrong?
+
+</Question>
+
+<Intuition title="Only what is left can go missing">
+
+An office buys 100 mugs. Every month a tenth of them breaks or walks away. After ten months there should be none left. But a year later the kitchen still has mugs.
+
+<SceneBySlug slug="mugs-in-the-kitchen" />
+
+A tenth *of what is left* is a smaller number every month. That is the whole idea of a **hazard rate**. It does not ask "how many fail this year?". It asks "of those that are still here, how many fail now?".
+
+A borrower is like a mug in one respect: it can fail once. So chances of failing must not be added up over the years. What can be added is the hazard rate, as an area. The chance to survive is $e$ to the minus that area.
+
+</Intuition>
+
+<RealWorld title="Counting mugs">
+
+Here is the kitchen in numbers. The first line takes ten mugs a month. The second takes a tenth of what is there.
+
+| Months | 0 | 3 | 6 | 12 | 24 |
+|---|---:|---:|---:|---:|---:|
+| Ten a month | 100 | 70 | 40 | −20 | −140 |
+| A tenth of the rest | 100 | 72.9 | 53.1 | 28.2 | 8.0 |
+
+The first line agrees well for a month or two. Then it goes wrong, and in the end it owes you mugs.
+
+A loss of 10% in a month is a hazard rate of $-\log(0.9) = 10.5\%$ a month. It is a little higher than 10%, because during the month the pile shrinks already. Over the year the area under this rate is $12 \times 0.1054 = 1.264$, and $e^{-1.264} = 0.282$.
+
+Two things in this story will come back. Nobody can say *which* mug goes next, only how fast they go. And the count says what happens. It does not say what an insurer would ask to replace them. That is another number.
+
+</RealWorld>
+
+<Maths title="A rate, an area, and a price">
+
+Let $\tau$, read "tau", be the time at which a borrower <Term id="default">defaults</Term>: it fails to pay what was agreed. Suppose $\tau > 0$ is random with a density $f$, and that $G(t) = \mathbb P(\tau > t)$ is above zero for every $t$ we look at. $G$ is the <Term id="survival-curve">survival curve</Term>.
+
+<Statement kind="Definition" name="Hazard rate">
+
+$$
+\begin{aligned}
+\lambda(t) &= \lim_{h \to 0}\frac{\mathbb P(\tau \le t+h \mid \tau > t)}{h} \\
+&= \frac{f(t)}{G(t)}
+\end{aligned}
+$$
+
+wherever $f$ is continuous.
+
+</Statement>
+
+$\lambda(t)$ is a chance *per year*, so it may be larger than 1. The <Term id="hazard-rate">hazard rate</Term> of a firm that is about to fail within days is far above 1.
+
+<Statement kind="Theorem" name="Survival is an area">
+
+If $f$ is continuous except at a finite number of points, then
+
+$$
+G(t) = \exp\Bigl(-\int_0^t \lambda(u)\,du\Bigr).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The survivors shrink by the density.** $G'(t) = -f(t) = -\lambda(t)\,G(t)$.
+
+<Why>
+
+$G(t) = 1 - \mathbb P(\tau \le t)$, and the slope of a distribution function is the density, wherever that is continuous. The second equality is the definition of $\lambda$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $G$.** $\dfrac{d}{dt}\log G(t) = \dfrac{G'(t)}{G(t)} = -\lambda(t)$.
+
+<Why>
+
+$G(t) > 0$, so the logarithm exists. This is the chain rule.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up from 0 to $t$.** $\log G(t) - \log G(0) = -\int_0^t\lambda(u)\,du$. Raise $e$ to both sides.
+
+<Why>
+
+$G(0) = 1$, because $\tau > 0$. $G$ has no jumps, so its logarithm is the integral of its slope, also across the points where the density jumps.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a constant rate this is $G(t) = e^{-\lambda t}$, the exponential waiting time of lesson 2.6. It has no memory: surviving ten years does not make the firm safer. With a rate that changes, age and news can matter.
+
+**A rate is not a probability.** With a constant $\lambda$, the chance to fail within one year is $p = 1 - e^{-\lambda}$.
+
+| Hazard rate a year | 0.5% | 2% | 10% | 30% |
+|---|---:|---:|---:|---:|
+| Fails within 1 year | 0.499% | 1.98% | 9.52% | 25.9% |
+| Fails within 10 years | 4.9% | 18.1% | 63.2% | 95.0% |
+
+Below a few percent the two can be mixed up without harm for one year. Over ten years they cannot.
+
+### Two recipes for a default time
+
+<Statement kind="Theorem" name="Area and thinning">
+
+Let $\lambda(t) \ge 0$ be a function of time that is bounded by a number $\bar\lambda > 0$ and continuous except at a finite number of points.
+
+1. **Area.** Let $E$ be exponential with mean 1. The first time at which $\int_0^t\lambda(u)\,du$ reaches $E$ has the hazard rate $\lambda(t)$.
+2. **Thinning.** Let shocks arrive as a <Term id="poisson-process">Poisson process</Term> with rate $\bar\lambda$. A shock at time $t$ is deadly with probability $\lambda(t)/\bar\lambda$, independently of everything else. The time of the first deadly shock has the hazard rate $\lambda(t)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Area.** The area has not reached $E$ by time $t$ if $E > \int_0^t\lambda$. That has the probability $e^{-\int_0^t\lambda}$.
+
+<Why>
+
+The area never falls, so "not yet reached at $t$" and "$E$ is larger than the area at $t$" are the same event. And $\mathbb P(E > x) = e^{-x}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Thinning: one shock.** A shock that falls somewhere between 0 and $t$ is deadly with probability $q = \frac1t\int_0^t\frac{\lambda(u)}{\bar\lambda}\,du$.
+
+<Why>
+
+Given their number, the times of the shocks are independent uniform draws from this stretch (lesson 4.4). So average the chance to be deadly over all times.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All shocks.** The number of deadly shocks up to $t$ is Poisson with mean $q\,\bar\lambda t = \int_0^t\lambda$. So there is none with probability $e^{-\int_0^t\lambda}$.
+
+<Why>
+
+The number of shocks is Poisson with mean $\bar\lambda t$, and each one is kept with the same probability $q$, independently. A thinned Poisson count is a Poisson count (lesson 4.4).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the area stays finite for ever, some firms never default. Then $\tau = \infty$ for them, and the recipes still hold for every $t$.
+
+### What a bond that can fail is worth
+
+After a default the lender still gets something: the <Term id="recovery-rate">recovery rate</Term> $R$ is the share of the claim that comes back, and $1 - R$ is the <Term id="loss-given-default">loss given default</Term>.
+
+<Statement kind="Theorem" name="A bond that can default">
+
+A bond promises 1 at time $T$. If the firm has defaulted by then, it pays $R$ at $T$, with a known $R$ between 0 and 1. Suppose that under the pricing probabilities $\mathbb Q$ the default time is independent of interest rates. Let $D(T)$ be today's price of a sure 1 at $T$, and $G_Q$ the survival curve under $\mathbb Q$. Then
+
+$$
+V = D(T)\bigl[G_Q(T) + R\bigl(1 - G_Q(T)\bigr)\bigr].
+$$
+
+</Statement>
+
+The price is a discounted average payoff under $\mathbb Q$ (lesson 11.3), the payoff is 1 or $R$, and the independence lets us take the discount factor out of the average.
+
+The <Term id="credit-spread">credit spread</Term> $s$ is the extra yield of this bond: $V = D(T)\,e^{-sT}$. So
+
+$$
+s = -\frac1T\log\bigl[\,G_Q(T) + R\,(1 - G_Q(T))\bigr].
+$$
+
+For a constant hazard rate $\lambda_Q$ and a small $\lambda_Q T$ this is close to
+
+$$
+s \approx \lambda_Q\,(1-R).
+$$
+
+In words: **the spread is how often times how much.** Take $\lambda_Q = 2\%$, $R = 40\%$ and five years. The survival probability is 90.48%, the bracket is 0.9429, and the spread is 1.176%. The short rule says 1.200%. The error is about $\frac12 R(1-R)\lambda_Q^2T$, from the next term of the Taylor series. At a hazard rate of 30% the rule says 18% and the truth is 12.6%.
+
+### Two default probabilities
+
+We wrote $\mathbb Q$ for a reason.
+
+<Statement kind="Definition" name="Two questions, two numbers">
+
+- $\lambda_P$ is the hazard rate under the real-world probabilities $\mathbb P$. It says **how often** such firms fail.
+- $\lambda_Q$ is the hazard rate under the pricing probabilities $\mathbb Q$. It says **what it costs** to be protected against the failure.
+
+</Statement>
+
+**They are not the same number, and neither is a wrong version of the other.** The second is the <Term id="default-probability-in-prices">default probability in prices</Term>. To see why it is usually larger, take a world with two kinds of years. Nine out of ten are good, and 0.1% of the firms fail. One in ten is bad, and 4.1% fail. On average that is $0.9 \times 0.1 + 0.1 \times 4.1 = 0.5\%$.
+
+In a bad year people lose their jobs and other investments fall. Suppose one unit of money is then worth three times as much to them as in a good year. Prices weigh the years accordingly. A bad year counts with
+
+$$
+\frac{0.1 \times 3}{0.1 \times 3 + 0.9 \times 1} = 25\%,
+$$
+
+and not with 10%. The default rate in prices is $0.75 \times 0.1 + 0.25 \times 4.1 = 1.1\%$. That is more than twice the true rate, although everybody in this world knows the true rate exactly.
+
+</Maths>
+
+<Animation title="Shocks, and the first one that is deadly">
+
+The thinning recipe as a picture. Every firm meets shocks at the same rate. Only some of them are deadly.
+
+<SceneBySlug slug="first-deadly-shock" />
+
+This is how many models of default are built: the failure comes as a surprise, and the model fixes only how fast surprises arrive. Nothing inside the firm is described. Lesson 17.3 does it the other way round and looks at what the firm owns and owes.
+
+</Animation>
+
+<QuantUse title="How large is the gap?">
+
+A thousand bonds of 1 each pay a spread of 1.2% a year. The recovery rate is 40%. Good and bad years are those from above.
+
+<SceneBySlug slug="spread-and-losses" />
+
+Spread and loss differ by a factor of four in this made-up example. Is that far from reality? In a paper for the [Bank for International Settlements of 2005](https://www.bis.org/publications/working-paper-190-pricing-unexpected-credit-losses), Jeffery Amato and Eli Remolona write that the spread on Baa-rated bonds "has been about four times the expected loss".
+
+Why so much? Our story with bad years explains part of it. To get from 0.5% to 2% with that story alone, a bad year would have to count with 47.5%, and money would have to be worth about eight times as much in it. Other reasons are put forward: taxes, bonds that are hard to sell, and the point that the two authors argue for. Losses come in few large pieces, and nobody holds enough bonds to spread them away. How much each reason explains is not settled. **So a default probability read from a spread holds everything that investors want to be paid for, and not only defaults.**
+
+Who uses which number?
+
+- **A lending desk that sets aside a reserve** asks how much it will lose. It needs $\lambda_P$, from records.
+- **A trading desk that prices or hedges** asks what protection costs today. It needs $\lambda_Q$, from prices.
+- **An investor** compares the two. The difference is what the market pays for bearing the risk.
+
+<InYourPapers>
+
+An option far below the forward price is also a bet on something rare. If you read a rate of rare events out of such prices, which of the two kinds of rate is it? What data would you need to learn the other one? And which of the two does your question ask for?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The right number for the wrong question">
+
+A car maker buys from 1,000 small suppliers. It wants to know how many of them will fail in the next five years, and how many spare suppliers to keep. Their bonds have a spread of 1.2%.
+
+<Compare title="How many spare suppliers?">
+
+<Without>
+
+"The market knows best. A spread of 1.2% with 40% recovered means 2% a year, so $1 - e^{-0.1} = 9.5\%$ within five years. We sign contracts with 95 spare suppliers."
+
+</Without>
+
+<With>
+
+"That 2% belongs to $\mathbb Q$. It contains a payment for risk. Records say 0.5% a year, so we expect 25 failures in five years. But in one bad year alone it can be 41. We sign with 45 and look again after each year."
+
+</With>
+
+</Compare>
+
+A bank is asked to guarantee a loan of 10 million for five years. If the firm fails, the bank pays the 60% that are lost, at the end of the five years. A sure payment in five years is worth 86.07% today.
+
+<Compare title="A fee of 250,000 today">
+
+<Without>
+
+"Records say 0.5% a year. The average loss is $10\text{m} \times 0.6 \times 2.47\% = 148{,}000$. A fee of 250,000 leaves 100,000 for us. We sign."
+
+</Without>
+
+<With>
+
+"The same protection costs $10\text{m} \times 0.6 \times 9.52\% \times 0.8607 = 491{,}000$ in the market. We would be giving away half of its price, and we would carry the bad years. We ask for 491,000 or decline."
+
+</With>
+
+</Compare>
+
+The first decision needs what happens. The second needs what it costs. Taking the wrong one is expensive in both directions.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what does this loan have to pay?">
+
+<ModelStep step="modelling">
+
+<Look at="first-deadly-shock" />
+
+We are modelling the time at which one firm defaults. The decision is which spread to ask for a loan of five years, and how much of it is for expected losses.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The hazard rate is a known function of time. In truth it changes with news about the firm.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Default is independent of interest rates. In a recession firms fail more often and rates tend to fall.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The recovery rate is known in advance. After a default it can be anything from almost nothing to almost everything.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+G(t) &= e^{-\Lambda(t)}, \quad \Lambda(t) = \int_0^t\lambda(u)\,du \\
+V &= e^{-rT}\bigl[G(T) + R\,(1 - G(T))\bigr] \\
+s &= -\tfrac1T\log V - r
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\lambda(u)$ | Hazard rate, constant within a year | per year | 1% rising to 3% |
+| $\Lambda(t)$ | Area under it | none | 0.10 after 5 years |
+| $R$ | Recovery rate | none | 0.40 |
+| $r$ | Interest rate for sure payments | per year | 3% |
+| $s$ | Credit spread | per year | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`G(t) = e^{-\htmlData{term=area}{\Lambda(t)}}`,
+    String.raw`V = \htmlData{term=disc}{e^{-rT}}\bigl[\htmlData{term=alive}{G(T)} + \htmlData{term=rec}{R\,(1 - G(T))}\bigr]`,
+  ]}
+  terms={[
+    { id: 'area', label: 'Area under the hazard rate' },
+    { id: 'disc', label: 'Discount factor' },
+    { id: 'alive', label: 'Paid in full' },
+    { id: 'rec', label: 'Paid in part' },
+  ]}
+  lines={[
+    { code: 'area = inside @ hazard', term: 'area' },
+    { code: 'alive = np.exp(-area)' },
+    { code: 'D = np.exp(-r * T)', term: 'disc' },
+    { code: 'V = D * (alive', term: 'alive' },
+    { code: '         + R * (1 - alive))', term: 'rec' },
+  ]}
+/>
+
+`inside` holds how much time has been spent in each year. `np.subtract.outer(t, starts)` is a table with every date less every start of a year, and `np.clip` cuts it off at 0 and at one year.
+
+<PythonCell cell={cells.curve} />
+
+The average loss under $\mathbb P$ would be covered by 0.30%. The price asks for 1.18%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Simulate default times with both recipes and count the survivors.
+
+<PythonCell cell={cells.check} before={[cells.curve]} />
+
+Both recipes agree with the curve within the error of the simulation. The second one never computes an area. It only asks of each shock whether it is deadly.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.curve]} />
+
+The hazard rate and the recovery rate matter most. The number of years hardly matters, as long as the hazard rate is constant and small. The table shows where the short rule fails: it is good at 2% and useless at 30%.
+
+There is a warning in the first two charts. A spread of 1.2% fits a hazard rate of 2% with a recovery of 40%. It also fits 3% with 60%. **One spread cannot tell you both.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Records are never complete. Firms join late and leave early, for good reasons. How do you count then? Count failures, and divide by the time at risk. One firm watched for one year is a <Term id="firm-year">firm-year</Term>. The data here are <strong>synthetic</strong>, so we know the truth.
+
+<PythonCell cell={cells.fit} before={[cells.curve, cells.check]} />
+
+- Failures per firm-year give 2.14%, close to the true average of 2.07%. Failures per firm give 9%, and that number has no meaning without the time.
+- **The constant rate does not describe the years.** It expects 4 failures in year 5, and there are 19. The misfit of 76 is far beyond what chance would give.
+- The range of ± 0.62 points is computed as if failures were independent. With bad years they are not, and one or two bad years decide the whole estimate. The honest range is wider.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the arithmetic** between hazard rates, survival and spreads. It is exact.
+
+**Do not trust a hazard rate from prices as a forecast**, and do not trust the narrow error of a rate from records that contain only one bad year or none.
+
+**What I would do differently because of this:** write $\mathbb P$ or $\mathbb Q$ beside every default probability, and the recovery rate beside every hazard rate that comes from a spread.
+
+<SaveModel id="17.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="17.1 Default probability and hazard rates" file="17-1-hazard-rates" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where one hazard rate is not enough">
+
+**Firms fail together.** The model treats one firm. If you use it for many and draw their times independently, bad years disappear. Lesson 17.4 puts them back.
+
+**A mixture looks as if firms grew safer.** Take a group in which half the firms have a hazard rate of 1% and the others 9%, for ever. At first the group fails at 5% a year, after ten years at 3.5%. No firm has become safer. The weak ones are gone. Problem 5 works this out.
+
+<Look at="spread-and-losses" step={2}>
+
+**Recovery and default move together.** In a bad year more firms fail, and what they leave behind has to be sold when nobody wants to buy. The product of an average hazard rate and an average loss is then too low.
+
+</Look>
+
+**The failure that everybody saw coming.** Sometimes there is a date: a large loan must be paid back in March. Then a lump of probability sits on that day. $G$ has a jump there, and no hazard rate can describe it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="17.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three years, three rates">
+
+A firm has a hazard rate of 1% in the first year, 3% in the second and 8% in the third. What is the chance that it is alive after three years? And if it is alive after two, what is the chance that it fails in the third?
+
+<Hint>
+
+Add the areas. For the second question only the third year counts.
+
+</Hint>
+
+<Solution>
+
+The area is $0.01 + 0.03 + 0.08 = 0.12$, so $e^{-0.12} = 88.7\%$ survive.
+
+Given that it is alive after two years, it fails in the third with $1 - e^{-0.08} = 7.69\%$. The first two years do not matter any more.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One spread, two stories">
+
+A bond has a spread of 1.8%. What hazard rate do prices contain if 20% is recovered, and what if 60% is? What would you need to decide between the two?
+
+<Hint>
+
+Turn the short rule round.
+
+</Hint>
+
+<Solution>
+
+$0.018/0.8 = 2.25\%$ and $0.018/0.4 = 4.5\%$. Twice the hazard rate, and the same spread.
+
+A second bond of the same firm would help if you know what *it* recovers. Both have the same $\tau$. So the second spread gives $\lambda_Q$, and the first one then gives its own $R$. If neither recovery is known, two spreads give only the ratio of the two losses. One spread alone can never separate the hazard rate from the recovery.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `hazard_from_records(watched, failed)`. It gives back the hazard rate and its standard error. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+For a constant rate $\lambda$, a firm that failed after $t$ years contributes $\lambda e^{-\lambda t}$ to the likelihood (lesson 3.2), and one that was still alive contributes $e^{-\lambda t}$. Multiply all of them and find the best $\lambda$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With $d$ failures and the total time $T_{\text{all}} = \sum_i t_i$, the likelihood is $\lambda^d e^{-\lambda T_{\text{all}}}$. Its logarithm has the slope $d/\lambda - T_{\text{all}}$, which is zero at $\hat\lambda = d/T_{\text{all}}$. The second derivative is $-d/\lambda^2$, and that gives the error $\hat\lambda/\sqrt d$. It is an approximation for many failures. With two of them, as in the example, take it as a rough guide.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The firm that lives fifty years">
+
+"The hazard rate is 2% a year, so the firm fails after 50 years on average. The bond runs for five years. Why should I worry?"
+
+<Hint>
+
+What is the chance to fail within five years? And how long does the typical firm live, if that is not the average?
+
+</Hint>
+
+<Solution>
+
+The average of an exponential time is indeed $1/0.02 = 50$ years. But failures are not planned for year 50. They are spread over all years, and in this model the first year is as dangerous as any other. Within five years 9.5% are gone. Half of the firms are gone after $\log 2/0.02 = 34.7$ years. A few that live very long pull the average up.
+
+A strong answer adds two questions. Is the 2% from prices or from records? If it is from prices, the 9.5% is no forecast. And what does the bond pay after a default? The loss is the product of both.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Do the survivors get safer?">
+
+Half of a large group of firms has the constant hazard rate $a = 1\%$, the other half $b = 9\%$. You cannot see which is which. Find the hazard rate of the group as a function of time, show that it falls, and compute it at the start and after ten years. What share of the survivors is weak after ten years?
+
+<Hint>
+
+The survival curve of the group is the average of the two curves. Use $\lambda = -G'/G$. For the slope, look at the result as an average of $a$ and $b$ with weights that change.
+
+</Hint>
+
+<Solution>
+
+$G(t) = \frac12e^{-at} + \frac12e^{-bt}$, so
+
+$$
+\lambda(t) = \frac{ae^{-at} + be^{-bt}}{e^{-at} + e^{-bt}} = a + (b-a)w(t),
+$$
+
+where $w(t) = \dfrac{e^{-bt}}{e^{-at}+e^{-bt}} = \dfrac{1}{1 + e^{(b-a)t}}$ is the share of weak firms among the survivors.
+
+$b > a$, so $w$ falls with time, and so does $\lambda$. At the start $w = \frac12$ and $\lambda = 5\%$. After ten years $w = 1/(1 + e^{0.8}) = 31\%$ and $\lambda = 3.48\%$.
+
+No firm has changed. **The survivors look safer because the weak ones have left.** For a lender this is good news all the same: a firm you know nothing about is really less likely to be weak if it has lived for ten years. For somebody who claims that age makes firms healthier, it is a warning.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="17.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Hazard rate:** the chance per year to fail now, among those still alive.
+- **Survival:** $e$ to the minus area under the hazard rate. Yearly chances must not be added.
+- **Spread:** about hazard rate times loss given default, for small $\lambda T$.
+- **Two numbers:** records say how often firms fail, prices say what protection costs. The second is usually larger.
+- **Counting:** failures per firm-year, and an error that is too small if bad years exist.
+
+This lesson builds on 4.4 (the Poisson process) and 9.2 (discounting). Next, 17.2 reads a whole hazard curve out of quoted insurance fees. Lesson 17.3 explains a default from inside the firm, 17.4 lets many firms fail together, and 17.5 asks what happens if your partner in a contract fails.
+
+<FinishLesson id="17.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,641 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two funds have shown a correlation of 0 on every ordinary day for forty years. Can they still have their worst days together? And would any report have told you?
+
+</Question>
+
+<Intuition title="Rare on its own, common in pairs">
+
+There are two reasons to own two of something. You want more of it, or you want one to be there when the other one fails. A second key, a second engine, a second fund. The second reason only works if the two do not fail for the *same* reason.
+
+<SceneBySlug slug="nothing-in-common" />
+
+Correlation is an average over all days. A hundred terrible days among ten thousand hardly move it. So the question "do they move together?" has at least two answers: one for ordinary days and one for the worst days.
+
+This lesson takes the link between two quantities out of its box and looks at it alone. Then you can choose it on purpose, and ask of every choice: what does it say about the corner?
+
+</Intuition>
+
+<RealWorld title="A village with two bridges">
+
+A village lies on an island in a river. Each of its two bridges is closed on 1 day out of 100. The mayor says: "If one is closed, we take the other one."
+
+Think of 10,000 days, about 27 years. Each bridge is closed on 100 of them. How often is the village cut off?
+
+| What closes the bridges | Both closed, in 10,000 days | If A is closed, is B closed? |
+|---|---:|---:|
+| Repairs, at unrelated times | 1 | 1% |
+| Repairs, and the town never repairs both at once | 0 | 0% |
+| Mostly the same flood | 60 | 60% |
+
+One sentence is true in all three rows: each bridge is closed on 1 day out of 100. The mayor knows this number for each bridge and thinks that is all there is to know. In the last row the village is cut off more than twice a year.
+
+**What each one does alone does not tell you what they do together.** The missing piece is a table of its own, and it has a name.
+
+</RealWorld>
+
+<Maths title="The link without the quantities">
+
+Lesson 2.15 showed: if $X$ has a continuous <Term id="distribution-function">distribution function</Term> $F_X$, then $U = F_X(X)$ is spread evenly between 0 and 1. $U$ is the *rank* of $X$. A value of 0.01 means "among the lowest 1%", whatever is measured.
+
+<Statement kind="Definition" name="Copula">
+
+A <Term id="copula">copula</Term> $C$ is the joint distribution function of two quantities $U$ and $V$ that are each spread evenly between 0 and 1:
+
+$$
+C(u, v) = \mathbb P(U \le u,\; V \le v).
+$$
+
+</Statement>
+
+So $C(0.01, 0.01)$ is the chance that both bridges are closed. It is 0.0001 in the first row of the table, 0 in the second and 0.006 in the last.
+
+<Statement kind="Theorem" name="Sklar's theorem">
+
+Let $F$ be a joint distribution function of $X$ and $Y$, with single distribution functions $F_X$ and $F_Y$. Then there is a copula $C$ such that for all $x$ and $y$
+
+$$
+F(x, y) = C\bigl(F_X(x),\, F_Y(y)\bigr).
+$$
+
+If $F_X$ and $F_Y$ are both continuous, there is only one such $C$. The other way round, any copula $C$ and any two distribution functions $F_X$, $F_Y$ give a joint distribution function in this way.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Find the link, for continuous distributions.** Take $U = F_X(X)$ and $V = F_Y(Y)$, and let $C$ be their joint distribution function. Then
+
+$$
+\begin{aligned}
+F(x,y) &= \mathbb P(X \le x,\, Y \le y) \\
+&= \mathbb P\bigl(U \le F_X(x),\, V \le F_Y(y)\bigr) \\
+&= C\bigl(F_X(x), F_Y(y)\bigr).
+\end{aligned}
+$$
+
+<Why>
+
+$X \le x$ and $U \le F_X(x)$ are the same event, except for cases of chance 0 on flat parts of $F_X$. And $U$, $V$ are spread evenly (lesson 2.15), so $C$ is a copula.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**There is only one.** Every point $(u,v)$ strictly inside the square is $(F_X(x), F_Y(y))$ for some $x$ and $y$. So $C(u,v) = F(x,y)$ is fixed there, and on the edges too.
+
+<Why>
+
+A continuous distribution function runs from 0 to 1 without leaving out a value. If it jumps, some values of $u$ are never reached, and there $F$ does not fix $C$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The other way round.** Draw $(U,V)$ from $C$ and put $X = F_X^{-1}(U)$, $Y = F_Y^{-1}(V)$.
+
+<Why>
+
+This is the <Term id="inverse-transform">inverse transform</Term> of lesson 2.3, once for each quantity. It works for every distribution function, also with jumps. It gives each one the distribution you want, and the link comes from $C$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+We proved the theorem for continuous distributions. With jumps a copula still exists, but it is not unique. "This loan fails or not" is such a case: the data can never show the whole link.
+
+**Ranks do not care about units.** Replace $X$ by a strictly rising function of it, such as a log return by a price. No rank changes, so the copula is the same. The <Term id="correlation">correlation</Term> does change in general. Only a rising straight line is sure to leave it as it is.
+
+### Two links to know
+
+- The <Term id="gaussian-copula">Gaussian copula</Term>, here also called the normal link, is the copula of a joint normal with correlation $\rho$ (lesson 2.9).
+- The <Term id="t-copula">Student t copula</Term> is the copula of $Z_1/\sqrt{W}$ and $Z_2/\sqrt{W}$. Here $(Z_1, Z_2)$ is the same joint normal, and $W$ is an independent chi-square divided by its <Term id="degrees-of-freedom">degrees of freedom</Term> $\nu$. **Both are divided by the same $W$.** When $W$ is small, the day is wild for both.
+
+The number $\rho$ belongs to the link. It can be found from the order of the values alone. <Term id="kendall-tau">Kendall's tau</Term> $\tau$ compares all pairs of days: the share of pairs in which both quantities move the same way, less the share in which they move in opposite ways. For the two links above, $\rho = \sin(\pi\tau/2)$. We use this without proof. For other families of copulas the formula is another one.
+
+### Into the corner
+
+How likely is a terrible day for B when A has one? For the worst share $q$ of days this is $C(q,q)/q$.
+
+<Statement kind="Definition" name="Tail dependence">
+
+If the limit exists, the (lower) <Term id="tail-dependence">tail dependence</Term> of a copula is
+
+$$
+\begin{aligned}
+\lambda &= \lim_{q \to 0} \mathbb P(V \le q \mid U \le q) \\
+&= \lim_{q \to 0} \frac{C(q,q)}{q}.
+\end{aligned}
+$$
+
+</Statement>
+
+<Statement kind="Theorem" name="Two links, two corners">
+
+Let $-1 < \rho < 1$. The Gaussian copula has $\lambda = 0$. The Student t copula with $\nu > 0$ degrees of freedom has
+
+$$
+\lambda = 2\,t_{\nu+1}\!\left(-\sqrt{\frac{(\nu+1)(1-\rho)}{1+\rho}}\right) > 0,
+$$
+
+where $t_{\nu+1}$ is the distribution function of a <Term id="student-t">Student t</Term> with $\nu + 1$ degrees of freedom. The same values hold for the best days of both.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**From a share to a slope.** Both $C(q,q)$ and $q$ go to 0. So $\lambda$ is the limit of the slope of $C(q,q)$, if that limit exists:
+
+$$
+\frac{d}{dq}C(q,q) = 2\,\mathbb P(V \le q \mid U = q).
+$$
+
+<Why>
+
+This is l'Hôpital's rule. When $q$ grows a little, a point can enter the corner box through A's edge or through B's edge. Both links treat A and B alike, so the two chances are equal.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Normal link.** Let $x$ be the $q$-<Term id="quantile">quantile</Term>. Given $X = x$, $Y$ is normal with mean $\rho x$ and variance $1 - \rho^2$. So
+
+$$
+\begin{aligned}
+\mathbb P(Y \le x \mid X = x) &= \Phi\!\left(\frac{x - \rho x}{\sqrt{1-\rho^2}}\right) \\
+&= \Phi\!\left(x\sqrt{\frac{1-\rho}{1+\rho}}\right).
+\end{aligned}
+$$
+
+As $q \to 0$, $x \to -\infty$, and this goes to 0.
+
+<Why>
+
+The first line is the <Term id="conditional-distribution">conditional distribution</Term> of lesson 2.9. Take $\rho = 0.5$. If A is at −10, B is expected at −5 with a spread below 1. To be at −10 as well, B would have to miss by several spreads. The farther out, the more.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Student t link.** Given $X = x$, $Y$ is again centred at $\rho x$, but its spread grows with $x$:
+
+$$
+Y = \rho x + \sqrt{\frac{\nu + x^2}{\nu + 1}}\sqrt{1-\rho^2}\;T,
+$$
+
+where $T$ is a Student t with $\nu+1$ degrees of freedom.
+
+<Why>
+
+This is a known property of the joint Student t, used here without proof. Its meaning is clear: an extreme $x$ tells you that $W$ is small today. So B is wild too.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the limit.** $Y \le x$ means
+
+$$
+\begin{aligned}
+T &\le \frac{x\,(1-\rho)}{\sqrt{1-\rho^2}}\sqrt{\frac{\nu+1}{\nu+x^2}} \\
+&\longrightarrow\; -\sqrt{\frac{(\nu+1)(1-\rho)}{1+\rho}}.
+\end{aligned}
+$$
+
+<Why>
+
+For $x \to -\infty$, $x/\sqrt{\nu + x^2} \to -1$. The distance and the spread grow at the same speed, so the chance does not vanish. Twice this chance is $\lambda$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $\rho = 0.5$ and $\nu = 4$ the root is 1.291, and $\lambda = 2 \times 0.1266 = 0.253$. **For $\rho = 0$ it is still 0.076.** Correlation 0 does not mean "no link". For $\nu \to \infty$ the Student t link becomes the normal one, and $\lambda$ goes to 0.
+
+</Maths>
+
+<Animation title="Two ways of looking at a link">
+
+First, how to see a copula at all. Take two bells, and replace every value by its rank.
+
+<SceneBySlug slug="squeeze-the-bells-flat" />
+
+The correlation of the cloud depends on the two single distributions and on the link. The square depends on the link only. That is why one can be changed without the other.
+
+Now go into the lower left corner of the square and keep going. The scale is in powers of ten, so that days of 1 in 1,000 do not disappear in a pixel.
+
+<SceneBySlug slug="into-the-corner" />
+
+Set the correlation of the normal link to 0.9 in Explore. The line starts much higher, and it still falls. No correlation below 1 can keep it up.
+
+</Animation>
+
+<QuantUse title="A guarantee, a limit and a safe slice">
+
+**A lender** gives a loan to firm A, and firm B guarantees it. Money is lost only if both fail, and then we assume that all of it is gone. Each fails within the year with a chance of 1%. With a correlation of 0.5 the chance of both is
+
+| Link | Both fail | Expected loss on 10 million |
+|---|---:|---:|
+| None | 0.0100% | 1,000 |
+| Normal | 0.1294% | 12,939 |
+| Student t, $\nu = 4$ | 0.2877% | 28,768 |
+
+The step from the first to the second row is what people argue about: which correlation? The step from the second to the third is even larger in money, and it is easily made without a word, by the choice of a formula.
+
+**A risk desk** adds up losses of many positions. With a normal link it counts on some positions being fine on the worst day. If the link has tail dependence, that help is weakest on exactly those days.
+
+### Safe slices of loans, before 2008
+
+Much went wrong before the crisis of 2008. Here is one small part of it, with made-up numbers. A bank puts 100 loans in a pool and sells it in slices. Losses hit the lowest slice first. The *safe slice* loses money only if more than 20 loans fail. Each loan fails with a chance of 5%. How safe is it?
+
+| Link between the loans | Safe slice is hit |
+|---|---:|
+| None | 0.000002% |
+| Normal, correlation 0.1 | 0.60% |
+| Normal, correlation 0.3 | 4.4% |
+| Student t, correlation 0.1, $\nu = 4$ | 5.4% |
+
+The market's standard way to price such slices was a Gaussian copula with **one** correlation for all pairs. As mathematics it is correct. The way it was used had these weak points.
+
+1. **No tail dependence.** The safe slice is a bet on the far corner, and this link says that the corner is nearly empty.
+2. **One number for everything.** The same correlation for all pairs, in good times and bad. It cannot say: "They are unrelated while house prices rise, and linked when they fall."
+3. **The answer hangs on that one number.** From 0.1 to 0.3, the risk grows seven times. A few calm years are not enough to measure it that well.
+4. **The single chances were inputs.** If the 5% itself is too low, it is too low for all loans at the same moment. That is a common shock too, and the model has no place for it.
+
+Sklar's theorem did not fail. It says that every joint distribution has a link. It does not say which one is yours. Lesson 17.4 works through such slices.
+
+<InYourPapers>
+
+Do your two indices have their wild days together? If you compare one with the other, or put both into one test, do ten expiries of each count as twenty separate observations? Which picture would show how strongly their worst days go together, and how many such days would stand behind it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The same reports, another decision">
+
+A made-up investor holds two funds and has borrowed money to do so. One terrible day in one fund can be carried. Both on the same day would be the end. Each fund has a terrible day on 1 of 100 days, and their correlation over many years is 0.07.
+
+<Compare title="How much to borrow">
+
+<Without>
+
+"The correlation is practically 0. Both on one day: 1 in 10,000, once in 40 years. We can live with that. We borrow the full amount."
+
+</Without>
+
+<With>
+
+"The number 0.07 is also what we would see if every terrible day hit both. Then it happens 2.5 times a year. We look at the 25 worst days of each fund and compare the dates. Nine of them are the same. We borrow nothing until we know why."
+
+</With>
+
+</Compare>
+
+The bank from above asks for a fee of 20,000 for the risk in the guaranteed loan.
+
+<Compare title="Is 20,000 enough?">
+
+<Without>
+
+"Both firms have a correlation of 0.5, and the standard formula gives an expected loss of 12,939. The fee is more than enough. We lend."
+
+</Without>
+
+<With>
+
+"The standard formula uses a normal link. The two firms sell to the same customers, so one shock can hit both. With a Student t link the expected loss is 28,768. The fee does not cover it. We ask for more, or for a guarantee from another industry."
+
+</With>
+
+</Compare>
+
+In both cases the usual numbers, volatility and correlation, were known and correct. They could not decide the question, because the question was about the corner.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what is the guarantee worth?">
+
+<ModelStep step="modelling">
+
+<Look at="into-the-corner" step={1} />
+
+We are modelling the chance that two firms fail in the same year. The decision is which fee to ask for a loan that is lost only then.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Each firm fails with a chance of exactly 1%.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The link has the form we chose, also far out, where we have seen nothing.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The link is the same in good years and in bad ones.
+
+</Assumption>
+
+A fourth one is hidden in the wording: a firm "fails" when an invisible quantity, its strength, falls into its worst 1%. The copula links the two strengths.
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+C(p,p) &= \int_0^p 2\,\mathbb P(V \le u \mid U = u)\,du \\
+\lambda &= 2\,t_{\nu+1}\Bigl(-\sqrt{\tfrac{(\nu+1)(1-\rho)}{1+\rho}}\Bigr) \\
+\text{fee} &\ge N\,C(p,p)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $p$ | Chance that one firm fails | per year | 1% |
+| $\rho$ | Correlation of the link | none | 0.5 |
+| $\nu$ | Degrees of freedom | none | 4 |
+| $C(p,p)$ | Chance that both fail | per year | the answer |
+| $N$ | Size of the loan | currency | 10 million |
+
+The first line is step one of the derivation, read backwards: add up the slope of $C(q,q)$ from 0 to $p$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\mathbb P(V \le u \mid U = u) = \htmlData{term=cond}{t_{\nu+1}\!\left(\frac{x - \rho x}{\text{spread}}\right)}`,
+    String.raw`\text{spread} = \htmlData{term=spread}{\sqrt{\tfrac{\nu + x^2}{\nu+1}(1-\rho^2)}}`,
+    String.raw`C(q,q) = \htmlData{term=add}{\int_0^q 2\,\mathbb P(V \le u \mid U = u)\,du}`,
+  ]}
+  terms={[
+    { id: 'cond', label: 'B is that bad, if A is at the edge' },
+    { id: 'spread', label: 'Spread, larger on wild days' },
+    { id: 'add', label: 'Add up from 0 to q' },
+  ]}
+  lines={[
+    { code: 'x = stats.t.ppf(u, nu)' },
+    { code: 'spread = np.sqrt((nu + x**2) / (nu + 1)', term: 'spread' },
+    { code: '                 * (1 - rho**2))', term: 'spread' },
+    { code: 'given = stats.t.cdf((x - rho * x) / spread, nu + 1)', term: 'cond' },
+    { code: 'both = quad(lambda u: 2 * given_t(u), 0, q)[0]', term: 'add' },
+  ]}
+/>
+
+`stats.t.ppf` is the quantile, and `quad` computes an integral. `lambda u: …` is a small function without a name.
+
+<PythonCell cell={cells.loan} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The second route uses no integral and no conditional chance. It draws two million years for both links and counts.
+
+<PythonCell cell={cells.check} before={[cells.loan]} />
+
+Each firm alone fails in 1% of the years, for both links. That is the point of a copula: the single chances are the same, and only "both" changes.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.loan]} />
+
+**The rarer the failure, the more the choice of the link matters.** For days of 1 in 10 the two links nearly agree, with 32% and 38%. For 1 in 10,000 the Student t link gives eleven times as much. So counting on ordinary days says little about the corner, and that is where nearly all data come from.
+
+In the plot, look at the left side. With few degrees of freedom, tail dependence is visibly above 0 even for negative correlations.
+
+Now a hundred loans instead of two. This cell gives the table of the safe slice.
+
+<PythonCell cell={cells.pool} before={[cells.loan]} />
+
+Given the common part, the loans fail independently. That is the trick that makes a hundred linked loans easy: draw the common part, then use a binomial.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can six years of data tell the links apart? The returns are <strong>synthetic</strong>, so we know the truth: a Student t link with $\rho = 0.5$ and $\nu = 4$.
+
+<PythonCell cell={cells.fit} before={[cells.loan]} />
+
+- The ranks alone give back the correlation of the link, 0.49, although the two shares have different distributions. The heavy tails of B do not disturb it.
+- The best number of degrees of freedom is 4, and the range of values that fit is short: 4 to 5. (The 1.92 is the rule of lesson 3.2 for a 95% range. It is only a rough guide here, because ranks and a correlation from the same data went into it.) The normal link is 51 log points worse, so it is ruled out.
+- The corner itself says little. A had 15 days in its worst 1%, and B joined on 4 of them. A normal link would give 1.9 on average, the Student t link 4.3. With a normal link, 4 or more happens in 12% of all histories.
+
+So the decision came from the shape of the whole cloud, and it holds only if the truth is one of the links on the list. **Nobody has measured the corner. We have measured the middle and trusted a formula to go on from there.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction.** If one shock can hit both, the chance of a double failure can be far above what a normal link says.
+
+**Do not trust the number** 0.2877% to two digits. Another link that fits the data equally well can give another one.
+
+**What I would do differently because of this:** I would write down the reasons for which both could fail at once, before I choose a correlation. And I would price a double failure with at least two links and ask whether the decision survives both.
+
+<SaveModel id="3.13" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.13 Copulas and tail dependence" file="3-13-copulas" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What a link cannot tell you">
+
+**The link changes with time.** Two shares can be nearly unrelated in calm years and move as one in a crisis. A single copula for all years is then an average of two worlds, and it describes neither.
+
+**Values that are not continuous.** Counts, ratings and "failed or not" have ties. The copula is no longer unique, and ranks depend on how ties are broken.
+
+**Falling together is not rising together.** Both links here treat the best and the worst days alike. If your data fall together but do not rise together, you need a link without that symmetry.
+
+<Look at="into-the-corner" step={2}>
+
+**One wildness for all.** With fifty shares, a Student t copula says that one number makes all fifty wild on the same days, equally. Two shares of one industry and two from different ones then differ only in $\rho$.
+
+</Look>
+
+**A copula is not a cause.** It describes that both fail, and not why. If the reason changes, such as a new common supplier, old data say nothing about it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.13" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two servers">
+
+Each of two servers is down 2% of the time. What is the smallest and what is the largest possible share of time in which both are down? What is it without any link? And what is it if B is down in 30% of the time in which A is down?
+
+<Hint>
+
+Both down is part of "A is down". Can it be larger than that? Can it be empty?
+
+</Hint>
+
+<Solution>
+
+The smallest is 0: they are never down together. The largest is 2%: whenever one is down, so is the other. Without a link it is $0.02 \times 0.02 = 0.04\%$. With 30% it is $0.02 \times 0.30 = 0.6\%$, fifteen times as much.
+
+The single numbers leave the whole range from 0 to 2% open.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. From log returns to prices">
+
+Two log returns have a normal link and a correlation of 0.6. You turn each into a price with $S = 100\,e^{X}$. Which of these stay the same: (a) the copula, (b) the correlation, (c) Kendall's tau, (d) the chance that both are in their worst 1%?
+
+<Hint>
+
+Which of the four use only the order of the days?
+
+</Hint>
+
+<Solution>
+
+The exponential is strictly rising, so no day changes its rank. (a), (c) and (d) depend on ranks only and stay the same. (b) changes, because it uses the distances between the values, and the exponential stretches large values more than small ones.
+
+So "the correlation is 0.6" is unclear until you say of what. "The normal link has $\rho = 0.6$" is clear.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `tail_dependence(rho, nu)` for the Student t copula. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`stats.t.cdf(x, df)` is the distribution function of a Student t. How many degrees of freedom does the theorem ask for? And which sign has its argument?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+At a correlation of 0.9 the result is 0.63, and at 0 it is 0.076.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Same bells, same correlation">
+
+"Two returns are each exactly normal, and their correlation is 0.5. I compute the risk of the sum with the formula $\sigma^2 = \sigma_1^2 + \sigma_2^2 + 2\rho\sigma_1\sigma_2$ and take the 1% <Term id="quantile">quantile</Term> of a normal. What have I assumed?"
+
+<Hint>
+
+One part of this holds always. Which one, and where does the extra assumption come in?
+
+</Hint>
+
+<Solution>
+
+The variance of the sum is right. The formula of lesson 2.8 holds for any link, as long as the variances exist.
+
+The quantile is the problem. It needs the sum to be normal, and two normal returns have a normal sum if their *link* is normal too. With another link of the same correlation the sum has the same variance and in general another shape, often with a worse 1% day.
+
+A strong answer adds how to check it. Turn both histories into ranks, draw the square, and look at the corners. Or compute the 1% day of the sum directly from its own history, which needs no link at all. That is often the better way for two positions with a long history.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. One shock for two">
+
+Firm A is hit by a shock of its own at a rate of 0.03 a year, and B as well, at the same rate. A third shock hits both at a rate of 0.02 a year. The three are independent, and the waiting time for each is exponential. A firm fails at its first shock. Let $X$ and $Y$ be the times of failure. Find $\mathbb P(Y \le s \mid X \le s)$ for the first year, and its limit as $s \to 0$. What does the limit mean?
+
+<Hint>
+
+It is easier to compute the chance that both are still alive at time $s$. For that, no shock at all may have come. Then use $\mathbb P(\text{both failed}) = 1 - \mathbb P(X > s) - \mathbb P(Y > s) + \mathbb P(X>s, Y>s)$.
+
+</Hint>
+
+<Solution>
+
+Write $a = 0.03$ and $c = 0.02$. A is alive at $s$ if neither its own nor the common shock has come: $\mathbb P(X > s) = e^{-(a+c)s}$, and the same for B. Both are alive if none of the three has come: $e^{-(2a+c)s}$. So
+
+$$
+\frac{\mathbb P(\text{both})}{\mathbb P(X \le s)} = \frac{1 - 2e^{-(a+c)s} + e^{-(2a+c)s}}{1 - e^{-(a+c)s}}.
+$$
+
+For $s = 1$ this is $0.02066/0.04877 = 42.4\%$.
+
+For small $s$, $e^{-x} \approx 1 - x$. The top becomes $2(a+c)s - (2a+c)s = cs$, and the bottom $(a+c)s$. The limit is
+
+$$
+\lambda = \frac{c}{a+c} = \frac{0.02}{0.05} = 40\%.
+$$
+
+$X \le s$ for small $s$ is the event "A fails unusually early", so this is a tail dependence. Its value is the share of A's shocks that also hit B. It is the flood of the two bridges, and a link that you can explain: ask which part of the reasons is common.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.13" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A copula is the link alone:** the joint distribution of ranks. Sklar's theorem splits every joint distribution into single distributions and a link, in one way only if the single ones are continuous.
+- **Correlation is one average** over all days. It does not see the corner, and 0 does not mean "no link".
+- **Tail dependence** is the chance that B is terrible given that A is, for ever rarer days.
+- **Normal link:** 0 for every $|\rho| < 1$. **Student t link:** above 0, even at $\rho = 0$, because one wildness hits both.
+- **Data show the middle.** What happens in the corner comes mostly from the formula you chose.
+- **Ask for the common reason** before you choose a number.
+
+This lesson builds on 2.9 (the joint normal) and 2.15 (ranks and the inverse transform). Lesson 17.4 uses it for pools of loans, and 18.9 measures the risk of many positions.
+
+<FinishLesson id="3.13" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

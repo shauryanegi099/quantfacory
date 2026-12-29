@@ -1,0 +1,686 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You own the right to sell a share at 100. The share stands at 90, and the right ends in five minutes. Should you use it now, or wait for the end? The answer depends on two numbers that are printed on no option contract: what the bank pays, and what the share pays.
+
+</Question>
+
+<Intuition title="Nobody tells the cable where to leave the hill">
+
+Lay a cable over a hill, tie both ends to the ground, and pull. In the middle it lies on the hill. Towards the ends it hangs free, as a straight line. Somewhere it changes from one to the other. Where?
+
+<SceneBySlug slug="cable-over-a-hill" />
+
+The point is not given. It is part of the answer, and the cable finds it. Three things are true all along the cable:
+
+- it is never below the hill,
+- where it is free it is straight, and nowhere does it bend upwards,
+- at each place one of the two happens: it touches, or it is straight.
+
+An American option is such a cable. The payoff is the hill, because the owner can always take it. The value lies on it in some places and is free in others. Where it is free, the pricing equation of lesson 11.2 holds. The point where it leaves the payoff is the price at which the owner should act. Such a line is called a **free boundary**.
+
+</Intuition>
+
+<RealWorld title="The same point, by hand">
+
+The hill is $h(x) = 9 - 0.01x^2$ metres high at $x$ metres from the top. The cable ends on the ground at $x = 50$. If it leaves the hill at $a$, it falls from the height $h(a)$ to 0 over $50 - a$ metres. Compare its slope with the slope of the hill:
+
+| Leaves at $a$ | Height | Slope of the cable | Slope of the hill | What happens |
+|---:|---:|---:|---:|---|
+| 4 m | 8.84 | −0.192 | −0.08 | it would cut through the hill |
+| **10 m** | **8.00** | **−0.200** | **−0.20** | it fits |
+| 20 m | 5.00 | −0.167 | −0.40 | a corner, and it jumps off |
+
+With equal slopes, $\frac{9 - 0.01a^2}{50 - a} = 0.02a$. That is $0.01a^2 - a + 9 = 0$, with the solution $a = 10$ on the hill.
+
+Now translate:
+
+| Cable | American put |
+|---|---|
+| Not below the hill | Worth at least what it pays now |
+| Straight where it is free | The pricing equation holds while you wait |
+| Bends down where it lies on the hill | Waiting costs something where you should act |
+| Leaves without a corner | Smooth fit |
+
+</RealWorld>
+
+<Maths title="Two inequalities, and one of them is always an equality">
+
+The share follows the model of lesson 11.1 and pays dividends at the steady rate $q \ge 0$. Under $\mathbb Q$ it grows at $r - q$ (lesson 11.6). The rate $r > 0$ and the volatility $\sigma > 0$ are constant. The option pays $g(S)$ when it is used, for a put $g(S) = \max(K - S, 0)$. Collect the pricing equation in one symbol:
+
+$$
+\begin{aligned}
+\mathcal L V = V_t &+ \tfrac12\sigma^2S^2V_{SS} \\
+&+ (r-q)\,S\,V_S - rV .
+\end{aligned}
+$$
+
+This is the gain of a hedged owner per year, on average under $\mathbb Q$, after interest. For a European option it is zero everywhere.
+
+### The conditions
+
+<Statement kind="Theorem" name="The American option as a problem with an obstacle">
+
+Let $V(S,t)$ be continuous and bounded for $0 \le t \le T$, with a slope $V_S$ that is continuous and bounded for $t < T$. Let $V_t$ and $V_{SS}$ be continuous too, except on a smooth line $S = b(t)$, where they may jump. If for all $S > 0$ and $t < T$, in the last two lines off the line $S = b(t)$,
+
+$$
+\begin{aligned}
+V - g &\ge 0 \\
+-\mathcal L V &\ge 0 \\
+(V - g)\cdot\mathcal L V &= 0
+\end{aligned}
+$$
+
+and $V(S,T) = g(S)$, then $V$ is the value of the American put:
+
+$$
+V(S,0) = \max_\tau\ \mathbb E^{\mathbb Q}\bigl[e^{-r\tau}g(S_\tau)\bigr],
+$$
+
+over all stopping times $\tau \le T$. The first moment with $V = g$ is a best one.
+
+</Statement>
+
+Three conditions, none of which mentions the line. This form is called <Term id="linear-complementarity">linear complementarity</Term>. Read them in turn: the owner may take the payoff at any time. Waiting never brings a gain on average. And at each point either waiting is fair, or the value is the payoff.
+
+<Derivation>
+
+<Step>
+
+**Follow the discounted value along a path.**
+
+$$
+\begin{aligned}
+d\bigl(e^{-rt}V(S_t,t)\bigr) = {}& e^{-rt}\,\mathcal L V\,dt \\
+&+ e^{-rt}\sigma S_t V_S\,dB_t
+\end{aligned}
+$$
+
+<Why>
+
+This is Itô's lemma (lesson 7.5) with the growth $r-q$. Its usual form needs a continuous $V_{SS}$. It also holds if $V_{SS}$ jumps across a smooth line while $V_S$ does not. We take this on trust. With a corner in $V$ it would be false, and an extra term would appear.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**No rule beats $V$.** For every stopping time $\tau \le T$
+
+$$
+\begin{aligned}
+\mathbb E^{\mathbb Q}\bigl[e^{-r\tau}g(S_\tau)\bigr] &\le \mathbb E^{\mathbb Q}\bigl[e^{-r\tau}V(S_\tau,\tau)\bigr] \\
+&\le V(S,0) .
+\end{aligned}
+$$
+
+<Why>
+
+First $g \le V$. Then $\mathcal L V \le 0$, so the drift can only take away. The random part is a martingale with average zero, because $V_S$ is bounded and $S_t$ has a finite average square.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One rule reaches it.** Stop when $V = g$ for the first time. Then both $\le$ are equalities.
+
+<Why>
+
+Before that moment $V > g$, so by the third condition $\mathcal L V = 0$. At that moment $V = g$. It comes at $T$ at the latest.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the argument of lesson 10.5 in continuous time. It also shows that there is only one such $V$: two solutions would both be equal to the same maximum.
+
+### Where waiting costs something
+
+Where the owner acts, $V = K - S$. Put this into $\mathcal L$. The terms are $V_t = 0$, $V_{SS} = 0$ and $V_S = -1$, so
+
+$$
+\begin{aligned}
+-\mathcal L(K - S) &= (r - q)S + r(K - S) \\
+&= rK - qS .
+\end{aligned}
+$$
+
+**Whoever waits loses the interest on the strike and keeps the dividends of the share.** The second condition says that this must not be negative. So nobody acts where $qS > rK$, however far the put is in the money.
+
+<Statement kind="Theorem" name="Where the line ends">
+
+For a put with $r > 0$, the exercise boundary just before expiry tends to
+
+$$
+b(T-) = \min\Bigl(K,\ \frac{rK}{q}\Bigr),
+$$
+
+and to $K$ if $q = 0$. For a call with $q > 0$ the owner acts *above* the line, and it ends at $\max(K,\ rK/q)$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**It cannot end higher.** Below the line $V = K - S > 0$ and $-\mathcal L V = rK - qS \ge 0$. So $b \le K$ and $b \le rK/q$ at all times.
+
+</Step>
+
+<Step>
+
+**It cannot end lower.** Take a price $S$ below both $K$ and $rK/q$, and suppose that it were best to wait there up to the very end. Then $\mathcal L V = 0$, and at the end
+
+$$
+V_t = rK - qS > 0 .
+$$
+
+<Why>
+
+Near the end, and away from the strike, the value and its slopes in $S$ tend to those of $K - S$. We use this without a proof. Everything in $\mathcal L V$ except $V_t$ is then $-(rK - qS)$, and the sum must be zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**That is a contradiction.** The value a short time $u$ before the end would be about $K - S - (rK - qS)\,u$. This is less than $K - S$, but the value is never less than the payoff.
+
+</Step>
+
+</Derivation>
+
+Now the opening question has an answer. With $r = 5\%$ and no dividends, act. With dividends of 8% the line ends at $5/0.08 = 62.5$. At 90 the share pays 7.2 a year and the bank 5, so you wait.
+
+For a call without dividends the same calculation gives $-\mathcal L(S - K) = -rK < 0$ everywhere. Waiting is a gain at every price, and the line does not exist. That is the theorem of lesson 10.5.
+
+### Why there is no corner
+
+<Statement kind="Theorem" name="Smooth fit">
+
+At the line of the put, for $t < T$, $V_S(b(t), t) = -1$.
+
+</Statement>
+
+Lesson 8.9 found this for a put without a last day, by choosing the best level. Here is why it must be so at any line. Suppose the value leaves the payoff with a slope $m \ne -1$.
+
+- **If $m < -1$,** the value falls below the payoff just above the line. That is forbidden.
+- **If $m > -1$,** there is a corner that points down, like the cable on its peg. Stand on the corner and wait for a short time $u$. A rise of the share by $x$ now brings $(m+1)\,x$ more than the payoff line does, a fall brings nothing extra. Moves have the size $\sigma b\sqrt u$, so the gain is of the order $\sqrt u$. The interest lost is of the order $u$. For small $u$ the root is far larger, and waiting is better. Then this was not the place to act.
+
+Only $m = -1$ is left. This is an argument about sizes. A full proof needs more care with the regularity of $V$. The Python check measures the slope.
+
+### What the right to act is worth
+
+Integrate the first step of the proof from 0 to $T$ and take the average. Above the line $\mathcal L V = 0$, below it $-\mathcal L V = rK - qS$. The end value $V(S_T,T) = g(S_T)$ is the European payoff. What remains is the <Term id="early-exercise-premium">early exercise premium</Term>:
+
+$$
+\begin{aligned}
+&P^{\text{am}} - P^{\text{eu}} \\
+&\quad = \mathbb E^{\mathbb Q}\int_0^T e^{-ru}(rK - qS_u) \\
+&\qquad\qquad \cdot \mathbf 1\{S_u < b(u)\}\,du .
+\end{aligned}
+$$
+
+In words: **an American put is a European put plus the interest on the strike, less dividends, for all the time that the share spends below the line.** For our put with $r = 5\%$, $\sigma = 20\%$, one year and no dividends, that is $6.090 - 5.574 = 0.517$.
+
+### When dividends come on fixed days
+
+Shares do not pay every second. They pay an amount $D$ on a known day, and at that moment the price falls by $D$ (lesson 11.6).
+
+<Statement kind="Theorem" name="When a call is used early">
+
+Let the share pay one dividend $D$ at the time $t_1$ and nothing else before $T$, and let $r \ge 0$ be constant. Then an American call needs to be considered for early use only **in the last moment before $t_1$**. If
+
+$$
+D \le K\bigl(1 - e^{-r(T - t_1)}\bigr),
+$$
+
+using it early is never better than keeping it.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Before the last moment: wait.** Using the call at $t < t_1$ pays $S_t - K$. Keeping it until just before $t_1$ and paying the strike then is worth $S_t - Ke^{-r(t_1 - t)}$ today, which is at least as much.
+
+<Why>
+
+There is no dividend between $t$ and $t_1$. So the share itself is worth $S_t$ today, whether you receive it now or just before $t_1$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**In the last moment: compare.** Using it brings $S - K$. Keeping it leaves a call on a share at $S - D$, which is worth at least $S - D - Ke^{-r(T-t_1)}$. That is $S - K$ or more if $D \le K(1 - e^{-r(T-t_1)})$.
+
+<Why>
+
+The lower limit is the one of lesson 10.5, for the time after the dividend.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**After the dividend: wait for the end.** The share pays nothing more, and lesson 10.5 applies.
+
+</Step>
+
+</Derivation>
+
+So compare the dividend with the interest on the strike for the rest of the time. If the dividend is larger, there is a price above which the call is used. With a quarter of a year to go and $K = 100$, the interest is 1.24. For $D = 1.2$ the call is never used early. For $D = 5$ it is used from 104.14 on. With several dividends, compare each one with the interest until the next.
+
+</Maths>
+
+<Animation title="Backward from the last minute">
+
+<SceneBySlug slug="one-of-two-is-zero" />
+
+Follow the two curves on the right. The orange one is $-\mathcal L V$, the blue one is $V - g$. They are never above zero at the same place, and the line stands where they change over. The computer was not told where that is. At each step back in time it took the larger of payoff and waiting, and the line came out.
+
+Look at the shape near the line. The blue curve starts flat, like a square. That is the smooth fit. The orange one ends with a step: at the line, waiting still costs $rK - qb$ a year. The owner accepts this price of waiting as long as the share may still turn.
+
+</Animation>
+
+<QuantUse title="Interest by the day">
+
+A trading desk needs three things from this theory: a price, a rule for its own options, and an idea of what its clients do.
+
+<SceneBySlug slug="interest-below-the-line" />
+
+**The price.** The European put is quick to price. The premium on top is an average of lost interest. It is 0.52 here, 9% of the European price. For short options, low rates or high dividends it can be close to nothing.
+
+**The rule.** The owner acts when the share touches the line, and not when the put is "deep enough".
+
+**The clients.** Suppose the share has fallen to 70, below the line, and the owners of 10,000 puts do nothing for a month. The share pays no dividends. The desk that sold them holds the hedge of a put that is used at once: short one share and 100 in the bank for each. It earns interest on 1,000,000, about 4,170 in that month. Owners who should act and do not pay the seller.
+
+One more detail matters to whoever hedges. At the line the slope is continuous, but the bend is not. Below it the <Term id="gamma">gamma</Term> is zero. Just above it is $2(rK - qb)/(\sigma^2b^2)$, here 0.038, twice the gamma of a one-year put at the money.
+
+<InYourPapers>
+
+The formulas in your plans are for options that are used only at expiry. Where does the contract say so, and does it say the same for the whole time that your data cover? If a paper that you read works with options that can be used early, what does it do with the premium before it draws a smile? And which statement about calls and puts with the same strike turns from an equation into an inequality?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Money left on the table, twice">
+
+<Compare title="Ten thousand calls on the evening before a dividend">
+
+<Without>
+
+"The share is at 110 and pays 5 tomorrow. Our calls have the strike 100 and three more months. A call is never used early, lesson 10.5 proved it. **We keep them.**" If nothing else moves, the share opens at 105 tomorrow, and the calls are worth 7.92 each.
+
+</Without>
+
+<With>
+
+"That theorem was for a share without dividends. The dividend of 5 is more than the interest of 1.24, and 110 is above 104.14. **We use the calls tonight** and get 10 each. That is 20,771 more for the 10,000 calls."
+
+</With>
+
+</Compare>
+
+<Compare title="A price for a client">
+
+<Without>
+
+"The client wants 100,000 one-year puts that can be used at any time. The formula gives 5.57. We sell at 5.80 and **earn 22,650.**"
+
+</Without>
+
+<With>
+
+"The formula is for puts that are used at the end. The right to act early adds 0.52. These puts cost 6.09, and **we do not sell at 5.80.** We would lose 29,040 to a client who follows the line."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the line and its price">
+
+<ModelStep step="modelling">
+
+<Look at="one-of-two-is-zero" step={1}>
+
+We are modelling the right to sell at 100 on any day of one year, for a share that pays dividends. Two decisions depend on it: the price of the option, and the share price at which it is used.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+Dividends flow evenly through the year. They come on a few days. The fit shows what that does to the line.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Interest rate and volatility stay the same for a year.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The owner can act at any moment and gets the strike at once. If there is one deadline a day, little changes for a one-year option.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+On a grid of prices $S_j = Ku^j$ with steps of $\Delta t$ in time,
+
+$$
+\begin{aligned}
+W_j &= e^{-r\Delta t}\bigl(p\,V_{j+1} + (1-p)\,V_{j-1}\bigr) \\
+V_j &= \max(W_j,\ K - S_j) \\
+b &= \max\{S_j : K - S_j \ge W_j\}
+\end{aligned}
+$$
+
+with $p = \dfrac{e^{(r-q)\Delta t} - 1/u}{u - 1/u}$ and $u = e^{\sigma\sqrt{\Delta t}}$.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $W_j$ | Value of waiting one step | currency | computed |
+| $b$ | Exercise line | currency | computed |
+| $q$ | Dividend yield | per year | 0 to 0.08 |
+| $r$, $\sigma$ | Rate, volatility | per year, per root of a year | 0.05, 0.20 |
+| $K$, $T$ | Strike, time | currency, years | 100, 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`W_j = \htmlData{term=mean}{e^{-r\Delta t}\bigl(p\,V_{j+1} + (1-p)\,V_{j-1}\bigr)}`,
+    String.raw`b = \htmlData{term=line}{\max\{S_j : \htmlData{term=act}{K - S_j \ge W_j}\}}`,
+    String.raw`V_j = \htmlData{term=choice}{\max(W_j,\ K - S_j)}`,
+  ]}
+  terms={[
+    { id: 'mean', label: 'Value of waiting' },
+    { id: 'act', label: 'Where acting is better' },
+    { id: 'line', label: 'The line' },
+    { id: 'choice', label: 'The better of the two' },
+  ]}
+  lines={[
+    { code: 'V = np.exp(-r * dt) * (p * wide[2:] + (1 - p) * wide[:-2])', term: 'mean' },
+    { code: 'use = K - S >= V', term: 'act' },
+    { code: 'line[k] = S[use].max()', term: 'line' },
+    { code: 'V = np.maximum(V, K - S)', term: 'choice' },
+  ]}
+/>
+
+<PythonCell cell={cells.line} />
+
+The last two columns belong together. One step before the end, the line stands at the strike or at $rK/q$, whichever is lower, up to the distance between two nodes. A dividend of 8% leaves almost nothing of the premium.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.line]} />
+
+- The price agrees with the reference 6.0904 up to 0.0008.
+- **The two sides.** The second table uses nothing but the values. Below the line waiting costs 5.000 a year, which is $rK$. Above it the cost is zero up to 0.01, and the value is above the payoff. At no price do both columns stand above zero.
+- The slope just above the line is −0.989. It is measured a little above the line, where the bend has already begun.
+- **The lost interest.** On 20,000 paths the share is below the line for 26.8 of 250 days. European price and lost interest add up to 6.090, with an uncertainty of 0.012. This is a second way to the price that never folds anything back, except to find the line.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.line]} />
+
+- **Interest and time make the premium.** From 2% to 8% interest it grows from 0.18 to 0.86, and from a quarter of a year to two years from 0.11 to 1.12.
+- **Dividends take it away.** They pay the owner for waiting.
+- **The volatility hardly touches the premium, but it moves the line a lot,** from 92.7 at 10% to 58.5 at 40%. If you use the wrong volatility, the price of the right to act is still about right, and you act at the wrong price.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share with two years of history. It pays 1.00 every 63 trading days. The volatility is measured from its returns, with the dividends put back in. Then the put is priced twice: with a steady yield, and with four dividends on known dates.
+
+<PythonCell cell={cells.fit} before={[cells.line]} />
+
+- **The measured volatility is 19.5%, give or take 1.2 points.** Through it alone the price is uncertain by about 0.47. The true price 7.541 lies inside the range of the second model, and just outside that of the first.
+- **The two models differ by 0.29,** with the same volatility and the same total of dividends. This difference does not get smaller with a longer history.
+- **What the steady yield cannot show is in the picture.** The true line exists in only 28% of the year. In the weeks before a dividend the owner never acts, at any price: the interest on 100 until the payment is less than the dividend. The windows open right after a payment.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the picture of two regions,** and the rule for what waiting costs. Both follow from the contract and from interest and dividends, and hardly from the volatility.
+
+**Do not trust a steady yield for the day on which to act.** For the price it is a fair approximation, for the decision it can be wrong for months.
+
+**What I would do differently because of this:** before I ask how far an option is in the money, I would write down two numbers, the interest on the strike and the next dividend.
+
+<SaveModel id="13.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.5 American options: early exercise and the free boundary" file="13-5-american-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the line moves or vanishes">
+
+**Interest at zero or below.** With $r = 0$ and $q \ge 0$ waiting never costs a put owner anything, and the line is gone. With negative rates the roles change: a call without dividends can then be worth using early, because paying the strike sooner saves money. The condition $r \ge 0$ in the theorem for calls is not decoration.
+
+**The share cannot be borrowed cheaply.** The value above assumes that anybody can sell the share short for free and hedge. If borrowing costs a fee, that fee works like a dividend for whoever holds the share. The line moves.
+
+<Look at="cable-over-a-hill" step={1}>
+
+**The volatility changes with the level.** With a smile there is no single $\sigma$. The three conditions stay as they are, with $\sigma(S,t)$ inside $\mathcal L$. But the line need not rise steadily any more.
+
+</Look>
+
+**You need more than one share.** With several shares the boundary is a surface, and a grid soon becomes too large. Lesson 15.5 finds the rule from simulated paths. For one share, lessons 15.6 and 15.7 solve the problem of this lesson on a grid.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. What does waiting cost?">
+
+A share pays 4% a year in dividends, the bank pays 3%. You own puts with strike 200 that can be used at any time. (a) Where does the exercise line end? (b) Ten minutes before the end the share is at 170. Do you act? (c) The share is at 100, and it is clear that the puts will be used. What does it cost to wait for one week with 1,000 puts? (d) Where does the line of a call with the same strike end?
+
+<Hint>
+
+Waiting costs $rK - qS$ per year for one put.
+
+</Hint>
+
+<Solution>
+
+(a) $\min(200,\ 0.03 \times 200/0.04) = 150$.
+
+(b) No. At 170 the dividends are 6.8 a year and the interest on the strike is 6. Waiting is worth a little.
+
+(c) $6 - 4 = 2$ a year for each put. One week and 1,000 puts: $2 \times 1{,}000 \times 7/365 = 38$.
+
+(d) $\max(200, 150) = 200$. Just before the end every call in the money is used, since the dividends of a share above 200 are at least 8 and the interest is 6.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How large can the premium be?">
+
+A put has the strike $K$ and the time $T$ to expiry, and the share pays no dividends. (a) Show from the formula for the premium that it lies between 0 and $K(1 - e^{-rT})$. (b) How large is this limit for $K = 100$, $r = 5\%$ and one year? (c) For which share prices does the premium come close to it?
+
+<Hint>
+
+Replace the indicator $\mathbf 1\{S_u < b(u)\}$ by 0 and by 1. Then the integral has no random part.
+
+</Hint>
+
+<Solution>
+
+(a) With $q = 0$ the integrand is $e^{-ru}rK$ times the indicator, which is 0 or 1. So the premium is at least 0 and at most $\int_0^T rK e^{-ru}\,du = K(1 - e^{-rT})$.
+
+(b) $100\,(1 - e^{-0.05}) = 4.88$.
+
+(c) For very low share prices. The share then stays below the line for nearly the whole year. Directly: the American put pays $K - S$ now, and the European one is worth nearly $Ke^{-rT} - S$. The difference is the interest on the strike for the whole time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `use_from(prices, K, D, call_after)`. You own an American call in the last minute before the share pays $D$. Give back the lowest share price in the list at which using the call brings more than keeping it, or `None` if there is no such price.
+
+<PythonCell cell={cells.first} />
+
+<Hint>
+
+If you keep the call, at which price does the share stand a minute later? Compare this value with what you get now.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.first.solution} />
+
+For a dividend of 5 the first price in the list is 104.5, for 3 it is 108. For 1.2 it is `None`, because the interest on the strike for the last quarter is 1.24. The frequent mistake is to ask for `call_after(S)`. The holder of the call does not get the dividend, and the share falls by it.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. An option on a future">
+
+Under $\mathbb Q$ a future has no drift, so an option on it is priced like an option on a share with $q = r$ (lesson 11.6). (a) What does waiting cost for a call in the money, and for a put in the money? (b) Where do the two lines end? (c) A future stands at 140. A call on it with strike 100 has three more months and can be used at any time, $r = 5\%$. Using it pays 40. If it can only be used at the end, it is worth about $40\,e^{-0.05/4}$. What do you do, and why was this different for a call on a share?
+
+<Hint>
+
+Repeat the calculation of $-\mathcal L(K-S)$ with $q = r$, and do the same for $S - K$.
+
+</Hint>
+
+<Solution>
+
+(a) For the put $-\mathcal L(K - F) = rK - rF = r(K - F)$. For the call $r(F - K)$. In both cases it is the interest on what the option pays now.
+
+(b) Both end at the strike: $\min(K, K)$ and $\max(K, K)$.
+
+(c) $40\,e^{-0.0125} = 39.50$. If you use the option you get 40 now, and the interest on it. So deep in the money you use it. A call on a share is different because using it means *paying* the strike and holding a share. With a future you pay nothing for the position, and only the gain moves to your account.
+
+So calls and puts on futures are both used early. Calls on a share without dividends are not.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. When do you use a call early?">
+
+"Under which circumstances would you exercise an American call before expiry?"
+
+<Hint>
+
+Name the case in which you never do, then the one reason to do it, then the test.
+
+</Hint>
+
+<Solution>
+
+Without dividends, and with an interest rate that is not negative, never. If I need money or fear a fall, I sell the call, because it is worth more than its payoff.
+
+The reason to use it early is a dividend. The holder of a call does not receive it. So the only moments to consider are the last ones before the share trades without the dividend.
+
+The test compares two numbers. Using the call brings $S - K$. Keeping it leaves a call on a share that is lower by $D$. A quick first check: if the dividend is smaller than the interest on the strike until the next dividend or the expiry, keep it. If it is larger, a call deep in the money is used, one near the money usually not.
+
+Negative rates or a costly loan of the share add further reasons. A strong answer also says what the seller should do: on that evening, count on being asked to deliver.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A corner is worth money">
+
+An owner of a put with strike 100 acts at 90. A model says that just above 90 the value has the slope $-0.6$. The rate is 5%, the volatility 20%, and there are no dividends. (a) The owner stands at 90 and decides to wait for one more trading day (252 in a year). What does this bring on average, compared with acting now? Take the move of the day as normal with the standard deviation $\sigma S\sqrt u$. (b) What does it cost? (c) What happens to the ratio of the two for shorter and shorter waiting times? (d) At the true line there is no corner. Show that the bend just above the line is $2(rK - qb)/(\sigma^2b^2)$, and compute it for $b = 80.9$.
+
+<Hint>
+
+(a) For a normal move with average zero and standard deviation $s$, the average of the positive part is $s\,\varphi(0) = 0.4\,s$. (d) Use $\mathcal L V = 0$ above the line. What are $V$, $V_S$ and $V_t$ at the line?
+
+</Hint>
+
+<Solution>
+
+(a) If the share rises by $x$, the option is worth $10 - 0.6x$ and not $10 - x$. That is $0.4x$ more than what acting pays at the new price. If the share falls, it is worth its payoff. The payoff itself changes on average only by the interest that (b) counts. The standard deviation is $0.2 \times 90/\sqrt{252} = 1.134$, so waiting brings about $0.4 \times 0.4 \times 1.134 = 0.18$.
+
+(b) One day of interest on 100: $5/252 = 0.02$. Waiting brings nine times as much.
+
+(c) The gain is proportional to $\sqrt u$ and the cost to $u$. So the ratio grows like $1/\sqrt u$. With a corner it is always better to wait a little longer. Hence no best rule can have one.
+
+(d) At the line $V = K - b$ and $V_S = -1$. Along the line $V(b(t),t) = K - b(t)$. Differentiate in $t$: $V_S\,b' + V_t = -b'$, so $V_t = 0$. Now $\mathcal L V = 0$ just above the line says
+
+$$
+\begin{aligned}
+\tfrac12\sigma^2b^2\,V_{SS} &= r(K-b) + (r-q)\,b \\
+&= rK - qb .
+\end{aligned}
+$$
+
+For $b = 80.9$ and $q = 0$: $V_{SS} = 10/(0.04 \times 80.9^2) = 0.038$. Below the line the bend is zero, so it jumps.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Three conditions, no line:** $V \ge g$, $-\mathcal LV \ge 0$, and at every point one of them holds with equality. The line comes out.
+- **Waiting costs a put owner $rK - qS$ a year:** interest on the strike, less dividends.
+- **The line of a put ends at $\min(K, rK/q)$,** that of a call at $\max(K, rK/q)$.
+- **No corner at the line.** With one, waiting would bring $\sqrt u$ and cost only $u$.
+- **American put = European put + interest lost below the line.**
+- **A call on a share is used early only just before a dividend,** and only if the dividend is larger than the interest on the strike.
+- **The volatility moves the line,** and hardly the premium.
+
+This lesson builds on 10.5 (the choice on a tree), 11.2 (the pricing equation) and 8.9 (stopping in general). Lesson 15.5 finds the rule by simulation, and lesson 15.7 solves the three conditions on a grid.
+
+<FinishLesson id="13.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

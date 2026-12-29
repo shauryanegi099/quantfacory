@@ -1,0 +1,607 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A trading rule makes a profit in 96 of 100 years, on prices that are pure chance. The arithmetic is right and every price in the file is correct. What is wrong?
+
+</Question>
+
+<Intuition title="Worlds that are still possible">
+
+<SceneBySlug slug="worlds-still-possible" />
+
+The count has a result from the moment the doors close. It lies in the boxes. What changes during the night is what you *know* about it.
+
+Think of all the ways the night can end. Each is a possible world, and you live in one of them without knowing which. A report does not tell you the world. It removes the worlds that do not fit. The rest is still possible, and your best estimate is the average over the rest.
+
+This lesson gives a name to "what is known, and when". It is short, and it carries most of what follows: fair games, option prices and honest tests all depend on it.
+
+</Intuition>
+
+<RealWorld title="A night of counting">
+
+The made-up town has four polling stations. Each decides by a fixed number of votes: A by 400, B by 300, C and D by 200 each. Yes and no are equally likely everywhere. That makes 16 worlds, all with the same chance, and 8 of them end with a yes.
+
+| What has been reported | Worlds left | Of these, approved | Chance |
+|---|---:|---:|---:|
+| Nothing | 16 | 8 | 50% |
+| A: yes | 8 | 7 | 87.5% |
+| B: no | 4 | 3 | 75% |
+| C: no | 2 | 1 | 50% |
+| D: yes | 1 | 1 | 100% |
+
+The plan is approved by 100 votes.
+
+After the first report the screen shows 87.5% or, after a no, 12.5%. The average of the two is 50%, which is what it showed before.
+
+Now ask a different kind of question: at what time is "Is it approved?" answered? If A and B both say yes, after two reports. In the night of the table, after four. So we cannot say that the question is answered after two. We can say it only if the answer is there **in every world**.
+
+</RealWorld>
+
+<Maths title="What is known, and when">
+
+Let $\Omega$ be the set of all possible worlds, and $\omega$ one of them. An <Term id="event">event</Term> is a yes-or-no question about the world. It is stored as the group of worlds in which the answer is yes.
+
+<Statement kind="Definition" name="Filtration">
+
+Let $\mathcal F_t$ be the collection of all events whose answer is known at time $t$, whichever world is the true one. The growing list
+
+$$
+\mathcal F_0 \subseteq \mathcal F_1 \subseteq \mathcal F_2 \subseteq \dots
+$$
+
+is a <Term id="filtration">filtration</Term>.
+
+</Statement>
+
+The sign $\subseteq$ says that nothing is forgotten. A question that can be answered on Monday can be answered on Tuesday.
+
+If you can answer two questions, you can also answer "not", "and" and "or" of them. So $\mathcal F_t$ is closed under these three. For infinitely many questions this needs more care, and lesson 5.1 gives it.
+
+### Blocks
+
+With finitely many worlds there is a picture for $\mathcal F_t$. Put two worlds into one block if nothing you know at time $t$ tells them apart. The events in $\mathcal F_t$ are the ones that are **made of whole blocks**. An event that cuts through a block has no answer yet, because the true world may lie on either side of the cut.
+
+After two reports there are 4 blocks. Each can be inside an event or outside it, so there are $2^4 = 16$ questions you can answer. At the end there are 16 blocks and $2^{16} = 65{,}536$ questions.
+
+### Adapted processes
+
+<Statement kind="Definition" name="Adapted">
+
+A process $X_0, X_1, X_2, \dots$ is <Term id="adapted">adapted</Term> to the filtration if, for each $t$, the value of $X_t$ is known at time $t$: every question about $X_t$ belongs to $\mathcal F_t$.
+
+</Statement>
+
+If you know a price only by watching it, then $\mathcal F_t$ holds all questions about $S_0, \dots, S_t$. This is the <Term id="natural-filtration">natural filtration</Term> of $S$. Which of these processes are adapted to it?
+
+| Process | Adapted? | Why |
+|---|---|---|
+| Highest price so far | yes | needs days 0 to $t$ |
+| Average of the last 20 days | yes | needs days $t-19$ to $t$ |
+| Distance to the highest price of the year | no | the high may still come |
+| 1 on the day of the year's lowest price, else 0 | no | on that day nobody knows it |
+
+A stake has to be chosen before the move it bets on. We write $H_t$ for the number of shares held from day $t$ to day $t+1$, so $H$ must be adapted. Some books name the stake after the day on which it pays off. Then it must be known one step earlier, and is called <Term id="predictable">predictable</Term>.
+
+### The best guess, given what is known
+
+<Statement kind="Definition" name="Average given what is known">
+
+Let there be finitely many worlds, each with a chance above 0. Let $B$ be the block that contains $\omega$ at time $t$. Then
+
+$$
+\mathbb E[X \mid \mathcal F_t](\omega) = \frac{\displaystyle\sum_{\omega' \in B} X(\omega')\,\mathbb P(\omega')}{\mathbb P(B)}.
+$$
+
+</Statement>
+
+This is the <Term id="conditional-expectation">conditional expectation</Term> of lesson 2.10 with a clock. It has one value on each block, so it is known at time $t$. Followed over time, it is an adapted process: the number on the screen.
+
+<Statement kind="Theorem" name="Tower property">
+
+For $s \le t$ and any $X$ on finitely many worlds,
+
+$$
+\mathbb E\bigl[\,\mathbb E[X \mid \mathcal F_t] \bigm| \mathcal F_s\,\bigr] = \mathbb E[X \mid \mathcal F_s].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A block at time $s$ is made of whole blocks at time $t$.** Call the large block $B$ and the small ones $B_1, \dots, B_m$.
+
+<Why>
+
+Worlds that can be told apart at time $s$ can still be told apart at time $t$. So blocks only ever split.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average the block averages over $B$.**
+
+$$
+\begin{aligned}
+&\frac{1}{\mathbb P(B)}\sum_{i=1}^{m} \mathbb P(B_i)\,\frac{\sum_{\omega \in B_i} X(\omega)\mathbb P(\omega)}{\mathbb P(B_i)} \\
+&\quad= \frac{1}{\mathbb P(B)}\sum_{\omega \in B} X(\omega)\,\mathbb P(\omega)
+\end{aligned}
+$$
+
+<Why>
+
+$\mathbb E[X \mid \mathcal F_t]$ has one value on all of $B_i$, so it enters with the weight $\mathbb P(B_i)$. That weight cancels. The small blocks together are $B$, and the right side is the average of $X$ over $B$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the <Term id="tower-property">tower property</Term>: today's guess of tomorrow's guess is today's guess. The second rule from lesson 2.10 stays true as well. If $H$ is known at time $t$, then $\mathbb E[HX \mid \mathcal F_t] = H\,\mathbb E[X \mid \mathcal F_t]$. Both rules also hold with infinitely many worlds, if the averages exist (lesson 5.5).
+
+### What one average can do
+
+Let $S$ be a random walk that starts at 0, with independent steps of mean 0 and variance $\sigma^2$. The rule holds $M - S_t$ shares on day $t$, where $M$ is the average price.
+
+<Statement kind="Theorem" name="The false gain">
+
+If $M_t$ is the average of $S_0, \dots, S_t$, the average total gain over $n$ days is 0. If $M$ is the average of $S_0, \dots, S_n$, it is
+
+$$
+\mathbb E\Bigl[\sum_{t=0}^{n-1} (M - S_t)(S_{t+1} - S_t)\Bigr] = \frac{\sigma^2 n}{2}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A stake that is known earns nothing.** If $H_t$ is known on day $t$, then
+
+$$
+\mathbb E[H_t(S_{t+1} - S_t) \mid \mathcal F_t] = H_t \cdot 0 = 0.
+$$
+
+<Why>
+
+$H_t$ can be taken out of the average, and the next step has mean 0 whatever has happened before. This covers $M_t - S_t$, and it also covers the part $-S_t$ of the other stake.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So only $M$ is left.**
+
+$$
+\mathbb E\Bigl[M \sum_{t=0}^{n-1}(S_{t+1} - S_t)\Bigr] = \mathbb E[M S_n]
+$$
+
+<Why>
+
+$M$ is the same on every day, so it comes out of the sum, and the steps add up to $S_n$. It may *not* be taken out of an average given $\mathcal F_t$, because on day $t$ it is not known.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compute it.**
+
+$$
+\begin{aligned}
+\mathbb E[M S_n] &= \frac{1}{n+1}\sum_{j=0}^{n}\mathbb E[S_j S_n] \\
+&= \frac{1}{n+1}\sum_{j=0}^{n} \sigma^2 j = \frac{\sigma^2 n}{2}
+\end{aligned}
+$$
+
+<Why>
+
+$S_n = S_j + (\text{later steps})$. The later steps are independent of $S_j$ and have mean 0, so $\mathbb E[S_j S_n] = \mathbb E[S_j^2] = \sigma^2 j$. And $0 + 1 + \dots + n = \frac{n(n+1)}{2}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With steps of variance 1 and 250 days, the false gain is 125 on average.
+
+</Maths>
+
+<Animation title="An average that knows December">
+
+The rule sounds sensible: buy when the price is below its average, sell when it is above. Everything depends on *which* average.
+
+<SceneBySlug slug="average-of-the-year" />
+
+The level line looks harmless, like any line in a chart. On day 1 it already contains day 250. If the line is above you, the future prices are high on average, and buying is easy.
+
+Now you can answer the first question of this lesson. Each price in the file is correct, and each belongs to a day. The rule used prices on days when they did not exist yet.
+
+</Animation>
+
+<QuantUse title="Two dates for every number">
+
+**A researcher** tests whether good company figures lead to good returns. Every figure has two dates: the quarter it is about, and the day it became public. Tables are often sorted by the first.
+
+<SceneBySlug slug="before-it-was-published" />
+
+So the data must keep both dates, and every later correction with a date of its own. This is called <Term id="point-in-time">point-in-time data</Term>. With it, $\mathcal F_t$ can be rebuilt for any past day.
+
+**A risk team** reviews code before money goes in. These are the places it looks at first:
+
+| Where the future hides | What to use instead |
+|---|---|
+| Mean, spread or cutoff from the whole file | the days so far, or a window that ends today |
+| A figure filed under the period it is about | the day of publication |
+| A gap filled with the next price | the last price |
+| An odd price removed because the next one was normal | a rule that looks back only |
+| The list of companies that exist today | the list of that day |
+
+The last row has a name: <Term id="survivorship">survivorship bias</Term>. A company that went bankrupt is missing from today's list, and with it its losses.
+
+**A pricing desk** needs filtrations for another reason. The fair price of a claim is an average given $\mathcal F_t$ (discounted, and under special probabilities), and a hedge must be adapted. Lessons 4.6 and 10.1 use both.
+
+<InYourPapers>
+
+Does any step of your cleaning look at the quote *after* the one it removes? Is there a cutoff that was computed from the full sample? For each result, are you describing the past, where the whole sample may be used, or claiming that somebody could have traded on it? Will a reader be able to tell which?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Who could have known this?">
+
+<Look at="average-of-the-year" step={2} />
+
+<Compare title="A rule with a profit in 96 of 100 years">
+
+<Without>
+
+"Buy below the average, sell above. The gain is 125 a year and nearly every year is positive. Put money in."
+
+</Without>
+
+<With>
+
+"The average contains the whole year. With the average of the days so far the gain is 0. The rule is worth nothing on such prices. Reject it."
+
+</With>
+
+</Compare>
+
+<Compare title="Good quarters, good returns?">
+
+<Without>
+
+"We buy at the end of every good quarter, sell short after every bad one, and earn 16% a year. The company tells the truth, so the signal is sound."
+
+</Without>
+
+<With>
+
+"The figure came out six weeks later. From the day of publication the gain is 0. If we want the 16%, we must forecast the figure ourselves, and that is a different project."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a test that finds the future">
+
+<ModelStep step="modelling">
+
+We are modelling the gain of a rule on a price that cannot be predicted. The decision is whether to trust a backtest. On such a price any average profit must come from a mistake, so it is the right place to look for mistakes.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The next move cannot be predicted from past prices. For daily prices this is a good starting point, and a rule has to prove the opposite.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We can trade at the price that the signal has just used.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Moves have the same size every day.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+M_t &= \text{average of } S_0, \dots, S_{t+k} \\
+H_t &= M_t - S_t \\
+G &= \sum_{t=0}^{n-1} H_t\,(S_{t+1} - S_t)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S_t$ | Price on day $t$, minus the first price | points | random |
+| $k$ | Days of the future inside the average | days | 0 to 250 |
+| $M_t$ | Average used on day $t$, cut off at day $n$ | points | random |
+| $H_t$ | Shares held from day $t$ to $t+1$ | shares | random |
+| $G$ | Gain of the year | points | random |
+| $n$ | Days in a year | days | 250 |
+
+$H$ is adapted only for $k = 0$.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`H_t = \htmlData{term=average}{M_t} - \htmlData{term=price}{S_t}`,
+    String.raw`G = \htmlData{term=sum}{\sum_{t=0}^{n-1}} H_t\,\htmlData{term=move}{(S_{t+1} - S_t)}`,
+  ]}
+  terms={[
+    { id: 'average', label: 'Average, with k future days' },
+    { id: 'price', label: 'Price today' },
+    { id: 'move', label: 'Next move' },
+    { id: 'sum', label: 'Add up the days' },
+  ]}
+  lines={[
+    { code: 'last = np.minimum(np.arange(n) + k, n)' },
+    { code: 'M = S.cumsum(axis=1)[:, last]/(last+1)', term: 'average' },
+    { code: 'H = M - S[:, :-1]', term: 'price' },
+    { code: 'move = np.diff(S, axis=1)', term: 'move' },
+    { code: 'G = (H * move).sum(axis=1)', term: 'sum' },
+  ]}
+/>
+
+<PythonCell cell={cells.backtest} />
+
+One number in one line separates the two results. No error message appears for either.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem covers no future at all and the whole year. Between the two, the same argument gives a sum (problem 5), and the simulation has to match it.
+
+<PythonCell cell={cells.check} before={[cells.backtest]} />
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How much of the future does it take, and would you notice?
+
+<PythonCell cell={cells.sensitivity} before={[cells.backtest, cells.check]} />
+
+The false gain rises steeply at the start. Ten future days of 250 already bring a quarter of it. What counts is the share of future prices in the average, and this share grows fastest at first.
+
+The last column is the uncomfortable one. It says how many years of backtest are needed before the false gain is two standard errors away from zero. With one leaked day it is about 1,500 years, and with five about 100. **You will hardly find a small leak by looking at the profit.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+So we need a test that does not look at the profit. Here it is: replace every price after day $t$ by something else, and compute the signal again. Up to day $t$, an adapted signal cannot change.
+
+The prices are <strong>synthetic</strong> and have no pattern. You can load your own instead. Each signal then says which days it has used.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.backtest]} />
+
+- **Median of 3 days** seems a tidy way to remove odd prices. It looks one day ahead, and on pure chance it seems to earn 134% a year.
+- **The whole file** shows 1.4% ± 14.1%. The profit gives no warning at all, and the test catches it at once.
+- **Last 20 days** is clean. Its −9.3% ± 14.0% is noise around zero.
+
+What the test does not explain is *why* a signal looks ahead. It gives you the number of days, and you read the code.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the test** that changes the future. It needs one history and no statistics, and it takes seconds. If it finds nothing, that holds for the inputs and the days that you changed.
+
+**Do not trust a verdict from the profit**, in either direction. A large profit can be a leak, and a leak can show no profit.
+
+**What I would do differently because of this:** I store two dates with every number, I run this test on every signal before I look at its result, and I ask of each cutoff in my code who could have known it.
+
+<SaveModel id="4.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="4.5 Filtrations" file="4-5-filtrations" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When adapted is not enough">
+
+**Known, and too late to use.** The closing price is known at the close. A rule that needs it *and* trades at it has no time in between. The signal is adapted and the trade is not possible. Use the next price at which you could have traded.
+
+**The rule was chosen afterwards.** You try 200 rules on ten years of prices and keep the best. Every signal is adapted. But the choice was made on the last day, with all ten years in view. Lesson 19.3 corrects for the number of trials.
+
+**Different people know different things.** A filtration belongs to somebody. For a director who has seen the figures, $\mathcal F_t$ is larger than for the market, and the same price is no longer unpredictable. "A fair game" is always a fair game *for a given filtration*.
+
+**Clocks disagree.** Two markets close at different hours. "The same day" in a table can mean that one price was made hours before the other, and a rule that trades the first on the second looks ahead.
+
+**Time that does not come in steps.** Between any two moments there are infinitely many others, and "just before" and "just after" need care. Lesson 5.7 builds filtrations for that case.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="4.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two dice, one after the other">
+
+You roll a die, look at it, and roll a second one. $\mathcal F_1$ is what you know after the first roll. Which of these events are in $\mathcal F_1$?
+
+(a) The first number is even. (b) The sum is at least 2. (c) The sum is at least 3. (d) The sum is 7.
+
+What is $\mathbb E[\text{sum} \mid \mathcal F_1]$?
+
+<Hint>
+
+The answer must be known in every case, and not only for some first numbers.
+
+</Hint>
+
+<Solution>
+
+(a) is in $\mathcal F_1$. (b) is always true, so it is known from the start, and it is in $\mathcal F_1$ too.
+
+(c) is known if the first number is 2 or more. After a 1 it is open. So it is not in $\mathcal F_1$. (d) is open after every first number.
+
+$\mathbb E[\text{sum} \mid \mathcal F_1] = \text{first} + 3.5$. It is a random quantity that is known after the first roll.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Selling at the top">
+
+A fair walk takes three steps of $+1$ or $-1$ from 0. You own one share and may sell at any time.
+
+(a) What do you earn on average if you sell at the highest value? (b) What if you sell at the first moment the walk is at $+1$, and after step 3 if that never happens? (c) Which of the two can be done?
+
+<Hint>
+
+There are eight paths, all with the same chance. Write them down.
+
+</Hint>
+
+<Solution>
+
+(a) The highest values of the eight paths are 3, 2, 1, 1, 1, 0, 0, 0. The average is 1.
+
+(b) Five of eight paths reach $+1$ and earn 1. The other three end at $-1$, $-1$ and $-3$. The total is $5 - 5 = 0$.
+
+(c) Only the second. "The walk is at $+1$ for the first time" is known when it happens. "This is the highest value" depends on what comes later. The average of 1 is what knowing the future would be worth.
+
+Lesson 4.7 is about moments that can be recognised when they come.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `known_on(days, published, values)`. For each day it returns the last value that was published on or before that day.
+
+<PythonCell cell={cells.known} />
+
+<Hint>
+
+Sort the records by publication day. `np.searchsorted(published, days, side="right")` counts how many were out by the end of each day.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.known.solution} />
+
+A correction of the latest figure is a new record with its own publication day, and the code needs no special case for it. That is the advantage of storing the day of publication. (A late correction of an *older* quarter would replace the newer figure here. For that, store the quarter as well.)
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The fifty companies of today">
+
+A candidate shows you a backtest: hold the 50 companies of today's index in equal parts, for the past ten years. It beat the index every year. What do you ask?
+
+<Hint>
+
+On which day was the list of 50 known?
+
+</Hint>
+
+<Solution>
+
+The list belongs to $\mathcal F$ of today, and the test uses it ten years ago. Many companies are in the index *because* they grew. Those that shrank or failed were taken out, and the test never holds them. So it can beat the index even if nobody can pick shares.
+
+Ask for the test with the list of each day, with companies that no longer exist, and with the return on the day they left. Expect at least part of the advantage to disappear.
+
+A strong answer goes one step further. Beating the index *every* year is itself a warning, since honest advantages are noisy. And it names the general rule: for each input, ask on which day it was known.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A leak of k days">
+
+$S$ is a random walk with steps of variance $\sigma^2$. The rule holds $M_t - S_t$ shares, where $M_t$ is the average of $S_0, \dots, S_{e}$ with $e = \min(t+k, n)$. Show that the average gain is
+
+$$
+\sigma^2\sum_{t=0}^{n-1}\frac{e - t}{e+1}.
+$$
+
+For $k = 5$ and $n = 250$ this is 19.1 when $\sigma = 1$. Single years have a standard deviation of about 98. How many years does a backtest need until this gain is two standard errors from zero?
+
+<Hint>
+
+Only the prices after day $t$ matter. How often does the step from $t$ to $t+1$ appear in $S_0 + \dots + S_e$?
+
+</Hint>
+
+<Solution>
+
+Let $D = S_{t+1} - S_t$. The part of the stake that is known on day $t$ earns 0. The prices $S_{t+1}, \dots, S_e$ each contain $D$ once, and apart from $D$ only steps that are independent of it. So
+
+$$
+\mathbb E[M_t D] = \frac{e - t}{e+1}\,\mathbb E[D^2] = \frac{e-t}{e+1}\,\sigma^2.
+$$
+
+Add over $t$. For $k = n$ every $e$ is $n$, and the sum is $\frac{1 + 2 + \dots + n}{n+1} = \frac n2$, the theorem of this lesson.
+
+The standard error after $y$ years is $98/\sqrt y$. Two of them equal 19.1 when $\sqrt y = 2 \times 98/19.1 = 10.3$, so $y$ is about 105 years. (The table in the Python section says 101, because its spread comes from a simulation.)
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="4.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Filtration:** for each moment, all yes-or-no questions that can be answered by then. It only grows.
+- **In $\mathcal F_t$:** the answer is known in every possible world, and not only in some.
+- **Adapted:** the value at $t$ is known at $t$. Signals and stakes must be.
+- **Best guess:** the average over the worlds that cannot be told apart. On average it does not move.
+- **Two dates:** what a number is about, and when it became known. A test needs the second.
+- **Leak test:** change the future. If the past of a signal changes, it looked ahead.
+
+This lesson builds on 2.10 (averages given what is known). Next, 4.6 uses the filtration to say what a fair game is. Lesson 4.7 asks when you may stop, 5.7 moves to continuous time, and 19.2 builds a backtest that keeps to these rules.
+
+<FinishLesson id="4.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

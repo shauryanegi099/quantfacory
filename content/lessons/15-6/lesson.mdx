@@ -1,0 +1,566 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A program prices options on a grid with 200 price steps and 1,400 time steps. At a share price of 100 it is right to the cent. At 196 the same run holds a number with 32 digits. One hundred more time steps, and everything is fine. What happens between 1,400 and 1,500?
+
+</Question>
+
+<Intuition title="Everybody goes a little too far">
+
+Twenty-four petrol stations stand on a ring road. No station wants to be dearer than its neighbours, or to give money away. So every evening each one looks at the two next to it and moves its price towards their average.
+
+If a station goes half of the way, that is sensible. If it goes all the way, it still seems sensible. But the neighbours look too, and they move on the same evening. What happens if everybody goes 120% of the way?
+
+<SceneBySlug slug="prices-on-a-ring-road" />
+
+A grid for option prices is this ring road. Each node moves towards its neighbours in every time step, and the length of the step says how far. A step that is too long goes past them. No node does anything wrong on its own, and the whole grid still breaks.
+
+</Intuition>
+
+<RealWorld title="One evening on the ring road">
+
+A station charges 2.10, and both neighbours charge 1.90. The average of the neighbours is 0.20 lower. The next morning the station stands at:
+
+| Goes this part of the way | New price | Distance from 2.00 | Each day times |
+|---:|---:|---:|---:|
+| 25% | 2.05 | +0.05 | 0.5 |
+| 50% | 2.00 | 0.00 | 0 |
+| 80% | 1.94 | −0.06 | −0.6 |
+| 100% | 1.90 | −0.10 | −1 |
+| **120%** | **1.86** | **−0.14** | **−1.4** |
+
+At 100% the station and its neighbours change places every day, for ever. Beyond that each day makes the gap larger. After ten days at 120% the prices are at 4.89 and −0.89.
+
+And the prices need not start in a zigzag. If a single station is one cent off, part of this cent *is* a zigzag, and that part grows by 40% a day.
+
+</RealWorld>
+
+<Maths title="From three neighbours to a price, and when it holds">
+
+Lesson 11.4 turned the pricing equation into the heat equation and stepped it on a grid. That needs a constant volatility. Here we put the equation itself on the grid. Use the log price $x = \log S$ and the time left $\tau = T - t$. With $m = r - \frac12\sigma^2$ the equation of lesson 11.4 is
+
+$$
+V_\tau = \tfrac12\sigma^2\,V_{xx} + m\,V_x - rV .
+$$
+
+The nodes are $\Delta x$ apart, and a step in time is $\Delta\tau$. $V_j$ is the value at node $j$ now, and $V_j^{\text{new}}$ is the value one step further from expiry.
+
+### Derivatives from neighbours
+
+Lesson 1.3 replaced a derivative by a <Term id="finite-difference">finite difference</Term>. Taylor's formula says what is left over. All derivatives on the right are taken at node $j$, up to a point close by in the last term:
+
+$$
+\begin{aligned}
+\frac{V_j^{\text{new}} - V_j}{\Delta\tau} &= V_\tau + \tfrac12\Delta\tau\,V_{\tau\tau} \\
+\frac{V_{j+1} - V_{j-1}}{2\Delta x} &= V_x + \tfrac16\Delta x^2\,V_{xxx} \\
+\frac{V_{j+1} - 2V_j + V_{j-1}}{\Delta x^2} &= V_{xx} + \tfrac1{12}\Delta x^2\,V_{xxxx}
+\end{aligned}
+$$
+
+So the time step costs an error of first order, and the distance one of second order. In the last two lines the odd terms of Taylor's formula cancel, because one neighbour is on each side.
+
+Put the left sides into the equation and solve for the new value:
+
+$$
+\begin{aligned}
+V_j^{\text{new}} &= (\lambda - \mu)\,V_{j-1} + (\lambda + \mu)\,V_{j+1} \\
+&\quad + (1 - 2\lambda - r\Delta\tau)\,V_j
+\end{aligned}
+$$
+
+$$
+\lambda = \frac{\sigma^2\Delta\tau}{2\Delta x^2}, \qquad \mu = \frac{m\,\Delta\tau}{2\Delta x} .
+$$
+
+This is the <Term id="explicit-scheme">explicit scheme</Term>: three old values with three weights. The weights add up to $1 - r\Delta\tau$. If none is negative, they are chances for down, stay and up, times one step of interest. The grid is then a tree with three branches.
+
+### When errors cannot grow
+
+<Statement kind="Theorem" name="No negative weight, no trouble">
+
+Let $r \ge 0$ and $\sigma > 0$ be constant, and suppose that
+
+$$
+\Delta\tau\Bigl(\frac{\sigma^2}{\Delta x^2} + r\Bigr) \le 1, \qquad \lvert m\rvert\,\Delta x \le \sigma^2 .
+$$
+
+Let $V$ solve the equation, with $V_{\tau\tau}$, $V_{xxx}$ and $V_{xxxx}$ bounded, and let the values at the edges of the grid be exact. Then at every node and every time up to $T$ the error of the scheme is at most
+
+$$
+T\,\bigl(c_1\,\Delta\tau + c_2\,\Delta x^2\bigr),
+$$
+
+where $c_1$ and $c_2$ depend only on the bounds of these derivatives, on $\sigma$ and on $m$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The conditions say that no weight is negative.** The first is $1 - 2\lambda - r\Delta\tau \ge 0$. The second is $\lvert\mu\rvert \le \lambda$.
+
+<Why>
+
+Put in $\lambda$ and $\mu$. In the second, $\Delta\tau/(2\Delta x)$ cancels on both sides.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The exact solution almost obeys the scheme.** It misses by $\Delta\tau\,R_j$ in each step, with $\lvert R_j\rvert \le c_1\Delta\tau + c_2\Delta x^2$.
+
+<Why>
+
+Put the three lines of Taylor into the equation. Then $c_1 = \frac12\max\lvert V_{\tau\tau}\rvert$ and $c_2 = \frac{\sigma^2}{24}\max\lvert V_{xxxx}\rvert + \frac{\lvert m\rvert}{6}\max\lvert V_{xxx}\rvert$. This is the <Term id="truncation-error">truncation error</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.** The error $e_j$ obeys the same scheme, and each step adds $\Delta\tau\,R_j$. Let $E$ be the largest $\lvert e_j\rvert$ now. Then
+
+$$
+\lvert e_j^{\text{new}}\rvert \le (1 - r\Delta\tau)\,E + \Delta\tau\,\lvert R_j\rvert .
+$$
+
+<Why>
+
+The weights are not negative, so $\lvert\text{sum}\rvert \le \text{weights} \times E$, and the weights add up to $1 - r\Delta\tau$. **This is the only place where the signs of the weights are used.** With one weight of $-w$ the sizes add up to $1 - r\Delta\tau + 2w$. As soon as $w$ is larger than $\frac12r\Delta\tau$, that is more than 1, and the proof breaks down.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the largest error grows by at most $\Delta\tau\max\lvert R\rvert$ per step.** After $T/\Delta\tau$ steps it is at most $T\max\lvert R\rvert$.
+
+<Why>
+
+$1 - r\Delta\tau \le 1$, and the scheme starts with the exact payoff, so with error 0.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is what <Term id="scheme-stability">stability</Term> gives you: small errors made on the way stay small. Three remarks. The two conditions are enough for the pricing equation, with its drift and its interest. They are not needed to the last digit: a time step that is a hair longer may still hold. If the volatility depends on the price, the same proof works, as long as both conditions hold **at every node**. And a payoff with a corner has no bounded derivatives at expiry, so the theorem does not cover it. The order of the error is then only measured, in the check below.
+
+### Which wave breaks the grid
+
+The theorem says what is enough. To see what goes wrong beyond it, look at the heat equation, so $m = r = 0$. Take a wave on the nodes, $V_j = \cos(\theta j)$. Neighbours differ by the angle $\theta$. For small $\theta$ the wave is long. For $\theta = \pi$ the nodes alternate between $+1$ and $-1$. This is the <Term id="grid-wave">shortest wave</Term> that a grid can show.
+
+Since $\cos\theta(j+1) + \cos\theta(j-1) = 2\cos\theta\cos\theta j$, one step gives back the same wave, times
+
+$$
+1 - 2\lambda(1 - \cos\theta) = 1 - 4\lambda\sin^2\tfrac{\theta}{2} .
+$$
+
+The heat equation itself would multiply it by $e^{-\lambda\theta^2}$. For long waves the two agree. For the shortest the scheme gives $1 - 4\lambda$. **All waves keep a factor between $-1$ and $1$ exactly when $\lambda \le \frac12$, and beyond that the shortest one grows first.** Heat should wipe it out before all others. The scheme sees the largest bend there and goes too far.
+
+This "exactly" is for the heat equation. With interest the factor of the shortest wave is $1 - 4\lambda - r\Delta\tau$. The drift has no effect on it, because the two neighbours are equal. It stays at $-1$ or above as long as $\Delta\tau\,(\sigma^2/\Delta x^2 + \frac12r) \le 1$. That is almost the first condition of the theorem.
+
+### Half the distance, a quarter of the step
+
+Keep $\lambda$ fixed and halve $\Delta x$. Then $\Delta\tau$ falls to a quarter, and both parts of the error fall to a quarter as well. There are twice as many nodes and four times as many steps, so **eight times the work for a quarter of the error.** For a tenth of the error the work grows by $10^{3/2} \approx 32$.
+
+</Maths>
+
+<Animation title="A wave gets shorter, and its factor falls">
+
+<SceneBySlug slug="one-step-on-every-wave" />
+
+The picture also explains why the damage comes so late and then so fast. A grid with a smooth curve on it holds almost nothing of the shortest wave. Rounding puts a little there, and the kink of a payoff puts more. From then on each step multiplies it.
+
+And it explains why a price *between* the danger and the disaster can look right. A zigzag of size 0.001 is hard to see at one node. Fifty steps later, at a factor of $-1.2$, it is 9.
+
+</Animation>
+
+<QuantUse title="Prices for a stress test">
+
+A risk desk needs the value of a put not only at today's 100, but also at 60, 80, 120 and 180. One run on a grid gives them all. Somebody has built it with share prices 0, 1, 2, …, 200, which is easy to read. On such a grid the weights change from node to node. At the price $j$, with a distance of 1,
+
+$$
+\lambda_j = \tfrac12\sigma^2j^2\,\Delta\tau .
+$$
+
+A share at 200 moves by twice as many nodes as a share at 100. The weight of the middle value must not be negative at any node, so the highest price $M$ sets the limit for everybody:
+
+$$
+\Delta\tau \le \frac{1}{\sigma^2M^2 + r} .
+$$
+
+<SceneBySlug slug="one-grid-holds-one-breaks" />
+
+For $M = 200$ and $\sigma = 20\%$ that is 1,601 steps. At 200 the put is worth nothing, and yet these nodes decide how long the computer works. The limit is a little on the safe side. With 1,500 steps only the six computed nodes nearest to 200 have a negative middle weight, and this grid still holds. A grid in the **log price** has the same limit at every node: 278 steps for the same number of nodes.
+
+**Two habits follow for the desk.** Print the smallest middle weight and the largest number on the grid with every run. And never test a grid at one price only.
+
+(At the price 1 the drift is stronger than the spreading, so the weight for down is negative for every time step. It is about −0.000003. The three sizes still add up to less than 1, and it does no harm.)
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions about a grid">
+
+<Compare title="May the stress test go out?">
+
+<Without>
+
+"We tried 1,400 time steps. The price at 100 is 5.57, and the reference is 5.57. The grid is right, and it is fast. **Release it.**"
+
+</Without>
+
+<With>
+
+"The limit for this grid is 1,601 steps. The largest number on it has 32 digits, at a share price of 196. The error has not reached 100 yet, that is all. **Not released.** We change to log prices, where 278 steps are enough."
+
+</With>
+
+</Compare>
+
+<Compare title="The error is 0.0075, and we need 0.0005">
+
+<Without>
+
+"The error falls with the square of the distance, so four times as many nodes will do. And four times as many time steps. That is **16 times the work**. Fine, we pay for it."
+
+</Without>
+
+<With>
+
+"Four times as many nodes need 16 times as many steps, so 64 times the work. But why is the error 0.0075? The strike lies halfway between two nodes. Move the grid by half a node, and the error is −0.0019 for no work at all. Then **halve the distance once**: −0.0005, for 8 times the work."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a grid that you can trust">
+
+<ModelStep step="modelling">
+
+<Look at="one-grid-holds-one-breaks" step={2}>
+
+We are modelling the value of a claim on one share at every price, also when the volatility depends on the price. The decision: which value goes to the client or the risk report, and is the grid that made it stable?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The volatility is a known function of the share price. It has to be measured, and step 7 shows how well that works.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The edges of the grid are far away. There the option is worth what it pays if the share only earns interest from now on.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The share never jumps. A jump would connect a node with far nodes, and not only with its neighbours.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_j^{\text{new}} &= (\lambda_j - \mu_j)V_{j-1} + (\lambda_j + \mu_j)V_{j+1} \\
+&\quad + (1 - 2\lambda_j - r\Delta\tau)V_j \\
+V_{\text{edge}} &= e^{-r\tau}\,g\bigl(S_{\text{edge}}\,e^{r\tau}\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\Delta x$ | Distance of the nodes in log price | none | 0.02 |
+| $\Delta\tau$ | Time step | years | 1/126 |
+| $\lambda_j$ | Weight from the bend | none | 0.397 |
+| $\mu_j$ | Weight from the drift | none | 0.006 |
+| $g$ | Payoff of the claim | currency | a put |
+| $K$ | Strike | currency | 100 |
+| $r$ | Rate | per year | 0.05 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\lambda = \htmlData{term=spread}{\frac{\sigma^2\Delta\tau}{2\Delta x^2}}, \quad \mu = \htmlData{term=drift}{\frac{(r - \sigma^2/2)\Delta\tau}{2\Delta x}}`,
+    String.raw`V_j^{\text{new}} = \htmlData{term=step}{d\,V_{j-1} + s\,V_j + u\,V_{j+1}}`,
+    String.raw`\Delta\tau \le \htmlData{term=limit}{\frac{1}{\sigma_{\max}^2/\Delta x^2 + r}}`,
+  ]}
+  terms={[
+    { id: 'spread', label: 'Spreading' },
+    { id: 'drift', label: 'Drift' },
+    { id: 'step', label: 'Three old values' },
+    { id: 'limit', label: 'The longest time step' },
+  ]}
+  lines={[
+    { code: 'longest = 1 / (s2.max() / dx**2 + r)', term: 'limit' },
+    { code: 'spread = dt * s2 / (2 * dx**2)', term: 'spread' },
+    { code: 'drift = dt * (r - s2 / 2) / (2 * dx)', term: 'drift' },
+    { code: 'inner = down[1:-1] * V[:-2] + stay[1:-1] * V[1:-1] + up[1:-1] * V[2:]', term: 'step' },
+  ]}
+/>
+
+The weights are $d = \lambda - \mu$, $s = 1 - 2\lambda - r\Delta\tau$ and $u = \lambda + \mu$. In the code they are called `down`, `stay` and `up`.
+
+<PythonCell cell={cells.scheme} />
+
+One run gives the put at every price. The function chooses the time step itself, as 80% of the longest one that leaves no weight negative.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.scheme]} />
+
+- **Claims with a known value.** 100 paid for certain is worth $100e^{-0.05}$, and a claim on the share costs 100. If your solver misses one of these, look at the weights first.
+- **The order.** Each time the distance is halved, the error of the put falls to about a quarter. The kink of the payoff has not spoiled this. The theorem does not cover a kink, so this order is measured and not proved. It needs a strike that keeps its place: here it lies on a node in every grid.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.scheme]} />
+
+- **The time step matters suddenly.** Up to the limit the price hardly moves. With a step 1% longer than the limit it is 5.553, and nobody would notice. With 3% it is 4.51, and with 10% it has six digits.
+- **The strike belongs on a node.** Halfway between two nodes the error is about four times as large and has the other sign. The plot shows it swinging as the grid is moved. If you refine a grid without looking where the strike falls, the error does not fall smoothly.
+- **The edges matter least.** At two spreads the error is already nearly the one of a wide grid.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share with four years of history. Its volatility is 20% at a price of 100, higher below and lower above. No average with a bell curve prices this, but the grid does not mind: each node gets its own weights. We measure the volatility once as a single number, and once as a straight line in the log price.
+
+<PythonCell cell={cells.fit} before={[cells.scheme]} />
+
+- **At 85 and 115 the shape matters.** With one volatility the put is 0.47 too cheap at 85 and 0.58 too dear at 115. The fitted line is within 0.10 at all three prices.
+- **The slope is badly known:** −0.22 ± 0.15 after four years, with a truth of −0.25. At 85 and 115 it makes up about half of the range of the price. At 100 it hardly matters, and the level does.
+- **What the grid cannot tell:** below 86 and above 118 this history has no day. There the line is a guess, and the grid uses it all the same.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the grid** if no weight is negative, the largest number on it makes sense, and half the distance leaves a quarter of the error.
+
+**Do not trust** a price at one node as a test of the whole grid.
+
+**What I would do differently because of this:** I would let the program compute its time step from the grid, and never type it in by hand.
+
+<SaveModel id="15.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.6 Finite differences: the explicit scheme" file="15-6-explicit-scheme" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where three neighbours are not enough">
+
+**The drift is stronger than the spreading.** With a volatility of 2% and a rate of 5% the second condition asks for a distance below 0.008. With 0.02 one weight is negative for every time step. We tried four time steps, and the put at 100 always got a **negative** price, down to −0.16. The remedy is a finer grid. A shorter time step does not help.
+
+**The payoff has a cliff.** For the digital option of lesson 13.1 the best place of the strike is the other one. At a distance of 0.02 the error is 0.019 with the strike on a node, and 0.0001 with the strike halfway. A node on the cliff has to choose between 0 and 1.
+
+<Look at="prices-on-a-ring-road" step={2}>
+
+**The volatility is high somewhere.** One node with a volatility of 80% needs 16 times as many time steps as one with 20%, and it makes the whole grid wait. Lesson 15.7 removes the limit on the time step, at the price of solving a system of equations in each step.
+
+</Look>
+
+**There are two shares.** Then each node has neighbours in two directions, and the limits for the middle weight add up: $\Delta\tau\,(\sigma_1^2/\Delta x^2 + \sigma_2^2/\Delta y^2 + r) \le 1$. If the shares are correlated, the corners join in, and their weights can be negative too. The number of nodes is squared. For many shares, simulation takes over (lesson 15.5).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Back to the ring road">
+
+The stations go 75% of the way to the average of their neighbours. Prices start at 2.10 and 1.90 in turn. (a) By which factor does the distance from 2.00 change each day? (b) What are the prices after three days? (c) Which $\lambda$ is this? (d) From which part of the way on does the zigzag grow?
+
+<Hint>
+
+In the scheme each node moves by $\lambda(V_{j-1} - 2V_j + V_{j+1})$. Write this with the average of the neighbours.
+
+</Hint>
+
+<Solution>
+
+(a) A station at +0.10 moves by $0.75 \times (-0.20) = -0.15$ to −0.05. The factor is −0.5.
+
+(b) $0.10 \times (-0.5)^3 = -0.0125$. The first station stands at 1.9875, its neighbours at 2.0125.
+
+(c) $\lambda(V_{j-1} - 2V_j + V_{j+1}) = 2\lambda\,(\text{average} - V_j)$. So 75% of the way means $2\lambda = 0.75$, and $\lambda = 0.375$. The factor is $1 - 4\lambda = -0.5$, as in (a).
+
+(d) From 100% on, $\lambda = \frac12$: exactly there it stays as large as it is, and beyond it grows.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Three weights">
+
+$\sigma = 30\%$, $r = 4\%$, $\Delta x = 0.03$, and the option has half a year. (a) A colleague takes 40 time steps. Compute $\lambda$, $\mu$ and the three weights. (b) Is the grid safe? (c) What is the smallest number of steps without a negative weight? (d) And with $\Delta x = 0.015$?
+
+<Hint>
+
+$\Delta\tau = 0.5/40$. The condition for the middle weight is $\Delta\tau(\sigma^2/\Delta x^2 + r) \le 1$.
+
+</Hint>
+
+<Solution>
+
+(a) $\Delta\tau = 0.0125$. $\lambda = 0.09 \times 0.0125/(2 \times 0.0009) = 0.625$. $m = 0.04 - 0.045 = -0.005$, so $\mu = -0.005 \times 0.0125/0.06 = -0.00104$. The weights are $0.6260$ for down, $0.6240$ for up and $1 - 1.25 - 0.0005 = -0.2505$ for the middle.
+
+(b) No. The shortest wave gets the factor $1 - 4 \times 0.625 - 0.0005 = -1.5005$.
+
+(c) $\sigma^2/\Delta x^2 + r = 100.04$, times 0.5 years: 50.02. So 51 steps.
+
+(d) $400.04 \times 0.5 = 200.02$, so 201 steps. Four times as many.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `steps_needed(vols, dx, T, r)` for a grid in the log price on which each node has its own volatility. It gives back the smallest number of time steps for which no weight is negative, or `None` if no number of steps can do it.
+
+<PythonCell cell={cells.first} />
+
+<Hint>
+
+There are two conditions. One of them does not contain the time step at all.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.first.solution} />
+
+The highest volatility sets the time step, and the lowest one is the danger for the drift. The small number `1e-9` keeps rounding from turning an exact 100 into 101. The frequent mistakes are to take the average volatility, and to forget to round up.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. A price grid with twice the nodes">
+
+A grid has share prices from 0 to $H$ with $M$ steps, so node $j$ has the price $jH/M$. (a) Show that $\lambda_j = \frac12\sigma^2j^2\Delta\tau$, whatever $H$ is. (b) How many time steps does a one-year grid need for $M = 400$, $\sigma = 20\%$, $r = 5\%$, so that no middle weight is negative up to the top node? (c) Somebody makes the grid higher, up to $2H$, and keeps the distance between the nodes. What happens to the number of steps? (d) Why does this waste not appear in the log price?
+
+<Hint>
+
+In currency the equation has $\frac12\sigma^2S^2V_{SS}$. Put in $S = j\,\Delta S$.
+
+</Hint>
+
+<Solution>
+
+(a) $\frac12\sigma^2(j\Delta S)^2 \cdot \Delta\tau/\Delta S^2 = \frac12\sigma^2j^2\Delta\tau$. The distance cancels.
+
+(b) $\sigma^2M^2 + r = 0.04 \times 160{,}000 + 0.05 = 6{,}400.05$, so 6,401 steps.
+
+(c) $M$ doubles, so there are four times as many steps, only for prices that hardly matter.
+
+(d) In the log price a move of one node is the same percentage everywhere, and the volatility is a percentage. So $\lambda$ is the same at each node. A wider grid has more nodes but needs no shorter step.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Right at the money, wild at the top">
+
+"Your explicit solver gives a good price at the money, but nonsense for high share prices. What is going on, and what do you change?"
+
+<Hint>
+
+Which weights depend on the share price? Which one can become negative?
+
+</Hint>
+
+<Solution>
+
+The scheme is unstable at the top of the grid. If the nodes are evenly spaced in the share price, the coefficient of the bend grows with $S^2$. There the middle weight $1 - \sigma^2j^2\Delta\tau - r\Delta\tau$ is negative. The shortest wave grows in each step. The strike is still fine because the damage spreads only step by step.
+
+A first test: print the smallest middle weight. Then one of three changes. More time steps, at least $T(\sigma^2M^2 + r)$. Or a grid in the log price, where the limit is the same at all nodes. Or an implicit scheme, which has no limit on the time step.
+
+I would not cut the grid at the top until the number looks good. That hides the problem and brings in an error from the edge. A strong answer adds the test that would have found it: the largest value on the grid must not exceed the strike for a put.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A free gift at one sixth">
+
+Take the heat equation, $V_\tau = D\,V_{xx}$, and $\lambda = D\Delta\tau/\Delta x^2$. (a) Expand the factor of the scheme, $1 - 4\lambda\sin^2(\theta/2)$, and the exact one, $e^{-\lambda\theta^2}$, up to $\theta^4$. (b) For which $\lambda$ do they agree up to this order? (c) A smooth wave with 8 nodes is computed up to a fixed time, then with 16 and with 32 nodes. How fast does the error fall for $\lambda = \frac14$, and how fast for this special $\lambda$? (d) Why is the gift smaller for the put?
+
+<Hint>
+
+$\sin^2 y = y^2 - y^4/3 + \dots$ The first term that does not match decides the order. The number of steps up to a fixed time is proportional to $1/\Delta x^2$.
+
+</Hint>
+
+<Solution>
+
+(a) $1 - 4\lambda\bigl(\frac{\theta^2}{4} - \frac{\theta^4}{48}\bigr) = 1 - \lambda\theta^2 + \frac{\lambda}{12}\theta^4$, and $e^{-\lambda\theta^2} = 1 - \lambda\theta^2 + \frac{\lambda^2}{2}\theta^4$, both up to terms of order $\theta^6$.
+
+(b) $\frac{\lambda}{12} = \frac{\lambda^2}{2}$ gives $\lambda = \frac16$. The error of the time step and the error of the distance then cancel.
+
+(c) $\theta$ is proportional to $\Delta x$. In general each step has an error of order $\Delta x^4$, and there are of the order of $1/\Delta x^2$ steps. So the total falls by 4 when the distance is halved. For $\lambda = \frac16$ each step has an error of order $\Delta x^6$, and the total falls by 16.
+
+(d) The put has a kink at the start, so its short waves matter too, and for them the expansion is not good. In the pricing equation the drift adds an error of its own, $\frac m6\Delta x^2V_{xxx}$, that nothing cancels.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Each new value is made of three old ones.** If no weight is negative, it is an average, and errors cannot grow.
+- **Two conditions are enough:** a time step of at most $1/(\sigma^2/\Delta x^2 + r)$, and a distance of at most $\sigma^2/\lvert r - \sigma^2/2\rvert$.
+- **The shortest wave breaks the grid.** For the heat equation its factor is $1 - 4\lambda$.
+- **Half the distance needs a quarter of the time step:** eight times the work for a quarter of the error.
+- **On a grid of share prices the highest price sets the limit.** Use log prices.
+- **Put the strike of a call or put on a node,** and the edges at least three spreads away.
+- **Look at the whole grid,** not at one price.
+
+This lesson builds on 11.4 (the first grid), 1.3 (errors of derivatives) and 0.8 (steps that are too long). Lesson 15.7 removes the limit on the time step.
+
+<FinishLesson id="15.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,650 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You hold the right to sell a share at 100, on any day of the coming year. Today the share stands at 82, so you could take 18 now. Or you wait, and perhaps it falls further. When should you act? And what is the freedom to choose the day worth?
+
+</Question>
+
+<Intuition title="At every moment, two numbers">
+
+An option that can be used on any day up to its last is an <Term id="american-option">American option</Term>. One that can be used only on its last day is a <Term id="european-option">European option</Term>. (The names have nothing to do with where they are traded.)
+
+At every moment the owner compares two numbers: what the option pays **now**, and what it is worth to **wait**. The value is the larger one. The value of waiting depends on what you will do later. So you start at the end, where nothing is left to wait for, and work back.
+
+<SceneBySlug slug="now-or-later" />
+
+A put and a call behave differently. The reason is the interest. Whoever uses a put early gets the 100 sooner. Whoever uses a call early has to pay the 100 sooner.
+
+</Intuition>
+
+<RealWorld title="When do you pick the pumpkin?">
+
+Your pumpkin weighs 22 kg, and the prize goes by weight. The show takes entries for two more weeks. In each week it gains 4 kg with a chance of $\frac34$, or part of it rots and it loses half its weight, with a chance of $\frac14$. When do you pick it?
+
+A pumpkin of $w$ kg that stays for one more week weighs on average
+
+$$
+\tfrac34(w + 4) + \tfrac14\cdot\tfrac w2 = 0.875\,w + 3 .
+$$
+
+This is more than $w$ if $w$ is below 24. So start at the end:
+
+- **After a good week** it weighs 26. Waiting gives 25.75 on average. Pick it.
+- **After a bad week** it weighs 11. Waiting gives 12.63. Let it grow.
+- **Today** it weighs 22. Waiting gives $\frac34 \times 26 + \frac14 \times 12.63 = 22.66$. Wait.
+
+| Rule | Average weight, kg |
+|---|---:|
+| Pick it today | 22.00 |
+| Pick it after one week, whatever happens | 22.25 |
+| Pick it after two weeks, whatever happens | 22.47 |
+| **Look, and then decide** | **22.66** |
+
+No fixed day is as good as the rule that looks at the pumpkin. And the rule never needs the future. It only uses what you can see.
+
+</RealWorld>
+
+<Maths title="The value of being allowed to stop">
+
+### Folding back with a choice
+
+Take the tree of lesson 10.3 with $n$ steps of length $\Delta t$, factors $d < e^{r\Delta t} < u$ and the weight $q$ of an up move. Let $g(S) \ge 0$ be the payoff, for a put $g(S) = \max(K - S, 0)$. The owner may use the option once, at a step $0, 1, \dots, n$ of their choice.
+
+<Statement kind="Definition" name="Value of an American option on the tree">
+
+On the last day $V_n = g(S_n)$. Before that,
+
+$$
+V_k = \max\bigl(\,g(S_k),\ W_k\bigr),
+$$
+
+$$
+W_k = e^{-r\Delta t}\,\mathbb E^{\mathbb Q}\bigl[V_{k+1} \mid \mathcal F_k\bigr].
+$$
+
+$W_k$ is the value of waiting. At a node it is $e^{-r\Delta t}\bigl(q\,V_{\text{up}} + (1-q)\,V_{\text{down}}\bigr)$.
+
+</Statement>
+
+A rule for the owner must decide with what is known at the time. So it is a <Term id="stopping-time">stopping time</Term> $\tau \le n$ (lesson 4.7): at each step you can say whether it has come. "Use it at the lowest price of the year" is not one.
+
+<Statement kind="Theorem" name="The price is the value of the best rule">
+
+On this tree, with trading in share and bank at every step without costs, $V_0$ is the only price today that allows no <Term id="arbitrage">arbitrage</Term>, and
+
+$$
+V_0 = \max_{\tau}\ \mathbb E^{\mathbb Q}\bigl[e^{-r\tau\Delta t}\,g(S_\tau)\bigr].
+$$
+
+The maximum is over all stopping times $\tau \le n$. The first step $\tau^*$ at which $V_k = g(S_k)$ is a best one.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**No rule beats $V_0$.** Let $M_k = e^{-rk\Delta t}\,V_k$. Under Q this is a <Term id="supermartingale">supermartingale</Term>, a game that is fair or against you. So for every $\tau \le n$
+
+$$
+\begin{aligned}
+\mathbb E^{\mathbb Q}\bigl[e^{-r\tau\Delta t}g(S_\tau)\bigr] &\le \mathbb E^{\mathbb Q}[M_\tau] \\
+&\le M_0 = V_0 .
+\end{aligned}
+$$
+
+<Why>
+
+$V_k \ge W_k$ says that $M_k \ge \mathbb E^{\mathbb Q}[M_{k+1} \mid \mathcal F_k]$. The first $\le$ holds because $g(S_k) \le V_k$. For the second, write the stopped game as a sum of changes with stakes 1 (still waiting) or 0 (stopped), as in lesson 4.7. The stake is known before each change, and no change has an average above 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rule $\tau^*$ reaches it.** Before $\tau^*$ we have $V_k = W_k$, so up to $\tau^*$ the game $M$ is fair. Hence $\mathbb E^{\mathbb Q}[M_{\tau^*}] = V_0$, and at $\tau^*$ the value is the payoff.
+
+<Why>
+
+$V_k > g(S_k)$ before $\tau^*$, so the larger of the two numbers is $W_k$. A stopped martingale is a martingale. And $\tau^* \le n$, because $V_n = g(S_n)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The seller can keep up.** With $V_0$ the seller buys $(V_{\text{up}} - V_{\text{down}})/(uS - dS)$ shares, and so on at each node. Then the seller owns at least $V_k$ at every step, and can pay whenever the owner comes.
+
+<Why>
+
+This is the hedge of lesson 10.3. It turns $W_k$ into exactly $V_{k+1}$ at both next nodes. Where $V_k > W_k$ and the owner does not act, the seller even keeps the difference.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So any other price is free money.** Above $V_0$: sell the option and hedge. Below $V_0$: buy it, run the opposite hedge, and use the option at $\tau^*$.
+
+<Why>
+
+The opposite hedge costs $-V_0$ and is worth exactly $-V_{\tau^*}$ at $\tau^*$, since $V = W$ before. The payoff cancels it.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+$M$ is the smallest supermartingale that never falls below the discounted payoff. It is called the <Term id="snell-envelope">Snell envelope</Term>. The proof is short: any other one is at least $g$ on the last day, and then, going back, at least both numbers in the maximum.
+
+</Aside>
+
+### The call that waits
+
+<Statement kind="Theorem" name="No early exercise of a call">
+
+Suppose that the share pays **no dividend** up to $T$, that the interest rate $r$ is constant and **not negative**, and that there is no arbitrage when shares, bonds and options are traded without costs. Then for every $t < T$ the prices of the American and the European call satisfy
+
+$$
+\begin{aligned}
+C^{\text{am}}_t = C^{\text{eu}}_t &\ge S_t - K e^{-r(T-t)} \\
+&\ge S_t - K .
+\end{aligned}
+$$
+
+So using the call early never brings more than selling it. For $r > 0$ it brings strictly less.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The first $\ge$.** Compare two baskets: a European call plus $Ke^{-r(T-t)}$ in the bank, and one share. On the last day the first is worth $\max(S_T, K)$, which is at least $S_T$. So it cannot be cheaper today.
+
+<Why>
+
+If it were cheaper, buy it, sell the share short and keep the difference. No model for the share is needed. "No dividend" is used here: whoever borrows the share owes nothing on the way.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second $\ge$.** For $r \ge 0$, $Ke^{-r(T-t)} \le K$. For $r > 0$ and $t < T$ it is smaller.
+
+<Why>
+
+Money that is paid later costs less today, or at least not more.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**American = European.** The right to use the call early cannot have a negative value. If it had a positive price, sell the American call and buy the European one. If the owner acts at time $t$, you owe $S_t - K$, and your European call sells for at least that.
+
+<Why>
+
+If the owner waits until $T$, both calls pay the same. In each case you keep the price difference.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Look at="payoff-or-wait">See the inequality for every time left</Look>
+
+### The put that does not
+
+For a put the interest works the other way. Suppose that the put will pay off at both next nodes and will be used there. Then waiting one step is worth
+
+$$
+\begin{aligned}
+W &= e^{-r\Delta t}\,\mathbb E^{\mathbb Q}[K - S_{k+1}] \\
+&= K e^{-r\Delta t} - S_k .
+\end{aligned}
+$$
+
+Using it now pays $K - S_k$. Waiting costs the interest on $K$ and brings nothing. **So a put should be used early once the interest on $K$ is worth more than the protection against a rise of the share.** Without interest that never happens.
+
+<Statement kind="Proposition" name="The exercise boundary of a put">
+
+On the tree with $r > 0$: if it is best to use the put at step $k$ when the share is at $S$, then it is best at every lower price too. So for each $k$ with such a price there is a highest one, the <Term id="exercise-boundary">exercise boundary</Term> $b_k$. It does not fall as time goes on, up to the gaps between the nodes.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A fall by 1 raises the value by at most 1.** For $S' < S$ we have $V_k(S') \le V_k(S) + S - S'$.
+
+<Why>
+
+Follow the same rule from both prices. Later prices are $S'x$ and $Sx$ with the same factor $x$, so the payoffs differ by at most $(S - S')x$. The discounted Q-average of $x$ at a stopping time is 1, because the discounted share is a martingale.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the region has no holes.** If $V_k(S) = K - S$, then $V_k(S') \le K - S'$. The value is never less than that, so it is equal.
+
+<Why>
+
+Insert the first step: $K - S + S - S' = K - S'$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The line rises.** At the same share price, an owner with more time left can do all that an owner with less time can do. So at a fixed share price the value of the put can only fall as time goes on. Once it has come down to the payoff, it stays there. A price that is below the line stays below it.
+
+<Why>
+
+This needs the same $u$, $d$ and $r$ at every step. If the volatility jumps up later, the line can fall.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For $K = 100$, $r = 5\%$, $\sigma = 20\%$ and a year to go, the line starts near **81**. The American put at 100 is worth **6.09**, and the European one 5.57. The freedom to choose the day costs 0.52.
+
+</Maths>
+
+<Animation title="The line that tells you when">
+
+The price of a put is the value of the best rule. How good is a rule that is not the best?
+
+<SceneBySlug slug="where-to-stop" />
+
+Look at the right picture. Every fixed level between 80 and 87 comes within 3% of the best value. Near the best rule a small mistake costs little. Acting much too early, at 95, costs more than a third.
+
+Now compare payoff and waiting for one share price at a time:
+
+<SceneBySlug slug="payoff-or-wait" />
+
+The blue curve of this animation is the *European* value. The owner of an American put can act as soon as the share is below the line, so the American curve never dips below the payoff. It touches the payoff at the boundary and follows it from there.
+
+</Animation>
+
+<QuantUse title="Selling, hedging, or giving the right away">
+
+**Before you use an option, ask for its price.** While the option is worth more than its payoff, selling it beats using it. This settles nearly every question about a call on a share without dividends.
+
+**The seller watches the line too.** If the owner of a put waits below the line, the seller earns the interest on the strike. The price $V_0$ assumes an owner who makes no mistakes. The seller's hedge is safe in both cases.
+
+**Between the two styles** lies the <Term id="bermudan-option">Bermudan option</Term>, which can be used on a few fixed dates. With four dates in the year, our put is worth 5.96: more than 5.57, less than 6.09. You will price it in Problem 3.
+
+**The rule is a rule under Q.** The best stopping time is the one with the highest discounted average under Q, since that is what can be hedged or sold. It is not a forecast.
+
+<InYourPapers>
+
+Which of the options in your data can be used before the last day, and which cannot? Where is this written down, and since when? In which step of your analysis do you use a statement that is an equation for one style and only an inequality for the other?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two owners who act too soon or too late">
+
+<Compare title="A call with strike 100, the share at 150, three months left">
+
+<Without>
+
+"I am afraid that the share will fall. So I use the call now and take the 50."
+
+</Without>
+
+<With>
+
+"The call is worth at least $150 - 100e^{-0.0125} = 51.24$. If I fear a fall, I sell the call. If nobody pays that much, I sell the share short and keep the call. Both bring more than 50, provided that no dividend is due."
+
+</With>
+
+</Compare>
+
+<Compare title="A put with strike 100, the share at 75, a year left">
+
+<Without>
+
+"There is a whole year left, and an option always has time value. I wait."
+
+</Without>
+
+<With>
+
+"75 is below the line at 81. If I could act only at the end, the put would be worth 21.09, less than the 25 that it pays now. I take the 25 and let it earn interest."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price the freedom to choose the day">
+
+<ModelStep step="modelling">
+
+We are modelling the right to sell a share at a fixed price on any day up to a last one. Two decisions depend on it: what to pay for the right, and on which day to use it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The interest rate is constant and known for one year.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The volatility is constant and known. Price and boundary both depend on it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The share pays no dividend. Where one is due, the tree must be changed.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Trading is free, and shares can be sold short at any time.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+V_n &= g(S_n) \\
+W_k &= e^{-r\Delta t}\bigl(q\,V_{\text{up}} + (1-q)\,V_{\text{down}}\bigr) \\
+V_k &= \max\bigl(g(S_k),\,W_k\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $g(S)$ | Payoff if the option is used | currency | $\max(K-S,0)$ |
+| $W_k$ | Value of waiting | currency | computed |
+| $V_k$ | Value of the option | currency | computed |
+| $K$ | Strike | currency | 100 |
+| $q$ | Weight of an up move | none | about 0.5 |
+| $\sigma$ | Volatility | per year | 20% |
+| $r$ | Interest rate | per year | 5% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`W_k = \htmlData{term=discount}{e^{-r\Delta t}}\bigl(\htmlData{term=average}{q\,V_{\text{up}} + (1-q)\,V_{\text{down}}}\bigr)`,
+    String.raw`V_k = \htmlData{term=choice}{\max}\bigl(\htmlData{term=now}{g(S_k)},\,W_k\bigr)`,
+  ]}
+  terms={[
+    { id: 'discount', label: 'Discount' },
+    { id: 'average', label: 'Average under Q' },
+    { id: 'now', label: 'What it pays now' },
+    { id: 'choice', label: 'The choice' },
+  ]}
+  lines={[
+    { code: 'D = np.exp(-r * dt)', term: 'discount' },
+    { code: 'wait = D * (q * V[1:] + (1 - q) * V[:-1])', term: 'average' },
+    { code: 'now = payoff(S)', term: 'now' },
+    { code: 'V = np.maximum(now, wait)', term: 'choice' },
+  ]}
+/>
+
+Only the last line is new compared with lesson 10.3. The function also remembers at which nodes the option is used.
+
+<PythonCell cell={cells.american} />
+
+The two calls agree to all four decimals. The two puts differ by 0.52.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem says: folding back finds the best of all rules. On a tree with three steps we can test this without any theory. There are six nodes before the last day, and at each one a rule says "stop" or "go on". That makes $2^6 = 64$ rules. Try them all.
+
+<PythonCell cell={cells.check} before={[cells.american]} />
+
+- The best of the 64 rules is worth exactly what folding back gives, 6.499560. It stops at one node only: after two falls.
+- The worst rule uses the put at once and gets nothing.
+- With 1,000 steps the program finds the known values 6.0904 and 4.4867 to within 0.001. For the call, early use is worth nothing at interest rates of 0%, 5% and 10%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+The interest rate is what makes early use worthwhile. How strongly does it move price and boundary?
+
+<PythonCell cell={cells.boundary} before={[cells.american]} />
+
+- **Interest:** at 0% early use is worth nothing. At 10% it is worth more than 1, and the put is used at once below about 86.
+- **Volatility:** the wilder the share, the longer you wait. The line falls from 93 at a volatility of 10% to about 59 at 40%, where this tree is coarse and shows 60.
+- **Time:** all lines rise to the strike on the last day.
+
+The stairs in the picture come from the gaps between the nodes. The tree shows the line only to within 1 or 2.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now follow the rule on one share. The volatility has to be learned from the time before, and that estimate has an error (lesson 1.9). Does the error change what you do? Use your own prices, or the <strong>synthetic</strong> share in the code, whose true volatility is 25%.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.american, cells.boundary]} />
+
+The three volatilities give prices between 6.97 and 8.59. That is a wide range for a buyer. But the rule is much less sensitive: all three lines are crossed in the same fall, on days 102 to 112.
+
+The share recovered later, and waiting until the end would have paid 10.31. This is one path, and it proves nothing about the rule. On another path the share might have gone on falling.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the call rule.** It needs no model for the share, only no dividend, interest that is not negative, and a market in which the call can be sold.
+
+**Trust the shape of the put rule,** and the fact that a small mistake costs little.
+
+**Do not trust the price of the put** to more than the volatility allows. Here two points of volatility move it by 0.81, more than the whole value of early use.
+
+**What I would do differently because of this:** ask for the price of an option before using it, and never compare an American price with a European formula without saying so.
+
+<SaveModel id="10.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="10.5 American options on a tree" file="10-5-american-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the rules change sides">
+
+**A dividend is due.** Then the first step of the call proof fails: whoever waits does not get the dividend. Using a call early can be right, but with a known dividend and $r \ge 0$ only just before the share goes without it. Problem 4 has numbers.
+
+**The interest rate is negative.** Then $Ke^{-r(T-t)}$ is larger than $K$, and paying later costs more. Now it can be best to use a *call* early, and a put on a share without dividends should wait.
+
+**You cannot sell the option.** The rule says that selling beats using. If there is no buyer and shares cannot be sold short, an owner who needs the money may have a reason to act.
+
+**The volatility changes.** The line belongs to one volatility for the whole year. If it changes at random, the best rule depends on two numbers, the share price and the volatility of the moment.
+
+**There are many shares.** On a tree for five shares the number of nodes explodes. Lesson 15.5 finds the value of waiting by regression on simulated paths.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="10.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two steps by hand">
+
+A share stands at 100. In each step it is multiplied by 1.25 or by 0.8, and the bank pays 5% per step. A put with strike 100 can be used at any step, and the last day is after step 2. What is it worth? What would the European put be worth?
+
+<Hint>
+
+The weight is $q = \frac{1.05 - 0.8}{1.25 - 0.8}$. Look at the node 80 first: what does the put pay now, and what is waiting worth?
+
+</Hint>
+
+<Solution>
+
+$q = 0.5556$. The last prices are 156.25, 100 and 64, with payoffs 0, 0 and 36.
+
+At 80, waiting is worth $\frac{0.4444 \times 36}{1.05} = 15.24$. Using the put pays 20. So the value there is 20. At 125 the value is 0.
+
+Today, waiting is worth $\frac{0.4444 \times 20}{1.05} = 8.47$, and using the put pays 0. So the American put is worth **8.47**.
+
+For the European put, replace 20 by 15.24. It is worth 6.45.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Afraid of a fall">
+
+You own an American call with strike 100 and three months left. The share stands at 150 and pays no dividend. The interest rate is 5%. You are sure that the share will fall, but nobody offers a fair price for your call. Show that you can still do better than using it now.
+
+<Hint>
+
+Sell one share short and put the money into the bank. What do you own in three months if the share is above 100? And if it is below?
+
+</Hint>
+
+<Solution>
+
+Keep the call, sell a share short and put the 150 into the bank. After three months the bank holds $150e^{0.0125} = 151.89$. You have to give a share back. If the price is above 100, use the call and pay 100. If it is below 100, buy the share in the market for less than 100.
+
+So you end with **at least 51.89**, and with more if the share falls below 100.
+
+If you use the call today, you have 50, and after three months $50e^{0.0125} = 50.63$. The difference of 1.26 is the interest on 100.
+
+You need a market in which the share can be sold short, at a cost below this difference.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `bermudan_put(S0, K, r, sigma, T, n, dates)`. The put can be used only on a few dates at equal distances, the last one at $T$. Today is not one of them. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Fold back as for a European put. At step $k$ the put may be used if $k > 0$ and $k$ is a multiple of $n$ divided by the number of dates. Only there take the larger of two numbers.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+With four dates and 400 steps the program gives 5.95. More steps lead to 5.96. Four dates already bring about three quarters of what full freedom is worth.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The day before the dividend">
+
+An American call has a strike of 100 and one month left. The share stands at 120. Tonight it pays a dividend of 5, and tomorrow it will open 5 lower if nothing else happens. The strike stays at 100. The interest rate is 5%, the volatility 20%. Do you use the call today? How small must the dividend be for the answer to change for certain?
+
+<Hint>
+
+After the dividend the call is a call without dividends. How much is it worth with the share at 115? For the second question compare what you gain (the dividend) with what you lose (the interest on the strike).
+
+</Hint>
+
+<Solution>
+
+Using it today pays 20, and you own the share when the dividend is paid. If you wait, you hold a call on a share at 115. It is worth about $115 - 100e^{-0.05/12} = 15.42$ plus a little for the protection, together 15.43. **So use it today.**
+
+If you wait, the call is worth at least $120 - D - 100e^{-r(T-t)}$ after a dividend $D$. This is more than 20 if $D < 100(1 - e^{-r(T-t)}) = 0.42$. For a dividend below 0.42 you should certainly wait. For a dividend above that it depends on the protection, and so on the volatility.
+
+A strong answer adds that, apart from the last day, the day before the dividend is the only candidate. On every earlier day it is at least as good to wait until then, since the 100 earn interest in the meantime.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Parity with American options">
+
+For European options without dividends, $C - P = S - Ke^{-rT}$. For American options with the same strike and last day, and with $r \ge 0$, prove
+
+$$
+S - K \;\le\; C - P \;\le\; S - Ke^{-rT}.
+$$
+
+Check it with $C = 10.45$ and $P = 6.09$ at $S = K = 100$ and $r = 5\%$.
+
+<Hint>
+
+One side follows from the European equation, since the two calls cost the same and the American put does not cost less. For the other side, hold a European call and $K$ in the bank, and owe an American put and a share.
+
+</Hint>
+
+<Solution>
+
+**Right side.** $C$ equals the European call. $P$ is at least the European put. So $C - P$ is at most the European difference, $S - Ke^{-rT}$.
+
+**Left side.** Buy the European call, put $K$ into the bank, sell the American put and sell a share short. This costs $C + K - P - S$. We show that it never ends below 0. So its cost cannot be below 0 either, or there would be free money.
+
+- *The put is used against you at time $t$.* You pay $K$ and get a share, with which you close the short sale. The bank held $Ke^{rt} \ge K$, and you still have the call.
+- *The put is not used before $T$.* On the last day you own $\max(S_T - K, 0) + Ke^{rT}$ and owe $S_T + \max(K - S_T, 0) = \max(S_T, K)$. The first is $\max(S_T, K) + K(e^{rT} - 1)$, which is at least as much.
+
+**Check.** $C - P = 4.36$. It lies between 0 and 4.88. If you use the European equation, you miss by 0.52, the value of early use.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="10.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **An American option** is worth the larger of "use it now" and "wait", at every node, worked out from the last day back.
+- **Its price** is the highest discounted Q-average over all stopping times. The first moment at which value and payoff meet is a best one.
+- **A call waits**, if the share pays no dividend and interest is not negative. $C \ge S - Ke^{-r(T-t)} \ge S - K$.
+- **A put is used early** when the interest on the strike is worth more than the protection. With 5% and 20%, below about 81 when a year is left.
+- **Near the best rule mistakes are cheap.** The volatility matters more for the price than for the day.
+
+This lesson builds on 10.3, 4.7 and 9.7. In lesson 13.5 the boundary comes back in continuous time, and in lesson 15.5 the value of waiting is estimated from simulated paths.
+
+<FinishLesson id="10.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

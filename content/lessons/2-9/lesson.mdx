@@ -1,0 +1,573 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A child is tall, but not unusually tall. It is light, but not unusually light. Why does the doctor order tests?
+
+</Question>
+
+<Intuition title="Strange together">
+
+<SceneBySlug slug="odd-pair" />
+
+Tall children are usually heavy, and short children are usually light. So the points of many children form a cloud that leans upwards.
+
+The child in question has an ordinary height and an ordinary weight. But it stands far from the cloud. The doctor does not look at two numbers. The doctor looks at one point and asks: how far is it from where points usually are?
+
+"Far" needs care here. One step along the cloud is nothing special. The same step across the cloud is a long way. So we have to measure distance in the cloud's own shape.
+
+</Intuition>
+
+<RealWorld title="Two children on a growth chart">
+
+Take a made-up clinic. At a certain age, height averages 110 cm with a <Term id="standard-deviation">standard deviation</Term> of 5, and weight averages 19 kg with a standard deviation of 2.5. Their correlation is 0.8.
+
+Two children are both 117.5 cm tall, 1.5 standard deviations above average.
+
+| | First child | Second child |
+|---|---:|---:|
+| Weight | 22.75 kg | 15.25 kg |
+| In standard deviations | $+1.5$ | $-1.5$ |
+
+Read alone, the two weights are equally unusual. Now use the height. For a child of 117.5 cm, the expected weight is
+
+$$
+19 + 0.8 \times \frac{2.5}{5} \times 7.5 = 22 \text{ kg}.
+$$
+
+And children of the *same height* differ less than all children do. Their spread is $2.5 \times \sqrt{1-0.8^2} = 1.5$ kg.
+
+The first child is 0.75 kg above what its height suggests, half a standard deviation. The second is 6.75 kg below, **4.5 standard deviations**. The question was never "is this child light?" It was "is this child light *for its height*?"
+
+</RealWorld>
+
+<Maths title="One cloud, described by a table">
+
+<Statement kind="Definition" name="Multivariate normal">
+
+$X_1, \dots, X_n$ are jointly normal, or <Term id="multivariate-normal">multivariate normal</Term>, if **every** weighted sum $w_1X_1 + \cdots + w_nX_n$ is normal. (A constant counts as a normal with variance 0.)
+
+</Statement>
+
+Such a cloud is fixed completely by its list of means $\mu$ and its <Term id="covariance-matrix">covariance matrix</Term> $\Sigma$. For a portfolio this is a gift. Whatever the weights are, the return is normal, and lesson 2.8 gives its variance.
+
+You can build one from independent standard normals $Z = (Z_1, \dots, Z_n)$ with the <Term id="cholesky">Cholesky factor</Term> $L$ of lesson 0.7:
+
+$$
+X = \mu + LZ, \qquad LL^\top = \Sigma.
+$$
+
+Every weighted sum of $X$ is then a constant plus a weighted sum of independent normals, and that is normal. (Lesson 2.11 proves this last fact.)
+
+### How far is far?
+
+The length of $Z$ is the distance of the point from the middle, in the cloud's own shape:
+
+$$
+r^2 = Z_1^2 + \cdots + Z_n^2.
+$$
+
+It is called the <Term id="mahalanobis">Mahalanobis distance</Term>. For a pair, counted in standard deviations $z_1$ and $z_2$, Cholesky gives $Z_1 = z_1$ and $Z_2 = (z_2 - \rho z_1)/\sqrt{1-\rho^2}$. Square, add and tidy up:
+
+$$
+r^2 = \frac{z_1^2 - 2\rho\,z_1z_2 + z_2^2}{1-\rho^2}.
+$$
+
+All points with the same $r$ lie on an ellipse. The density depends on the point only through $r$: it is a constant times $e^{-r^2/2}$.
+
+<Statement kind="Theorem" name="Outside the ellipse">
+
+For a normal pair with $|\rho| < 1$, the chance of a point further out than $r$ is $e^{-r^2/2}$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Go back to $Z$.** The question becomes how likely two independent standard normals are to land outside a circle of radius $r$.
+
+<Why>
+
+The step from $Z$ to $X$ turns circles into ellipses, one to one. A point is outside the ellipse exactly when its $Z$ is outside the circle.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up thin rings.** A ring of radius $s$ and width $ds$ has the area $2\pi s\,ds$, and the density there is $\frac{1}{2\pi}e^{-s^2/2}$.
+
+<Why>
+
+The density of an independent pair is the product $\frac{1}{\sqrt{2\pi}}e^{-Z_1^2/2} \cdot \frac{1}{\sqrt{2\pi}}e^{-Z_2^2/2}$. It depends only on $Z_1^2 + Z_2^2 = s^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The rings outside $r$ add up to**
+
+$$
+\int_r^\infty s\,e^{-s^2/2}\,ds = e^{-r^2/2}.
+$$
+
+<Why>
+
+The slope of $-e^{-s^2/2}$ is $s\,e^{-s^2/2}$. At infinity it is 0, at $r$ it is $-e^{-r^2/2}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The second child has $r^2 = (2.25 + 3.6 + 2.25)/0.36 = 22.5$. The chance is $e^{-11.25}$, one in 76,880. The first child has $r^2 = 2.5$, one in 3.5. Note how the 22.5 splits: $1.5^2$ for the height, and $4.5^2$ for the weight *given* the height.
+
+### What one tells you about the others
+
+<Statement kind="Theorem" name="Zero covariance is enough">
+
+If two groups of quantities are jointly normal and every covariance between the groups is 0, then the groups are independent.
+
+</Statement>
+
+The reason, when $\Sigma$ can be inverted: with zeros between the groups, $r^2$ is a sum of one part for each group. So the density is a product, and that is what independence means. For other distributions this is false, as lesson 2.8 showed.
+
+<Statement kind="Theorem" name="Conditional distribution">
+
+Let $X = (X_1, \dots, X_k)$ and $Y$ be jointly normal. Let $\Sigma_K$ be the covariance matrix of $X$, positive definite, and let $c$ be the list of covariances of $Y$ with each $X_i$. Let $b$ solve $\Sigma_K\,b = c$. Then, given $X = x$, $Y$ is normal with
+
+$$
+\begin{aligned}
+\text{mean} &= \mu_Y + b^\top(x - \mu_X), \\
+\text{variance} &= \sigma_Y^2 - c^\top b.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split off what $X$ explains.** Write $W = Y - b^\top X$ for the part that is left.
+
+<Why>
+
+This is only a name. It holds for any list of weights $b$. The next step shows why this $b$ is the good one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The leftover has no covariance with any $X_i$.**
+
+$$
+\operatorname{Cov}(W, X_i) = c_i - (\Sigma_K\,b)_i = 0
+$$
+
+<Why>
+
+The covariance of a sum is the sum of the covariances. $b$ was chosen to make this difference 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $W$ is independent of $X$.**
+
+<Why>
+
+$W$ and $X$ are weighted sums of jointly normal quantities, so they are jointly normal. Then zero covariance is enough.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Now let $X = x$ be known.** Then $Y = b^\top x + W$, and $W$ still has the distribution it always had: normal, with mean $\mu_Y - b^\top\mu_X$ and variance $\sigma_Y^2 - c^\top b$.
+
+<Why>
+
+Independence means that knowing $X$ changes nothing about $W$. For the variance: $\sigma_Y^2 = \operatorname{Var}(b^\top X) + \operatorname{Var}(W)$, and $\operatorname{Var}(b^\top X) = b^\top\Sigma_K\,b = c^\top b$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With one known quantity, $b = \rho\,\sigma_Y/\sigma_X$, and the leftover standard deviation is $\sigma_Y\sqrt{1-\rho^2}$. Those are the two numbers the doctor used.
+
+</Maths>
+
+<Animation title="A slice through the cloud">
+
+Knowing $X$ means looking only at the points in a thin slice. Their distribution is the <Term id="conditional-distribution">conditional distribution</Term> of $Y$.
+
+<SceneBySlug slug="the-slice" />
+
+The best guess is less extreme than what you know, because $|\rho| < 1$. This is called <Term id="regression-to-the-mean">regression to the mean</Term>. It is not a force that pulls things back. The very tall child is tall partly for reasons that have nothing to do with weight, and you should not expect those to show up on the scale.
+
+</Animation>
+
+<QuantUse title="Two jobs for one formula">
+
+**A trading desk** receives thousands of quotes a day, and some are wrong. A common fault is a <Term id="stale-price">stale price</Term>: an old price, shown again. Three shares A, B and C belong to the same industry. Today A fell by 2.1% and B by 1.8%, and C is quoted 0.6% *up*.
+
+C's daily volatility is 1.6%, so alone its move is 0.38 standard deviations. Nothing could be more ordinary. But given A and B, the formula expects C at $-2.11\%$, with a leftover spread of 0.78%. The quote is 3.47 of these spreads away. That happens about once in 1,900 days.
+
+**A fund manager** wants to protect 1,000,000 with a volatility of 20% by selling an index with a volatility of 15%. The correlation is 0.8. How much to sell? The formula says that the fund moves on average $b = 0.8 \times 20/15 = 1.07$ for every 1 that the index moves. So sell 1.07 million of the index. This $b$ is the <Term id="hedge-ratio">hedge ratio</Term>. What is left is $W$, which has nothing to do with the index: a volatility of $20\% \times \sqrt{1-0.64} = 12\%$.
+
+<InYourPapers>
+
+When you fit a model to one day's quotes, each quote has an error. If you treat these errors as independent normals, which quotes will the fit find strange? Suppose one quote is stale while its neighbours have moved. Would your check for bad data look at the quote alone, or at the quote given its neighbours?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Ordinary is not the same as fine">
+
+<Compare title="C is quoted 0.6% up">
+
+<Without>
+
+"A move of 0.38 standard deviations. The filter passes it. C did not fall with the others, so it is 2.7% too expensive. Sell C now."
+
+</Without>
+
+<With>
+
+"Given A and B, this quote is 3.47 spreads off, once in 1,900 days. In our own records, wrong quotes for C are far more common than that. No trade until we have a second source for C."
+
+</With>
+
+</Compare>
+
+<Compare title="Hedging with a loosely linked index">
+
+<Without>
+
+"The fund has 20% risk, the index 15%, and their correlation is 0.3. Positive, so selling one unit of index for each unit of fund protects us." The risk goes *up*, to 21.1%.
+
+</Without>
+
+<With>
+
+"The hedge ratio is $0.3 \times 20/15 = 0.4$. Sell 400,000 for every million. The risk goes from 20% to 19.1%. That is hardly worth the cost, so look for a better hedge."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: is this quote wrong?">
+
+<ModelStep step="modelling">
+
+<Look at="odd-pair" />
+
+We are modelling the daily move of one share, given the moves of two related ones. The decision is whether to use a quote or to stop and ask.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The average move of a single day is close to 0. Next to a daily volatility of 1.6% it hardly counts.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know the volatilities and correlations, and they are the same every day.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The three moves are jointly normal. Large moves are too common for that, as lesson 2.7 showed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\Sigma_K\,b &= c \\
+m &= b^\top x \\
+s &= \sqrt{\sigma_Y^2 - c^\top b} \\
+\text{score} &= (y - m)/s
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Moves of A and B today | per day | $-0.021$, $-0.018$ |
+| $y$ | Quoted move of C | per day | 0.006 |
+| $\Sigma_K$ | Covariance matrix of A and B | per day | from the table |
+| $c$ | Covariances of C with A and with B | per day | from the table |
+| $\sigma_Y$ | Volatility of C | per day | 0.016 |
+| $b$ | Weights on A and B | none | 0.622, 0.444 |
+| $m, s$ | Best guess and leftover spread | per day | $-0.0211$, $0.0078$ |
+
+We stop and ask when the score is beyond 3 in either direction.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=weights}{\Sigma_K\,b = c}`,
+    String.raw`\htmlData{term=guess}{m = b^\top x}`,
+    String.raw`\htmlData{term=left}{s = \sqrt{\sigma_Y^2 - c^\top b}}`,
+    String.raw`\text{score} = \htmlData{term=score}{(y - m)/s}`,
+  ]}
+  terms={[
+    { id: 'weights', label: 'Weights on the known moves' },
+    { id: 'guess', label: 'Best guess' },
+    { id: 'left', label: 'Spread that is left' },
+    { id: 'score', label: 'How strange the quote is' },
+  ]}
+  lines={[
+    { code: 'b = np.linalg.solve(known_cov, link)', term: 'weights' },
+    { code: 'guess = b @ today', term: 'guess' },
+    { code: 'left = cov[2, 2] - link @ b', term: 'left' },
+    { code: 'spread = np.sqrt(left)', term: 'left' },
+    { code: 'score = (quote_C - guess) / spread', term: 'score' },
+  ]}
+/>
+
+`np.linalg.solve(S, c)` finds the $b$ with $Sb = c$. In Python, `@` multiplies matrices and lists of numbers.
+
+<PythonCell cell={cells.quote} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The formula makes a promise about days like today. So simulate very many days, keep those like today, and look.
+
+<PythonCell cell={cells.check} before={[cells.quote]} />
+
+The middle check used no formula for conditional distributions at all, only a filter on simulated days. It finds the same average and the same spread.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.quote]} />
+
+The dashed line is our limit of 3. **The move of A and the correlation matter most**, and both can carry the quote across it. If A stands still, the score is only 1.8, because then only B speaks against the quote. If A falls by 4%, it is 5.0. A closer link leaves C less room to go its own way. The volatility of C matters less, and here it never takes the quote below the limit.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now run the filter over a whole history. This cell uses <strong>synthetic</strong> days with 30 stale quotes hidden in them. If you have a CSV file with three columns of prices, load it and run the cell again. The third column is the one that is checked.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.quote, cells.sensitivity]} />
+
+Look at three things.
+
+- The filter that looks at C alone caught no stale quote, and it never can. A stale quote is a move of 0, the most ordinary move there is.
+- The filter that uses A and B caught 3 of the 30. That sounds poor. But the three it caught hid moves of 3.0% on average, and the ones it missed hid 1.0%. It finds the errors that would cost the most.
+- The model fails in the number of false alarms. A joint normal would flag 2.6 good days, and the filter flagged 8. These days have a changing volatility, so their tails are heavier than the model's.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the ranking.** The quotes with the largest scores are the ones to look at first.
+
+**Do not trust the probabilities.** "Once in 1,900 days" holds for a joint normal. In a heavy-tailed world the same score comes many times more often.
+
+**What I would do differently because of this:** test every price against what its neighbours say, never alone, and set the limit from past false alarms and not from the bell curve.
+
+<SaveModel id="2.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.9 The multivariate normal" file="2-9-multivariate-normal" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the ellipse misleads you">
+
+**Two bells are not a joint bell.** People check each quantity, find a normal, and then use the joint normal. The link is a separate assumption, and it needs its own check.
+
+<SceneBySlug slug="two-bells" />
+
+The crash corner is what risk managers fear. Every report that shows only volatilities and correlations looks the same for the first and the second cloud. Lesson 3.13 builds such links on purpose.
+
+**In many dimensions everyone is strange.** With one quantity, a distance beyond 3 has a chance of 0.27%. With two it is 1.1%, and with ten it is 53%. A limit of 3 on the total distance would then flag every second day.
+
+**Nearly the same asset twice.** If A and B have a correlation close to 1, $\Sigma_K$ is almost impossible to solve. The weights can become huge with opposite signs, and a tiny error in the table can change them completely.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.9" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The second exam">
+
+The results of two exams are jointly normal with a correlation of 0.6. You were 2 standard deviations above average in the first. What do you expect in the second, and with what spread? How likely are you to be above average again? And to do even better than the first time?
+
+<Hint>
+
+Best guess $\rho z$, spread $\sqrt{1-\rho^2}$. Then count standard deviations from the best guess.
+
+</Hint>
+
+<Solution>
+
+Expect $0.6 \times 2 = 1.2$ standard deviations above average, with a spread of $\sqrt{1-0.36} = 0.8$.
+
+Above average: 0 is $1.2/0.8 = 1.5$ spreads below the guess, so the chance is $\Phi(1.5) = 93.3\%$.
+
+Above 2: that is $(2-1.2)/0.8 = 1$ spread above the guess, so the chance is $1-\Phi(1) = 15.9\%$. You will probably do well, and probably less well than the first time. Neither has anything to do with effort.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Write it yourself">
+
+Write `expected_move(x, vol_x, vol_y, rho)`. It gives back the best guess for the second quantity and the spread that is left. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.move} />
+
+<Hint>
+
+Turn `x` into standard deviations, multiply by `rho`, and turn the result into moves of the second.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.move.solution} />
+
+The index fell by 30%, two of its standard deviations. The fund is expected to fall by 32%, which is 1.6 of its own. In percent it falls *more* than the index, and in standard deviations less. Regression to the mean works in standard deviations.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. Sum and difference">
+
+$X$ and $Y$ are jointly normal with the same variance and correlation 0.7. Show that $X + Y$ and $X - Y$ are independent. Which step fails if they are not jointly normal?
+
+<Hint>
+
+Compute the covariance of the sum with the difference.
+
+</Hint>
+
+<Solution>
+
+$\operatorname{Cov}(X+Y,\,X-Y) = \operatorname{Var}(X) - \operatorname{Cov}(X,Y) + \operatorname{Cov}(X,Y) - \operatorname{Var}(Y) = 0$.
+
+Both are weighted sums of $X$ and $Y$, so they are jointly normal, and zero covariance makes them independent. The correlation of 0.7 played no part.
+
+Without joint normality the covariance is still 0, but independence does not follow. In the cross of the animation, whenever the sum is not 0 the difference is exactly 0.
+
+For two similar shares this is useful: "the market of the two" and "the spread between them" can be handled as two separate risks.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Both above average">
+
+$X$ and $Y$ are standard normal and jointly normal with correlation $\rho$. What is the chance that both are positive? Check your answer at $\rho = 0$, $1$ and $-1$. What is it for $\rho = 0.5$?
+
+<Hint>
+
+Write $Y = \rho Z_1 + \sqrt{1-\rho^2}\,Z_2$. The point $(Z_1, Z_2)$ has a direction that is uniform around the circle. Which directions make both positive?
+
+</Hint>
+
+<Solution>
+
+With $\rho = \sin\theta$ we have $\sqrt{1-\rho^2} = \cos\theta$, for $\theta$ between $-90°$ and $90°$. A point in direction $\varphi$ gives $X > 0$ when $\varphi$ is between $-90°$ and $90°$. It gives $Y > 0$ when $\sin(\varphi + \theta) > 0$, so when $\varphi$ is between $-\theta$ and $180° - \theta$.
+
+Both hold from $-\theta$ to $90°$, an angle of $90° + \theta$ out of $360°$:
+
+$$
+\mathbb P(X > 0,\ Y > 0) = \frac14 + \frac{\arcsin\rho}{2\pi}.
+$$
+
+At 0 it is 1/4, at 1 it is 1/2, at $-1$ it is 0. For $\rho = 0.5$ the angle $\theta$ is 30°, and the chance is $120/360 = 1/3$.
+
+A strong answer says where normality came in: the direction of $(Z_1, Z_2)$ is uniform because the density depends only on the distance from the middle.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Two noisy quotes">
+
+You believe that a bond is worth $V$, normal with mean 100 and standard deviation 4. A dealer quotes $V$ plus an independent normal error with standard deviation 3. The quote is 110. What do you now believe? A second dealer, with an independent error of the same size, quotes 108. And now?
+
+<Hint>
+
+For the first quote, find the covariance of $V$ with the quote and use the theorem. For the second, start again from your new belief.
+
+</Hint>
+
+<Solution>
+
+The quote $Q$ has variance $16 + 9 = 25$ and $\operatorname{Cov}(V, Q) = 16$. So $b = 16/25 = 0.64$, the best guess is $100 + 0.64 \times 10 = 106.4$, and the variance left is $16 - 0.64 \times 16 = 5.76$, a spread of 2.4.
+
+Now treat 106.4 and 2.4 as the starting belief. $b = 5.76/(5.76+9) = 0.390$. The best guess is $106.4 + 0.390 \times 1.6 = 107.02$, and the variance left is $5.76 \times (1 - 0.390) = 3.51$, a spread of 1.87.
+
+You move a part of the way towards each quote, and every quote makes you more certain. The order of the quotes does not matter. This is the step that the Kalman filter of lesson 3.14 repeats at every moment.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Jointly normal:** every weighted sum is normal. Separate bells are not enough.
+- **To build one:** $X = \mu + LZ$ with the Cholesky factor of $\Sigma$.
+- **Distance in the cloud's own shape:** two ordinary numbers can make a very strange pair.
+- **Given $X$:** the best guess is $\rho$ standard deviations for each one of $X$, and the spread shrinks to $\sqrt{1-\rho^2}$.
+- **For joint normals only:** zero correlation means independence.
+
+This lesson builds on 2.8 (covariance) and 0.7 (Cholesky and positive definite tables). Next, 2.10 keeps the idea of a best guess given what you know and drops the normal. Lessons 3.8, 3.13, 3.14 and 6.2 all start from here.
+
+<FinishLesson id="2.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

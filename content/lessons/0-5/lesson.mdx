@@ -1,0 +1,598 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Several things changed at once. How much did each of them matter, and what is the best you can do when they compete for the same budget?
+
+</Question>
+
+<Intuition title="Two slopes are enough">
+
+<SceneBySlug slug="compass-walk" />
+
+You stand on a hillside in fog. You take a step to the east and measure how much you climb. You go back, take a step to the north and measure again. East climbs 3 metres per 100, north climbs 4.
+
+Now you know every other direction as well. A small step to the north-east is a bit of east and a bit of north, so its climb is a bit of the one plus a bit of the other. Near your feet the ground is nearly a flat, tilted board, and a tilted board has only two slopes to know.
+
+Among all directions there is one that climbs most, one at a right angle to it that does not climb at all, and one opposite that goes straight down.
+
+A price that depends on many inputs works the same way. Each input is a compass direction. Measure the slope in each, one at a time, and you can put together the answer for any small mixture of moves.
+
+</Intuition>
+
+<RealWorld title="Cranes or workers?">
+
+A harbour unloads ships at night. With $x$ crane hours and $y$ worker hours it manages
+
+$$
+Q = 4\sqrt{x\,y}
+$$
+
+containers. (The formula is made up, but its shape is realistic: cranes without workers unload nothing, and each extra hour helps a little less than the one before.) A crane hour costs 80 and a worker hour 20. The budget is 1,600.
+
+The night manager plans 16 hours of each. That costs $16\times80 + 16\times20 = 1{,}600$ and unloads $4\sqrt{256} = 64$ containers. Is that a good plan?
+
+Try one more hour of each, one at a time.
+
+- One more crane hour: $4\sqrt{17\times16} = 65.97$, so about 2 more containers.
+- One more worker hour: also about 2 more.
+
+The two look equal. But the crane hour costs 80 and the worker hour 20. For one unit of money, workers bring $2/20 = 0.1$ containers, and cranes $2/80 = 0.025$. So move money from cranes to workers.
+
+As you do this, cranes become scarce and each crane hour starts to matter more. At **10 crane hours and 40 worker hours** both bring 0.05 containers per unit of money. There is nothing left to gain by moving money, and the harbour unloads 80 containers, for the same 1,600.
+
+You have used three ideas: a slope in one input at a time, the comparison of slopes, and the rule for a best plan under a budget. The rest of the lesson makes them exact.
+
+</RealWorld>
+
+<Maths title="One slope for each input">
+
+### Partial derivatives and the gradient
+
+Let $f(x,y)$ depend on two inputs. Its <Term id="partial-derivative">partial derivative</Term> in $x$ is the ordinary derivative of lesson 0.2 with $y$ held still:
+
+$$
+f_x = \frac{\partial f}{\partial x} = \lim_{h\to0}\frac{f(x+h,\,y)-f(x,\,y)}{h}.
+$$
+
+The round $\partial$ is a reminder that something else is being held still. To compute $f_x$, treat $y$ as a number. For $f = x^2y$ this gives $f_x = 2xy$ and $f_y = x^2$.
+
+All partial derivatives side by side are the <Term id="gradient">gradient</Term>, written $\nabla f = (f_x, f_y)$.
+
+<Statement kind="Theorem" name="Change by slopes">
+
+Let $f_x$ and $f_y$ exist near the point $(x,y)$ and be continuous there. Then
+
+$$
+\begin{aligned}
+f(x+a,\,y+b) &= f(x,y) + f_x\,a + f_y\,b \\
+&\quad + \text{rest},
+\end{aligned}
+$$
+
+and the rest is small compared with the length $\sqrt{a^2+b^2}$ of the move: rest divided by length goes to zero as the move shrinks.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Walk in two legs**, first $a$ in $x$, then $b$ in $y$:
+
+$$
+\begin{aligned}
+&f(x+a,y+b)-f(x,y) \\
+&\quad= [f(x+a,y)-f(x,y)] \\
+&\quad\;+ [f(x+a,y+b)-f(x+a,y)]
+\end{aligned}
+$$
+
+<Why>
+
+The middle value $f(x+a,y)$ is added and taken away. On each leg only one input moves, so lesson 0.2 applies.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use one slope for each leg.** The first leg gives about $f_x(x,y)\,a$, the second about $f_y(x+a,y)\,b$.
+
+<Why>
+
+This is the straight-line estimate in one input. Its error is small compared with $|a|$ on the first leg and with $|b|$ on the second.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Replace $f_y(x+a,y)$ by $f_y(x,y)$.** This gives $f_x\,a + f_y\,b$.
+
+<Why>
+
+Here the continuity is needed. When $a$ is small, the slope in $y$ at the corner is nearly the slope at the start. It also keeps the error of the second leg small for every small $a$, although that leg starts from a different corner each time. Without continuity both partial derivatives can exist and the estimate can still fail.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now take a step of length 1 in the direction at angle $\varphi$ from the $x$-axis: $a=\cos\varphi$ and $b=\sin\varphi$. The slope in that direction is $f_x\cos\varphi + f_y\sin\varphi$. If the gradient is not zero, write it by its length $|\nabla f| = \sqrt{f_x^2+f_y^2}$ and its own angle $\theta$, so that $f_x = |\nabla f|\cos\theta$ and $f_y = |\nabla f|\sin\theta$. Then
+
+$$
+\text{slope} = |\nabla f|\,\cos(\varphi-\theta),
+$$
+
+because $\cos\theta\cos\varphi+\sin\theta\sin\varphi = \cos(\varphi-\theta)$. Read off three facts:
+
+- The slope is largest for $\varphi = \theta$, and then equals $|\nabla f|$. On the hillside this is $\sqrt{3^2+4^2} = 5$.
+- It is zero at a right angle to the gradient. That is the direction of the <Term id="contour-line">contour line</Term>.
+- It is $-|\nabla f|$ in the opposite direction.
+
+### The chain rule, and why "total" is not "partial"
+
+If $x$ and $y$ both change with time, divide the theorem by a small time step:
+
+$$
+\frac{d}{dt}f(x(t),y(t)) = f_x\,\frac{dx}{dt} + f_y\,\frac{dy}{dt}.
+$$
+
+The same works when $y$ moves *because* $x$ moves. The <Term id="total-derivative">total derivative</Term> is then
+
+$$
+\frac{df}{dx} = f_x + f_y\,\frac{dy}{dx}.
+$$
+
+$f_x$ alone answers "what if only $x$ changes?". The total derivative answers "what usually happens when $x$ changes?". Many arguments about data are a mix-up of these two questions.
+
+### The best point under a constraint
+
+<Statement kind="Theorem" name="Lagrange">
+
+Let $f$ and $g$ have continuous partial derivatives. Suppose $f$, among the points with $g(x,y)=c$, has a local maximum or minimum at $P$, and $\nabla g(P)\neq 0$. Then there is a number $\lambda$ with
+
+$$
+\nabla f(P) = \lambda\,\nabla g(P).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Move along the constraint.** Because $\nabla g(P)\ne0$, the points with $g=c$ form a smooth curve through $P$. Let $(u,v)$ be its direction there. Then $g_x u+g_y v = 0$.
+
+<Why>
+
+Along the curve $g$ keeps the value $c$, so its slope in that direction is zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At the best point $f$ has no slope along the curve**: $f_x u + f_y v = 0$.
+
+<Why>
+
+If the slope were positive, a small step forwards would improve $f$. If it were negative, a small step backwards would. Neither is possible at the best point.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Both gradients stand at a right angle to the same direction**, so they point along the same line: $\nabla f = \lambda\nabla g$.
+
+<Why>
+
+In the plane there is only one line at a right angle to $(u,v)$. That $\nabla f$ may point the other way or be zero is covered by a negative $\lambda$ or $\lambda=0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The condition finds *candidates*. It does not say whether a candidate is the best, the worst or neither, so compare them. With more inputs, the statement stays the same.
+
+For the harbour, $f = 4\sqrt{xy}$, $g = 80x+20y$ and $c = 1{,}600$. A root is a power of $\frac12$, so the slopes of $f$ are $2\sqrt{y/x}$ in $x$ and $2\sqrt{x/y}$ in $y$. The condition says $2\sqrt{y/x} = 80\lambda$ and $2\sqrt{x/y} = 20\lambda$. Divide the first by the second: $y/x = 4$. With the budget, $80x + 80x = 1{,}600$, so $x = 10$, $y=40$ and $\lambda = 0.05$.
+
+The <Term id="lagrange-multiplier">Lagrange multiplier</Term> $\lambda$ has a meaning. When the budget $c$ grows by one unit, the best value of $f$ grows by about $\lambda$. (The best plan moves with $c$. By the chain rule its value changes by $f_x x' + f_y y' = \lambda(g_x x'+g_y y')$, and the bracket is the change of the budget, which is 1.) So the harbour gets 0.05 more containers for each extra unit of money. Put the other way, one more container costs 20. If a customer pays 30 for it, ask for a larger budget.
+
+</Maths>
+
+<Animation title="Slide along the budget">
+
+Look at the contour line through the moving point. As long as it crosses the budget line, there are better plans on one side.
+
+<SceneBySlug slug="budget-line" />
+
+The last step uses the same picture for risk, and it is worth doing by hand. Put a share $a$ into an investment with 20% <Term id="volatility">volatility</Term> and a share $b = 1-a$ into one with 10%. The variance is the square of the volatility, here 0.04 and 0.01, and a share $a$ of the money counts with $a^2$. If the two are independent, so that neither says anything about the other, their variances add: $f = 0.04\,a^2 + 0.01\,b^2$. The constraint is $a+b=1$, and its gradient is $(1,1)$. So Lagrange asks for equal slopes:
+
+$$
+0.08\,a = 0.02\,b .
+$$
+
+This gives $b = 4a$, so $a = 20\%$ and $b=80\%$. The volatility is $\sqrt{0.04\times0.04+0.01\times0.64} = 8.94\%$. That is less than the 10% of the calm investment alone. You lower the risk by adding a little of the wilder one. This mix is called the <Term id="minimum-variance">minimum-variance portfolio</Term>.
+
+</Animation>
+
+<QuantUse title="Why did we lose money today?">
+
+Every evening a trading desk splits its result into the part that each input caused. This is called <Term id="pnl-explain">P&L explain</Term>, where P&L stands for profit and loss. It is the theorem above, with the option price as the hill.
+
+<SceneBySlug slug="pnl-parts" />
+
+You own 1,000 one-year <Term id="call">calls</Term> with strike 100. The stock is at 100 and rises by 1. The volatility falls from 20% to 17%. A trading day passes.
+
+| Input | Slope per option | Move | Part for 1,000 |
+|---|---:|---:|---:|
+| Stock (<Term id="delta">delta</Term>) | 0.637 | +1 | +637 |
+| Volatility (<Term id="vega">vega</Term>) | 37.52 | −0.03 | −1,126 |
+| Time (<Term id="theta">theta</Term>) | −6.41 per year | 1/252 | −25 |
+| **Sum** | | | **−514** |
+| **Priced again** | | | **−486** |
+
+The stock went your way and you lost. The table says why: the fall in volatility took away more than the rise of the stock brought in. The gap of 29, before rounding, is second order, as in lesson 0.3. It now has more parts, because there is a bend in each input and also a *mixed* one: delta itself changes when volatility moves. Lesson 12.4 gives these names.
+
+### Which hedge is right?
+
+In practice volatility tends to fall when stocks rise. Suppose that on average it falls by 0.2 points, or 0.002, for each rise of 1. Then the total derivative is
+
+$$
+0.6368 + 37.52\times(-0.002) = 0.5618 .
+$$
+
+A desk that hedges with the partial derivative sells 637 shares against its 1,000 calls. A desk that hedges what *usually happens* sells 562. Both numbers are right answers, to different questions. Only the second one uses an assumption about how volatility behaves, and that has to come from data.
+
+<InYourPapers>
+
+Your Paper 1 compares the level, the skew and the curvature of a smile before and after a date. On the same days the index moves and the time to expiry shrinks. When you say that a measure changed, which other inputs do you hold still, and how? Is the number you estimate closer to a partial derivative or to a total one? What would a reader who doubts you name as the input you forgot?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Asking which input, and per unit of what">
+
+<Compare title="The evening meeting">
+
+<Without>
+
+"The stock rose by 1 and our delta is 637. We should have made 637, and we lost 486. Something is wrong with the prices. Stop trading until it is found."
+
+</Without>
+
+<With>
+
+"The stock made 637, the volatility cost 1,126, the day cost 25. Together that is −514, close to the −486 we see. The prices are fine. Our exposure to volatility is larger than we meant it to be. Sell some options with a high vega."
+
+</With>
+
+</Compare>
+
+<Compare title="The harbour plan">
+
+<Without>
+
+"One more crane hour and one more worker hour both add 2 containers. The plan of 16 and 16 is balanced. Keep it at 64 containers."
+
+</Without>
+
+<With>
+
+"Per unit of money, workers add four times as much as cranes. Shift 480 from cranes to workers. The budget stays at 1,600, and we unload 80."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which input moved the book?">
+
+<ModelStep step="modelling">
+
+<Look at="pnl-parts" step={0} />
+
+We are modelling the daily result of a book of 1,000 calls. The decision is whether to keep its exposure to volatility. For that the desk must know what each input did, and whether the explanation can be trusted.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price is a smooth function of stock, volatility and time. A year before expiry it is.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The moves are small. On ordinary days they are. The days everyone asks about are the others.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One number describes the volatility. Real markets quote a different one for each strike and expiry.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The inputs move independently of each other. The split does not need this. Any forecast or hedge built on it does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+dV &\approx \frac{\partial V}{\partial S}\,dS + \frac{\partial V}{\partial \sigma}\,d\sigma + \frac{\partial V}{\partial t}\,dt \\[4pt]
+\frac{\partial V}{\partial \sigma} &\approx \frac{V(\sigma+h)-V(\sigma-h)}{2h}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$, $dS$ | Stock price and its move | currency | 100, +1 |
+| $\sigma$, $d\sigma$ | Volatility and its move | per year | 0.20, −0.03 |
+| $t$, $dt$ | Time and one trading day | years | 0, 1/252 |
+| $h$ | Step used to measure a slope | as its input | 0.005 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`dV \approx \htmlData{term=stock}{V_S\,dS} + \htmlData{term=vol}{V_\sigma\,d\sigma} + \htmlData{term=time}{V_t\,dt}`,
+    String.raw`\text{gap} = \htmlData{term=truth}{V_{\text{evening}} - V_{\text{morning}}} - dV`,
+  ]}
+  terms={[
+    { id: 'stock', label: 'Part of the stock' },
+    { id: 'vol', label: 'Part of the volatility' },
+    { id: 'time', label: 'Part of the day' },
+    { id: 'truth', label: 'Priced again' },
+  ]}
+  lines={[
+    { code: 'by_stock = delta * d_stock', term: 'stock' },
+    { code: 'by_vol = vega * d_vol', term: 'vol' },
+    { code: 'by_time = theta * d_time', term: 'time' },
+    { code: 'total = by_stock + by_vol + by_time' },
+    { code: 'truth = V(evening) - V(morning)', term: 'truth' },
+    { code: 'gap = truth - total' },
+  ]}
+/>
+
+In the cell, `today` is a dictionary: a list of values with names. `slope_in("vol", 0.005)` copies it twice, moves only the entry called `vol`, and leaves the others alone. `option(**up)` hands all entries to the function by name. The time input is called `years`, the time that is *left*, so a passing day makes it smaller.
+
+<PythonCell cell={cells.gradient} />
+
+Minus 514 is explained, out of −486. The sentence for the desk is: "We lost because volatility fell."
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.gradient]} />
+
+The slopes agree with the known values to within 0.001. The second table tests the theorem. Half the day leaves about a quarter of the gap, so what is missing really is second order. If you had one slope wrong, the gap would only halve.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+A slope alone does not say what matters. A vega of 37.5 looks far larger than a delta of 0.64, but a whole unit of volatility is a move that never happens. Multiply each slope by the size of an ordinary move.
+
+<PythonCell cell={cells.sensitivity} before={[cells.gradient]} />
+
+The stock matters most and volatility comes second, at about half of it. The day and the interest rate are small. The map on the right shows how far you may go. Each line joins moves with the same gap. With the volatility unchanged, the slopes miss about 20 for a move of 1.5, about 85 for a move of 3, and 840 to 1,010 for a move of 10. On the left the lines run almost straight up, so there the *stock* decides. On the right they lean: a rise of the stock together with a fall in volatility makes the gap larger, up to 1,700 in the corner. For moves of that size, price the book again and do not add up slopes.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Suppose you do not know the slopes and only see 250 days of moves and results. Can you read them out? The days are <strong>synthetic</strong>, and in them volatility tends to fall when the stock rises.
+
+<PythonCell cell={cells.fit} before={[cells.gradient, cells.sensitivity]} />
+
+- With the stock alone, the slope comes out at 0.57, close to the 0.5618 worked out above. This is not a mistake. It is the *total* derivative, with the usual fall in volatility inside it.
+- With both inputs, the slopes come out near 0.64 and 37.5, the partial derivatives.
+- What is left in the second picture is not noise. It is a U-shape: the bend of the option, which no slope can describe.
+
+Leaving out an input that moves together with the others does not only make a fit less precise. It changes the *meaning* of the numbers that remain. Lesson 3.5 calls this omitted-variable bias.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split on ordinary days.** The slopes are checked, and the gap shrinks as it should.
+
+**Do not trust it on a day when the stock moves by 10.** There the gap is as large as a normal day's result.
+
+**What I would do differently because of this:** report the unexplained part every day beside the explained one, and ask before every hedge whether the partial or the total derivative answers the question.
+
+<SaveModel id="0.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.5 Several variables" file="0-5-gradients" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the tilted board cracks">
+
+<Look at="pnl-parts" step={2}>
+
+**The move is large.** With the stock down 10 and volatility up 8 points, the parts add up to −3,392 and the truth is −2,534. The gap of 858 is a warning to price again.
+
+</Look>
+
+**The order of the inputs seems to matter.** Move the stock first and then the volatility, or the other way round, and price in between. You get different parts, because delta depends on volatility. The difference is second order. Choose one rule and keep it.
+
+**A constraint has corners.** Lagrange needs smooth curves. If the harbour has only 8 crane hours a night, the best plan is at that limit. There the gradients need not line up. Limits of this kind ("no short positions", "at most 5% in one stock") need the methods of lesson 18.2.
+
+**The candidate is not the best.** For $f = x^2+y^2$ on the line $x+y=1$, Lagrange finds $(\frac12,\frac12)$. That is the *smallest* value. There is no largest one, since the line runs on for ever.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A ferry raises its fare">
+
+A ferry carries 300 passengers a day at a fare of 12. The owner raises the fare to 12.50, and 20 passengers stay away. Estimate the change of the daily income with partial derivatives. Then compute it exactly. What explains the difference?
+
+<Hint>
+
+Income is $R = p\,q$, fare times passengers. What are $R_p$ and $R_q$?
+
+</Hint>
+
+<Solution>
+
+$R_p = q = 300$ and $R_q = p = 12$, so
+
+$$
+dR \approx 300\times0.5 + 12\times(-20) = -90 .
+$$
+
+Exactly: $12.5\times280 - 3{,}600 = -100$. The missing $-10$ is $0.5\times(-20)$, the product of the two moves. The 20 lost passengers would also have paid the extra half. This is the mixed second-order term.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Three investments">
+
+Three independent investments have volatilities of 10%, 20% and 20%. Use Lagrange to find the shares with the lowest variance, and the volatility of that mix.
+
+<Hint>
+
+Minimise $\sum_i\sigma_i^2w_i^2$ with $\sum_i w_i = 1$. Every partial derivative of the constraint is 1.
+
+</Hint>
+
+<Solution>
+
+The condition is $2\sigma_i^2w_i = \lambda$ for each $i$. So $w_i = \lambda/(2\sigma_i^2)$: the shares are in proportion to $1/\sigma_i^2$, which is 100, 25 and 25. Divide by the sum 150:
+
+$$
+w = \Bigl(\tfrac23,\ \tfrac16,\ \tfrac16\Bigr).
+$$
+
+The variance is $\sum\sigma_i^2w_i^2 = 1/\sum\sigma_i^{-2} = 1/150$, so the volatility is 8.16%. A minimum exists and there is only one candidate, so this is it.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Turn the result of problem 2 into a function `lowest_risk_split(vols)` for any number of independent investments.
+
+<PythonCell cell={cells.split} />
+
+<Hint>
+
+Make an array from the list, compute one divided by its square, and divide by the sum.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.split.solution} />
+
+`np.array(vols)**2` squares each entry on its own, so there is no loop. The same line works for 2 investments and for 2,000.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two deltas">
+
+Your model says that a call has a delta of 0.64. A colleague regresses the daily changes of the option price on the daily changes of the stock and gets 0.56. Who is wrong?
+
+<Hint>
+
+What does each of the two numbers hold still?
+
+</Hint>
+
+<Solution>
+
+Possibly nobody. The model's delta is a partial derivative, with volatility held still. The regression sees days on which volatility moves too. If volatility falls when the stock rises, the regression finds the total derivative, which is smaller for a call.
+
+Which one to use depends on what else you hedge. If you hedge the volatility separately, hedge the stock with 0.64. If you hedge with the stock alone, 0.56 removes more of the daily risk, as long as the link between stock and volatility lasts.
+
+A strong answer adds how to test it: put the change in volatility into the regression as a second input. If the story is right, the first slope goes back to 0.64. It also asks for the standard error first, because 0.56 may be 0.64 with noise.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A target to reach">
+
+Two independent strategies earn 6% and 3% a year more than cash, with volatilities of 20% and 10%. You want 3% more than cash, with as little risk as possible. The rest stays in cash. How much goes into each, what is the risk, and what does $\lambda$ tell you?
+
+<Hint>
+
+Minimise $f = 0.04\,a^2 + 0.01\,b^2$ with $0.06\,a+0.03\,b = 0.03$. The shares do not have to add up to 1, because cash takes the rest.
+
+</Hint>
+
+<Solution>
+
+Lagrange: $0.08\,a = 0.06\,\lambda$ and $0.02\,b = 0.03\,\lambda$. So $a = 0.75\lambda$ and $b = 1.5\lambda$. The target gives $0.045\lambda+0.045\lambda = 0.03$, so $\lambda = \frac13$.
+
+- $a = 25\%$, $b = 50\%$, and 25% stays in cash.
+- The variance is $0.04\times0.0625+0.01\times0.25 = 0.005$, so the volatility is 7.07%.
+
+Either strategy alone would need 10% volatility for the same 3%: half your money in the first, or all of it in the second.
+
+$\lambda$ is the price of ambition. Each extra unit of target adds $\frac13$ unit of variance at first. For a target of 4%, that predicts $0.005 + 0.01/3 = 0.0083$. The true value is 0.0089, because $\lambda$ itself grows with the target. Lesson 18.2 builds the whole theory of portfolios on this calculation.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Partial derivative:** the slope in one input, all others held still.
+- **Small moves add up:** $df \approx f_x\,a + f_y\,b$. The rest is second order.
+- **Gradient:** its direction climbs fastest, its length is that slope, and it stands at a right angle to the contour line.
+- **Total derivative:** what usually happens, with the other inputs moving along. Ask which of the two a question needs.
+- **Lagrange:** at the best point on $g=c$, $\nabla f=\lambda\nabla g$. $\lambda$ is what one more unit of $c$ is worth.
+
+This lesson builds on 0.2 and 0.3. Lesson 0.6 writes many slopes and moves as one product, 1.7 follows gradients to fit models, 12.6 builds a full P&L explain, and 18.2 finds best portfolios.
+
+<FinishLesson id="0.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

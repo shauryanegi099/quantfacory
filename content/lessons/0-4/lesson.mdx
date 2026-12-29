@@ -1,0 +1,638 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+How do you average over infinitely many possible outcomes, and why does the answer differ from the outcome in the middle?
+
+</Question>
+
+<Intuition title="Adding up something that keeps changing">
+
+<SceneBySlug slug="area-grows" />
+
+A bus that holds 15 metres per second for 20 seconds covers $15 \times 20 = 300$ metres. Draw its speed against time, and this product is the area of a rectangle: height times width.
+
+Now let the speed change all the time. No single speed is the right one to multiply by. But during one tenth of a second the speed hardly changes, so each tenth of a second gives a thin rectangle. Add up all the thin rectangles, and you have the area under the curve.
+
+That area is called an <Term id="integral">integral</Term>. The sign $\int$ is a stretched S, for "sum".
+
+Watch the right side of the animation as well. The area grows quickly when the bus is fast, and slowly when it is slow. So the slope of the *area* is the height of the *curve*. This one fact turns the hard question "how large is this area?" into the easier question "which function has this slope?".
+
+</Intuition>
+
+<RealWorld title="The average train costs nothing">
+
+A railway refunds late passengers. The first 10 minutes are free of charge for the railway. After that it pays 2 for each further minute. The trains are 6 minutes late on average.
+
+The average train is 6 minutes late, and 6 is less than 10. So the average train costs nothing. How much should the railway set aside per ticket?
+
+<SceneBySlug slug="train-refund" />
+
+Not nothing. Some trains are much later than average, and only those are paid for. Sort the late trains into boxes of 5 minutes. The probabilities come from a model of the delays that you will meet below.
+
+| Minutes late | Probability | Refund in the middle of the box | Product |
+|---|---:|---:|---:|
+| 0 to 10 | 0.811 | 0 | 0 |
+| 10 to 15 | 0.107 | 5 | 0.53 |
+| 15 to 20 | 0.046 | 15 | 0.70 |
+| 20 to 25 | 0.020 | 25 | 0.50 |
+| 25 to 30 | 0.0088 | 35 | 0.31 |
+| 30 to 35 | 0.0038 | 45 | 0.17 |
+| 35 to 40 | 0.0017 | 55 | 0.09 |
+| over 40 | 0.0013 | 65 and more | 0.09 |
+| **Sum, before rounding** | **1** | | **2.40** |
+
+Each row says: what it costs, times how likely it is. Boxes of 5 minutes are rough. With boxes of one minute the sum is 2.27, and with ever thinner boxes it stays there. For a million tickets that is 2.27 million, and not zero.
+
+Thinner and thinner boxes, height times width, added up. The average is an area.
+
+</RealWorld>
+
+<Maths title="From strips to averages">
+
+<Statement kind="Definition" name="Integral">
+
+Let $f$ be continuous on $[a,b]$. Cut $[a,b]$ into $n$ strips of width $w = (b-a)/n$, and choose a point $x_i$ in each strip. The integral is the number that the sums settle on:
+
+$$
+\int_a^b f(x)\,dx = \lim_{n\to\infty} \sum_{i=1}^{n} f(x_i)\,w.
+$$
+
+For a continuous $f$ this limit exists, and it does not depend on which points you choose.
+
+</Statement>
+
+The $dx$ is what is left of the width $w$, and it says which variable runs. Where $f$ is below zero, the strips count as negative.
+
+### The slope of the area
+
+<Statement kind="Theorem" name="Fundamental theorem of calculus">
+
+Let $f$ be continuous on $[a,b]$.
+
+1. The area $A(x) = \int_a^x f(u)\,du$ has the slope $A'(x) = f(x)$.
+2. If $F$ is any function with $F' = f$ on $[a,b]$, then $\int_a^b f(x)\,dx = F(b) - F(a)$.
+
+</Statement>
+
+Such an $F$ is called an <Term id="antiderivative">antiderivative</Term> of $f$.
+
+<Derivation>
+
+<Step>
+
+**Move the right edge by a small $h > 0$.** The area gains one strip, and that strip is trapped:
+
+$$
+h\min f \le A(x+h) - A(x) \le h\max f
+$$
+
+<Why>
+
+The smallest and the largest value are taken over the strip from $x$ to $x+h$. A box with the smallest height fits under the curve, and a box with the largest height covers it.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $h$ and let $h$ shrink.** Both sides go to $f(x)$, so $A'(x) = f(x)$.
+
+<Why>
+
+This is where continuity is needed. On a very short strip a continuous $f$ hardly changes, so its smallest and largest value there both tend to $f(x)$. For $h<0$ the same argument works on the other side.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare $A$ with $F$.** Both have the slope $f$, so $A - F$ has slope zero everywhere and is a constant $c$. At $x = a$ the area is zero, so $c = -F(a)$. At $x=b$ this gives
+
+$$
+\int_a^b f(x)\,dx = A(b) = F(b) - F(a).
+$$
+
+<Why>
+
+A function that never changes is a constant. The constant drops out of $F(b) - F(a)$, which is why *any* antiderivative will do.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Example: the slope of $x^3/3$ is $x^2$. So $\int_0^3 x^2\,dx = 27/3 - 0 = 9$.
+
+### A debt from lesson 0.1
+
+The slope of $\log u$ is $1/u$, and $\log 1 = 0$. The theorem gives
+
+$$
+\log(1+x) = \int_1^{1+x} \frac1u\,du .
+$$
+
+So the logarithm *is* an area. Take one strip of width $x > 0$. The curve $1/u$ falls from 1 to $1/(1+x)$, so the area lies between a low box and a high box:
+
+$$
+\frac{x}{1+x} \;\le\; \log(1+x) \;\le\; x.
+$$
+
+These are the two limits you used in lesson 0.1. At 18% they say that $\log 1.18 = 0.1655$ lies between 0.1525 and 0.18.
+
+### From areas to averages
+
+A delay can be any number of minutes, such as 7.31 or 7.312. Any single value has probability zero. So we describe how the probability is *spread out*, with a <Term id="density">density</Term> $p$. Write $X$ for the delay, and $\mathbb P(\dots)$ for the probability of what stands in the brackets. A density is a curve that is never negative, has a total area of 1, and gives
+
+$$
+\mathbb P(a \le X \le b) = \int_a^b p(x)\,dx .
+$$
+
+The height $p(x)$ is a probability *per minute*. Multiply it by a small width to get a probability.
+
+<Statement kind="Theorem" name="Expectation as an area">
+
+Let $X$ have density $p$, and let $g$ be a function (continuous, or with a few jumps). If $\int |g(x)|\,p(x)\,dx$ is finite, then
+
+$$
+\mathbb E[g(X)] = \int g(x)\,p(x)\,dx .
+$$
+
+</Statement>
+
+$\mathbb E$ is the <Term id="expected-value">expected value</Term>, the average over all outcomes. The integral is the last column of the railway's table, with infinitely thin boxes. The condition matters: if large costs do not become rare fast enough, the area is infinite and there is no average to speak of.
+
+For the trains we use the <Term id="exponential-distribution">exponential distribution</Term>, $p(x) = \frac1m e^{-x/m}$ for $x \ge 0$, with average $m$. It fits things where short delays are common and each further minute makes a longer one less likely by the same factor. The chance of more than $x$ minutes is $e^{-x/m}$.
+
+<Derivation>
+
+<Step>
+
+**Write the average refund as an area.** With the free minutes $K$ and the rate $c$ per minute,
+
+$$
+\mathbb E[\text{refund}] = \int_K^\infty c\,(x-K)\,\frac1m e^{-x/m}\,dx .
+$$
+
+<Why>
+
+Below $K$ the refund is zero, so that part adds nothing. The sign $\infty$ means: go up to some $b$, then let $b$ grow without limit.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Find a function with the right slope.** Try
+
+$$
+F(x) = -c\,(x - K + m)\,e^{-x/m}.
+$$
+
+<Why>
+
+Check it with the product rule. The slope is $-c\,e^{-x/m} + \frac cm (x-K+m)\,e^{-x/m}$. The two terms with $c\,e^{-x/m}$ cancel, and $\frac cm (x-K)\,e^{-x/m}$ is left. That is what we integrate.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract.** $F(b)$ goes to 0 as $b$ grows, and $F(K) = -c\,m\,e^{-K/m}$. So
+
+$$
+\mathbb E[\text{refund}] = c\,m\,e^{-K/m}.
+$$
+
+<Why>
+
+$e^{-b/m}$ shrinks faster than $b$ grows, so $F(b)$ vanishes.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $c = 2$, $m = 6$ and $K = 10$ this is $12 \times e^{-10/6} = 2.27$. You can read it in two parts. A refund is paid with probability $e^{-10/6} = 0.189$, and when it is paid it is 12 on average.
+
+</Maths>
+
+<Animation title="How strips find an area">
+
+Most areas have no formula. Then a computer adds up strips, and you should know how far off it is.
+
+<SceneBySlug slug="strips-squeeze" />
+
+Between 1 and 2, the low and the high strips differ by exactly $\frac{1}{2n}$: slide all the overhanging pieces into one column, and they fill a box of width $1/n$ and height $1 - \frac12$. So the true area is trapped, and you know the largest possible error without knowing the answer.
+
+Measuring each strip in its middle is the <Term id="midpoint-rule">midpoint rule</Term>. The curve is too high for the box on one side of the middle and too low on the other. By lesson 0.3 the slope cancels and only the bend is left. That is why the error falls with $1/n^2$.
+
+</Animation>
+
+<QuantUse title="An option price is the same picture">
+
+A <Term id="call">call option</Term> pays $\max(S_T - K, 0)$, where $S_T$ is the stock price at expiry, the last day of the option, and $K$ the <Term id="strike">strike</Term>. Put the refund beside it: $\max(X - 10, 0)$, times 2. The free minutes are the strike. The delay is the stock price. The railway has sold its passengers two call options on the delay of their train.
+
+<Look at="train-refund" step={2}>
+
+The price of the option is an area too:
+
+$$
+C = e^{-rT}\int_K^\infty (s-K)\,q(s)\,ds .
+$$
+
+$e^{-rT}$ undoes the growth $e^{rT}$ of lesson 0.1 and brings the payment back to today. The density $q$ describes the price at expiry under the pricing probabilities Q. These are not the real-world chances. They are the ones that make a hedged position fair, and lesson 10.2 explains them. For now, take $q$ as given.
+
+</Look>
+
+For a stock at 100, a strike of 100, one year, 5% interest and 20% <Term id="volatility">volatility</Term>, the area is **10.45**. You have used this number since lesson 0.2. Now you know where it comes from.
+
+The picture also shows *which* outcomes you pay for.
+
+- The option pays in 56% of the outcomes.
+- Prices above 130 make up 12.3% of the outcomes and bring 49% of the value.
+
+Half of the price sits in the <Term id="tail">tail</Term>. A model that is good in the middle and poor in the tail gives poor option prices.
+
+<InYourPapers>
+
+A market quotes calls at many strikes, and each quote is one area under the same density. Which strikes tell you something about the far left side of the density, and which tell you nothing about it? If one quote is out of date, what goes wrong when you try to read the density from the prices? Lesson 14.5 gives you the tool.
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The average outcome is not the average result">
+
+<Compare title="The refund budget">
+
+<Without>
+
+"Trains are 6 minutes late on average, and we pay from minute 10. On average we pay nothing. No budget is needed."
+
+</Without>
+
+<With>
+
+"We average the refund and not the delay. It is 2.27 per ticket, so we set aside 2.27 million per million tickets. If the average delay slips to 8 minutes, the bill doubles to 4.58 million."
+
+</With>
+
+</Compare>
+
+<Compare title="A client bids 6 for the option">
+
+<Without>
+
+"Under Q the stock averages 105.13 in a year. That is 5.13 above the strike, worth 4.88 today. Sell at 6 and keep the difference."
+
+</Without>
+
+<With>
+
+"The option is worth 10.45, because it keeps the good outcomes and drops the bad ones. Selling at 6 gives away 4.45. Decline."
+
+</With>
+
+</Compare>
+
+Both mistakes are the same. They put the average into the payoff, $g(\mathbb E[X])$, where the average *of* the payoff, $\mathbb E[g(X)]$, is needed. When $g$ bends upwards, as it does here, the first is never larger than the second. Lesson 2.12 proves it and calls it Jensen's inequality.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: what will the refunds cost?">
+
+<ModelStep step="modelling">
+
+<Look at="train-refund" step={0} />
+
+We are modelling what late trains cost a railway. The decision is how much to set aside per ticket for next year. Too little, and the money runs out in autumn. Too much, and it is missing for repairs.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+Delays follow an exponential distribution. That is plausible for ordinary days. We test it below.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every passenger who may claim a refund does. Many do not, so the true bill is lower.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Next year is like last year. New tracks or a hard winter change the average delay.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Passengers are spread evenly over the trains. Full trains tend to be later, and then a late train costs more than this model says.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb E[\text{refund}] &= \int_K^\infty c\,(x-K)\,p(x)\,dx \\[4pt]
+p(x) &= \tfrac1m\,e^{-x/m}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Delay of a train | minutes | 0 and more |
+| $m$ | Average delay | minutes | 6 |
+| $K$ | Minutes without a refund | minutes | 10 |
+| $c$ | Refund per further minute | money per minute | 2 |
+| $p(x)$ | Density of the delay | per minute | |
+
+Check the units. Money per minute, times minutes, times a probability per minute, times the width in minutes: money is left.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{bill} \approx \htmlData{term=add}{\sum_i}\,\htmlData{term=cost}{c\max(x_i-K,0)}\,\htmlData{term=likely}{p(x_i)}\,\htmlData{term=width}{w}`,
+  ]}
+  terms={[
+    { id: 'add', label: 'Add all strips' },
+    { id: 'cost', label: 'What it costs' },
+    { id: 'likely', label: 'How likely, per minute' },
+    { id: 'width', label: 'Width of a strip' },
+  ]}
+  lines={[
+    { code: 'w = (b - a) / n', term: 'width' },
+    { code: 'x = a + w * (np.arange(n) + 0.5)' },
+    { code: 'cost = c * np.maximum(x - K, 0)', term: 'cost' },
+    { code: 'likely = np.exp(-x / m) / m', term: 'likely' },
+    { code: 'average = np.sum(cost * likely) * w', term: 'add' },
+  ]}
+/>
+
+`np.arange(n)` lists the numbers 0, 1, 2 up to $n-1$. Adding 0.5 moves each point to the middle of its strip. The integral runs to infinity and the computer cannot, so we stop at 200 minutes, where hardly any probability is left. The first line of the output tests that.
+
+`lambda x: x * density(x)` is a short way to write a function without giving it a name. What stands after the colon is what it gives back.
+
+<PythonCell cell={cells.area} />
+
+The average train gets no refund and the average refund is 2.27. Both lines are right. They answer different questions.
+
+In lesson 0.3 you saw `np.trapezoid`. It does the same job with strips whose tops are slanted: each one takes the average of the heights at its two edges. The answers are close to each other when the strips are thin.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Three checks: the exact formula, the speed at which the error shrinks, and another problem with a known answer.
+
+<PythonCell cell={cells.check} before={[cells.area]} />
+
+The errors shrink by a factor of 4 when the strips double, as the midpoint rule promises. The third check is the strongest. The function `area` knows nothing about options, and yet it finds the known price of a call, right to four decimals.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which input should the railway argue about? Each one is moved from half to one and a half times its base value.
+
+<PythonCell cell={cells.sensitivity} before={[cells.area]} />
+
+The average delay matters most: from 0.21 at 3 minutes to 5.93 at 9 minutes. The refund per minute gives a straight line, because it only multiplies. The free minutes work in the other direction. Moving the limit from 10 to 15 minutes cuts the bill by more than half.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now we fit the model to delays and compare. The delays are <strong>synthetic</strong>. On one day in twenty something breaks in the network, and that day is much worse than the others. The model does not know this.
+
+<PythonCell cell={cells.fit} before={[cells.area, cells.sensitivity]} />
+
+- The average delay is estimated well.
+- The refund is not. The data say about 3, and the model with the *right average* says about 2.2. The gap is far outside the uncertainty.
+- The chart on the right shows why. It has a log scale: equal steps upwards mean equal factors, so very small shares can be seen too. The model is a straight line there. The data run below it from about 5 minutes on, cross it at about 30 minutes, and then stay far above. Trains more than 30 minutes late are more than twice as common as the model says.
+
+On the left picture the fit looks fine. The money is lost in the part you cannot see.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the method.** Any payoff times any density, one area, with an error you can measure.
+
+**Do not trust the exponential tail.** It has one parameter, and the average uses it up. Nothing is left to describe the bad days.
+
+**What I would do differently because of this:** model ordinary days and broken days separately, add the two areas, and check every fit on a log scale before money depends on the tail.
+
+<SaveModel id="0.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.4 Integration and expectation" file="0-4-integration" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the area lies to you">
+
+**The tail is cut off.** Stop the railway's integral at 20 minutes, and you get 1.12 where the answer is 2.27. The program gives no warning. Check that the total probability is 1, and then move the end further out and see whether the answer changes.
+
+<Look at="strips-squeeze" step={2}>
+
+**The strips are too wide for a corner.** The fast $1/n^2$ needs a smooth curve. A payoff has a corner at the strike, and a payment of "all or nothing" has a jump. Put the edge of a strip on the corner or the jump, as the second check did by starting at the free minutes.
+
+</Look>
+
+**The area is infinite.** Some quantities have tails so heavy that $\int |g|\,p\,dx$ is not finite. An average of simulated values still prints a number, but it never settles. Lesson 2.7 is about these.
+
+**There are many inputs.** With one input, 100 strips are plenty. With 10 inputs, 100 strips in each direction make $100^{10}$ boxes, and no computer finishes. Then you draw outcomes at random and average them, as the animation of the trains does. That is <Term id="monte-carlo">Monte Carlo simulation</Term>, in lesson 15.1.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. An interest rate that climbs">
+
+Today's interest rate is 3% a year, and it climbs steadily by one percentage point a year. With a changing rate $r(t)$, one unit paid at time $T$ is worth $e^{-\int_0^T r(t)\,dt}$ today. What is a payment of 100 in two years worth today?
+
+<Hint>
+
+$r(t) = 0.03 + 0.01\,t$. Draw it. The area is a rectangle and a triangle.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\int_0^2 (0.03 + 0.01\,t)\,dt &= 0.06 + 0.02 \\
+&= 0.08
+\end{aligned}
+$$
+
+The antiderivative $0.03\,t + 0.005\,t^2$ gives the same. The payment is worth $100\,e^{-0.08} = 92.31$ today. Only the area under the rate matters, not the path it takes. A constant rate of 4% gives the same value.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The railway sets a cap">
+
+The railway changes its rules. It pays 2 per minute beyond 10 minutes, but never more than 20. What does a ticket cost now?
+
+<Hint>
+
+A capped refund is one refund that starts at 10 minutes, minus another that starts at some later minute. Which one?
+
+</Hint>
+
+<Solution>
+
+The cap of 20 is reached at 20 minutes. From there on, take away 2 for each further minute. That is a refund with 20 free minutes:
+
+$$
+\begin{aligned}
+12\,e^{-10/6} - 12\,e^{-20/6} &= 2.27 - 0.43 \\
+&= 1.84.
+\end{aligned}
+$$
+
+The cap saves 19%. Integrals add and subtract like sums, so you never needed a new one. Traders know this trick as a *call spread*: buy a call at one strike, sell a call at a higher one.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `average_payoff(payoff, density, a, b, n)` with the midpoint rule. Its first two inputs are functions, and you can call them with all your points at once: `payoff(x)`. In the example, `np.full_like(x, 1 / 20)` gives the height 1/20 at every point. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.average} />
+
+<Hint>
+
+Three lines: the width of a strip, the $n$ points in the middle of the strips, and the sum of payoff times density times width.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.average.solution} />
+
+By hand: $\int_{12}^{20} 3(x-12)\,\frac1{20}\,dx = \frac{3}{20}\times\frac{8^2}{2} = 4.80$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two kinds of gaps">
+
+Buses leave alternately 5 and 15 minutes apart, so on average every 10 minutes. You arrive at a random moment. How long do you wait on average?
+
+<Hint>
+
+Not 5 minutes. Draw your waiting time against the moment you arrive, over one full cycle of 20 minutes.
+
+</Hint>
+
+<Solution>
+
+The waiting time falls from 5 to 0 in the first gap and from 15 to 0 in the second. The picture has two triangles, with areas $5^2/2 = 12.5$ and $15^2/2 = 112.5$. The density of your arrival is $\frac1{20}$, so
+
+$$
+\frac{12.5 + 112.5}{20} = 6.25 \text{ minutes}.
+$$
+
+A strong answer explains why it is more than 5. You are three times as likely to arrive in the long gap, because it is three times as long. And it gives a check: with equal gaps of 10 the same calculation gives 5.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. An average made of chances only">
+
+Let $X$ have a continuous density $p$ and a finite mean. Write $C(K) = \mathbb E[\max(X-K,0)]$. Show that
+
+$$
+C'(K) = -\,\mathbb P(X > K)
+$$
+
+and
+
+$$
+C(K) = \int_K^\infty \mathbb P(X>x)\,dx .
+$$
+
+Check the second one on the trains.
+
+<Hint>
+
+Split $C(K) = \int_K^\infty x\,p(x)\,dx - K\int_K^\infty p(x)\,dx$. Use the first part of the fundamental theorem on both integrals, and the product rule on the second.
+
+</Hint>
+
+<Solution>
+
+The lower edge moves, so each integral loses its first strip: the slope of $\int_K^\infty f(x)\,dx$ in $K$ is $-f(K)$. Therefore
+
+$$
+\begin{aligned}
+C'(K) &= -K\,p(K) \\
+&\quad - \mathbb P(X>K) + K\,p(K) \\
+&= -\,\mathbb P(X>K).
+\end{aligned}
+$$
+
+As $K\to\infty$, $C(K)$ goes to 0, because the mean is finite and so the remaining tail of $\int x\,p(x)\,dx$ vanishes. Integrate $C'$ from $K$ to infinity: $0 - C(K) = -\int_K^\infty \mathbb P(X>x)\,dx$.
+
+For the trains, $\int_{10}^\infty e^{-x/6}\,dx = 6\,e^{-10/6} = 1.13$. Times 2 that is 2.27 again.
+
+Read the first formula the other way round. If you know the prices $C(K)$ for all strikes, the slope gives you the probabilities, and the slope of the slope is the density itself. Lesson 14.5 does this with option prices.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Integral:** height times width, added over thinner and thinner strips. Below zero counts as negative.
+- **Fundamental theorem:** the slope of the area is the height. So $\int_a^b f\,dx = F(b)-F(a)$ with $F'=f$.
+- **Logarithm:** $\log(1+x)$ is the area under $1/u$ from 1 to $1+x$.
+- **Average as an area:** $\mathbb E[g(X)] = \int g\,p\,dx$, if $\int|g|\,p\,dx$ is finite.
+- **The trap:** $g$ of the average is not the average of $g$. Payoffs with a strike live in the tail.
+
+This lesson builds on 0.2 and settles a promise from 0.1. Lesson 0.8 uses integrals to solve equations about change, 2.3 studies densities, 11.3 computes the option price as an area by hand, and 14.5 reads the density back out of the prices.
+
+<FinishLesson id="0.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

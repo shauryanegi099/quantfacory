@@ -1,0 +1,536 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A test finds 90% of the people who are ill, and yours is positive. Are you 90% likely to be ill?
+
+</Question>
+
+<Intuition title="Learning something shrinks the world">
+
+<SceneBySlug slug="rain-and-late-buses" />
+
+It rains on 60 of your last 200 mornings, and on 140 it does not. You stand at the bus stop with your eyes closed. The chance of rain is 60 in 200, or 30%.
+
+Now somebody tells you that the bus is late. You did not get wet, and the weather did not change. But the 162 mornings with a bus on time no longer matter. You are in one of the 38 late mornings, and on 24 of those it rained. The chance of rain is now 24 in 38, or 63%.
+
+That is all a conditional probability is. **Throw away the cases that do not fit what you know, and count again.**
+
+One thing to carry with you. "Late when it rains" is 24 out of 60. "Rain when it is late" is 24 out of 38. The top is the same and the bottom is not. Most mistakes in this subject come from swapping these two.
+
+</Intuition>
+
+<RealWorld title="Ten thousand people take a test">
+
+A clinic tests 10,000 people for a disease that 1% of them have. The test finds 90% of the people who are ill. It also raises a false alarm for 5% of those who are healthy.
+
+| | Test positive | Test negative | Together |
+|---|---:|---:|---:|
+| Ill | 90 | 10 | 100 |
+| Healthy | 495 | 9,405 | 9,900 |
+| Together | 585 | 9,415 | 10,000 |
+
+Your test is positive, so you are one of the 585 in the first column. Of those, 90 are ill:
+
+$$
+\frac{90}{585} = 15.4\%.
+$$
+
+The other 495 are healthy people with a false alarm. The test is not bad. There are 99 healthy people for every ill one, and a small share of a huge group is still a lot of people.
+
+What should the clinic do? Not treat all 585, and not ignore them either. It tests the 585 again. If the second test makes its errors independently of the first, 81 ill and about 25 healthy people are positive twice, and now a positive result means illness in 81 of 105.75 cases, which is 76.6%.
+
+And if your first test had been negative? Then you are one of 9,415, of whom 10 are ill. That is about 0.1%. The same test that proves little when it is positive is very good news when it is negative.
+
+</RealWorld>
+
+<Maths title="From one definition to Bayes' rule">
+
+<Statement kind="Definition" name="Conditional probability">
+
+For events $A$ and $B$ with $\mathbb P(B) > 0$,
+
+$$
+\mathbb P(A \mid B) = \frac{\mathbb P(A \cap B)}{\mathbb P(B)}.
+$$
+
+</Statement>
+
+Read the bar as "given". $A \cap B$ means that both happen (lesson 2.1). Dividing by $\mathbb P(B)$ makes $B$ the whole of the new world, so that its probability is 1. The condition $\mathbb P(B) > 0$ matters: without it you would divide by zero.
+
+Multiply both sides by $\mathbb P(B)$ and you get the rule for "both": $\mathbb P(A \cap B) = \mathbb P(B)\,\mathbb P(A\mid B)$.
+
+### Bayes' rule
+
+$H$ is a claim, such as "this person is ill". $E$ is the evidence, such as "the test is positive". We know how the evidence behaves when the claim is true or false. We want to know the claim, given the evidence.
+
+<Derivation>
+
+<Step>
+
+**Split the evidence by cause.**
+
+$$
+\begin{aligned}
+\mathbb P(E) ={}& \mathbb P(E\mid H)\,\mathbb P(H) \\
+&+ \mathbb P(E\mid H^c)\,\mathbb P(H^c)
+\end{aligned}
+$$
+
+<Why>
+
+Either $H$ is true or it is not, so $E$ is made of two parts that do not overlap: $E\cap H$ and $E \cap H^c$. Add their probabilities, and write each with the rule for "both". This is the *law of total probability*. It works for any list of cases that do not overlap and cover everything.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Write "both" in two ways.**
+
+$$
+\mathbb P(E)\,\mathbb P(H\mid E) = \mathbb P(H)\,\mathbb P(E\mid H)
+$$
+
+<Why>
+
+Both sides are $\mathbb P(E\cap H)$. On the left you go through the evidence first, on the right through the claim first.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Divide by $\mathbb P(E)$.**
+
+$$
+\mathbb P(H\mid E) = \frac{\mathbb P(E\mid H)\,\mathbb P(H)}{\mathbb P(E)}
+$$
+
+<Why>
+
+This needs $\mathbb P(E) > 0$, the condition in the definition. For the clinic: $\frac{0.9 \times 0.01}{0.9\times 0.01 + 0.05 \times 0.99} = \frac{0.009}{0.0585} = 15.4\%$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Statement kind="Theorem" name="Bayes' rule">
+
+If $0 < \mathbb P(H) < 1$ and $\mathbb P(E) > 0$, then
+
+$$
+\mathbb P(H\mid E) = \frac{\mathbb P(E\mid H)\,\mathbb P(H)}{\begin{array}{l}\mathbb P(E\mid H)\,\mathbb P(H) \\ {}+ \mathbb P(E\mid H^c)\,\mathbb P(H^c)\end{array}}.
+$$
+
+</Statement>
+
+The pieces have names. $\mathbb P(H)$ is the <Term id="prior">prior</Term>, what you believed before. $\mathbb P(H\mid E)$ is the <Term id="posterior">posterior</Term>, what you believe now. $\mathbb P(E \mid H)$ is the <Term id="power">hit rate or power</Term> of the test, and $\mathbb P(E\mid H^c)$ its <Term id="false-alarm">false alarm rate</Term>.
+
+### The version you can do in your head
+
+Write Bayes' rule once for $H$ and once for $H^c$, and divide. The awkward $\mathbb P(E)$ cancels:
+
+$$
+\underbrace{\frac{\mathbb P(H\mid E)}{\mathbb P(H^c\mid E)}}_{\text{odds after}} = \underbrace{\frac{\mathbb P(H)}{\mathbb P(H^c)}}_{\text{odds before}} \times \underbrace{\frac{\mathbb P(E\mid H)}{\mathbb P(E\mid H^c)}}_{\text{strength}}
+$$
+
+<Term id="odds">Odds</Term> are the chance for divided by the chance against. For the clinic the odds before are 1 to 99, and a positive test has strength $0.9/0.05 = 18$. So the odds after are 18 to 99, and $18/(18+99) = 15.4\%$. (The division needs $\mathbb P(E\mid H^c) > 0$. A test without false alarms would settle the matter.)
+
+This form shows what evidence does. It multiplies. The strength belongs to the test, and the starting odds do not. Take logarithms, and evidence *adds*, as log returns did in lesson 0.1.
+
+### Independence
+
+<Statement kind="Definition" name="Independent events">
+
+$A$ and $B$ are <Term id="independent">independent</Term> if
+
+$$
+\mathbb P(A \cap B) = \mathbb P(A)\,\mathbb P(B).
+$$
+
+Several events are independent if this product rule holds for **every** selection of them: every pair, every three, and so on.
+
+</Statement>
+
+If $\mathbb P(B) > 0$, this is the same as $\mathbb P(A\mid B) = \mathbb P(A)$: knowing $B$ changes nothing. Do not confuse it with *disjoint*. Two events with positive probability that cannot both happen are never independent, because one of them rules the other out.
+
+Checking pairs is not enough. Roll two dice. Let $A$ be "the first is odd", $B$ "the second is odd" and $C$ "the total is odd". Each has probability $\tfrac12$ and every pair has $\tfrac14$. Yet all three can never happen together, since two odd numbers have an even total. Know two of them, and you know the third.
+
+</Maths>
+
+<Animation title="Cut the square, then stretch what is left">
+
+A probability is an area, so Bayes' rule is a drawing. The width of the blue strip is the prior. The filled heights are the hit rate and the false alarm rate.
+
+<SceneBySlug slug="bayes-areas" />
+
+In the explore mode, make the two rates equal. Both strips fill to the same height, the picture keeps its proportions, and the belief stays where it was. Then set the false alarm rate as low as it goes. That single slider does more than a perfect hit rate.
+
+</Animation>
+
+<QuantUse title="How much to believe a backtest">
+
+**A signal researcher** tests trading ideas on past data. This is called a <Term id="backtest">backtest</Term>. Suppose the desk uses a bar that luck clears only 5% of the time, a real <Term id="edge">edge</Term> clears it 80% of the time, and about 2% of ideas are real. For one idea that passes, the odds are
+
+$$
+\frac{2}{98} \times \frac{0.80}{0.05} = \frac{2}{98}\times 16 = 0.327,
+$$
+
+which is a probability of $0.327/1.327 = 24.6\%$. In a year with 400 ideas, 26 pass. About 6 of those are real and about 20 are luck.
+
+So the desk does what the clinic does. It keeps some data that nobody has looked at, and tests the survivors on it. A second pass multiplies the odds by 16 again: 5.22, or 83.9%.
+
+**A portfolio manager** has a strategy that is already trading, and updates the belief in it every day.
+
+<SceneBySlug slug="belief-each-day" />
+
+With a real edge of 55% winning days, one win multiplies the odds by $0.55/0.50 = 1.1$ and one loss by $0.45/0.50 = 0.9$. On average the log of the odds gains 0.0050 a day. Going from a belief of 10% to one of 95% needs 5.14 in total, so about 1,027 trading days. That is about four years.
+
+**A market maker** does this with every order. A buyer may know something. Each purchase raises the probability that the price is too low, so the quote moves up. The last practice problem works it out, and lesson 19.8 builds a model on it.
+
+<InYourPapers>
+
+Before you run the main test of Paper 1, write down three numbers. How likely did you think a change in the smile was, before seeing data? How often would your test find a change of the size you care about? How often does it fire on a date when nothing happened? Your sample-size calculation gives one of them and the fake dates another. Where does the third come from?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Same result, different belief">
+
+<Compare title="A strategy passes at the 5% level">
+
+<Without>
+
+"Only 5% of lucky strategies pass this test. Ours passed, so it is 95% likely to be real. Put in 1,000,000."
+
+</Without>
+
+<With>
+
+"We tried 400 ideas and about 8 are real. Of the 26 that pass, about 20 are luck, so this one is real with a probability of 25%. Test it on data nobody has used. If it passes again, 84%."
+
+</With>
+
+</Compare>
+
+<Compare title="It passed twice">
+
+<Without>
+
+"It passed the backtest on daily data, and again on weekly data from the same ten years. Two passes, so 84%."
+
+</Without>
+
+<With>
+
+"The weekly data is the same history, added up. A lucky idea that passes once passes again. The second test has almost no strength of its own, and the belief is still about 25%."
+
+</With>
+
+</Compare>
+
+The first story forgets the prior. The second multiplies probabilities of events that are not independent. Both end with too much money in a strategy that is probably noise.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when does a passed test deserve money?">
+
+<ModelStep step="modelling">
+
+<Look at="bayes-areas" step={1} />
+
+We are modelling a pile of trading ideas, of which a few are real. The decision is how many tests an idea must pass before it gets money.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+An idea is either real or luck. In truth edges come in all sizes, but two boxes are enough to see the main effect.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We know the share of real ideas. Nobody does. The `fit` step estimates it.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Tests on new data are independent, once we know whether the idea is real. This fails when both periods share the same lucky event.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+A real idea passes every test with the same probability. Edges fade when others find them.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\pi' = \frac{\pi\, h}{\pi\, h + (1-\pi)\,\alpha}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\pi$ | Belief that the idea is real, before the test | none | 0.02 |
+| $h$ | Hit rate: chance that a real idea passes | none | 0.80 |
+| $\alpha$ | False alarm rate: chance that luck passes | none | 0.05 |
+| $\pi'$ | Belief after a pass | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\pi' = \frac{\htmlData{term=real}{\pi\, h}}{\htmlData{term=real}{\pi\, h} + \htmlData{term=luck}{(1-\pi)\,\alpha}}`,
+    String.raw`\htmlData{term=again}{\pi \leftarrow \pi'}`,
+  ]}
+  terms={[
+    { id: 'real', label: 'Real, and passes' },
+    { id: 'luck', label: 'Luck, and passes' },
+    { id: 'again', label: 'The answer is the next start' },
+  ]}
+  lines={[
+    { code: 'for test in range(1, 4):' },
+    { code: '    real = belief * hit', term: 'real' },
+    { code: '    luck = (1 - belief) * alarm', term: 'luck' },
+    { code: '    belief = real / (real + luck)', term: 'again' },
+  ]}
+/>
+
+`def` gives a calculation a name, so that it can be used again. What stands after `return` is what comes back. The `for` loop runs its indented lines once for each test, and every round starts from the belief of the round before.
+
+<PythonCell cell={cells.belief} />
+
+One pass gives 25%, two give 84%, three give 99%. A desk that wants to be right nine times out of ten needs three passes on fresh data.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Build 400,000 ideas, let nature decide which are real, test them, and look at the survivors.
+
+<PythonCell cell={cells.check} before={[cells.belief]} />
+
+`real[pass_1]` keeps only the ideas that passed. It does in code what the first animation did with the mornings.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.belief, cells.check]} />
+
+The share of real ideas and the false alarm rate move the belief from about 10% to almost 80%. The hit rate matters far less: even a test that finds nearly every real idea leaves the belief below 30%. **So spend effort on better ideas and a stricter bar, not on a more forgiving test.** A stricter bar has a price too, because it also turns away some real ideas.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can the share of real ideas be measured? Not directly, since nobody labels them. But it leaves a trace in the pass rate. This cell reads a <strong>synthetic</strong> research diary.
+
+<PythonCell cell={cells.fit} before={[cells.belief, cells.check]} />
+
+- If all 3,000 ideas were luck, 5% would pass. The diary shows 7.4%, and the extra 2.4 points are the trace of the real ones.
+- The estimate, 3.2% ± 1.2%, covers the true 4%. With 300 ideas the range would be three times as wide and would include zero.
+- The model fails on the second test. It predicts that 31% of the survivors pass again, and only 18% do. We built the diary so that real edges fade after they are found, and the model has no room for that. If you see a gap like this in real research, do not trust the 84%.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction and the size of the correction.** With few real ideas in the pile, most passes are luck. No choice of the inputs near these values changes that.
+
+**Do not trust the second decimal.** The prior is a rough estimate, and independence between tests is a hope.
+
+**What I would do differently because of this:** write down how many ideas were tried, keep data that nobody has seen, and call a first pass "worth a second look".
+
+<SaveModel id="2.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.2 Conditional probability, independence and Bayes' rule" file="2-2-bayes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the rule is right and the answer is wrong">
+
+Bayes' rule is a theorem and does not fail. The numbers put into it do.
+
+<Look at="bayes-areas" step={1}>
+
+**The prior is a guess.** Take the same passed test and start from 20% real ideas instead of 2%. The belief is 80%, not 25%. If two people disagree after seeing the same evidence, look at where they started. When the evidence is strong enough, the starting point stops mattering, unless it was exactly 0 or 1. One backtest is not that strong.
+
+</Look>
+
+**The tests repeat each other.** Multiplying strengths needs independence, given the truth. Two doctors who read the same blurred X-ray make the same mistake. Two backtests on the same decade do too.
+
+**The claim was chosen because of the evidence.** If you look at 400 ideas and show only the best, "it passed" is no longer the evidence. "The best of 400 passed" is, and that would have happened anyway.
+
+**The condition has probability zero.** "Given that the price is exactly 100" has $\mathbb P(B) = 0$, and the definition divides by it. Lesson 2.10 shows how conditioning works for quantities that can take any value.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Bread and coffee">
+
+Of 300 customers in a bakery, 120 buy bread, 90 buy coffee and 45 buy both. Find the probability of coffee given bread, and of bread given coffee. Are the two purchases independent?
+
+<Hint>
+
+For the first, look only at the 120 who bought bread. For independence, compare with the share of all customers who buy coffee.
+
+</Hint>
+
+<Solution>
+
+$\mathbb P(\text{coffee}\mid\text{bread}) = 45/120 = 37.5\%$ and $\mathbb P(\text{bread}\mid\text{coffee}) = 45/90 = 50\%$.
+
+Of all customers, $90/300 = 30\%$ buy coffee. Among bread buyers it is 37.5%, so bread makes coffee more likely and the two are not independent. If they were, $0.4 \times 0.3 \times 300 = 36$ customers would buy both, not 45.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Which machine made it?">
+
+Machine A makes 80% of all screws, and 1% of its screws are faulty. Machine B makes 20%, and 5% of its screws are faulty. You find a faulty screw. Which machine is more likely to have made it, and with what probability? Use odds.
+
+<Hint>
+
+The odds of B against A are 20 to 80 before you look. How much more often does B produce a faulty screw?
+
+</Hint>
+
+<Solution>
+
+$$
+\frac{20}{80} \times \frac{0.05}{0.01} = \frac14 \times 5 = 1.25
+$$
+
+So B is a little more likely, with probability $1.25/2.25 = 55.6\%$. B makes a fifth of the screws and more than half of the faulty ones.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `update(prior, results, hit, false_alarm)`. It gets a list of passes (`True`) and fails (`False`) and gives back the belief at the end. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.update} />
+
+<Hint>
+
+A fail is evidence as well. Its chance is $1 - h$ for a real idea and $1 - \alpha$ for a lucky one. Use a loop, and let each round start from the last belief.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.update.solution} />
+
+`hit if passed else 1 - hit` picks one of two values. Two passes and a fail leave 52.4%: one fail takes back much of what two passes gave.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Three doors">
+
+A car is behind one of three doors. You choose door 1. The host, who knows where the car is, opens door 3 and shows an empty room, as the host always opens an empty door that is not yours, and picks one at random if both are empty. Should you switch to door 2? What if door 3 had been blown open by the wind, and happened to be empty?
+
+<Hint>
+
+For each place the car could be, how likely was it that you would see *this*: door 3 open and empty?
+
+</Hint>
+
+<Solution>
+
+Each door starts at $\tfrac13$. Now compare how well each place explains what you saw.
+
+| Car behind | Host opens door 3 | Wind opens 2 or 3 at random, and 3 is empty |
+|---|---:|---:|
+| Door 1 | 1/2 | 1/2 |
+| Door 2 | 1 | 1/2 |
+| Door 3 | 0 | 0 |
+
+With the host, door 2 has odds of 2 to 1 against door 1, so switching wins with probability $\tfrac23$. With the wind it is 1 to 1, and switching makes no difference.
+
+You see the same picture in both cases, and the right answer differs. A strong answer says why: what matters is not only what you saw but **how it came to be shown to you**. A backtest that somebody chose to show you is a door opened by a host.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The price of trading with someone who knows">
+
+A share is worth 101 or 99, each with probability $\tfrac12$. Of all traders, 20% know which. They buy if it is 101 and sell if it is 99. The other 80% buy or sell with probability $\tfrac12$ each. A market maker sells to buyers at the *ask* and buys from sellers at the *bid*, and wants neither to lose nor to gain on average. Find the bid and the ask. Then one buy order arrives. Where are the new quotes?
+
+<Hint>
+
+The ask should be the average value given that somebody buys. How likely is a buy order when the share is worth 101, and when it is worth 99?
+
+</Hint>
+
+<Solution>
+
+A buy comes with probability $0.2 + 0.8\times 0.5 = 0.6$ if the value is 101, and $0.4$ if it is 99. The odds start at 1 to 1, so after a buy they are $0.6/0.4 = 1.5$ and the probability of 101 is 60%. Then
+
+$$
+\begin{aligned}
+\text{ask} &= 0.6 \times 101 + 0.4 \times 99 = 100.20 \\
+\text{bid} &= 0.4 \times 101 + 0.6 \times 99 = 99.80.
+\end{aligned}
+$$
+
+The spread of 0.40 has nothing to do with costs or greed. It pays for the losses to those who know.
+
+After one buy, the belief in 101 is 60%. Another buy would take the odds to $1.5^2 = 2.25$ and the belief to 69.2%, so the new ask is 100.38. A sell would bring the odds back to 1, so the new bid is 100.00. One order for no stated reason has moved both quotes up.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Given:** $\mathbb P(A\mid B) = \mathbb P(A\cap B)/\mathbb P(B)$. Throw away what does not fit, and count again.
+- **Bayes with odds:** odds after = odds before × strength of the evidence.
+- **Two different questions:** $\mathbb P(E\mid H)$ and $\mathbb P(H\mid E)$. A 5% false alarm rate is not a 95% chance of being right.
+- **Independence:** multiply only when one event says nothing about the other. Two tests on the same data are one test.
+
+The star manager from 2.1 is the same problem: the record is the evidence, and what is missing is the share of managers with skill. Next, 2.3 attaches numbers to outcomes. Lesson 2.10 conditions on quantities that change continuously, 3.4 applies Bayes' rule to unknown parameters, and 19.3 corrects a backtest for the ideas that were tried and dropped.
+
+<FinishLesson id="2.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

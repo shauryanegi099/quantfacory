@@ -1,0 +1,654 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A danger becomes so rare that in every single future you never see it again. Can its average cost still be the same as before?
+
+</Question>
+
+<Intuition title="Nobody sees it, and it is still there">
+
+<SceneBySlug slug="mass-escapes" />
+
+Put all possible futures in a row. A few of them carry a cost, and the average is the area of the coloured block. Now make the block half as wide and twice as tall, again and again. Any future you point at is soon out of reach of the block, and from then on its cost is 0. The area never changes.
+
+So two sentences can be true together. "In every future, the cost goes to 0." "The average cost stays at 1." The first one takes a future and lets $n$ grow. The second one takes an $n$ and looks at all futures. **Taking a limit and taking an average are two steps, and their order can matter.**
+
+You cannot avoid such pairs of steps. An integral is a limit of sums, a hedge is a limit of small changes, a price in continuous time is a limit of prices on a grid. Each time someone moves the limit inside the average. This lesson tells you when that is allowed.
+
+</Intuition>
+
+<RealWorld title="The ranger who never saw a fire">
+
+In a made-up park, one load of dry wood grows every year. It lies there until a fire burns all of it. Each load that burns costs the park 200,000. The fire brigade gets better and better, so fires become rare. But a fire that comes once in $n$ years finds about $n$ years of wood.
+
+| One fire in | Chance per year | Loads burnt by a fire | Average per year | No fire in 30 years |
+|---:|---:|---:|---:|---:|
+| 5 years | 20% | 5 | 1 load | 0.1% |
+| 50 years | 2% | 50 | 1 load | 55% |
+| 500 years | 0.2% | 500 | 1 load | 94% |
+
+The last column is what a ranger sees in a career of 30 years, if the years are independent. With one fire in 500 years, 94 of 100 rangers never see one. They will tell you, honestly, that the danger is gone.
+
+The park still needs 200,000 a year. What grows must burn at some point. The brigade has changed *when* the money is spent, and turned many small bills into one enormous one. Experience cannot show this. The average can.
+
+</RealWorld>
+
+<Maths title="Four ways to arrive, and when averages come along">
+
+Let $X_1, X_2, \dots$ and $X$ be random variables on the same outcomes. "$X_n$ tends to $X$" can mean four things.
+
+<Statement kind="Definition" name="Four kinds of convergence">
+
+1. **<Term id="almost-surely">Almost surely</Term>:** $\mathbb P\bigl(\lim_n X_n = X\bigr) = 1$.
+2. **<Term id="converge-on-average">On average</Term>:** $\mathbb E|X_n - X| \to 0$. In **mean square**: $\mathbb E\bigl[(X_n - X)^2\bigr] \to 0$.
+3. **<Term id="converge-in-probability">In probability</Term>:** $\mathbb P(|X_n - X| > \varepsilon) \to 0$ for every $\varepsilon > 0$.
+4. **<Term id="converge-in-distribution">In distribution</Term>:** $\mathbb P(X_n \le x) \to \mathbb P(X \le x)$ at every $x$ where the right side is continuous in $x$.
+
+</Statement>
+
+The first follows one future for ever. The second and third look at one large $n$ and ask how far off $X_n$ is. The fourth does not compare $X_n$ with $X$ at all. It compares two lists of chances. You have met three of them: the strong and the weak law in lesson 2.13, and the central limit theorem in lesson 2.14.
+
+<Statement kind="Theorem" name="What follows from what">
+
+Convergence almost surely gives convergence in probability. Mean square gives on average, and on average gives in probability. In probability gives in distribution. Apart from combining these, **no other arrow holds in general.**
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Almost surely gives in probability.** Fix $\varepsilon > 0$ and let $A_m$ be the event that $|X_n - X| > \varepsilon$ for some $n \ge m$. Then $\mathbb P(|X_m - X| > \varepsilon) \le \mathbb P(A_m) \to 0$.
+
+<Why>
+
+The events $A_m$ shrink as $m$ grows. An outcome that is in all of them misses by more than $\varepsilon$ again and again, so its sequence does not converge to $X$. Such outcomes form a null set. By the rule for shrinking events (lesson 5.2), $\mathbb P(A_m)$ tends to 0.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The averages.** Write $D = |X_n - X|$. Then $(\mathbb E[D])^2 \le \mathbb E[D^2]$, and
+
+$$
+\mathbb P(D > \varepsilon) \le \frac{\mathbb E[D]}{\varepsilon}.
+$$
+
+<Why>
+
+The first is true because the variance $\mathbb E[D^2] - (\mathbb E[D])^2$ is not negative. The second is Markov's inequality (lesson 2.12). If the right sides go to 0, so do the left sides.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**In probability gives in distribution.** With $\delta_n = \mathbb P(|X_n - X| > \varepsilon)$,
+
+$$
+\begin{aligned}
+\mathbb P(X \le x - \varepsilon) - \delta_n &\le \mathbb P(X_n \le x) \\
+&\le \mathbb P(X \le x + \varepsilon) + \delta_n.
+\end{aligned}
+$$
+
+<Why>
+
+If $X_n \le x$, then $X \le x + \varepsilon$, unless the two are more than $\varepsilon$ apart. That is the second line, and the first is the same with the roles exchanged. Let $n \to \infty$, so that $\delta_n \to 0$. Then let $\varepsilon \to 0$. Both ends meet at $\mathbb P(X \le x)$ if this is continuous at $x$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Each missing arrow needs only one example. In the first three rows, one number $U$ strictly between 0 and 1, all values equally likely, decides everything.
+
+| Holds | Fails | Example |
+|---|---|---|
+| Almost surely | On average | $X_n = n$ if $U < 1/n$, otherwise 0. The average is always 1 |
+| On average | In mean square | $X_n = \sqrt n$ if $U < 1/n$, otherwise 0. The average is $1/\sqrt n$, the average square is 1 |
+| In distribution | In probability | $X_n = 1 - U$ for every $n$, and $X = U$. Same chances, never closer |
+| On average, in mean square and in probability | Almost surely | The cleaning machine in the next section |
+
+### Limits inside averages
+
+Now the main question. When does $X_n \to X$ give $\mathbb E[X_n] \to \mathbb E[X]$? The first answer: when the sequence only climbs.
+
+<Statement kind="Theorem" name="Monotone convergence">
+
+Let $0 \le X_1 \le X_2 \le \cdots$ almost surely, and let $X = \lim_n X_n$, where infinity is allowed. Then
+
+$$
+\mathbb E[X_n] \longrightarrow \mathbb E[X].
+$$
+
+Both sides may be infinite.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The averages climb to some limit $m$, and $m \le \mathbb E[X]$.**
+
+<Why>
+
+A larger quantity has a larger average (lesson 5.3), and $X_n \le X_{n+1} \le X$. Numbers that only climb have a limit, which may be infinite. If the order fails on a null set, replace all values there by 0. No average notices.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take any simple function $s$ with $0 \le s \le X$, and any number $c$ below 1.** Let $A_n = \{X_n \ge c\,s\}$. These events grow, and each outcome is in one of them from some $n$ on.
+
+<Why>
+
+They grow because $X_n$ does. Where $s = 0$ there is nothing to show. Where $s > 0$, the number $c\,s$ is strictly below $X$, and $X_n$ climbs to $X$, so it passes $c\,s$ at some point. This is why we need the little gap that $c$ gives.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare the averages.** With the values $a_i$ of $s$ on the events $B_i$,
+
+$$
+\begin{aligned}
+\mathbb E[X_n] &\ge c\,\mathbb E[s\,\mathbf 1_{A_n}] \\
+&= c\sum_i a_i\,\mathbb P(B_i \cap A_n) \\
+&\to c\sum_i a_i\,\mathbb P(B_i) = c\,\mathbb E[s].
+\end{aligned}
+$$
+
+<Why>
+
+On $A_n$ we have $X_n \ge c\,s$, and elsewhere $X_n \ge 0$. The sum has finitely many terms. In each of them the events $B_i \cap A_n$ grow to $B_i$, so the rule for growing events applies (lesson 5.2).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $m \ge c\,\mathbb E[s]$. Let $c$ rise to 1, and then let $s$ climb to $X$:** $m \ge \mathbb E[X]$.
+
+<Why>
+
+The inequality holds for every $c < 1$ and so for $c = 1$. The staircases of lesson 5.3 are such functions $s$, and by definition their averages climb to $\mathbb E[X]$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+This is the theorem that lesson 5.3 leaned on: whichever staircase climbs to $X$, the averages reach the same number. It also settles infinite sums. If $Y_1, Y_2, \dots$ are never negative, their partial sums climb, so
+
+$$
+\mathbb E\Bigl[\sum_k Y_k\Bigr] = \sum_k \mathbb E[Y_k].
+$$
+
+No independence is needed. Without the climbing, one half survives. For numbers $x_n$ let $\liminf_n x_n$, the *lower limit*, be the limit of "the lowest value from $n$ on". If the sequence converges, it is the limit.
+
+<Statement kind="Theorem" name="Fatou's lemma">
+
+If $X_n \ge 0$ for all $n$, then
+
+$$
+\mathbb E\bigl[\liminf_n X_n\bigr] \le \liminf_n \mathbb E[X_n].
+$$
+
+</Statement>
+
+The proof takes two lines. Let $Y_m$ be the lowest of $X_m, X_{m+1}, \dots$ These $Y_m$ climb to $\liminf_n X_n$, so by monotone convergence $\mathbb E[Y_m]$ climbs to the left side. And $Y_m \le X_n$ for every $n \ge m$, so $\mathbb E[Y_m]$ is at most the lowest of $\mathbb E[X_m], \mathbb E[X_{m+1}], \dots$, which tends to the right side.
+
+In words: **on the way to the limit, mass can get lost, but none can appear.** In the park, 0 is less than 1. To stop the loss, put a lid on it.
+
+<Statement kind="Theorem" name="Dominated convergence">
+
+Let $X_n \to X$ almost surely. Suppose there is one random variable $Y$ with $|X_n| \le Y$ for **all** $n$ and $\mathbb E[Y] < \infty$. Then
+
+$$
+\mathbb E|X_n - X| \to 0 \quad\text{and}\quad \mathbb E[X_n] \to \mathbb E[X].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The quantity $2Y - |X_n - X|$ is never negative, and it tends to $2Y$.**
+
+<Why>
+
+$|X_n| \le Y$ for all $n$ gives $|X| \le Y$ in the limit. So $|X_n - X| \le |X_n| + |X| \le 2Y$. All this holds almost surely, which is enough for averages.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use Fatou's lemma on it.**
+
+$$
+\mathbb E[2Y] \le \mathbb E[2Y] - \limsup_n \mathbb E|X_n - X|
+$$
+
+<Why>
+
+The upper limit, $\limsup$, is the limit of "the highest value from $n$ on". Taking the lower limit of a number *minus* a sequence turns into the number minus the upper limit.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Subtract $\mathbb E[2Y]$ on both sides.** What is left says that the upper limit of $\mathbb E|X_n - X|$ is at most 0. So $\mathbb E|X_n - X| \to 0$, and $|\mathbb E[X_n] - \mathbb E[X]| \le \mathbb E|X_n - X|$.
+
+<Why>
+
+Subtracting is allowed because $\mathbb E[2Y]$ is **finite**. This is the only place where that condition is used, and without it the line says nothing.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+It is enough that $X_n \to X$ in probability (problem 5). Two lids are used all the time:
+
+- **A constant.** If $|X_n| \le 10$ for all $n$, then $Y = 10$ works, because probabilities add up to 1.
+- **For products,** $|Xg| \le \tfrac12(X^2 + g^2)$. So if $\mathbb E[X^2]$ and $\mathbb E[g^2]$ are finite, and $g_n \to g$ with $|g_n| \le |g|$, then $\mathbb E[X g_n] \to \mathbb E[X g]$. Lesson 5.5 needs exactly this.
+
+In the park, the lowest lid over all blocks is $Y = \sup_n X_n$, the highest value that any $X_n$ takes in this future. Its average is $1 + \frac12 + \frac13 + \cdots$, which is infinite. Monotone convergence does not help either, since the blocks do not climb.
+
+</Maths>
+
+<Animation title="In probability is not for ever">
+
+An old machine cleans a long street. In the first round it does the whole street in one night. It wears out: in the second round it manages half the street each night, then a quarter. Let $X_n = 1$ if your house is cleaned on night $n$, and 0 if not.
+
+<SceneBySlug slug="slower-cleaner" />
+
+The chance that $X_n = 1$ goes to 0, so $X_n \to 0$ in probability, and on average too, since $\mathbb E[X_n]$ is that chance. But there is not one house for which the sequence $X_n$ itself goes to 0. Someone who waits for the last visit waits for ever.
+
+This matters when you say "from now on". Convergence in probability says that a mistake is unlikely on any one late day. Only convergence almost surely says that there will be a last mistake.
+
+</Animation>
+
+<QuantUse title="A bet, built from calls, and its hedge">
+
+A <Term id="digital-option">digital option</Term> pays 1 if the price $S_T$ ends above the strike $K$, and nothing otherwise. Take a share at 100, a strike of 100, a rate of 5%, a volatility of 20% and one year. All averages here are under the risk-neutral probability $\mathbb Q$ (lesson 10.2 explains why).
+
+**An options desk** can cover such a bet with ordinary calls. It buys $1/h$ calls with strike $K - h$ and sells $1/h$ calls with strike $K$. That pays 0 below $K - h$, 1 above $K$, and something between in the gap. So it always pays at least as much as the bet.
+
+| Gap $h$ | Cost of the cover |
+|---:|---:|
+| 10 | 0.6249 |
+| 5 | 0.5792 |
+| 1 | 0.5417 |
+| 0.1 | 0.5333 |
+
+As $h$ shrinks, the payout of the cover tends to that of the bet for every final price except $K$ itself, which has probability 0. All payouts lie between 0 and 1, so 1 is a lid. **Dominated convergence says that the costs must settle on the price of the bet**, and they do: 0.5323.
+
+Now the hedge. To protect a sold bet, the desk holds as many shares as the price of the bet rises when the share rises by 1. That is a slope: raise the start by $h$, divide the change by $h$, and let $h$ go to 0.
+
+<SceneBySlug slug="last-paths" />
+
+For the **call**, the change in the payout divided by $h$ is at most $S_T/S$, whatever $h$ is. That is a lid, with a finite average. So the limit may be taken path by path. For the **bet**, a path that crosses the strike changes by $1/h$, and no lid with a finite average covers that for all $h$. The mass escapes, exactly as in the park.
+
+Lesson 12.1 looks at these slopes, and lesson 15.4 shows three ways to compute them by simulation. One of them takes the limit on every path. You now know when it must not be used.
+
+<InYourPapers>
+
+Take a put with a strike below the forward, and let the time left $T$ shrink to 0. Its payoff is at most the strike, so there is a lid. What does that say about its price? Now divide the payoff by $T$. In a model whose jumps are rare, what happens to payoff over $T$ along one single path, and what happens to its average? Is there still a lid? How does your answer change in a model without jumps?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What the typical future does not tell you">
+
+<Compare title="Hedging a million bets">
+
+<Without>
+
+"We sold 1,000,000 of these bets. I raised the share price by a cent in the simulation. In 99,980 of 100,000 futures the payout did not change. The slope is 0 almost everywhere, so its average is 0. No hedge needed."
+
+</Without>
+
+<With>
+
+"The 20 futures that did change count for 100 each. The slope is $0.01876$, so we need 18,762 shares, worth 1.88 million. Without them, a rise of the share from 100 to 102 costs us about 37,000."
+
+</With>
+
+</Compare>
+
+<Compare title="Which insurance to sell">
+
+<Without>
+
+"We collect 0.90 a year for covering an event that costs $n$ and comes once in $n$ years. With $n = 5$ we lost money in several years. With $n = 200$, the chance of ten years without a loss is 95%. Rarer is safer. Sell only the rare ones."
+
+</Without>
+
+<With>
+
+"The average cost is 1 a year for every $n$, and we collect 0.90. Every version loses 0.10 a year on average. The rare one hides it for longer. Sell none of them at this price."
+
+</With>
+
+</Compare>
+
+In both cases the first speaker looked at what happens in nearly every future. That is a statement about convergence almost surely. The money is in the average.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: when may the limit go inside?">
+
+<ModelStep step="modelling">
+
+<Look at="last-paths" step={1} />
+
+We are modelling a share price one year ahead and two contracts on it: a call, and a bet that pays 1 above the strike. The decision is how many shares to hold as a hedge, and how to compute that number from simulated futures without fooling ourselves.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The same random numbers may be used before and after the start is raised. Then the difference comes from the raise and not from luck.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The price can be hedged at any moment and without costs.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Log returns follow a bell curve with a constant volatility. For the bet everything depends on how likely the price is to end close to the strike, and that is where real moves differ from a bell.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+S_T &= S\,G, \quad G = e^{(r - \sigma^2/2)T + \sigma\sqrt T Z} \\
+\Delta_h &= e^{-rT}\,\mathbb E_{\mathbb Q}\!\left[\frac{f((S+h)G) - f(SG)}{h}\right]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $S$, $S_T$ | Price today, and in one year | money | 100, simulated |
+| $G$ | What 1 grows to on this path | none | random |
+| $Z$ | A standard normal draw | none | random |
+| $f$ | Payout: $\max(s-K,0)$, or 1 if $s > K$ | money | two contracts |
+| $h$ | How much the start is raised | money | 10 to 0.01 |
+| $r$, $\sigma$, $T$ | Rate, volatility, time | per year, per √year, years | 0.05, 0.20, 1 |
+| $\Delta_h$ | Shares that hedge one contract | shares | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\Delta_h = \htmlData{term=disc}{e^{-rT}}\;\htmlData{term=mean}{\mathbb E}\!\left[\frac{\htmlData{term=change}{f((S+h)G) - f(SG)}}{\htmlData{term=size}{h}}\right]`,
+  ]}
+  terms={[
+    { id: 'change', label: 'Change of the payout on one path' },
+    { id: 'size', label: 'Size of the raise' },
+    { id: 'disc', label: 'Discount' },
+    { id: 'mean', label: 'Average over all paths' },
+  ]}
+  lines={[
+    { code: 'change = payoff((S + h) * growth) - payoff(S * growth)', term: 'change' },
+    { code: 'discount = np.exp(-r * T)', term: 'disc' },
+    { code: 'slope = discount * change / h', term: 'size' },
+    { code: 'hedge = slope.mean()', term: 'mean' },
+  ]}
+/>
+
+<PythonCell cell={cells.bump} />
+
+With a raise of 0.01, only 78 of 400,000 paths move the bet, and each has a slope of about 95. The path in the middle has slope 0. Both columns look sensible, but the right one stands on 78 paths.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+For this model both slopes can be computed exactly, as areas. Then we do the forbidden thing on purpose: first the limit on every path, then the average.
+
+<PythonCell cell={cells.check} before={[cells.bump]} />
+
+For the call, "limit first" gives 0.6370, and the exact value is 0.6368. For the bet it gives 0, and the truth is 0.01876. The computer does not complain. No error message ever says that a limit was moved to the wrong side of an average.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.bump, cells.check]} />
+
+For the call, a smaller raise does no harm. For the bet there is a best one, near 1.3: above it the raise is too coarse, below it too few paths react.
+
+**The time left matters most for the hedge.** From one year to one week, at a volatility of 20%, the hedge of 1,000 bets goes from 18.8 to 143.7 shares. Doubling the volatility cuts it roughly in half. In the last days before the end, close to the strike, no reasonable number of shares follows the bet any more.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The hedge of a bet at the strike is the density of the price at the strike. For a bet that ends tomorrow, we can compare two ways to get it from a <strong>synthetic</strong> history of daily moves: put the measured volatility into a bell curve, or count how many days landed close to 0.
+
+<PythonCell cell={cells.fit} before={[cells.bump]} />
+
+- The bell curve gives 349 shares, with a narrow error. The truth in this made-up world is 408. **A small error bar around the wrong model.** This history has more quiet days than a bell with the same volatility, so more mass lies near 0.
+- Counting gets closer as the window shrinks, and its error grows. It is the same bargain as with the raise $h$.
+- What the counting cannot tell you: how high the density is exactly at 0. No finite history answers a question about a window of width 0.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the limit inside the average** when you can name the lid: a constant, or a quantity with a finite average.
+
+**Do not trust it for payouts that jump.** The average path says nothing there.
+
+**What I would do differently because of this:** before I swap a limit and an average, write down the lid. For a bet with a jump, hedge the cheap cover made of two calls and not the bet itself.
+
+<SaveModel id="5.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.4 Types of convergence, monotone and dominated convergence" file="5-4-convergence" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the mass goes">
+
+<Look at="mass-escapes" step={2}>
+
+**There is no lid.** The futures with a cost get rarer and the cost grows at the same speed. In data it looks like this: the typical outcome gets better every year, the average does not, and nobody can say where the difference is.
+
+</Look>
+
+**Climbing down.** Monotone convergence is about climbing. Let $X \ge 0$ be finite in every future but have an infinite average, and let $X_n = X$ if $X > n$ and 0 otherwise. In every future $X_n$ falls to 0, and every $\mathbb E[X_n]$ is infinite. For a falling sequence that stays at or above 0, $\mathbb E[X_1] < \infty$ is enough, because then $X_1$ is a lid.
+
+**Losses instead of costs.** Fatou's lemma needs a floor. Turn the park around: $X_n = -n$ with chance $1/n$. The limit is 0 and the averages are $-1$, so now the limit looks *better* than the averages. This is how a betting system can "win with probability 1" on a fair game. Lesson 4.7 showed one, the doubling strategy.
+
+**Only the distribution converges.** The central limit theorem gives you the chances of ordinary outcomes. It gives no promise about averages of quantities that grow without bound, such as $e^{X_n}$.
+
+**What exactly is needed?** A lid is enough, but it is not necessary. If $X_n \to X$ in probability and all averages are finite, then $\mathbb E|X_n - X| \to 0$ holds exactly when the $X_n$ are <Term id="uniformly-integrable">uniformly integrable</Term>: the part of $\mathbb E|X_n|$ that comes from values beyond $c$ can be made as small as you like, for all $n$ at once, by taking $c$ large. We use this on trust. In the park, that part is 1 for every $n > c$.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The server that fails less and less">
+
+On night $n$ a server fails with chance $1/n$. A failure costs 5. Let $X_n$ be the cost of night $n$. In which of the senses does $X_n$ tend to 0: in probability, on average, in mean square, in distribution, almost surely?
+
+<Hint>
+
+Four of them need only the chance on each single night. Which one needs to know how the nights are linked?
+
+</Hint>
+
+<Solution>
+
+$\mathbb P(X_n > \varepsilon) \le 1/n \to 0$, so in probability, and then in distribution as well. The averages are $5/n \to 0$, and the average squares are $25/n \to 0$. So on average and in mean square too.
+
+Almost surely cannot be decided from this. If one number $U$ decides all nights, with a failure when $U < 1/n$, then in every future with $U > 0$ there is a last failure. If the nights are independent, failures go on for ever, almost surely, as in the last step of the animation with the street.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Repairs without end">
+
+A pump needs repairs every year. In year $k$ they cost $Y_k \ge 0$, with an average of $120 \times 0.8^{k-1}$. Bills of different years may depend on each other. (a) What do all repairs together cost on average, over an endless life? Which theorem do you use? (b) Can the total be infinite with a chance above 0?
+
+<Hint>
+
+The partial sums only climb. A series $1 + q + q^2 + \cdots$ with $0 < q < 1$ adds up to $1/(1-q)$. For (b): what would the average be?
+
+</Hint>
+
+<Solution>
+
+(a) By monotone convergence, the average of the infinite sum is the sum of the averages:
+
+$$
+\begin{aligned}
+120\,(1 + 0.8 + 0.8^2 + \cdots) &= \frac{120}{1 - 0.8} \\
+&= 600.
+\end{aligned}
+$$
+
+The partial sums climb because no bill is negative. Independence is not needed.
+
+(b) No. If the total were infinite with chance $p > 0$, its average would be at least $p \cdot c$ for every number $c$, and so infinite. But it is 600. A finite average proves that the total is finite, almost surely.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+An insurer limits what it pays for one bill to a cap $c$. Write `capped_averages(x, caps)`. For each cap it gives back the average payment, when a bill of $x$ is paid as $\min(x, c)$. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.capped} />
+
+<Hint>
+
+`np.minimum(x, c)` compares each entry of `x` with `c` and keeps the smaller one.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.capped.solution} />
+
+As the cap rises, $\min(x, c)$ climbs to $x$, so the averages climb to the average without a cap. That is monotone convergence at work. The last lines show how slowly this can happen: with a cap of 10,000, a hundred times the smallest bill, almost a tenth of the average is still missing.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A game with an infinite average">
+
+A wheel is half red and half black. It is spun until red comes up. If that happens on spin $k$, you are paid $2^k$. (a) What is the average payment? (b) The bank owns $2^{20} = 1{,}048{,}576$ and cannot pay more. What is the average now? (c) Which theorem links the two answers?
+
+<Hint>
+
+Spin $k$ is the first red with chance $2^{-k}$. For (b), what is paid if red needs more than 20 spins, and how likely is that?
+
+</Hint>
+
+<Solution>
+
+(a) Each $k$ adds $2^k \cdot 2^{-k} = 1$ to the average. There are infinitely many $k$, so the average is infinite.
+
+(b) The first 20 values add 20. With chance $2^{-20}$ red needs longer, and the bank pays $2^{20}$. That adds 1. The average is **21**.
+
+(c) With a cap of $2^m$ the average is $m + 1$. As $m$ grows, the capped payment climbs to the full one in every future, so by monotone convergence the averages climb to the average without a cap, which is infinite.
+
+A strong answer says what this means for a price. Doubling the wealth of the bank adds only 1. So the infinite average comes from payments that no bank can make, and "what can the other side pay?" is the first question to ask about a contract whose value sits in very rare events.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When rare events stop">
+
+Let $A_1, A_2, \dots$ be events with $\sum_n \mathbb P(A_n) < \infty$. (a) Show that, almost surely, only finitely many of them happen. (b) Let $X_n \to X$ in probability. Show that you can pick $n_1 < n_2 < \cdots$ such that $X_{n_k} \to X$ almost surely. (c) Find such a sequence of nights for the cleaning machine. (d) Conclude that dominated convergence holds when $X_n \to X$ only in probability.
+
+<Hint>
+
+(a) Let $N$ be the number of events that happen, a sum of indicators. What is its average? (b) Choose $n_k$ so late that a miss by more than $1/k$ has a chance of at most $2^{-k}$. (d) If the averages did not converge, some of them would stay away from $\mathbb E[X]$ for ever.
+
+</Hint>
+
+<Solution>
+
+(a) $N = \sum_n \mathbf 1_{A_n}$, so by monotone convergence $\mathbb E[N] = \sum_n \mathbb P(A_n) < \infty$. A quantity with a finite average is finite almost surely. This is the **Borel-Cantelli lemma**.
+
+(b) Choose $n_k$ larger than $n_{k-1}$ with $\mathbb P(|X_{n_k} - X| > 1/k) \le 2^{-k}$. That is possible because these chances go to 0 for each fixed $k$. The $2^{-k}$ add up to 1, so by (a), almost surely, $|X_{n_k} - X| \le 1/k$ from some $k$ on. This gives $X_{n_k} \to X$.
+
+(c) Take the first night of each round, the nights 1, 2, 4, 8 and so on. The machine then stands at the beginning of the street and cleans a stretch of width $1, \frac12, \frac14, \dots$ Every house, except one right at the beginning, is outside from some round on.
+
+(d) Suppose $\mathbb E|X_n - X|$ does not go to 0. Then for some $\varepsilon > 0$ there are infinitely many $n$ with $\mathbb E|X_n - X| \ge \varepsilon$. Along these $n$ we still have convergence in probability, so by (b) some of them converge almost surely. For those, dominated convergence gives $\mathbb E|X_n - X| \to 0$, which contradicts $\ge \varepsilon$. (That $|X| \le Y$ almost surely follows from (b) too.)
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Four kinds:** almost surely (each future settles), on average (the distance averages to 0), in probability (a miss is unlikely), in distribution (the chances agree).
+- **The arrows:** the first two each give the third, and the third gives the fourth. None can be turned round in general.
+- **Monotone convergence:** if $X_n \ge 0$ climbs to $X$, the averages climb to $\mathbb E[X]$.
+- **Fatou:** averages can lose mass in the limit, and cannot gain it, if nothing is negative.
+- **Dominated convergence:** one lid $Y$ with $\mathbb E[Y] < \infty$ over all $|X_n|$, and the limit may go inside.
+- **The habit:** before you swap a limit and an average, name the lid.
+
+This lesson builds on 5.3 (the integral), 5.2 (growing events) and 2.13 (the law of large numbers). Lesson 5.5 uses dominated convergence for best guesses, and 5.6 uses monotone convergence to add up weights. Lesson 6.4 shows a sum that settles in mean square, 7.2 builds the Itô integral as such a limit, and 15.4 meets the bet again.
+
+<FinishLesson id="5.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

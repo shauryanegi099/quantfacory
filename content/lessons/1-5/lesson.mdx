@@ -1,0 +1,635 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have ten years of daily returns and a model that says they follow a bell curve. You draw both in one chart, and they look alike. Can the chart hide a mistake that will cost you money? And which chart would show it?
+
+</Question>
+
+<Intuition title="Give everybody a partner">
+
+Two school classes of the same size want to know which one is taller. Nobody needs a ruler. Each class lines up by height, and then the two smallest children stand next to each other, then the two second smallest, and so on up to the tallest.
+
+If every pair is equally tall, the classes are alike. If one child is always ten centimetres taller than the partner, one class is shifted. And if only the last two pairs differ, you know exactly where the difference lies: among the tallest.
+
+Now let the first class be your data, and let the second class be a model. A model has no children, but it can tell you where it expects the smallest of a thousand values, the second smallest, and so on. This chart of pairs is called a <Term id="qq-plot">QQ plot</Term>.
+
+<SceneBySlug slug="pairs-in-order" />
+
+</Intuition>
+
+<RealWorld title="A pizza in under an hour">
+
+A pizzeria wants to promise: "In one hour, or it is free." It wrote down its last ten delivery times, in minutes. The numbers are made up. Sorted, they are
+
+$$
+\begin{gathered}
+21,\; 23,\; 24,\; 26,\; 27, \\
+29,\; 31,\; 34,\; 39,\; 56.
+\end{gathered}
+$$
+
+The average is 31 minutes and the standard deviation 10.3 minutes. With a bell curve of this mean and spread, a delivery takes more than an hour about once in 400 times. That sounds like a cheap promise.
+
+Before the owner prints it, line up the pairs. The model says where it expects the smallest of ten values, the second smallest, and so on:
+
+| Place | Data | Model expects | Difference |
+|---|---:|---:|---:|
+| 1st | 21 | 14.0 | +7.0 |
+| 2nd | 23 | 20.3 | +2.7 |
+| 3rd | 24 | 24.0 | 0.0 |
+| 5th | 27 | 29.7 | −2.7 |
+| 6th | 29 | 32.3 | −3.3 |
+| 8th | 34 | 38.0 | −4.0 |
+| 9th | 39 | 41.7 | −2.7 |
+| 10th | 56 | 48.0 | +8.0 |
+
+The differences have a pattern. The quickest deliveries are slower than the model expects, the middle ones are quicker, and the slowest is much slower. That makes sense. A pizza cannot arrive before it is baked, but it can get stuck in traffic for as long as it likes.
+
+The bell curve has the right mean and the right spread, and the wrong shape. The number "once in 400" comes from the end of the curve where the shape is worst. Ten values are too few to say what the true number is. They are enough to say that this one should not be printed.
+
+</RealWorld>
+
+<Maths title="Bars with the right height, and the points of a QQ plot">
+
+### The histogram
+
+A <Term id="density">density</Term> is a curve whose *area* between two values is a probability. To compare the bars of a <Term id="histogram">histogram</Term> with such a curve, the bars must be areas too.
+
+<Statement kind="Definition" name="Histogram with area 1">
+
+Cut the axis into bars of width $h$. If $c$ of the $n$ values fall into a bar, its height is
+
+$$
+\frac{c}{n\,h}.
+$$
+
+</Statement>
+
+Then the area of the bar is $\frac{c}{nh} \cdot h = \frac cn$, the share of the values in it. All areas add up to 1.
+
+How wide should the bars be? Two errors pull in opposite directions.
+
+- **Blur.** A bar is flat, but the curve is not. Wide bars cut off the top and fill up the slopes.
+- **Luck.** A narrow bar holds few values. If it should hold 4, it may well hold 2 or 7.
+
+<Statement kind="Theorem" name="The best width of a bar">
+
+Let $n$ independent values come from a density $f$ with a smooth slope $f'$, for which $R = \int f'(x)^2\,dx$ is finite and not zero. For large $n$ and small $h$, the average squared error of the histogram, added up over the whole axis, is about
+
+$$
+\frac{1}{nh} + \frac{h^2}{12}\,R,
+$$
+
+and it is smallest for $h = \bigl(\tfrac{6}{nR}\bigr)^{1/3}$. For a normal density with standard deviation $\sigma$ this is
+
+$$
+h = 3.49\,\sigma\,n^{-1/3}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Luck.** A bar at $x$ expects the share $p \approx f(x)\,h$ of the values. The height has the variance
+
+$$
+\frac{p(1-p)}{n\,h^2} \approx \frac{f(x)}{n\,h}.
+$$
+
+<Why>
+
+Each value is in the bar or not. The share of $n$ such values has the variance $p(1-p)/n$, and dividing by $h$ divides the variance by $h^2$. For a narrow bar $1 - p$ is almost 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add it up over the axis.** $\int \frac{f(x)}{nh}\,dx = \frac{1}{nh}$.
+
+<Why>
+
+The area under a density is 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Blur.** Inside a bar with the middle $m$, the curve is nearly a straight line, and the bar replaces it by its average. The squared error over the bar is
+
+$$
+\int_{-h/2}^{h/2} \bigl(f'(m)\,u\bigr)^2 du = f'(m)^2\,\frac{h^3}{12}.
+$$
+
+<Why>
+
+Here $u$ is the distance from the middle. This is where the smooth slope is needed. Within one narrow bar $f'$ hardly changes.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add it up over the bars.** $\sum_m f'(m)^2\,h \cdot \frac{h^2}{12} \approx \frac{h^2}{12}\,R$.
+
+<Why>
+
+The sum of $f'(m)^2 h$ over all bars is a sum of thin rectangles, and so it is close to the integral $R$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Find the lowest point.** The derivative of the sum is zero:
+
+$$
+-\frac{1}{n h^2} + \frac{h}{6}R = 0 \quad\Rightarrow\quad h^3 = \frac{6}{nR}.
+$$
+
+<Why>
+
+It is the lowest point, because the error grows without limit both for $h \to 0$ and for large $h$. For the normal density $R = \frac{1}{4\sqrt\pi\,\sigma^3}$, and $(24\sqrt\pi)^{1/3} = 3.49$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+You have met this shape before. In lesson 1.3 a step that was too large gave one error, and a step that was too small gave another.
+
+<SceneBySlug slug="how-many-bars" />
+
+The rule is made for a bell curve. For other shapes it is a good start. Then try half the width and twice the width. What you see in all three pictures is in the data.
+
+### The QQ plot
+
+The <Term id="quantile">quantile</Term> $q(p)$ of a model is the value with the probability $p$ below it. For the standard normal, $q(0.5) = 0$ and $q(0.01) = -2.33$.
+
+<Statement kind="Definition" name="QQ plot">
+
+Sort the data: $x_{(1)} \le x_{(2)} \le \dots \le x_{(n)}$. Give the $i$-th value the place
+
+$$
+p_i = \frac{i - \frac12}{n},
+$$
+
+and draw the points $\bigl(q(p_i),\, x_{(i)}\bigr)$.
+
+</Statement>
+
+Why the half? Cut the probability into $n$ equal pieces. The $i$-th value should stand for the $i$-th piece, and $p_i$ is the middle of that piece. The largest value cannot get the place $1$, because $q(1)$ of a bell curve is infinite.
+
+<Statement kind="Theorem" name="A straight line means the right shape">
+
+Let $X = a + bZ$ with $b > 0$. Then for every $p$ between 0 and 1
+
+$$
+q_X(p) = a + b\,q_Z(p).
+$$
+
+So a QQ plot of many independent values of $X$ against the model $Z$ lies close to a straight line with height $a$ at zero and slope $b$. The first and the last few dots may stray from it, because each of them hangs on a single value.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Translate the event.** $X \le a + bz$ is the same event as $Z \le z$.
+
+<Why>
+
+Subtract $a$ and divide by $b$. The direction of the inequality stays, because $b$ is positive.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose** $z = q_Z(p)$. Then $a + b\,q_Z(p)$ has the probability $p$ below it, and that is the definition of $q_X(p)$.
+
+<Why>
+
+The probability of $Z \le q_Z(p)$ is $p$. For a model with a density above zero everywhere there is only one such value. With many data values, the sorted ones lie close to the quantiles of the distribution they come from.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Nobody has to know the mean or the spread to make this plot. You read them off the line. Apart from luck, only a wrong *shape* bends it, and the way it bends tells you what is wrong:
+
+| The dots | The data, compared with the bell curve |
+|---|---|
+| straight, slope $b$ | same shape, spread $b$ |
+| left end below, right end above | <Term id="fat-tails">fat tails</Term> |
+| left end above, right end below | thin tails |
+| both ends above | lopsided, long to the right |
+| both ends below | lopsided, long to the left |
+
+The pizza times are in the fourth row.
+
+</Maths>
+
+<Animation title="Where the histogram hides ten bad days">
+
+Now ten years of returns, one day after the other. They come from a model with the same spread as the bell curve but with fat tails. The unit is one typical day.
+
+<SceneBySlug slug="tail-in-hiding" />
+
+The histogram cannot show the tail, and the reason is arithmetic. In 2,520 days the bell curve expects 2.8 values between 3 and 3.5. That bar has 0.11% of the whole area. On a screen it is lower than one line of dots. Whether 3 or 7 values are in it, you hardly see. The QQ plot gives each day its own dot, and so the ten worst days take as much room as any other ten.
+
+</Animation>
+
+<QuantUse title="A loss limit lives at the end of the curve">
+
+A risk manager must say how much a position can lose. The usual form is a loss limit, also called <Term id="value-at-risk">Value at Risk</Term>: a loss that is passed on only one day in 100, or in 1,000. If the returns follow a model, the limit is a quantile of the model.
+
+Take two models with the same mean of zero and the same spread. One is the bell curve. The other is a <Term id="student-t">Student t distribution</Term> with $\nu = 4$, which has fat tails. ($\nu$ is the Greek letter "nu".) The limits, in typical days:
+
+| Passed on one day in | Bell curve | Fat tails |
+|---|---:|---:|
+| 20 | 1.64 | 1.51 |
+| 100 | 2.33 | 2.65 |
+| 1,000 | 3.09 | 5.07 |
+
+Look at the first row. There the bell curve asks for *more* than it should. Fat tails do not mean that everything is wilder. Most days are calmer, and a few are much worse. The two models cross somewhere between one day in 20 and one day in 100. So a test of the limit for one day in 20 says that all is well, while the limit for one day in 1,000 is far too low. It is really passed about one day in 167.
+
+<InYourPapers>
+
+You will have a series of daily numbers there: gaps, changes, or errors of a model. Which of your steps assumes a bell curve, and is it a step about the middle or about the end? What would a QQ plot of your series look like before you do anything to it? If it bends, do you know whether one wild month or many separate days bend it? And have you decided how to draw it, and with how many bars, before you see the period you care about?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What you decide from each chart">
+
+<Compare title="How much money to set aside">
+
+<Without>
+
+"The histogram of ten years looks like a bell. A typical day is 1% of our 10 million. The loss that comes once in 1,000 days is $3.09 \times 100{,}000 = 309{,}000$. We set aside 350,000 and are on the safe side."
+
+</Without>
+
+<With>
+
+"The QQ plot is an S. Both ends have left the band. A model with fat tails follows the dots, and its limit is $5.07 \times 100{,}000 = 507{,}000$. With 350,000 we are too small for this position. We halve it, or we set aside more."
+
+</With>
+
+</Compare>
+
+<Compare title="Two peaks near zero">
+
+<Without>
+
+"With 600 bars I see a peak on the left of zero and another on the right. There are two kinds of days. We build a model for each kind, and trade when one gives way to the other."
+
+</Without>
+
+<With>
+
+"With 600 bars, a bar in the middle holds about 17 values. Luck alone changes that by 4 up or down, which is 24% of its height. With 39 bars, the width that the theorem recommends, there is one peak. We do not build the model."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: may this loss limit come from a bell curve?">
+
+Until now you have copied the lines that draw a chart. This is what they say.
+
+- `fig, ax = plt.subplots()` makes a figure with one chart in it, and `plt.subplots(1, 2)` makes two in a row. Then `axes[0]` is the left one. `figsize=(9, 3.8)` is the width and the height of the figure.
+- `ax.plot(x, y)` joins the points by a line, and `ax.plot(x, y, "o")` draws only the points. `color`, `markersize` and `alpha` set the colour, the size of the dots and how solid the colour is.
+- `ax.set_xlabel(...)` and `ax.set_ylabel(...)` name the axes. `label=` gives a line its name, and `ax.legend()` shows the names.
+- `plt.tight_layout()` keeps the charts from overlapping, and `plt.show()` puts the figure on the screen.
+
+A chart can be the input of a function, like any other value. So we can write a function that draws on any chart it is given.
+
+<ModelStep step="modelling">
+
+We are modelling the shape of daily returns. The decision is whether a loss limit may be read off a fitted bell curve.
+
+Three new tools:
+
+- `ax.hist(r, bins=..., density=True)` draws a histogram with a total area of 1.
+- `stats.norm.pdf` is the height of the bell curve, and `stats.norm.ppf(p)` is its quantile $q(p)$. Both are in `scipy.stats`.
+- `np.sort(r)` puts the values in order.
+
+`from scipy import stats` loads one part of a package. `maker.standard_t(nu, 2520)` draws 2,520 values from a Student t. Their spread is $\sqrt{\nu/(\nu-2)}$, so the code divides by it to make the spread 1.
+
+<PythonCell cell={cells.pictures} />
+
+Look at the two charts without the numbers. On the left, the bars are a little higher in the middle than the curve, and that is all. On the right, nobody can miss the S. The lowest return is −5.1%, and the bell curve expects about −3.5%.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The days are independent. The direction of returns nearly is. But large days come close together, so the outer dots are not as independent as the band believes.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All ten years come from one distribution. Calm years and wild years are mixed. The mixture has fat tails even if each year has none.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The mean and the spread of the model may be taken from the same data. With 2,520 days they are known well enough. With 30 days they are not.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{height} &= \frac{c}{n\,h} \\
+p_i &= \frac{i - \frac12}{n} \\
+\text{line}(q) &= \bar x + s\,q
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $n$ | Number of days | none | 2,520 |
+| $c$ | Values in one bar | none | counted |
+| $h$ | Width of a bar | return | 0.0025 |
+| $p_i$ | Place of the $i$-th smallest value | none | 0.0002 to 0.9998 |
+| $\bar x,\ s$ | Mean and spread of the data | return | 0.02%, 0.98% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=place}{p_i = \frac{i - \frac12}{n}}`,
+    String.raw`\htmlData{term=partner}{q_i = q(p_i)}`,
+    String.raw`\text{dots: } \bigl(q_i,\; \htmlData{term=sorted}{x_{(i)}}\bigr)`,
+    String.raw`\text{line: } \htmlData{term=line}{\bar x + s\,q_i}`,
+  ]}
+  terms={[
+    { id: 'place', label: 'Place of the value' },
+    { id: 'partner', label: 'Partner in the model' },
+    { id: 'sorted', label: 'Data in order' },
+    { id: 'line', label: 'Where the dots should be' },
+  ]}
+  lines={[
+    { code: 'p = (np.arange(1, n + 1) - 0.5) / n', term: 'place' },
+    { code: 'q = stats.norm.ppf(p)', term: 'partner' },
+    { code: 'x = np.sort(r)', term: 'sorted' },
+    { code: 'line = r.mean() + r.std(ddof=1) * q', term: 'line' },
+  ]}
+/>
+
+These four lines are the heart of `draw_qq` in the cell above. `np.arange(1, n + 1)` counts from 1 to $n$, because Python leaves out the last number.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A picture needs a test too. Feed it with data whose shape you know.
+
+- `|` means "or". The average of true and false answers is the share of true ones.
+- `np.quantile(x, [0.025, 0.975], axis=0)` gives both quantiles of every column.
+- `np.histogram` counts like `ax.hist` but draws nothing. `np.diff(edges)` gives the widths of the bars.
+- `keepdims=True` keeps the averages of the rows as a column, so that each row can be reduced by its own average.
+- `outside.any(axis=1)` is true for each row in which at least one entry is true.
+
+<PythonCell cell={cells.check} before={[cells.pictures]} />
+
+The bars have the area 1. The line of bell-shaped data has the height and the slope it should have, up to the error that luck allows.
+
+The last two lines are a warning. The band holds each *single* point in 95% of the samples, and here 5.4% of the points are outside. But 86% of the truly normal samples have a point outside *somewhere*. So a dot that is just outside a <Term id="pointwise-band">band for each point</Term> proves nothing. Look for dots that are far out, and at both ends.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+How many days does it take to see a fat tail? The cell draws 400 records of each kind. It calls the tail "noticed" when the largest value, up or down, is larger than in 95% of the normal records of the same length. A larger $\nu$ means a thinner tail, and $\nu = 100$ is almost a bell curve. In the last lines, `zip(axes, [6, 39, 600])` takes one chart and one number together in each round. `"".join(...)` glues several short texts into one.
+
+<PythonCell cell={cells.sensitivity} before={[cells.pictures, cells.check]} />
+
+**The number of days matters most.** With 60 days, even the very fat tail of $\nu = 4$ is missed about half the time. With ten years it is found in every one of the 400 records. The number of bars does not help. In the three charts, the ends of the histogram say nothing about the tail with 6, with 39 or with 600 bars.
+
+For $\nu = 100$ the test speaks up in 6% to 12% of the records. That is little more than its 5% of false alarms. It is also no loss, because for a loss limit that tail is almost as good as normal.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now both models on one record. The data is <strong>synthetic</strong> and was made with $\nu = 4$. If you have a CSV file with prices, load it and run the cell again.
+
+- `models = {"Normal": ..., "Student t": ...}` is a **dictionary**: values that are found by a name and not by a place. `models.values()` runs through the values, and `models.items()` through the names and values together.
+- `stats.t(nu, scale=...)` is a whole distribution stored under one name. `m.ppf(p)` is then its quantile, and `m.sf(k)` the probability above $k$.
+- In the curly brackets, `>11` writes a text on the right of 11 places.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.pictures]} />
+
+- **The table of counts** tells the same story as the S. There are fewer days beyond one typical day than the bell curve expects (593 against 800), and more beyond three (39 against 7).
+- **The limits** of the Student t are close to the data, from one day in 20 to one day in 1,000. The normal limit for one day in 1,000 is 3.03%, and the data says 4.61%.
+- **Do not judge the right chart by its last two dots.** For fat tails the largest values move a lot from one record to the next.
+- **What the plot does not say:** we gave the second model the true $\nu$. With real data it must be estimated, and lesson 3.2 shows how. And if the good fit came from a mixture of calm and wild years, the plot would look the same.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a clear S at both ends, with years of data.** Then a loss limit far out must not come from a bell curve.
+
+**Do not trust a straight line made from 60 days.** It only says that nothing has happened yet.
+
+**What I would do differently because of this:** draw the QQ plot first and the histogram second. Name the quantile that the decision needs, and look at that place in the plot. And count the days beyond three typical days, which takes one line.
+
+<SaveModel id="1.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.5 Plotting a model against data: histograms and QQ plots" file="1-5-histograms-qq-plots" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways to read too much into a picture">
+
+**Nothing seen, nothing there.** In a short record the largest day has not happened yet. In step 6, 60 days missed even the very fat tail of $\nu = 4$ about half the time, and thinner tails far more often.
+
+**The dots hold hands.** The values are sorted, so neighbours move together. If the tenth lowest dot is too low, the ninth is probably too low as well. A run of eight dots under the line is therefore not eight pieces of evidence.
+
+**The order is gone.** Sorting throws away the dates. Fat tails may mean that wild days can strike at any time. They may also mean that some months are wild and the others calm. For the plot it is the same. For your risk tomorrow it is not. Lesson 3.9 looks at how large days follow each other.
+
+**The right spread, bent by the tail.** One huge day raises the standard deviation, and the line becomes steeper. All other dots then seem to be too close to the middle. Draw the line through the 25% and the 75% quantile, and a single day cannot tilt it.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three bars">
+
+Ten people waited 2, 4, 5, 7, 9, 12, 15, 18, 25 and 38 minutes. Draw a histogram with the bars 0 to 10, 10 to 20 and 20 to 40, and with a total area of 1. How high is each bar? Why is the third bar not as high as you may have thought?
+
+<Hint>
+
+The counts are 5, 3 and 2. The third bar is twice as wide as the others.
+
+</Hint>
+
+<Solution>
+
+The heights are $\frac{5}{10 \cdot 10} = 0.05$, $\frac{3}{10 \cdot 10} = 0.03$ and $\frac{2}{10 \cdot 20} = 0.01$.
+
+The areas are 0.5, 0.3 and 0.2, and they add up to 1. With the height 0.02, the third bar would have an area of 0.4. It would look as if 40% of the people had waited that long.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A QQ plot by hand">
+
+Four values are 2, 4, 6 and 12. Compute the four places $p_i$. The standard normal has the quantiles $-1.15$, $-0.32$, $0.32$ and $1.15$ there. Which values does a normal model with the mean and spread of the data expect? What is the shape of the difference?
+
+<Hint>
+
+The mean is 6. The standard deviation, with $n - 1 = 3$ below, is $\sqrt{56/3} = 4.32$.
+
+</Hint>
+
+<Solution>
+
+The places are $\frac18, \frac38, \frac58, \frac78$. The model expects $6 + 4.32\,q_i$, which gives 1.0, 4.6, 7.4 and 11.0.
+
+The differences are $+1.0$, $-0.6$, $-1.4$ and $+1.0$. Both ends are above the line and the middle is below. That is the picture of data with a long side to the right, like the pizza times. With four values it is a hint and not a finding.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `bar_heights(x, edges)`. It gives the heights of a histogram with area 1, and the bars may have different widths. A value on an edge belongs to the bar on its right. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+`edges[:-1]` are the left edges and `edges[1:]` the right ones. For one bar, `((x >= a) & (x < b)).sum()` counts the values.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`zip(left, right)` walks through both arrays at the same time. The division works on the whole array, so each count is divided by the width of its own bar.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The limit that passed its test">
+
+A desk uses a normal model for its loss limits. The limit for one day in 20 was passed on 12 of the last 250 days, and the model expects 12.5. The desk concludes that the model is right and now uses it for the limit of one day in 1,000. What do you say? And what if they first add up the returns of 20 days?
+
+<Hint>
+
+Which part of the QQ plot did the test look at? For the second question, think of the central limit theorem: sums of many independent parts look more and more like a bell curve.
+
+</Hint>
+
+<Solution>
+
+The test looked at one point of the distribution, the 5% quantile. There a normal model and a model with fat tails nearly agree (1.64 against 1.51 typical days). At one day in 1,000 they are far apart: 3.09 against 5.07. A test in one place says little about another place. And 250 days cannot test a limit of one day in 1,000 at all, because a right model expects a quarter of a day.
+
+Sums over 20 days look more normal than single days, if the days are independent and their variance is finite. So a normal model is less wrong for a horizon of one month. Two warnings belong to a strong answer. The tail is the last part to become normal, and large days that come together slow this down. And 250 days hold only 12 separate periods of 20 days, so nobody can check it with this data.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How far can the lowest dot wander?">
+
+You draw $n = 1{,}000$ independent values from a standard normal. Find the probability that the lowest of them is below $x$. Use it to find the range that holds the lowest value in 95% of all samples. A colleague sees a lowest value of $-4$ and says that this cannot be a bell curve. How likely is it?
+
+<Hint>
+
+The lowest value is above $x$ only if *all* values are above $x$.
+
+</Hint>
+
+<Solution>
+
+Let $\Phi(x)$ be the probability that one value is below $x$. All $n$ independent values are above $x$ with probability $(1 - \Phi(x))^n$. So
+
+$$
+\mathbb P(\text{lowest} < x) = 1 - \bigl(1 - \Phi(x)\bigr)^n .
+$$
+
+Set this equal to 0.025 and to 0.975 and solve for $\Phi(x)$:
+
+$$
+\begin{aligned}
+\Phi(x) &= 1 - 0.975^{1/n} &&\Rightarrow\; x = -4.05 \\
+\Phi(x) &= 1 - 0.025^{1/n} &&\Rightarrow\; x = -2.68
+\end{aligned}
+$$
+
+The range goes from $-4.05$ to $-2.68$. It is wide, and it does not lie evenly around the expected place $-3.29$. It reaches further out than in.
+
+A lowest value of $-4$ or lower has the probability $1 - (1 - \Phi(-4))^{1000} = 3.1\%$. That is unusual but not impossible, and with the highest value it could have happened on the other side as well. One dot is not enough. The colleague should look at the second and third lowest too.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A histogram** compares areas. Height = count divided by $n\,h$. The best width for a bell curve is $3.49\,\sigma\,n^{-1/3}$.
+- **A QQ plot** gives each sorted value its partner in the model. A straight line means the right shape. Its height is the mean and its slope the spread.
+- **An S** means fat tails. Both ends above the line mean a long right side.
+- **The histogram hides the tail.** The QQ plot gives every day a dot.
+- **Fat tails with the same spread:** calmer in the middle, much worse far out. The normal loss limit is a bit high at one day in 20 and much too low at one day in 1,000.
+
+This lesson builds on 1.4 (returns from a file) and 1.3 (two errors that pull against each other). Next, 1.6 draws random numbers to simulate a betting game. Lesson 1.7 fits a model to data, 2.7 explains the Student t distribution, and 3.2 estimates its $\nu$.
+
+<FinishLesson id="1.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

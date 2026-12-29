@@ -1,0 +1,696 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You have waited ten minutes for a bus that takes ten minutes on average. How much longer will it be?
+
+</Question>
+
+<Intuition title="Four stories, four shapes">
+
+<SceneBySlug slug="bus-wait" />
+
+The average wait does not answer the question. You also need the story behind the wait.
+
+If the buses follow a timetable, every minute you stand there brings the next bus closer. If they turn up at random, with nothing to remember, the last ten minutes tell you nothing. You are exactly where you were when you arrived. And if they come in bunches, a long wait is a sign that you are in one of the long gaps, so expect it to get longer still.
+
+A probability distribution is the trace that such a story leaves. This lesson is about four of them, and each has a story of one sentence:
+
+- **Uniform.** Nothing in the range is preferred.
+- **Exponential.** A wait that has no memory.
+- **Normal.** Many small effects, *added*.
+- **Lognormal.** Many small effects, *multiplied*.
+
+When you meet a new quantity, do not start by asking which curve looks right. Ask how the number came about.
+
+</Intuition>
+
+<RealWorld title="Two bus lines, a bakery and a street of houses">
+
+Line A runs every 20 minutes to the second. You arrive at a random moment, so your wait is anything from 0 to 20 minutes, all equally likely. That is a <Term id="uniform-distribution">uniform distribution</Term>.
+
+Line B has no timetable. One bus comes every 10 minutes on average, at random. Your wait is an <Term id="exponential-distribution">exponential distribution</Term> with a mean of 10.
+
+| | Line A | Line B |
+|---|---:|---:|
+| Average wait | 10 min | 10 min |
+| <Term id="standard-deviation">Standard deviation</Term> | 5.77 min | 10 min |
+| Chance of waiting under 2 minutes | 10% | 18.1% |
+| Chance of waiting over 20 minutes | 0% | 13.5% |
+| Average further wait, after 10 minutes | 5 min | 10 min |
+
+The two averages are the same, and almost everything else is different. Line B is better if you hope for a quick bus, and worse if you must not be late. One number did not tell you that.
+
+**A bakery** aims for loaves of 800 grams. The flour, the water, the hand that cuts the dough and the heat of the oven each add or remove a few grams. Small effects that add up make a <Term id="normal-distribution">normal distribution</Term>, the bell curve. If its standard deviation is 12 grams, then a loaf under 776 grams is 2 standard deviations too light. That happens to 2.3% of loaves.
+
+**A street of houses** works differently. A better location does not add a fixed sum to a price. It adds a percentage. So do size, light and a new kitchen. Effects that multiply make a <Term id="lognormal">lognormal</Term>. Say the middle house in a made-up town costs 300,000 and the logarithm of the price has a standard deviation of 0.5. Then the average price is
+
+$$
+300{,}000 \times e^{0.5^2/2} = 339{,}945,
+$$
+
+and 59.9% of the houses cost less than the average. A few very expensive houses pull it up. The next section shows where these two numbers come from.
+
+</RealWorld>
+
+<Maths title="Four formulas, and what each one assumes">
+
+Two words from lesson 2.3. The <Term id="distribution-function">distribution function</Term> $F(x)$ is the probability of a result of $x$ or less. The <Term id="density">density</Term> $f(x)$ is its slope, and the area under $f$ over a range is the probability of landing there.
+
+<Statement kind="Definition" name="The four densities">
+
+$$
+\begin{aligned}
+\text{Uniform:}\quad & f(x) = \frac{1}{b-a} \\[4pt]
+\text{Exponential:}\quad & f(x) = \lambda e^{-\lambda x} \\[4pt]
+\text{Normal:}\quad & f(x) = \frac{e^{-(x-\mu)^2/(2\sigma^2)}}{\sigma\sqrt{2\pi}} \\[4pt]
+\text{Lognormal:}\quad & X = e^{Y},\ Y \text{ normal}
+\end{aligned}
+$$
+
+The uniform lives on $a \le x \le b$, the exponential on $x \ge 0$, the normal on the whole line and the lognormal on $x > 0$. Outside these ranges the density is 0. The conditions are $a < b$, $\lambda > 0$ and $\sigma > 0$.
+
+</Statement>
+
+Here $a$ and $b$ are the ends of the range. $\lambda$, read "lambda", is the <Term id="arrival-rate">rate</Term>: the average number of events per unit of time. $\mu$ is the mean of the normal and $\sigma$ its standard deviation. For the lognormal we write $m$ and $s$ for the mean and the standard deviation of the *logarithm* $Y$.
+
+| | Mean | Variance |
+|---|---|---|
+| Uniform | $(a+b)/2$ | $(b-a)^2/12$ |
+| Exponential | $1/\lambda$ | $1/\lambda^2$ |
+| Normal | $\mu$ | $\sigma^2$ |
+| Lognormal | $e^{m+s^2/2}$ | $(e^{s^2}-1)\,e^{2m+s^2}$ |
+
+### The exponential is the only wait without memory
+
+<Statement kind="Theorem" name="No memory">
+
+Let $T > 0$ be a waiting time with a continuous density. Then
+
+$$
+\mathbb P(T > s+t \mid T > s) = \mathbb P(T > t)
+$$
+
+for all $s, t \ge 0$ if and only if $T$ is exponential.
+
+</Statement>
+
+The bar $\mid$ means "given that" (lesson 2.2). In words: among those who have waited $s$, the chance of waiting another $t$ is what it was at the start. This property is called <Term id="memoryless">memoryless</Term>.
+
+<Derivation>
+
+<Step>
+
+**Write $G(t)$ for the chance of waiting longer than $t$.** For the exponential,
+
+$$
+G(t) = \int_t^\infty \lambda e^{-\lambda x}\,dx = e^{-\lambda t}.
+$$
+
+<Why>
+
+The chance of landing beyond $t$ is the area under the density from $t$ onwards. $-e^{-\lambda x}$ has the slope $\lambda e^{-\lambda x}$, it is $-e^{-\lambda t}$ at $t$, and it goes to 0 far out.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The exponential has no memory.**
+
+$$
+\frac{G(s+t)}{G(s)} = \frac{e^{-\lambda (s+t)}}{e^{-\lambda s}} = e^{-\lambda t} = G(t)
+$$
+
+<Why>
+
+Conditional probability is the chance of both events over the chance of the condition. Waiting longer than $s+t$ already includes waiting longer than $s$, so "both" is just $G(s+t)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Now the other direction.** Suppose some $T$ has no memory. Then $G(s+t) = G(s)\,G(t)$. Take the slope in $t$ at $t = 0$:
+
+$$
+G'(s) = G'(0)\,G(s) = -\lambda\, G(s).
+$$
+
+Here $\lambda = f(0)$.
+
+<Why>
+
+$G = 1 - F$, and the slope of $F$ is the density $f$, so $G'(0) = -f(0)$. The density is continuous, so these slopes exist. On the left, the slope of $G(s+t)$ in $t$ at $t=0$ is $G'(s)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Only one function does that.**
+
+$$
+\frac{d}{ds}\Bigl[G(s)\,e^{\lambda s}\Bigr] = \bigl(-\lambda G + \lambda G\bigr)e^{\lambda s} = 0
+$$
+
+So $G(s)\,e^{\lambda s}$ never changes. At $s = 0$ it is 1, which gives $G(s) = e^{-\lambda s}$.
+
+<Why>
+
+This is the product rule. A function with slope 0 everywhere is constant, and $G(0) = 1$ because every wait is longer than 0. If $\lambda$ were 0, $G$ would stay at 1 and the bus would never come, so $\lambda > 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### One normal is enough
+
+If $Z$ is normal with mean 0 and standard deviation 1, called *standard normal*, then $\mu + \sigma Z$ is normal with mean $\mu$ and standard deviation $\sigma$. So one function is enough for all of them:
+
+$$
+\mathbb P(X \le x) = \Phi\Bigl(\frac{x-\mu}{\sigma}\Bigr),
+$$
+
+where $\Phi$, read "phi", is the distribution function of $Z$. The number in the brackets counts standard deviations from the mean. It is the only thing that matters. Within one of them you find 68.3% of all outcomes, within two 95.4%, within three 99.7%.
+
+### The average of a lognormal is above its middle
+
+<Statement kind="Theorem" name="Median and mean of a lognormal">
+
+Let $X = e^{m+sZ}$ with $Z$ standard normal and $s > 0$. Then its <Term id="median">median</Term> is $e^m$, its mean is $e^{m+s^2/2}$, and
+
+$$
+\mathbb P\bigl(X < \mathbb E[X]\bigr) = \Phi(s/2) > \tfrac12.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The median.** $X < e^m$ happens exactly when $Z < 0$, which has probability one half.
+
+<Why>
+
+The exponential function always rises, so it keeps the order. The middle of $Y$ is sent to the middle of $X$. Averages do not have this property.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Write the mean as an area.**
+
+$$
+\mathbb E[X] = e^{m}\int_{-\infty}^{\infty} \frac{1}{\sqrt{2\pi}}\; e^{\,sz - z^2/2}\,dz
+$$
+
+<Why>
+
+The expected value of a function of $Z$ is that function times the density of $Z$, added up (lesson 2.4). $e^m$ does not depend on $z$, so it moves outside.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.**
+
+$$
+sz - \frac{z^2}{2} = \frac{s^2}{2} - \frac{(z-s)^2}{2}
+$$
+
+<Why>
+
+Multiply out the right side: $\frac{s^2}{2} - \frac{z^2 - 2sz + s^2}{2}$. The two $s^2/2$ cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**What is left is the area under a bell.**
+
+$$
+\begin{aligned}
+\mathbb E[X] &= e^{m+s^2/2}\int_{-\infty}^{\infty} \frac{e^{-(z-s)^2/2}}{\sqrt{2\pi}}\,dz \\
+&= e^{m+s^2/2}
+\end{aligned}
+$$
+
+<Why>
+
+The curve under the integral is the density of a normal with mean $s$ and standard deviation 1. The total area under any density is 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The chance of ending below the mean.** $e^{m+sZ} < e^{m+s^2/2}$ happens exactly when $Z < s/2$.
+
+<Why>
+
+Take logarithms on both sides, take away $m$, and divide by $s$. Dividing by a positive number keeps the direction.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the houses, $s = 0.5$ gives $\Phi(0.25) = 59.9\%$.
+
+<Aside>
+
+**One thing to take on trust.** We said that many small independent effects add up to a bell curve. Lesson 2.14 proves it and says how small and how independent they have to be.
+
+</Aside>
+
+</Maths>
+
+<Animation title="One machine makes all of them">
+
+A computer can only draw heights between 0 and 1, all equally likely. Every other distribution is made from those.
+
+<Statement kind="Theorem" name="Inverse transform">
+
+Let $U$ be uniform on $(0,1)$. Let $F$ be a distribution function that is continuous and strictly rising wherever $0 < F < 1$. Then $X = F^{-1}(U)$ has the distribution function $F$.
+
+</Statement>
+
+$F^{-1}$ reads the curve backwards: from a height to the value that has this height. The proof is one line. $F^{-1}(U) \le x$ happens exactly when $U \le F(x)$, and a uniform draw is below the height $F(x)$ with probability $F(x)$.
+
+<SceneBySlug slug="uniform-machine" />
+
+This is called the <Term id="inverse-transform">inverse transform</Term>. For the exponential you can do it by hand. Set $u = 1 - e^{-\lambda x}$ and solve for $x$:
+
+$$
+x = -\frac{\log(1-u)}{\lambda}.
+$$
+
+Behind every simulated price path in this course there are heights like these.
+
+</Animation>
+
+<QuantUse title="A price is multiplied, not pushed">
+
+**A structurer** at a bank designs a contract on a share for three years. The share costs 100. Suppose its average price in three years is also 100, and that interest is zero, to keep the arithmetic short. <Term id="volatility">Volatility</Term> is 60% a year. How often will the share end above 100?
+
+Each week the price is multiplied by some factor near 1. Logarithms turn those factors into a sum, so the log price is close to normal and the price is close to lognormal. The variance of independent yearly moves adds up, so after three years the spread of the logarithm is
+
+$$
+s = 0.6 \times \sqrt 3 = 1.039.
+$$
+
+The average must be 100, so $m = \log 100 - s^2/2$. Then
+
+| | Lognormal price |
+|---|---:|
+| Average | 100 |
+| Middle outcome | 58.3 |
+| Chance of ending above 100 | 30.2% |
+| Chance of ending above 200 | 11.8% |
+| Chance of ending below 0 | 0% |
+
+<SceneBySlug slug="add-or-multiply" />
+
+The other three shapes have their own desks.
+
+- **A market maker** treats the gaps between trades as exponential. If one comes every 10 minutes, the chance of a trade within 5 minutes is $1 - e^{-0.5} = 39.3\%$.
+- **A credit analyst** does the same with companies. With a default rate of 2% a year, a company survives five years with probability $e^{-0.1} = 90.5\%$. The model says that surviving does not make it any safer. Lesson 17.1 lets the rate change with time.
+- **A risk analyst** draws uniform numbers and sends them through the machine, for any distribution the risk report needs.
+
+<InYourPapers>
+
+Black-Scholes says that the price at expiry is lognormal, with one volatility for every strike. Take a volatility of 13% and seven days to expiry. The spread $s$ is then 1.8%, and a price 6% below the forward is 3.4 standard deviations away. The lognormal gives it a chance of about 0.03%. If someone pays a real price for a put at that strike, what are they telling you about the shape they believe in? What does that say about a flat smile?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Average, typical and overdue">
+
+<Compare title="A bet on the share">
+
+<Without>
+
+"The contract pays 1 if the share ends above 100 in three years. The share is worth 100 on average, so that is a coin flip. The bank asks 0.40 for something worth 0.50. Buy."
+
+</Without>
+
+<With>
+
+"The average is 100 and the middle is 58.3. The chance of ending above 100 is 30.2%. At 0.40 the contract is too expensive by a third. Do not buy it."
+
+</With>
+
+</Compare>
+
+<Compare title="An order nobody has taken">
+
+<Without>
+
+"Trades come every 10 minutes on average, and there has been none for 15. One is overdue. We have five minutes left, so leave the order where it is."
+
+</Without>
+
+<With>
+
+"At a constant rate nothing is ever overdue. The chance of a trade in the next five minutes is 39.3%, as it was a quarter of an hour ago. If the trade must be done, pay the higher price now."
+
+</With>
+
+</Compare>
+
+In both stories the average was right and the decision was wrong.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how long will our order wait?">
+
+A trader has put a <Term id="limit-order">limit order</Term> in the market. It waits at a good price until someone trades against it. We model that wait.
+
+<ModelStep step="modelling">
+
+<Look at="bus-wait" />
+
+We are modelling the time until the next trade at our price. The decision is whether to keep waiting or to pay a worse price and trade at once.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Two trades never happen at exactly the same instant.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Nobody is ahead of us. At many markets, orders at the same price are served in the order in which they arrived.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Each gap is independent of the one before.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The rate is the same all day. Markets have busy hours, quiet hours and news.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\mathbb P(T > t) &= e^{-t/a} \\
+T &= -a\,\log(1 - U)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $T$ | Time until a trade at our price | minutes | random |
+| $a$ | Average gap between trades, $1/\lambda$ | minutes | 10 |
+| $U$ | Uniform draw | none | 0 to 1 |
+| $t$ | How long we are ready to wait | minutes | 5 or 15 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Point at a piece of the formula to find the line that computes it.
+
+<EquationCode
+  tex={[
+    String.raw`T = \htmlData{term=scale}{-a}\,\htmlData{term=log}{\log(1 - \htmlData{term=draw}{U})}`,
+    String.raw`\mathbb P(T > 15) \approx \htmlData{term=share}{\frac{\#\{T_i > 15\}}{n}}`,
+  ]}
+  terms={[
+    { id: 'draw', label: 'Uniform draw' },
+    { id: 'log', label: 'Read the curve backwards' },
+    { id: 'scale', label: 'Average gap' },
+    { id: 'share', label: 'Share of the draws' },
+  ]}
+  lines={[
+    { code: 'U = rng.random(n)', term: 'draw' },
+    { code: 'log_part = np.log(1 - U)', term: 'log' },
+    { code: 'T = -mean_gap * log_part', term: 'scale' },
+    { code: '' },
+    { code: 'late = T > 15' },
+    { code: 'chance = np.mean(late)', term: 'share' },
+  ]}
+/>
+
+`T > 15` compares all 100,000 waits at once and gives a list of `True` and `False`. Python counts `True` as 1, so the mean of that list is the share of long waits.
+
+<PythonCell cell={cells.waits} />
+
+The last line is the bus stop again. Those who have waited 15 minutes wait about 10 more.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The exponential has exact answers, so every line above can be tested. "In SE" gives the error in standard errors.
+
+<PythonCell cell={cells.check} before={[cells.waits]} />
+
+The second row tests the spread. The mean of the square should be $1/\lambda^2 + 1/\lambda^2 = 200$, because the variance is the mean of the square minus the square of the mean.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now three inputs: the average gap, our patience, and the number of orders in front of ours. With two orders ahead, we need three trades, and the waits add up.
+
+<PythonCell cell={cells.sensitivity} before={[cells.waits]} />
+
+The first two charts say the same thing in opposite directions. Only the *ratio* of patience to gap matters. But look at the third. With nobody ahead the chance is 63%. With three orders ahead it is 2%. **The place in the queue matters most**, and it is the assumption we made without thinking.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+This cell makes 3,000 <strong>synthetic</strong> gaps between trades that come in bursts, as line C did. Then it fits our model to them and compares.
+
+<PythonCell cell={cells.fit} before={[cells.waits, cells.sensitivity]} />
+
+The range for the average is narrow, and the true value of 10 lies inside it. By that measure the model is a success. The other lines say something else. Gaps over 40 minutes are almost three times as common as the model says. And after 15 quiet minutes the wait is not 10 more minutes, but 23.
+
+On the log scale an exponential is a straight line. The data starts below it and ends far above it.
+
+<Look at="bus-wait" step={3}>
+
+This is line C. A long silence is information: it says that you are in a quiet spell. The exponential has no way to express that.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the average wait**, and the chance of a trade within a few minutes as a first guess.
+
+**Do not trust the model after a long silence.** That is when the trader looks at it, and it is when it is most wrong.
+
+**What I would do differently because of this:** ask how many orders are ahead before asking about the rate, and check the straight line on a log scale before believing that a wait has no memory.
+
+<SaveModel id="2.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.6 Uniform, exponential, normal and lognormal" file="2-6-four-shapes" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the story is wrong">
+
+**"I know nothing, so it is uniform."** You know nothing about the side of a square, except that it is between 0 and 10. If the side is uniform, the area is below 25 with probability one half. If the area is uniform on 0 to 100, that probability is one quarter. Both cannot be ignorance. Uniform is a strong claim, and it depends on the scale you make it on.
+
+<Look at="bus-wait" step={2}>
+
+**The wait has a memory.** A timetable, a machine that wears out, a loan that must be paid on a date. The exponential calls all of these random and gives far too much chance to very long waits.
+
+</Look>
+
+<Look at="add-or-multiply" step={1}>
+
+**The bell reaches below zero.** For loaves this does not matter: zero is almost 67 standard deviations away. For a volatile share over three years, 16.8% of the bell lies below zero.
+
+</Look>
+
+**The lognormal needs a price above zero, and one spread for everything.** The difference between two prices can be negative. And in real markets both the volatility changes and sudden falls happen, which makes the tails fatter than any normal allows. That is the next lesson.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. The light loaf">
+
+Loaves weigh 800 grams on average with a standard deviation of 12, and are normal. Which share weighs less than 780? The baker wants no more than 1% below 780. What should the average be?
+
+<Hint>
+
+Count standard deviations: $(780 - 800)/12$. For the second part, 1% of a standard normal lies below $-2.326$.
+
+</Hint>
+
+<Solution>
+
+$(780-800)/12 = -1.667$, and $\Phi(-1.667) = 4.8\%$.
+
+For 1% we need $(780 - \mu)/12 = -2.326$, so $\mu = 780 + 27.9 = 807.9$ grams. Every loaf gets 8 grams more dough on average, so that a few are not too light. The other way is to reduce the 12.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long does a company live?">
+
+A company defaults at a constant rate of 3% a year. What is the chance that it survives ten years? It has now survived ten. What is the chance that it survives ten more? After how many years has half of a large group of such companies defaulted, and why is that less than the average life?
+
+<Hint>
+
+The chance of living longer than $t$ is $e^{-0.03\,t}$. Set it equal to one half for the last part.
+
+</Hint>
+
+<Solution>
+
+$e^{-0.3} = 74.1\%$. For ten more years it is 74.1% again, because the model has no memory.
+
+Half are gone when $e^{-0.03\,t} = \tfrac12$, so $t = \log 2/0.03 = 23.1$ years. The average life is $1/0.03 = 33.3$ years. A few companies live very long and pull the average up. The middle and the average differ here for the same reason as in the lognormal: a long tail on one side.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `exponential_from_uniform(u, mean)`. It takes an array of heights between 0 and 1 and returns exponential waits with the given mean. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.machine} />
+
+<Hint>
+
+The curve is $u = 1 - e^{-x/a}$, where $a$ is the mean. Solve it for $x$ on paper first.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.machine.solution} />
+
+$1 - u = e^{-x/a}$, so $\log(1-u) = -x/a$ and $x = -a\log(1-u)$. You will often see $\log(u)$ instead of $\log(1-u)$. That works too, because $1-U$ is also uniform. But it turns the order around, so large heights become short waits.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Whichever comes first">
+
+Two bus lines stop here. On one, a bus comes every 10 minutes on average, on the other every 15. Both arrive at random, independently of each other, with no memory. You take the first bus of either line. How long do you wait on average, and what is the chance that the 10-minute line comes first?
+
+<Hint>
+
+You are still waiting after $t$ minutes only if *neither* bus has come. Multiply the two probabilities.
+
+</Hint>
+
+<Solution>
+
+$$
+\mathbb P(\text{no bus by } t) = e^{-t/10}\,e^{-t/15} = e^{-t/6}
+$$
+
+because $\frac1{10} + \frac1{15} = \frac16$. The first bus is again exponential, with a mean of 6 minutes. **Rates add up.**
+
+For the second question, at any moment the 10-minute line has the rate $\frac1{10}$ out of a total of $\frac16$. So its chance of being first is $\frac{1/10}{1/6} = 0.6$. As an area:
+
+$$
+\int_0^\infty \tfrac1{10}\, e^{-t/10}\, e^{-t/15}\,dt = \tfrac{1}{10}\times 6 = 0.6.
+$$
+
+A strong answer adds what this is used for: the first default among several companies, or the next trade on either side of a market. It also says what it needs, which is independence and constant rates.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When the average is twice the middle">
+
+Let $X = e^{m+sZ}$. Show that $\mathbb E[X^2] = e^{2m+2s^2}$ and use it to derive the variance in the table. Then find the standard deviation of a price with mean 100 and $s = 0.2$. For which $s$ is the average twice the median? At a volatility of 40% a year, how many years does that take?
+
+<Hint>
+
+$X^2 = e^{2m + 2sZ}$ is also lognormal. Which $m$ and $s$ does it have?
+
+</Hint>
+
+<Solution>
+
+$X^2$ is lognormal with $2m$ and $2s$ in place of $m$ and $s$. Its mean is $e^{2m + (2s)^2/2} = e^{2m+2s^2}$. Then
+
+$$
+\begin{aligned}
+\operatorname{Var}(X) &= e^{2m+2s^2} - \bigl(e^{m+s^2/2}\bigr)^2 \\
+&= \bigl(e^{s^2}-1\bigr)\,e^{2m+s^2}.
+\end{aligned}
+$$
+
+The second factor is the mean squared. So the standard deviation is the mean times $\sqrt{e^{s^2}-1}$, which is $100\sqrt{e^{0.04}-1} = 20.2$ for $s = 0.2$. For small $s$ it is close to $100\,s$.
+
+The mean over the median is $e^{s^2/2}$. It equals 2 when $s^2 = 2\log 2$, so $s = 1.177$. At 40% volatility $s^2 = 0.16\,t$, which gives $t = 8.7$ years. After that time the average outcome is twice what the investor in the middle has.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Start with the story:** no preference, no memory, added, or multiplied.
+- **Exponential:** $\mathbb P(T>t) = e^{-\lambda t}$, with mean and standard deviation $1/\lambda$. Nothing is ever overdue.
+- **Normal:** count standard deviations from the mean, then use $\Phi$.
+- **Lognormal:** middle $e^m$, average $e^{m+s^2/2}$. Most outcomes are below the average.
+- **Simulation:** $F^{-1}(U)$ turns uniform draws into any distribution.
+
+This lesson builds on 2.4 (expectation and variance). Next, 2.7 asks what happens when the tails are fatter than any of these four. Lesson 2.14 explains why adding makes a bell, 4.4 builds a process out of exponential waits, and 8.2 turns the lognormal into a model of a share price.
+
+<FinishLesson id="2.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

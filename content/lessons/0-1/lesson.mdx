@@ -1,0 +1,653 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A price falls by half and then rises by half. Why are you not back where you started, and is there a way of counting that would have told you?
+
+</Question>
+
+<Intuition title="A percentage of what?">
+
+<Aside>
+
+**How this page works.** The pictures move. On a wide screen they stand to the right of the text. Before a picture starts, it asks you for a guess, and a wrong guess does no harm. Tap a word with a dotted line under it, and it explains itself. You need not finish a lesson in one evening. The page remembers where you stopped.
+
+</Aside>
+
+<SceneBySlug slug="there-and-back" />
+
+A percentage is a share of something. After a rise, that something is larger. So a fall of 10% takes away more than a rise of 10% gave you.
+
+Start with 100. Up 10% makes 110. Down 10% takes away 11, not 10, and leaves 99. You lost 1% and the two percentages add up to zero. The arithmetic you learned for adding numbers has quietly given the wrong answer.
+
+The trouble is that prices do not add. They multiply. Each day multiplies your money by some number a little above or below 1. To undo a multiplication by 0.5 you have to multiply by 2, which is a rise of 100%.
+
+There is a tool that turns multiplying into adding. It is the <Term id="natural-logarithm">logarithm</Term>, and this lesson is about what it does for you.
+
+</Intuition>
+
+<RealWorld title="The loan that says 18%">
+
+<SceneBySlug slug="compounding" />
+
+You owe 1,000 on a credit card. The rate is 18% a year. You pay nothing back for a year. What do you owe?
+
+Not 1,180. The card adds interest every month, at $18\%/12 = 1.5\%$. In the second month you pay interest on the interest of the first. This is called <Term id="compounding">compounding</Term>:
+
+$$
+1{,}000 \times 1.015^{12} = 1{,}195.62.
+$$
+
+The advertised rate is 18%. The rate you pay is 19.56%.
+
+Would daily interest be much worse? Here $n$ is how often interest is added in a year.
+
+| Interest is added | $n$ | Debt after one year |
+|---|---:|---:|
+| Once | 1 | 1,180.00 |
+| Every month | 12 | 1,195.62 |
+| Every day | 365 | 1,197.16 |
+| At every instant | no limit | 1,197.22 |
+
+The last step is worth a moment. From monthly to daily adds 1.54. From daily to every instant adds 0.06. The debt does not run away. It closes in on $1{,}000 \times e^{0.18}$, where $e = 2.71828\dots$ is a fixed number that you will meet in every module of this course.
+
+What does run away is time. After five years of monthly interest the debt is 2,443.22. Adding 18% five times would have told you 1,900.
+
+</RealWorld>
+
+<Maths title="Two returns, and which one adds up">
+
+Write $P_t$ for the price at time $t$, and $P_{t-1}$ for the price one period earlier.
+
+<Statement kind="Definition" name="Simple return and log return">
+
+$$
+\begin{aligned}
+R_t &= \frac{P_t}{P_{t-1}} - 1 \\[4pt]
+r_t &= \log\frac{P_t}{P_{t-1}} = \log(1 + R_t)
+\end{aligned}
+$$
+
+Both need prices above zero.
+
+</Statement>
+
+$R_t$ is the <Term id="simple-return">simple return</Term>, the percentage in the newspaper. $r_t$ is the <Term id="log-return">log return</Term>. In this course $\log$ always means the natural logarithm: $\log(x)$ is the power you must raise $e$ to in order to get $x$. So $\log$ and $e$ undo each other: $e^{\log x} = x$.
+
+One rule does all the work. A logarithm turns a product into a sum:
+
+$$
+\log(a \times b) = \log a + \log b.
+$$
+
+### Log returns add up over time
+
+<Derivation>
+
+<Step>
+
+**Write the final price as a chain of ratios.**
+
+$$
+\frac{P_T}{P_0} = \frac{P_1}{P_0} \times \frac{P_2}{P_1} \times \cdots \times \frac{P_T}{P_{T-1}}
+$$
+
+<Why>
+
+Every price between the first and the last appears once on top and once below, so it cancels. $T$ is the number of periods.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the logarithm of both sides.**
+
+$$
+\log\frac{P_T}{P_0} = r_1 + r_2 + \cdots + r_T
+$$
+
+<Why>
+
+The logarithm of a product is the sum of the logarithms, and each logarithm on the right is the log return of one period, by definition.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Turn it back into money.**
+
+$$
+P_T = P_0\, e^{\,r_1 + r_2 + \cdots + r_T}
+$$
+
+<Why>
+
+$e$ raised to a logarithm gives back the number inside. Then multiply both sides by $P_0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Simple returns have no such rule. They have to be multiplied: $1 + R_{\text{total}} = (1+R_1)(1+R_2)\cdots(1+R_T)$.
+
+### Simple returns add up across holdings
+
+<Derivation>
+
+<Step>
+
+**Follow the money.** Put a share $w_i$ of your money $V$ into holding $i$. After one period that part is worth $w_i V (1 + R_i)$.
+
+<Why>
+
+The amount in holding $i$ is $w_i V$, and a simple return $R_i$ multiplies it by $1 + R_i$. The shares $w_i$ add up to 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add the parts and compare with the start.**
+
+$$
+\begin{aligned}
+R_{\text{portfolio}} &= \frac{\sum_i w_i V(1+R_i)}{V} - 1 \\
+&= \sum_i w_i R_i
+\end{aligned}
+$$
+
+<Why>
+
+$\sum_i$ means "add over all holdings". $V$ cancels, and $\sum_i w_i = 1$ removes the $-1$. No logarithm is involved: money in two places adds up, it does not multiply.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So neither return is the better one. They are good at different things.
+
+| You are combining | Add these | Never add these |
+|---|---|---|
+| Days, months, years of **one** holding | log returns | simple returns |
+| **Several** holdings in one period | simple returns, weighted | log returns |
+
+### Where e comes from
+
+<Statement kind="Theorem" name="Continuous compounding">
+
+For every number $r$,
+
+$$
+\Bigl(1 + \frac rn\Bigr)^n \longrightarrow e^r \quad\text{as } n \to \infty.
+$$
+
+</Statement>
+
+Here $r$ is the yearly rate and $n$ is how many times interest is added. We show it for $r > 0$. The same argument works for $r < 0$ with the ends swapped.
+
+<Derivation>
+
+<Step>
+
+**A cap and a floor for the logarithm.** For any $x > 0$,
+
+$$
+\frac{x}{1+x} \;\le\; \log(1+x) \;\le\; x.
+$$
+
+<Why>
+
+$\log(1+x)$ is the area under the curve $1/u$ between $u = 1$ and $u = 1+x$. That strip is $x$ wide. The curve is never higher than 1 there and never lower than $1/(1+x)$. So the area lies between $x \times \frac{1}{1+x}$ and $x \times 1$. Lesson 0.4 explains areas like this one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use it with $x = r/n$, and multiply by $n$.**
+
+$$
+\frac{r}{1 + r/n} \;\le\; n \log\Bigl(1 + \frac rn\Bigr) \;\le\; r
+$$
+
+<Why>
+
+Multiplying an inequality by a positive number keeps its direction. On the left, $n \cdot \frac{r/n}{1+r/n} = \frac{r}{1+r/n}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $n$ grow.** The left end rises to $r$ and the right end is $r$. So the middle has nowhere else to go:
+
+$$
+\log\Bigl[\Bigl(1 + \frac rn\Bigr)^n\Bigr] = n\log\Bigl(1 + \frac rn\Bigr) \longrightarrow r.
+$$
+
+<Why>
+
+$r/n$ shrinks to zero, so the left end tends to $r/1$. The first equality uses $\log(a^n) = n \log a$, which is the product rule for logarithms used $n$ times. Raise $e$ to both sides to finish.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For the credit card, $r = 0.18$ and $n = 12$ give a floor of 0.17734, a middle of 0.17866 and a cap of 0.18. Already close.
+
+</Maths>
+
+<Animation title="The same move, counted twice">
+
+Slide the size of the move and watch the two counts part company. Near zero they are the same line. The gap between them grows like half the *square* of the move.
+
+<SceneBySlug slug="two-returns" />
+
+That square will come back. In lesson 0.3 it is the second term of a Taylor series. In lesson 7.4 it becomes the extra term in Itô's lemma, and in lesson 8.2 it explains why a volatile stock grows more slowly than its average return says.
+
+</Animation>
+
+<QuantUse title="What a risk desk and an option desk do with this">
+
+**A risk analyst** has 252 daily returns and needs the return of the year. With log returns this is one sum. The habit goes further. The typical size of the moves of a price is called its <Term id="volatility">volatility</Term>. The usual way to turn a daily volatility into a yearly one, multiplying by $\sqrt{252}$, starts from the fact that daily log returns add up. Lesson 3.9 looks at when it is allowed.
+
+**A fund analyst** has to put one number on a track record. A fund returns +30% and −20% in turn for ten years. The average is $(30\% - 20\%)/2 = 5\%$. But two years multiply the money by $1.3 \times 0.8 = 1.04$, so the steady return that gives the same result is
+
+$$
+\sqrt{1.04} - 1 = 1.98\% \text{ a year.}
+$$
+
+This is the <Term id="geometric-mean">geometric average return</Term>. On 10,000 invested, the difference is 12,167 against the 16,289 that "5% a year" suggests.
+
+**An options quant** does the maths for options. An option is the right to buy or sell something later at a price that is fixed today. This fixed price is the <Term id="strike">strike</Term> $K$. The quant measures how far it is from the <Term id="forward">forward price</Term> $F$ with $\log(K/F)$. A strike of 24,000 with the forward at 25,000 sits at $-0.0408$. On this scale, a strike at half the forward and one at double the forward are equally far away, at $\pm 0.693$. That matches how prices move.
+
+<InYourPapers>
+
+You will meet both kinds of return in your own code. The jump sizes in the Merton model are **log** jumps: a mean of $-0.05$ is a fall of 4.88%, not 5%. The smile measures are read at a fixed log distance from the forward. Whenever a number in your notes is called a return, write down which kind it is. What would change in your tables if you had mixed them up?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two mistakes that cost real money">
+
+<Compare title="Judging a fund">
+
+<Without>
+
+"Its returns were +30%, −20%, +30%, −20% and so on. That averages 5% a year, and the savings account pays 3%. Buy the fund."
+
+</Without>
+
+<With>
+
+"Its money grew by 1.98% a year. The savings account at 3% did better, with no risk at all. The average return is not something you can spend."
+
+</With>
+
+</Compare>
+
+<Compare title="A fund that triples the index">
+
+<Without>
+
+"The index went up 5% one day and back to the start the next, fifty times. It has not moved in 100 days, so a <Term id="leveraged-fund">fund</Term> that returns three times the index each day has not moved either."
+
+</Without>
+
+<With>
+
+"Back to the start is a fall of 4.76%, and three times that is 14.29%. Each pair of days multiplies the fund by $1.15 \times 0.8571 = 0.9857$. After fifty pairs, 48.7% of the money is left. The index is flat and the fund has lost half."
+
+</With>
+
+</Compare>
+
+Nobody cheated in the second story. The fund did what it promised, every single day. The loss comes only from adding percentages that should have been multiplied.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which number describes the growth of a fund?">
+
+Every model in this course goes through the same eight steps, from the question to a verdict. The code stands in cells. Press **Run** on each one. The first run has to load Python and takes longer.
+
+You do not need to know Python yet. Steps 4 and 5 explain what is new in their code. In steps 6 and 7, run the cell and read what comes out. Module 1 teaches the language from the beginning.
+
+You can change anything, and **Reset** brings the original back. If Python cannot run a cell, a message below it names the line and what to look for. Nothing is broken then. Correct the line and run the cell again.
+
+<ModelStep step="modelling">
+
+<Look at="two-returns" />
+
+We are modelling the growth of a fund. The decision is which one number to print in its brochure. If we choose badly, savers expect money that was never there.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The value stays above zero, so the logarithm exists.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+No money goes in or out along the way. Real savers add and withdraw, and then their own result differs from the fund's.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Past growth says something about future growth. One number describes the past exactly. That does not make it a forecast.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Growth is the same every year. We pretend it is, in order to get one number.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+R_t &= P_t / P_{t-1} - 1 \\
+r_t &= \log(P_t / P_{t-1}) \\
+g &= e^{\bar r} - 1, \qquad \bar r = \frac{1}{T}\sum_{t=1}^{T} r_t
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_t$ | Value of the fund after year $t$ | currency | 100 at the start |
+| $R_t$ | Simple return of year $t$ | none | +30% or −20% |
+| $r_t$ | Log return of year $t$ | none | 0.262 or −0.223 |
+| $T$ | Number of years | years | 5 |
+| $\bar r$ | Average log return, read "r bar" | per year | 0.068 |
+| $g$ | The steady return with the same end value | per year | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`R_t = \htmlData{term=ratio}{\frac{P_t}{P_{t-1}}} - 1`,
+    String.raw`r_t = \htmlData{term=log}{\log}\,\frac{P_t}{P_{t-1}}`,
+    String.raw`g = \htmlData{term=back}{\exp}\Bigl(\htmlData{term=mean}{\frac{1}{T}\sum_{t=1}^{T} r_t}\Bigr) - 1`,
+  ]}
+  terms={[
+    { id: 'ratio', label: 'New price over old' },
+    { id: 'log', label: 'Turn multiplying into adding' },
+    { id: 'mean', label: 'Average log return' },
+    { id: 'back', label: 'Back to a percentage' },
+  ]}
+  lines={[
+    { code: 'ratio = prices[1:] / prices[:-1]', term: 'ratio' },
+    { code: 'R = ratio - 1' },
+    { code: '' },
+    { code: 'r = np.log(ratio)', term: 'log' },
+    { code: '' },
+    { code: 'average = r.mean()', term: 'mean' },
+    { code: 'g = np.exp(average) - 1', term: 'back' },
+  ]}
+/>
+
+`prices` is an *array*: a row of numbers under one name. `prices[1:]` leaves out the first number and `prices[:-1]` leaves out the last, so dividing one by the other compares each year with the year before.
+
+- `import numpy as np` loads NumPy, a package of tools for numbers, under the short name `np`.
+- What stands after a `#` is a note for people. Python skips it.
+- `.mean()` takes the average, and `.round(3)` rounds to three decimals.
+- `print(...)` writes something below the cell. In `f"{growth:.1%}"` the value of `growth` is put into the text, as a percentage with one decimal.
+
+<PythonCell cell={cells.returns} />
+
+The average return says 10.0%. The growth says 7.1%. Which of the two is right?
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Ask each number to rebuild the end value from the start. Only one of them can. In Python, `**` means "to the power of".
+
+<PythonCell cell={cells.check} before={[cells.returns]} />
+
+The log returns rebuild 140.608 exactly. The average return invents 20 that never existed. The third check shows the size of the gap for a small move, which is half its square, as the animation showed.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now let the yearly return be a steady part plus or minus a swing, and move one input at a time.
+
+<PythonCell cell={cells.sensitivity} before={[cells.returns]} />
+
+The steady part matters most. But look at the middle chart. The average return is 6% at every point on it. Larger swings alone take the end value down, slowly at first and then quickly.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a price history. This cell makes ten years of <strong>synthetic</strong> daily prices, so that we know the truth. If you have a CSV file of daily prices, load it and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.returns, cells.sensitivity]} />
+
+Three things to read here.
+
+- The average simple return says the price gained 4.7% a year. The growth rate says it went nowhere, and the chart agrees: after ten years it is back where it began. The swings of a volatile price make up the whole difference, just as in the brochure.
+- The number after ± says how far luck alone may have moved the growth. That range is wide. We built these prices with a true growth of 5% a year, and ten years were not enough to see it. Lesson 2.13 shows why.
+- Steady growth explains the start and the end, and little in between. (On the log scale of this chart, equal steps upwards multiply the price by the same factor. That is why steady growth is a straight line.) The distance from the dashed line is what the model leaves out, and most of this course is about modelling it.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the growth rate as a record.** It rebuilds the end value exactly, whatever happened on the way.
+
+**Do not trust it as a forecast.** Its range is wider than the number itself.
+
+**What I would do differently because of this:** never quote an average of yearly percentages as growth, and always write "simple" or "log" beside a return.
+
+<SaveModel id="0.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="0.1 Exponentials, logs, and simple against log returns" file="0-1-returns" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Three places where logs let you down">
+
+**Across holdings.** Half your money doubles and half of it halves. The log returns are $+0.693$ and $-0.693$, and their average is 0. But 100 became 125. Log returns add over time, never across a portfolio.
+
+<Look at="two-returns" step={1}>
+
+**When the move is large.** A log return of $-0.69$ is a loss of 50%, not 69%. For a normal day the difference is too small to see. In a crash it is not. Turn it back with the exponential before you tell anyone.
+
+</Look>
+
+<Look at="there-and-back" step={2}>
+
+**When the price reaches zero, or goes below.** $\log 0$ does not exist. A bankrupt company has a simple return of −100% and no log return. Interest rates and the difference between two prices can be negative, and then log returns make no sense at all. Lesson 11.6 meets a model built for that case.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="0.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Up 25%, down 20%">
+
+A share rises 25% and then falls 20%. Work out the end value of 100, both simple returns added up, and both log returns added up. Which sum tells the truth?
+
+<Hint>
+
+Multiply 100 by 1.25 and then by 0.80. For the logs, use $\log 1.25 = 0.2231$.
+
+</Hint>
+
+<Solution>
+
+$100 \times 1.25 \times 0.80 = 100$. Nothing changed.
+
+The simple returns add up to $+5\%$, which is wrong. The log returns are $+0.2231$ and $-0.2231$, because $0.80 = 1/1.25$. They add up to 0, which is right.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How long until money doubles?">
+
+Money grows at $R$ a year. Find a formula for the number of years until it doubles, and compute it for 2%, 8% and 25%. A well-known shortcut divides 72 by the percentage. When does it work?
+
+<Hint>
+
+Solve $(1+R)^T = 2$ for $T$. Take logarithms of both sides.
+
+</Hint>
+
+<Solution>
+
+$$
+T\log(1+R) = \log 2 \;\Rightarrow\; T = \frac{\log 2}{\log(1+R)}
+$$
+
+| Growth | Exact | 72 divided by the percentage |
+|---:|---:|---:|
+| 2% | 35.0 | 36.0 |
+| 8% | 9.01 | 9.00 |
+| 25% | 3.11 | 2.88 |
+
+For small $R$, $\log(1+R)$ is close to $R$ and the answer is close to $0.693/R$. So 69.3 would be the natural number to divide. 72 is used because it works best near 8% and can be divided by many numbers in your head.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `steady_return(simple_returns)`. It takes a list of yearly returns and gives back the one return that leads to the same end value.
+
+This is your first function. The line with `def` gives it a name, and the brackets name what goes in. Your own lines come below, each with four spaces in front. The last one is `return` and then the answer. They replace the line `raise NotImplementedError`, which only says that nothing is written yet. The hidden check then tells you what is wrong.
+
+<PythonCell cell={cells.steady} />
+
+<Hint>
+
+Log returns add up, so their average is the steady log return. Then turn it back into a simple one. Start with `np.array(simple_returns)`. It turns the list into an array, and then `1 +` works on every number at once.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.steady.solution} />
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. A bet with a good average">
+
+Every year your wealth rises 60% or falls 40%, each with probability one half. The average yearly return is +10%. Would you put everything into it for 20 years?
+
+<Hint>
+
+What happens over two years with one good and one bad? Then think about the average *log* return.
+
+</Hint>
+
+<Solution>
+
+One good and one bad year multiply your wealth by $1.6 \times 0.6 = 0.96$. So a typical path loses about 2.02% a year. After 20 years with ten of each, 100 has become 66.5.
+
+The average outcome is $100 \times 1.1^{20} = 672.7$, and that is also true. It is carried by a few paths with many good years. Most people end up below where they started.
+
+A strong answer says both things, names the difference (the average of the outcomes against the typical outcome), and then says what to do about it: bet a part of your wealth and not all of it. Lesson 18.7 works out how much.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The price of leverage">
+
+An index moves by $x$ and then returns to exactly where it was, which is a move of $-x/(1+x)$. A fund returns $L$ times the index each day. Show that the pair of days multiplies the fund by
+
+$$
+1 - \frac{L(L-1)\,x^2}{1+x}.
+$$
+
+For which values of $L$ does the fund lose nothing? What does the formula say about a fund with $L = -1$, which bets against the index?
+
+<Hint>
+
+Multiply out $(1 + Lx)\bigl(1 - \frac{Lx}{1+x}\bigr)$ and put the terms without $L^2$ together.
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+(1+Lx)&\Bigl(1 - \frac{Lx}{1+x}\Bigr) \\
+&= 1 + Lx - \frac{Lx}{1+x} - \frac{L^2x^2}{1+x}
+\end{aligned}
+$$
+
+The two middle terms make $Lx \cdot \frac{x}{1+x} = \frac{Lx^2}{1+x}$. So the product is $1 + \frac{(L - L^2)x^2}{1+x}$, which is the formula.
+
+Nothing is lost for $L = 1$ (the index itself) and $L = 0$ (cash). For $L = 3$ and $x = 0.05$ it gives 0.98571, as in the story of the leveraged fund. For $L = -1$ we get $L(L-1) = 2$: the fund that bets *against* the index also loses when the index goes nowhere. Every value of $L$ outside the range from 0 to 1 pays for swings in both directions.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="0.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Two returns:** $R = P_1/P_0 - 1$ and $r = \log(P_1/P_0) = \log(1+R)$.
+- **What adds:** log returns over time, simple returns across holdings.
+- **What swings cost:** up $x$ and down $x$ leaves $1 - x^2$. The gap between the two returns is about $R^2/2$.
+- **The number e:** interest added at every instant turns 1 into $e^r$.
+
+Next, 0.2 asks how fast a value changes when one of its inputs moves. Lesson 0.3 explains where $R^2/2$ comes from. Lesson 1.4 computes log returns for a whole table of prices, and 8.2 builds a model of a stock out of them.
+
+The button below puts a few cards with questions into your review deck. Look at them again after some days, on the review page.
+
+<FinishLesson id="0.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

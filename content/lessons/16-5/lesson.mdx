@@ -1,0 +1,559 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bank promises that a savings account will never charge interest, whatever the market does. One good model says that this promise is free. Another good model says that it costs real money. How can both be good?
+
+</Question>
+
+<Intuition title="One rate that decides about all bonds">
+
+A bond over ten years is a chain of about 3,650 loans for one night. If you knew every one of those rates, you would know the price. You do not know them, so you need a model of how the rate for one night, the <Term id="short-rate">short rate</Term>, will wander.
+
+Two things are plausible. High rates tend to come down and low rates tend to rise, so there is a pull towards a usual level. And there is luck. The two models of this lesson agree about the pull. They differ in one point: **how large is the luck when the rate is small?**
+
+- <Term id="vasicek-model">Vasicek</Term>: the luck has the same size at every level.
+- <Term id="cir-model">CIR</Term> (Cox, Ingersoll and Ross): the luck goes with the square root of the rate. Near zero it dies out.
+
+<SceneBySlug slug="two-rates-near-zero" />
+
+</Intuition>
+
+<RealWorld title="An account that never charges">
+
+A bank offers a savings account for children over five years. Every day it pays the short rate. In the brochure it says: "If the rate falls below zero, we pay zero."
+
+What is this promise worth? Let the rate start at 1%, let its usual level be 1%, and let half of a gap be closed after 1.4 years. The numbers are made up. Both models get the same amount of luck at 1%.
+
+- In the CIR model the rate never falls below zero. The promise costs nothing.
+- In the Vasicek model the rate spends some of its time below zero. The promise costs **0.30 for each 100** in the account, so 30 euros for a deposit of 10,000.
+
+At a usual level of 3% the same promise costs 0.001 in the Vasicek model, and the two models agree.
+
+Is a rate below zero more than a line in a formula? The European Central Bank lists [its own rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html). Its deposit rate went to $-0.10\%$ on 11 June 2014, reached $-0.50\%$ on 18 September 2019, and returned to zero on 27 July 2022. That is eight years in which a model with a floor at zero could not describe the rate at all.
+
+</RealWorld>
+
+<Maths title="From one rate to all prices">
+
+Let $r_t$ be the short rate. A bond that pays 1 at $T$ is worth at time $t$
+
+$$
+P(t,T) = \mathbb{E}^{Q}_t\Bigl[e^{-\int_t^T r_s\,ds}\Bigr],
+$$
+
+the average under $Q$, seen from time $t$, of what one unit at $T$ is worth along each path. Today's discount factor of lesson 16.1 is $D(T) = P(0,T)$. A <Term id="short-rate-model">short-rate model</Term> says how $r$ moves under $Q$. With $\kappa$, $\theta$, $\sigma$ and $\xi$ all positive:
+
+$$
+\begin{aligned}
+\text{Vasicek:}\quad dr &= \kappa(\theta - r)\,dt + \sigma\,dB \\
+\text{CIR:}\quad dr &= \kappa(\theta - r)\,dt + \xi\sqrt{r}\,dB
+\end{aligned}
+$$
+
+These are the processes of lessons 8.3 and 8.4, with the same letters. (You will also meet $\sigma$ for the CIR luck, for example [here](https://en.wikipedia.org/wiki/Cox%E2%80%93Ingersoll%E2%80%93Ross_model).)
+
+### Where the rate will be
+
+<Statement kind="Theorem" name="Exact laws of a later rate">
+
+Start at $r_0 \ge 0$ and let $t > 0$. In the Vasicek model
+
+$$
+\begin{aligned}
+r_t &\sim \mathcal{N}(m, s^2), \\
+m &= \theta + (r_0-\theta)\,e^{-\kappa t}, \\
+s^2 &= \frac{\sigma^2}{2\kappa}\bigl(1-e^{-2\kappa t}\bigr) .
+\end{aligned}
+$$
+
+In the CIR model $r_t = c\,\chi^2_d(\lambda)$, a noncentral chi-square number times $c$, with
+
+$$
+\begin{aligned}
+c &= \frac{\xi^2(1-e^{-\kappa t})}{4\kappa}, \\
+d &= \frac{4\kappa\theta}{\xi^2}, \qquad \lambda = \frac{r_0\,e^{-\kappa t}}{c} .
+\end{aligned}
+$$
+
+</Statement>
+
+Lesson 8.3 derives the first law. Lesson 8.4 took the second one on trust. Both hold for a step of any size, so simulations need no small steps to place the rate. The averages of the two laws are equal. The shapes are not:
+
+- A normal number can be negative. For $r_0 = \theta = 1\%$ and a long-run standard deviation $\sigma/\sqrt{2\kappa}$ of 1 point the chance is 15.9% in the long run.
+- A chi-square number cannot be negative. If $2\kappa\theta \ge \xi^2$, the <Term id="feller-condition">Feller condition</Term>, and $r_0 > 0$, the CIR rate does not even touch zero.
+
+### The price of a bond
+
+<Statement kind="Theorem" name="Bond prices">
+
+In both models, with $\tau = T - t$,
+
+$$
+P(t,T) = e^{A(\tau) - B(\tau)\,r_t} .
+$$
+
+Vasicek: $B = \dfrac{1-e^{-\kappa\tau}}{\kappa}$ and
+
+$$
+A = \Bigl(\theta - \frac{\sigma^2}{2\kappa^2}\Bigr)(B-\tau) - \frac{\sigma^2B^2}{4\kappa} .
+$$
+
+CIR: with $\gamma = \sqrt{\kappa^2 + 2\xi^2}$ and $G = (\gamma+\kappa)(e^{\gamma\tau}-1) + 2\gamma$,
+
+$$
+\begin{aligned}
+B &= \frac{2(e^{\gamma\tau}-1)}{G}, \\
+A &= \frac{2\kappa\theta}{\xi^2}\,\ln\frac{2\gamma\,e^{(\kappa+\gamma)\tau/2}}{G} .
+\end{aligned}
+$$
+
+</Statement>
+
+The logarithm of the price is a straight line in $r$. Models with this property are called affine.
+
+<Derivation>
+
+<Step>
+
+**Start from the equation of lesson 8.6.** With $v(r) = \sigma^2$ or $v(r) = \xi^2 r$, the price $P(t,r)$ satisfies
+
+$$
+\begin{aligned}
+P_t + \kappa(\theta-r)P_r + \tfrac12 v(r)P_{rr} &= rP, \\
+P(T,r) &= 1 .
+\end{aligned}
+$$
+
+<Why>
+
+This is the Feynman-Kac formula with the rate itself as the cost. For Vasicek the rate is not bounded below, and lesson 8.6 checks that case by hand.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Try $P = e^{A(\tau)-B(\tau)r}$.** Then $P_t = (-A' + B'r)P$, $P_r = -BP$ and $P_{rr} = B^2P$. Divide by $P$:
+
+$$
+\begin{aligned}
+&-A' + B'r - \kappa(\theta-r)B \\
+&\quad + \tfrac12 v(r)B^2 - r = 0 .
+\end{aligned}
+$$
+
+<Why>
+
+$\tau = T-t$, so a derivative in $t$ is minus a derivative in $\tau$. $P$ is never zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Sort by powers of $r$.** What stands with $r$, and what stands without it, must vanish separately:
+
+| | Vasicek | CIR |
+|---|---|---|
+| $B' =$ | $1 - \kappa B$ | $1 - \kappa B - \frac12\xi^2B^2$ |
+| $A' =$ | $-\kappa\theta B + \frac12\sigma^2B^2$ | $-\kappa\theta B$ |
+
+<Why>
+
+The equation holds for every $r$. A straight line that is zero everywhere has slope zero and height zero. This works because $v(r)$ is itself a straight line in $r$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Solve with $A(0) = B(0) = 0$.** The equation for $B$ comes first, and $A$ is then an integral. The results are the formulas above.
+
+<Why>
+
+At $\tau = 0$ the price is 1 for every $r$. You can check the formulas by putting them in. The Python part checks them with numbers.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $r_0 = 3\%$, $\kappa = 0.5$ and $\theta = 4\%$ the five-year price is **0.834287** for Vasicek with $\sigma = 1\%$ and **0.835234** for CIR with $\xi = 10\%$.
+
+### Convexity enters the price
+
+Take the forward rate $f(\tau) = -\partial\ln P/\partial\tau = -A' + B'r$ in the Vasicek model:
+
+$$
+f(\tau) = \underbrace{\theta + (r_t-\theta)\,e^{-\kappa\tau}}_{\text{expected rate under } Q} \; - \; \tfrac12\sigma^2B(\tau)^2 .
+$$
+
+So a forward rate is lower than the expected short rate, by a term that grows with the luck and with the term of the bond. This is the bill for convexity that lesson 16.3 announced.
+
+<Aside>
+
+**Which level?** $\theta$ is the level under $Q$. A history of rates shows the level under $P$. If the price of risk is a constant $m$, that is $dB^P = dB^Q - m\,dt$, then in the Vasicek model $\theta_Q = \theta_P - m\sigma/\kappa$, while $\kappa$ and $\sigma$ stay the same. Bond prices tell you $\theta_Q$. An average of past rates does not.
+
+</Aside>
+
+</Maths>
+
+<Animation title="A flat expectation, a falling curve">
+
+How much is the convexity term? The rate is 4% now and is expected to be 4% forever. The pull is weak, $\kappa = 0.1$, and $\sigma = 1.5\%$.
+
+<SceneBySlug slug="flat-average-falling-curve" />
+
+A long bond with a zero rate below today's short rate does not prove that the market expects lower rates. Part of the gap can be convexity, and part can be the price of risk.
+
+</Animation>
+
+<QuantUse title="Prices, hedges and one large limit">
+
+**A price for a promise.** The account above has no simple payoff, but the model gives its cost as an average over paths. The choice of the model is most of the answer, so it must be made before the simulation and not after it.
+
+**A hedge.** If $r$ moves by a small amount, a bond over $\tau$ years moves by $-B(\tau)P$. Lesson 16.3 had $-\tau P$. With $\kappa = 0.5$, $B(10)$ is 1.99 and not 10, because the pull takes a shock back long before the ten years are over.
+
+<SceneBySlug slug="one-rate-moves-all" />
+
+Is that good news? Only if rates behave like this. The model has a single source of luck. It is a <Term id="one-factor">one-factor model</Term>: all rates move at the same moments and in fixed proportions. A day on which the two-year rate rises and the ten-year rate falls cannot happen in it.
+
+**Today's curve.** The model has four numbers, and a market has more bonds than that. So the model's curve will miss some prices of today. For a trader who hedges with these bonds that is not acceptable. Lesson 16.6 repairs it by letting $\theta$ depend on time.
+
+<InYourPapers>
+
+Your plan treats the interest rate as a known number until the expiry of an option. For how long is that a good description? How would you notice in your own data that it fails for the longest expiries?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="The model decides before the numbers do">
+
+<Compare title="A promise on 2 billion of deposits">
+
+<Without>
+
+"We use CIR for all our rates. In it a rate cannot be negative, so the promise costs nothing. We put it into the brochure for free."
+
+</Without>
+
+<With>
+
+"CIR cannot price this risk, because it rules it out. With a rate near 1%, Vasicek says 0.30 for each 100, so 6 million on 2 billion. We charge for the promise, or we leave it out."
+
+</With>
+
+</Compare>
+
+<Compare title="Hedging a ten-year bond with two-year bonds">
+
+<Without>
+
+"We own ten-year zero-coupon bonds with a face value of 100 million. The DV01 is zero if we sell 364 million of two-year bonds. We sell them."
+
+</Without>
+
+<With>
+
+"That is right only if both rates move by the same amount. In our model a jump of the short rate moves the two-year rate 0.63 and the ten-year rate 0.20 as much. Then 114 million is right, and 364 million is a larger bet than the bond itself. We first look at how the two rates have moved together."
+
+</With>
+
+</Compare>
+
+In the second case neither number is safe. If the short rate jumps down by one point in the Vasicek world, the large hedge loses 2.9 million, while the bond alone would gain 1.3 million. If all rates rise by one point together, the small hedge loses 4.3 million. **A hedge ratio is a statement about how rates move together.**
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: price it three ways, then price the promise">
+
+<ModelStep step="modelling">
+
+<Look at="two-rates-near-zero" step={0} />
+
+We are modelling the short rate under $Q$. The decision is what to charge for the promise that an account never pays less than zero.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Rates are pulled back to a level. Over many years that is plausible. In ten years of data it is hard to measure (lesson 8.3).
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One source of luck moves the whole curve. Real curves also twist.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The level $\theta$, the pull and the luck stay the same for years. A central bank can change its mind.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+P &= e^{A(\tau) - B(\tau)\,r}, \\
+M &= \mathbb{E}^Q\Bigl[\int_0^T e^{-\int_0^t r_s\,ds}\max(-r_t, 0)\,dt\Bigr]
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_0$ | Short rate today | per year | 3% |
+| $\kappa$ | Pull | per year | 0.5 |
+| $\theta$ | Usual level, under $Q$ | per year | 4% |
+| $\sigma$ | Luck, Vasicek | per year, per root of a year | 1% |
+| $\xi$ | Luck, CIR | root of (1 per year), per root of a year | 10% |
+| $\tau$ | Time left | years | 1 to 30 |
+| $M$ | Cost of the promise, for 1 in the account | money | see below |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`B = \htmlData{term=pull}{\frac{1 - e^{-\kappa\tau}}{\kappa}}`,
+    String.raw`A = \htmlData{term=level}{\Bigl(\theta - \frac{\sigma^2}{2\kappa^2}\Bigr)(B - \tau)} - \htmlData{term=bend}{\frac{\sigma^2B^2}{4\kappa}}`,
+    String.raw`P = \htmlData{term=price}{e^{A - B\,r}}`,
+  ]}
+  terms={[
+    { id: 'pull', label: 'How long a shock lasts' },
+    { id: 'level', label: 'Level, less long-run convexity' },
+    { id: 'bend', label: 'Correction for short terms' },
+    { id: 'price', label: 'Price of the bond' },
+  ]}
+  lines={[
+    { code: 'B = (1 - np.exp(-kappa * tau)) / kappa', term: 'pull' },
+    { code: 'limit = theta - sigma**2 / (2 * kappa**2)', term: 'level' },
+    { code: 'A = limit * (B - tau)', term: 'level' },
+    { code: 'A -= sigma**2 * B**2 / (4 * kappa)', term: 'bend' },
+    { code: 'P = np.exp(A - B * r)', term: 'price' },
+  ]}
+/>
+
+<PythonCell cell={cells.bonds} />
+
+For long terms the zero rate goes to a fixed number, whatever the rate is today: $\theta - \frac{\sigma^2}{2\kappa^2}$ for Vasicek and $\frac{2\kappa\theta}{\kappa+\gamma}$ for CIR. In both cases it is below $\theta$.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The same five-year price on two other roads: the equation on a grid (lesson 15.7 explains the method), and an average over 40,000 simulated paths. The rates are drawn from the exact laws. Only the area under each path is approximated, by monthly trapezoids.
+
+<PythonCell cell={cells.check} before={[cells.bonds]} />
+
+The grid agrees in all six decimals shown. The simulated averages lie within one standard error of the formulas: 0.00013 for Vasicek and 0.00023 for CIR. The CIR error is larger because we gave it more luck, $0.10\sqrt{0.04} = 2$ points against 1.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which of the four numbers matters for the curve? And which one for the promise?
+
+<PythonCell cell={cells.sensitivity} before={[cells.bonds, cells.check]} />
+
+For long bonds the level is what counts, and the luck hardly matters: doubling it moves the thirty-year rate by 5 basis points. For the promise it is the other way round. **It lives entirely in the part of the distribution where the two models disagree.** From a level of 1% to one of 3%, its cost falls by a factor of more than 300.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can history tell us which model is right? We make <strong>synthetic</strong> months, 20 years from each model, and ask whether large surprises come at high rates.
+
+<PythonCell cell={cells.fit} before={[cells.bonds, cells.check]} />
+
+- The variance of the monthly surprise rises with the rate in the CIR data (slope $0.90 \pm 0.25$, truth 1.00) while in the Vasicek data the slope is not far from zero ($0.11 \pm 0.07$, truth 0). So the kind of luck can be seen, if the rates have covered a wide range.
+- The pull cannot be seen well. The estimates are 0.32 and 1.04, for a truth of 0.5 in both.
+- The level under $Q$ is not in these data at all. For it one needs bond prices.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** the closed prices as exact results of the model. Three roads lead to them.
+
+**Do not trust:** CIR for a contract that pays when rates are negative, or Vasicek for one that lives on rates far below zero.
+
+**What I would do differently:** I would price the promise in both models and quote the gap as model risk.
+
+<SaveModel id="16.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.5 Vasicek and CIR" file="16-5-vasicek-and-cir" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What one short rate cannot do">
+
+- **It misses today's curve.** Four numbers will not meet ten quotes, except by chance. Lesson 16.6 adds a level that depends on time.
+- **It knows one kind of move.** A contract on the difference between two rates, or a hedge with a neighbouring bond, needs more than one source of luck.
+- **The floor is an assumption.** CIR says "never below zero". Vasicek says "below zero, without any limit". The years 2014 to 2022 lie between the two.
+- **$P$ and $Q$ get mixed up.** A level estimated from past rates and put into a price formula leaves out the price of risk.
+- **Small $\kappa$.** With a pull near zero and a term of decades, the convexity term $\frac12\sigma^2B^2$ becomes large, and in the Vasicek model long forward rates can turn negative. That is a warning about the parameters.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Two years of Vasicek">
+
+$r_0 = 1\%$, $\kappa = 0.4$, $\theta = 3\%$, $\sigma = 1.2\%$, all under $Q$. What is the chance that the short rate is negative in two years? What is a two-year zero-coupon bond worth?
+
+<Hint>
+
+$e^{-0.8} = 0.4493$ and $e^{-1.6} = 0.2019$. For the bond you need $B(2) = (1 - 0.4493)/0.4$.
+
+</Hint>
+
+<Solution>
+
+The average is $3 - 2 \times 0.4493 = 2.10\%$. The variance is $\frac{0.012^2}{0.8}(1 - 0.2019) = 0.0001437$, so the standard deviation is 1.20%. Zero lies 1.75 standard deviations below the average, and the chance is **4.0%**.
+
+$B = 1.3767$, and $A = (0.03 - 0.00045)(1.3767 - 2) - \frac{0.000144 \times 1.8952}{1.6} = -0.01859$. So $P = e^{-0.01859 - 0.01377} = 0.9682$, a zero rate of 1.62%.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A CIR rate that touches the ground">
+
+A CIR model has $\kappa = 0.3$, $\theta = 2\%$ and $\xi = 0.12$. Does the rate ever reach zero? How many degrees of freedom has its chi-square law? How high would $\theta$ have to be to keep the rate away from zero? What is the zero rate of a very long bond?
+
+<Hint>
+
+Compare $2\kappa\theta$ with $\xi^2$. Then $d = 4\kappa\theta/\xi^2$.
+
+</Hint>
+
+<Solution>
+
+$2\kappa\theta = 0.012$ and $\xi^2 = 0.0144$. The Feller condition fails, so the rate can reach zero, and it is pushed up again at once. It never becomes negative.
+
+$d = 0.024/0.0144 = 1.67$. The condition says $d \ge 2$. It holds for $\theta \ge 0.0144/0.6 = 2.4\%$.
+
+$\gamma = \sqrt{0.09 + 0.0288} = 0.3447$, so the long zero rate is $\frac{0.012}{0.3 + 0.3447} = 1.86\%$. The bond formula holds in both cases, with or without the Feller condition.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. The hedge that belongs to the model">
+
+Write `hedge_ratio`: how many short bonds to sell against one long bond, so that a small move of the short rate changes nothing in the Vasicek model.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The derivative of $e^{A-Br}$ in $r$ is $-B$ times the price. Divide the derivative of the long bond by that of the short one.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+For ten years against two this gives 1.143. The DV01 of lesson 16.3 gives 3.636. As $\kappa \to 0$, $B(\tau) \to \tau$, and the two agree.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Vasicek or CIR?">
+
+<Look at="notebook" />
+
+"You may use one of the two models. Which one do you take?" Answer in two minutes.
+
+<Hint>
+
+There is no answer without the contract. Ask what it pays, and when.
+
+</Hint>
+
+<Solution>
+
+A good answer starts with a question: what is the model for?
+
+For plain bonds far away from zero it hardly matters. With the same level and pull, the five-year prices of this lesson differ by a tenth of a percent, although the CIR rate had twice the luck. Then take Vasicek, because normal numbers are easier to handle.
+
+If the contract pays when rates are near or below zero, the choice is the price. CIR gives zero for every payment below zero, by assumption. Vasicek gives a positive price, but its tail below zero has no limit.
+
+If the size of moves grows with the rate in the data, that speaks for CIR. The estimate needs a history that has seen both high and low rates.
+
+End with the weakness that both share: one source of luck, and a curve that does not fit today's bonds. An interviewer usually wants to hear that you know the next step, a level that depends on time.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. No free lunch from convexity">
+
+In lesson 16.3 a barbell beat a bullet for every parallel shift, for free. Take the Vasicek model. A portfolio of zero-coupon bonds has the value $\Pi(t,r)$, and at this moment $\Pi = 0$ and $\Pi_r = 0$. Show that
+
+$$
+\Pi_t = -\tfrac12\sigma^2\,\Pi_{rr} .
+$$
+
+What does this say about the barbell? Test it for $r = \theta = 4\%$, $\kappa = 0.5$, $\sigma = 1\%$: buy one-year bonds worth 12.6 million and ten-year bonds worth 87.4 million, and sell five-year bonds worth 100 million. With $w$ for these signed values, $\sum w B^2 = 15.8$ million.
+
+<Hint>
+
+Every bond price solves the same linear equation, so every portfolio does. Put $\Pi = 0$ and $\Pi_r = 0$ into it.
+
+</Hint>
+
+<Solution>
+
+The equation is linear, so $\Pi_t + \kappa(\theta-r)\Pi_r + \frac12\sigma^2\Pi_{rr} - r\Pi = 0$. With $\Pi = \Pi_r = 0$ two terms are left, and that is the claim.
+
+By Itô's lemma the value of the portfolio changes by $\Pi_t\,dt + \frac12\Pi_{rr}\sigma^2\,dt = 0$ over a short time. What convexity brings on average, the passing of time takes away. **There is no arbitrage, and the bill is exact.**
+
+For the barbell $\Pi_{rr} = \sum wB^2 = 15.8$ million. Convexity brings $\frac12 \times 0.01^2 \times 15.8$ million $= 790$ a year. The barbell therefore earns 790 a year less than the bullet while the rate stands still. The amount is small, because the pull keeps rates together. In the model of lesson 16.3 the bill was missing altogether, and that is why it could not be a market.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- A short-rate model prices every bond as an average of $e^{-\int r}$ under $Q$.
+- Vasicek: normal rates, luck of constant size, negative rates possible. CIR: chi-square rates, luck with the root, never negative.
+- In both, $P = e^{A(\tau)-B(\tau)r}$. $B$ says how long a shock lasts, and it takes the place of the duration.
+- Convexity lowers forward rates below expected rates, by $\frac12\sigma^2B^2$ in the Vasicek model.
+- One source of luck gives one kind of move, and four numbers do not meet today's curve.
+
+<FinishLesson id="16.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

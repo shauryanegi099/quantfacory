@@ -1,0 +1,623 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Until now you could only watch a random path. What if you may act on it at every moment, by stopping it or by steering it? How do you find the best rule among all rules there are?
+
+</Question>
+
+<Intuition title="Think of the next moment only">
+
+<SceneBySlug slug="aim-beside-the-mark" />
+
+There are endlessly many ways to steer a drone. Nobody can try them all, and nobody has to. Suppose you already knew how good each position will be one moment from now. Then only one small decision is left: what to do until then. So you start at the end, where the bill is known, and work your way back.
+
+This is how lesson 10.5 finds the day on which to use an option: at each step, the better of now and later. This lesson makes the steps very short. What comes out is the backward equation of lesson 8.5, with a best choice inside it.
+
+The orange curve on the right shows how to recognise the best rule. It adds up what has been paid and the best that is still possible. Every mistake makes it climb. Only the best rule keeps it level on average.
+
+</Intuition>
+
+<RealWorld title="A drone with two seconds left">
+
+A drone is $x$ metres beside its mark. Each second you may push it by $u$ metres, which costs $u^2$ points of battery. Then a gust moves it by one metre to the left or to the right, each with chance one half. When it lands, a miss of $m$ metres costs $m^2$ points.
+
+**One second left, at 6 metres.** After a push $u$ and a gust, the average square of the miss is $(6+u)^2+1$.
+
+| Push $u$ | Battery | Average miss, squared | Bill |
+|---:|---:|---:|---:|
+| 0 | 0 | $36+1$ | 37 |
+| −3 | 9 | $9+1$ | **19** |
+| −6 | 36 | $0+1$ | 37 |
+
+Half the distance is best, and the same calculation with $x$ gives a bill of $\frac12x^2+1$.
+
+**Two seconds left, at 6 metres.** After this second the bill will be $\frac12x^2+1$ at the new place. So a push $u$ costs, on average,
+
+$$
+u^2 + \tfrac12\bigl((6+u)^2+1\bigr)+1 .
+$$
+
+Pushes of −1, −2 and −3 give 15, **13.5** and 15. Now a third of the distance is best. With three seconds left it is a quarter.
+
+Two things to notice. With more time you push *less*, since the work can be spread. And the gusts only add constants to the bill. They never enter the choice.
+
+</RealWorld>
+
+<Maths title="From small steps to one equation">
+
+### Steering
+
+A path follows $dX = u\,dt + \sigma\,dB$, where you choose the push $u$ at every moment. The bill is $f(X,u)$ per unit of time and $g(X_T)$ at the end, with $f, g \ge 0$. A rule is *allowed* if it uses only what is known at the time, and if $\mathbb E\int(u^2+X^2)\,ds$ is finite.
+
+The <Term id="value-function">value function</Term> $v(t,x)$ is the smallest average bill from the place $x$ at the time $t$. For a short step $h$ the reasoning of the drone says
+
+$$
+\begin{aligned}
+v(t,x) \approx \min_u\ \bigl\{&f(x,u)\,h \\
+&+ \mathbb E\bigl[v(t+h,X_{t+h})\bigr]\bigr\}.
+\end{aligned}
+$$
+
+This way of working back is called <Term id="dynamic-programming">dynamic programming</Term>. By Itô's lemma the average on the right is $v + (v_t + u\,v_x + \frac12\sigma^2v_{xx})\,h$. Subtract $v$, divide by $h$, and the <Term id="hjb-equation">Hamilton-Jacobi-Bellman equation</Term> appears:
+
+$$
+\begin{aligned}
+&v_t + \min_u\bigl\{u\,v_x + f(x,u)\bigr\} + \tfrac12\sigma^2v_{xx} = 0, \\
+&v(T,x) = g(x).
+\end{aligned}
+$$
+
+These steps assumed that $v$ is smooth. So they are a way to *find* a candidate. The proof runs the other way.
+
+<Statement kind="Theorem" name="Verification">
+
+Let $v$ solve this equation. Suppose that $v$ is continuous for $t \le T$ and has continuous derivatives $v_t, v_x, v_{xx}$ for $t<T$, and that $\lvert v\rvert \le A(1+x^2)$ and $\lvert v_x\rvert \le A(1+\lvert x\rvert)$ for some constant $A$. Then
+
+1. no allowed rule has an average bill below $v(t,x)$;
+2. if $u^*(t,x)$ gives the minimum at every point, and if $dX = u^*(t,X)\,dt+\sigma\,dB$ has a solution for which this rule is allowed, then its average bill is $v(t,x)$, and the rule is best.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Add what is paid to what is still possible.** For any allowed rule let $M_s = \int_t^s f(X,u)\,dr + v(s,X_s)$. Then
+
+$$
+\begin{aligned}
+dM ={}& \bigl(f + v_t + u\,v_x + \tfrac12\sigma^2v_{xx}\bigr)\,ds \\
+&+ \sigma\,v_x\,dB .
+\end{aligned}
+$$
+
+<Why>
+
+Itô's lemma for $v(s,X_s)$. This $M$ is the orange curve of the animation, before averaging.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The bracket is never negative, and it is zero for $u^*$.**
+
+<Why>
+
+The equation says that the smallest value of the bracket over all $u$ is zero.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So the average of $M$ cannot fall.**
+
+$$
+\begin{aligned}
+\mathbb E\Bigl[\int_t^T f\,ds + g(X_T)\Bigr] &= \mathbb E[M_T] \\
+&\ge M_t = v(t,x),
+\end{aligned}
+$$
+
+with equality for $u^*$.
+
+<Why>
+
+The integral with $dB$ has mean zero, because $\mathbb E\int v_x^2\,ds$ is finite: $v_x$ grows at most like $x$, and the rule is allowed. The growth condition on $v$ also lets us go up to the end $T$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The drone.** Let a push cost $k\,u^2$ and let $g(x) = x^2$. The smallest value of $u\,v_x+k\,u^2$ is at $u = -v_x/(2k)$, and it is $-v_x^2/(4k)$. Try $v = p(t)\,x^2+q(t)$. Sorting by powers of $x$ leaves $p' = p^2/k$ and $q' = -\sigma^2p$, with $p(T) = 1$ and $q(T) = 0$. With $s = T-t$ for the time that is left, the solution is
+
+$$
+v = \frac{x^2}{1+s/k} + \sigma^2k\,\ln\Bigl(1+\frac sk\Bigr),
+$$
+
+$$
+u^* = -\frac{x}{k+s}.
+$$
+
+The rule asks for the place and the time left, and for nothing else. Such a rule is called a <Term id="feedback-rule">feedback rule</Term>. From 6 metres with 5 seconds, $k = 1$ and $\sigma = 1$, the bill is $6+\ln6 = 7.79$. All conditions of the theorem hold: $v$ is a square in $x$, and the push is linear in $x$.
+
+### Stopping
+
+Now you cannot steer, but you can end the game and take a payoff $g(S)$. The share follows $dS = rS\,dt+\sigma S\,dB$ under Q, there is no last day, and $V(S)$ is the largest discounted average. At each price there are two choices:
+
+- **Act:** then $V = g$.
+- **Wait:** then $V$ is the discounted average of $V$ one moment later. This gives $rSV'+\frac12\sigma^2S^2V''-rV = 0$, the equation of lesson 11.2 without time.
+
+The larger one counts, so
+
+$$
+\begin{aligned}
+\max\bigl\{\,&g-V, \\
+&rSV'+\tfrac12\sigma^2S^2V''-rV\,\bigr\} = 0.
+\end{aligned}
+$$
+
+The price that separates acting from waiting is a <Term id="free-boundary">free boundary</Term>: nobody gives it to you, it comes out with the solution. For a put with strike $K$ and no last day (a <Term id="perpetual-option">perpetual option</Term>) it can be found by hand.
+
+<Derivation>
+
+<Step>
+
+**Solve the equation where you wait.** Try $V = S^m$. Then $(m-1)(\frac12\sigma^2m+r) = 0$, so $m = 1$ or $m = -\gamma$ with $\gamma = 2r/\sigma^2$. A put is never worth more than $K$, so $V = A\,S^{-\gamma}$.
+
+<Why>
+
+$rm + \frac12\sigma^2m(m-1) - r$ has the factor $m-1$. The solution $S$ grows without limit and drops out.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Join it to the payoff at a level $L < K$.** For $S \ge L$
+
+$$
+V(S) = (K-L)\Bigl(\frac SL\Bigr)^{-\gamma}.
+$$
+
+<Why>
+
+At $S = L$ you act and get $K-L$. This is the value of the rule "wait until the price is at $L$".
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Choose the best level.** At every $S$ the largest value belongs to
+
+$$
+L = \frac{\gamma K}{1+\gamma}.
+$$
+
+<Why>
+
+Maximise $\ln(K-L)+\gamma\ln L$: its derivative $-\frac1{K-L}+\frac\gamma L$ is zero there, positive before and negative after.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**At this level there is no corner.** The slope of $V$ at $L$ is $-\gamma(K-L)/L$, and this equals $-1$, the slope of the payoff, exactly for the best $L$. This is called <Term id="smooth-fit">smooth fit</Term>.
+
+<Why>
+
+It is the condition of the last step, multiplied by $K-L$. If one does not know the value of each level, one uses smooth fit to find the best one.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Verify.** $M_t = e^{-rt}V(S_t)$ never rises on average, for any behaviour, and it stays level until the price first reaches $L$. So no stopping time brings more than $V(S_0)$, and waiting for $L$ brings exactly that.
+
+<Why>
+
+Above $L$ the second part of the equation is 0. Below $L$ it is $-rS-r(K-S) = -rK < 0$. And $V \ge g$ everywhere, since $V$ is convex above $L$ and starts there along the line $K-S$. Itô's lemma holds although $V''$ jumps at $L$, because $V'$ does not. If $L$ is never reached, the payoff is 0, and $e^{-rt}V \to 0$ because $V \le K$ and $r > 0$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+<Aside>
+
+Sources: this put, and the remark that Itô's lemma survives a jump of the second derivative, are in R. V. Kohn's lecture notes "PDE for Finance", section 6. A verification theorem for more general equations is Theorem 4.11 in the lecture notes "Stochastic Control and Dynamic Asset Allocation" by G. dos Reis and D. Šiška.
+
+</Aside>
+
+</Maths>
+
+<Animation title="A curve without a corner">
+
+<SceneBySlug slug="level-that-fits" />
+
+A corner is a sign of a mistake. If the curve turns *upward* in a corner and runs above the line, waiting a little longer is worth more, because the price jitters across the level all the time. If the curve dips *under* the line, you wait although acting pays more.
+
+With a last day the level depends on the time left, and there is no formula. But the numbers of lesson 10.5 and the ones above belong together:
+
+<SceneBySlug slug="more-years-to-wait" />
+
+</Animation>
+
+<QuantUse title="A right without a last day">
+
+Take $K = 100$, $r = 5\%$ and $\sigma = 20\%$. Then $\gamma = 2.5$ and $L = 250/3.5 = 71.43$. With the share at 100 the rules "act at the level" are worth:
+
+| Level | Paid there | Value today |
+|---:|---:|---:|
+| 90 | 10 | 7.68 |
+| 81 | 19 | 11.22 |
+| **71.4** | 28.6 | **12.32** |
+| 60 | 40 | 11.15 |
+| 50 | 50 | 8.84 |
+
+**The rule belongs to the time left.** With one year to go, one acts below 81, and at a price of 75 the owner takes 25. Without a last day the same owner waits, because the right is worth $28.57\,(75/71.43)^{-2.5} = 25.29$. The gain is small, 0.29. Near the best level a small mistake costs little, since the curve of values is flat at its peak.
+
+**The level is a rule under Q.** It says what can be hedged or sold, as in lesson 10.5, and not what will happen.
+
+Two problems of this kind wait in module 18 and 19. Lesson 18.8 asks how much of your money belongs in shares at each moment (Merton). Lesson 19.9 asks how fast to sell a large position.
+
+<InYourPapers>
+
+Can the options in your data be used before their last day? If not, which part of this lesson concerns their prices, and which does not? And a question about method: where in your own procedure do you choose something (a filter, a cut-off, a day), and does the choice use only what was known at that moment, as a stopping time must?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A schedule or a rule?">
+
+A desk holds 600 shares five hours before the close and wants to be near zero then. Clients keep trading, which moves the position by about 100 shares per root hour, up or down. Fast trading is expensive. Count in lots of 100 shares, with a cost of $u^2$ per hour for $u$ lots per hour, and of $x^2$ for $x$ lots left at the close. This is the drone.
+
+<Compare title="Two hours later the desk holds 800 shares, because clients sold">
+
+<Without>
+
+"Our schedule was made this morning: 100 shares per hour. We keep to it for the last three hours."
+
+</Without>
+
+<With>
+
+"The rule is position divided by (hours left + 1). That is $800/4$, so we sell 200 per hour now, and we look again when the position has changed."
+
+</With>
+
+</Compare>
+
+From this moment the old schedule costs $3 + 5^2 + 3 = 31$ on average, and the rule costs $\frac{64}{4}+\ln4 = 17.4$. Even a *new* fixed schedule, 200 per hour, costs 19. The rest is the value of being allowed to look.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the best rule from a grid">
+
+<ModelStep step="modelling">
+
+We are modelling a position that clients move about and that a desk can steer at a cost. The decision is how fast to trade now, given the position and the hours left.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The next client is as likely to buy as to sell, and does not react to what the desk does.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The cost of trading grows with the square of the speed. The fit below tests this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The size of the luck is the same in every hour. Busy hours move the position more than quiet ones.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+&v_t+\min_u\bigl\{u\,v_x+k\,u^2\bigr\}+\tfrac12\sigma^2v_{xx} = 0, \\
+&v(T,x) = x^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Position | lots | 6 at the start |
+| $u$ | Speed of trading | lots per hour | to choose |
+| $k$ | Price of trading | cost per (lot per hour)², per hour | 1 |
+| $\sigma$ | Size of the clients' luck | lots per $\sqrt{\text{hour}}$ | 1 |
+| $T$ | Hours to the close | hours | 5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=choice}{\min_u}\bigl\{\htmlData{term=now}{f(x,u)\,h}`,
+    String.raw`\quad+ \htmlData{term=later}{\mathbb E[v(t+h,X_{t+h})]}\bigr\}`,
+  ]}
+  terms={[
+    { id: 'now', label: 'Paid in this step' },
+    { id: 'later', label: 'Best that is left' },
+    { id: 'choice', label: 'Smallest over all speeds' },
+  ]}
+  lines={[
+    { code: 'bill = effort(u) * h', term: 'now' },
+    { code: 'bill += (up + down) / 2', term: 'later' },
+    { code: 'better = bill < best', term: 'choice' },
+    { code: 'best[better] = bill[better]', term: 'choice' },
+  ]}
+/>
+
+The program does not know the formula. It tries 81 speeds at each position, from the last step to the first, and takes `effort` and `final` as functions. So it also works where no formula exists.
+
+<PythonCell cell={cells.decide} />
+
+With five hours left it sells one lot per hour from a position of 6, with one hour left three. This is $x/(1+s)$.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.decide]} />
+
+- **Against the formula.** The bill comes down to 7.79 as the steps get finer. The gap roughly halves with the step, the order one of lesson 8.7.
+- **By playing.** On 40,000 simulated days the rule costs 7.84 ± 0.05, as the program with the same 50 steps expects. All other rules cost more.
+- **Going "always to zero"** ends each day with next to no position, and costs 11.77. That is for 50 steps. With 1,000 steps it is 14.7, and it grows without limit: close to the end this rule chases every last move of the clients. It is not an *allowed* rule in the sense of the theorem.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} />
+
+**The size of the luck moves the bill and never the rule.** From 0.5 to 2 the bill grows from 6.4 to 13.2, and the first speed stays at 1. The price of trading and the time left move both.
+
+**The bill is flat around the best rule.** Trading 30% too fast costs 5% more, 30% too slow costs 10% more. If in doubt, be a little too fast here.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+What does trading cost? The desk looks at 300 past hours with known speed and known cost. The record is <strong>synthetic</strong>. In its world the cost grows with the power 1.5 of the speed, and not with the square.
+
+<PythonCell cell={cells.fit} before={[cells.decide, cells.check]} />
+
+- **The square law** gives $0.63\,u^2$, give or take 0.02. That small error is misleading, because it takes the square for granted.
+- **What it fails to explain:** in slow hours the desk paid 0.49 on average, and the square law says 0.23.
+- **A free power** gives $1.00\,u^{1.50}$, with the power known to ± 0.15.
+- **Does it matter?** For the *bill*, a lot: the square law promises 5.49, and the day costs 7.12. For the *rule*, hardly: with the true cost known, the best is 7.04.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the form of the rule:** act on the present position and the time left, and not on a schedule. That does not depend on the square.
+
+**Do not trust the promised bill** when the law of costs is a guess.
+
+**What I would do differently because of this:** look for the value function first, and test each rule against it with the sum of "paid so far" and "still possible". Where that sum climbs, the rule makes its mistakes.
+
+<SaveModel id="8.9" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.9 Optimal stopping and control" file="8-9-hjb" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the equation is not enough">
+
+**There may be no best rule.** For a *call* without a last day, on a share without dividends, each higher level is better than the one before, and none is best (Problem 4). The equation has solutions there that no rule reaches. This is why the second half of the theorem is needed.
+
+**The value may have corners.** Then $v_{xx}$ does not exist somewhere, and the theorem above does not apply. There is a weaker notion of solution for such cases, which we do not use. A grid as in the program often still finds the value.
+
+**A fixed price per action.** If each trade costs a fee, however small it is, steering all the time costs infinitely much. The best rule then waits inside a band and acts in single jumps.
+
+**A price that jumps.** With the jumps of lesson 8.8 the share can fall past the level. One acts at a price below $L$, and the formula for $V$ no longer holds.
+
+**Many positions at once.** A grid for five shares has too many points, as in lesson 8.6.
+
+**Best on average.** The rule makes the *average* bill small. A single day can still be bad. Whoever fears bad days must put that fear into $f$ or $g$.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.9" />
+
+<Problem level="Easy" title="1. Three seconds left">
+
+The drone of the everyday example is 8 metres beside its mark with three seconds left. How far do you push it now, and what is the average bill?
+
+<Hint>
+
+With one, two and three seconds left the bill is $\frac12x^2$, $\frac13x^2$, $\frac14x^2$, each plus a constant. The constant grows by the factor that belongs to the *next* place.
+
+</Hint>
+
+<Solution>
+
+Push a quarter of the distance: 2 metres.
+
+The gusts add $1$ in the last second, $\frac12$ in the one before and $\frac13$ in the first. So the bill is $\frac{64}4+1+\frac12+\frac13 = 17.83$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Easy" title="2. Another put without a last day">
+
+The strike is 100, the interest rate 2% and the volatility 20%. When do you act, and what is the put worth at a share price of 100? Check the smooth fit.
+
+<Hint>
+
+$\gamma = 2r/\sigma^2$.
+
+</Hint>
+
+<Solution>
+
+$\gamma = 0.04/0.04 = 1$, so $L = 100/2 = 50$ and $V(100) = 50\cdot(100/50)^{-1} = 25$.
+
+Above 50 the value is $2500/S$. Its slope at 50 is $-2500/2500 = -1$, the slope of the payoff.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Repeat until nothing changes">
+
+Without a last day there is no end from which to work back. But you can start with the payoff and repeat "the better of now and later" until the values come to rest. Write this for a share on a grid of places.
+
+<PythonCell cell={cells.patience} />
+
+<Hint>
+
+`V[2:]` holds the values one place up for the inner places, and `V[:-2]` those one place down. Compare the new values with the old ones in each round.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.patience.solution} />
+
+The program finds 12.31 and a level near 71, against 12.32 and 71.4 from the formula. The level can only be one of the grid points, which lie about 3% apart.
+
+Each round adds one step of time to an option with a last day. That is the third animation.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="4. The call that never acts">
+
+<Look at="level-that-fits" />
+
+A call without a last day has strike $K$. The share pays no dividend, and $r > 0$. Write down the value of the rule "act when the price rises to $L$" for $S \le L$. Which $L$ is best?
+
+<Hint>
+
+Now the other solution of the equation is needed, $V = A\,S$, because the call must be worth 0 at $S = 0$.
+
+</Hint>
+
+<Solution>
+
+$V(S) = (L-K)\dfrac SL = S\Bigl(1-\dfrac KL\Bigr)$.
+
+This grows with $L$ and approaches $S$, and it never gets there. For each rule there is a better one, and no best one. The smallest value that no rule exceeds is $S$ itself: the right to buy the share at any time, however late, is worth as much as the share.
+
+It fits lesson 10.5, where a call on a share without dividends should never be used early.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Locking in profits">
+
+A trader buys a share at 100 and sells it as soon as it stands at 110. If that has not happened after a year, the trader sells at the market price. "I win in 60% of all cases, so the rule makes money." Interest is zero, the price is a martingale with a volatility of 20%, and trading is free. What does the rule earn on average? When could a rule of this kind help?
+
+<Hint>
+
+Lesson 4.7: what is the average of a martingale at a stopping time that comes within a year?
+
+</Hint>
+
+<Solution>
+
+It earns nothing on average. The time of the sale is a stopping time of at most one year, so the average price at the sale is 100. The 60% is about right, and it is no contradiction: the other 40% lose about 15 each, and $0.6\times10 \approx 0.4\times15$.
+
+In the words of this lesson: waiting and acting are worth the same at every price, so every rule is a best rule.
+
+A stopping rule can help if something breaks this balance: a payoff that is not a straight line (an option), interest or dividends, a price that returns to a usual level, a cost of holding the position. A strong answer adds that the rule does change the *shape* of the results: many small gains and few large losses.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Hovering">
+
+The drone must stay near its mark for $T$ seconds. The bill is $u^2+X^2$ per second and nothing at the end, with $dX = u\,dt+\sigma\,dB$. Find $v$ and the best rule. Which process of lesson 8.3 do you get when much time is left, and what does a second cost then?
+
+<Hint>
+
+Try $v = p\,x^2+q$ again. With $s = T-t$ the equation for $p$ is $\frac{dp}{ds} = 1-p^2$. Recall $\tanh' = 1-\tanh^2$ and $(\ln\cosh)' = \tanh$.
+
+</Hint>
+
+<Solution>
+
+The minimum over $u$ is at $u = -v_x/2 = -p\,x$. The equation becomes
+
+$$
+-\frac{dp}{ds}\,x^2-\frac{dq}{ds}-p^2x^2+x^2+\sigma^2p = 0 .
+$$
+
+So $\frac{dp}{ds} = 1-p^2$ with $p = 0$ at $s = 0$, and $\frac{dq}{ds} = \sigma^2p$:
+
+$$
+\begin{aligned}
+v &= x^2\tanh s+\sigma^2\ln\cosh s, \\
+u^* &= -x\tanh s .
+\end{aligned}
+$$
+
+$v$ grows like $x^2$ and the push is linear in $x$, so the verification theorem applies.
+
+For large $s$, $\tanh s \to 1$ and the drone follows $dX = -X\,dt+\sigma\,dB$: the mean-reverting process of lesson 8.3 with speed 1 around zero. Its long-run variance is $\sigma^2/2$. A second costs $\mathbb E[u^2+X^2] = 2\cdot\frac{\sigma^2}2 = \sigma^2$, which is also the growth of $\sigma^2\ln\cosh s$ per second. So a pull back to a usual level can be the trace of somebody who steers well.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.9" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- Work back from the end. The best action now is the best for this moment plus the value of what follows. In short steps this is the HJB equation.
+- The equation gives a candidate. The proof is verification: "paid so far + best still possible" never falls on average, and stays level for one rule.
+- With square costs, $u^* = -x/(k+s)$ with $s$ the time left. The size of the luck changes the bill and not the rule.
+- Stopping: at each price either $V = g$ or the pricing equation holds. The border comes out with the solution, and at the best level there is no corner.
+- Perpetual put, no dividends, $r>0$: $L = \gamma K/(1+\gamma)$ where $\gamma = 2r/\sigma^2$.
+- Near the best rule mistakes are cheap. Wrong costs spoil the forecast of the bill more than the rule.
+
+**Next:** module 13 gives the American option its last day back, 18.8 steers a whole fortune, and 19.9 sells a large position.
+
+<FinishLesson id="8.9" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

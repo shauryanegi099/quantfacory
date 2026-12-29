@@ -1,0 +1,619 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+How many people must be in a room before two of them probably share a birthday? And why does the answer matter to somebody choosing a fund manager?
+
+</Question>
+
+<Intuition title="Somebody is easier than this one">
+
+<SceneBySlug slug="shared-birthdays" />
+
+Most people guess somewhere above 100. A year has 365 days, so a room of 23 feels nearly empty.
+
+The guess goes wrong because it answers another question. You imagine yourself in the room and ask who shares *your* birthday. That is hard: it takes 253 other people. But the question was about *any two* people, and 23 people make 253 pairs. Each pair is one more chance.
+
+This is the pattern to watch for in the whole lesson. "This one" is rare. "Somebody" is common, when there are many who could be that somebody.
+
+To say how common, we need two things: a full list of what could happen, and a way to count without writing the list down.
+
+</Intuition>
+
+<RealWorld title="The inspector and the two broken fridges">
+
+A food market has 12 stalls. Two of them have a broken fridge, and nobody knows which. An inspector has time for 3 stalls and picks them at random. How likely is it that at least one broken fridge is found?
+
+**A quick answer that is wrong.** Three of 12 stalls is a quarter. There are two broken fridges, so the chance is $\tfrac14 + \tfrac14 = 50\%$.
+
+**The careful answer.** List every group of 3 stalls that could be picked. There are 220 of them, and each is as likely as any other. Now count the groups that miss both faults. They must come from the 10 good stalls, and there are 120 such groups. So
+
+$$
+\frac{220 - 120}{220} = \frac{100}{220} = 45.5\%.
+$$
+
+The quick answer counted some inspections twice: those that find *both* broken fridges. There are 10 of them, and $10/220 = 4.5\%$ is exactly the gap between 50% and 45.5%.
+
+| Stalls checked | Ways to pick them | Ways that miss both | Chance to find a fault |
+|---:|---:|---:|---:|
+| 3 | 220 | 120 | 45.5% |
+| 6 | 924 | 210 | 77.3% |
+| 8 | 495 | 45 | 90.9% |
+
+Twice the work does not give twice the chance. The market can now decide something: if missing both faults more than one time in ten is not acceptable, the inspector needs time for 8 stalls, not 3.
+
+</RealWorld>
+
+<Maths title="A list, a few rules, and three ways to count">
+
+### The list and the events
+
+The list of everything that could happen is the <Term id="sample-space">sample space</Term>, written $\Omega$ (the Greek letter omega). Its entries are *outcomes*. Exactly one of them happens. For the inspector, $\Omega$ holds the 220 groups of three stalls.
+
+An <Term id="event">event</Term> is a set of outcomes, such as $A$ = "at least one fault is found". It happens when the actual outcome lies in $A$. The language of sets does the rest:
+
+| In words | In symbols |
+|---|---|
+| $A$ does not happen, the <Term id="complement">complement</Term> | $A^c$ |
+| $A$ and $B$ both happen | $A \cap B$ |
+| $A$ or $B$ or both happen | $A \cup B$ |
+| They cannot both happen, they are *disjoint* | $A \cap B = \varnothing$, the empty set |
+
+<Statement kind="Definition" name="Probability">
+
+A probability $\mathbb P$ gives every event $A$ a number, with three rules:
+
+1. $\mathbb P(A) \ge 0$.
+2. $\mathbb P(\Omega) = 1$: something on the list happens.
+3. If $A_1, A_2, \dots$ are pairwise disjoint, then $\mathbb P(A_1 \cup A_2 \cup \cdots) = \mathbb P(A_1) + \mathbb P(A_2) + \cdots$
+
+</Statement>
+
+In words: probability behaves like area. It is never negative, the whole is 1, and pieces that do not overlap add up. The empty set gets 0, because adding it to a union again and again changes nothing. When $\Omega$ is a finite list, every set of outcomes can be an event. Lesson 5.1 shows why infinite spaces need more care.
+
+### Two rules you will use every day
+
+<Derivation>
+
+<Step>
+
+**The opposite event.**
+
+$$
+\mathbb P(A) = 1 - \mathbb P(A^c)
+$$
+
+<Why>
+
+$A$ and $A^c$ do not overlap, and together they are all of $\Omega$. So rule 3 gives $\mathbb P(A) + \mathbb P(A^c) = \mathbb P(\Omega)$, and rule 2 says that this is 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One or the other.**
+
+$$
+\mathbb P(A \cup B) = \mathbb P(A) + \mathbb P(B) - \mathbb P(A \cap B)
+$$
+
+<Why>
+
+Cut $B$ into the part inside $A$ and the part outside: $\mathbb P(B) = \mathbb P(A\cap B) + \mathbb P(B \cap A^c)$. The set $A \cup B$ is $A$ plus the part of $B$ outside $A$. So $\mathbb P(A\cup B) = \mathbb P(A) + \mathbb P(B\cap A^c)$. Replace the last term using the first equation.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The second rule repairs the inspector's quick answer: $\tfrac14 + \tfrac14 - \tfrac{10}{220} = 45.5\%$. The first rule is the one to reach for whenever you read "at least one".
+
+### When probability is counting
+
+<Statement kind="Theorem" name="Equally likely outcomes">
+
+If $\Omega$ is finite and every outcome has the same probability, then for every event $A$
+
+$$
+\mathbb P(A) = \frac{|A|}{|\Omega|} = \frac{\text{outcomes in } A}{\text{all outcomes}}.
+$$
+
+</Statement>
+
+The bars mean "how many are in". Why it holds: the $|\Omega|$ outcomes are disjoint, equally likely and add up to 1, so each has probability $1/|\Omega|$. Then add one such piece for each outcome in $A$.
+
+**Both conditions matter.** Two dice can show 21 different unordered pairs, but those 21 are not equally likely: a 3 and a 4 can happen in two ways, a double 3 in only one. Count the 36 ordered pairs instead.
+
+### Counting without a list
+
+<Derivation>
+
+<Step>
+
+**Choices in a row multiply.** If the first choice can be made in $a$ ways, and after each of them the second can be made in $b$ ways, there are $a \times b$ ways to make both.
+
+<Why>
+
+Draw the first choices as $a$ rows and the second as $b$ columns. Each cell of the table is one way to make both. With $k$ choices from the same $n$ things, repeats allowed, this gives $n \times n \times \cdots = n^k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Without repeats, and with the order counting:** a <Term id="permutation">permutation</Term>.
+
+$$
+n\,(n-1)\cdots(n-k+1) = \frac{n!}{(n-k)!}
+$$
+
+<Why>
+
+After each choice one thing fewer is left. The <Term id="factorial">factorial</Term> $n! = n\times(n-1)\times\cdots\times1$ counts the ways to put all $n$ things in order, and dividing by $(n-k)!$ cancels the choices we do not make.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Without repeats, when the order does not count:** a <Term id="combination">combination</Term>.
+
+$$
+\binom nk = \frac{n!}{k!\,(n-k)!}
+$$
+
+<Why>
+
+Each group of $k$ things was counted once for every order in which it can be written, and that is $k!$ times. Divide by it. The symbol is read "$n$ choose $k$". For the inspector, $\binom{12}{3} = \frac{12\times11\times10}{3\times2\times1} = 220$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### The birthday problem, solved
+
+Give $n$ people birthdays in a year of 365 equally likely days. All $365^n$ lists of birthdays are then equally likely, if nobody's birthday depends on anybody else's.
+
+<Derivation>
+
+<Step>
+
+**Turn "at least one match" round.** Count the lists with no match at all:
+
+$$
+\begin{aligned}
+&\mathbb P(\text{match}) \\
+&\quad = 1 - \frac{365 \cdot 364 \cdots (365 - n + 1)}{365^n}
+\end{aligned}
+$$
+
+<Why>
+
+A list without a match is a permutation: the second person has 364 days left, the third 363, and so on. For $n = 23$ the result is 50.7%, and for $n = 22$ it is 47.6%.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**See why pairs matter.** Write each factor as $1 - \frac{i}{365}$ and cap it with $1 - x \le e^{-x}$:
+
+$$
+\mathbb P(\text{match}) \;\ge\; 1 - e^{-\frac{n(n-1)}{2}\cdot\frac{1}{365}}
+$$
+
+<Why>
+
+The curve $e^{-x}$ never lies below the straight line $1-x$ that touches it at 0. It is the cap on the logarithm from lesson 0.1, used for a number below zero. All factors are positive as long as $n \le 365$, so the caps may be multiplied. Multiplying adds the exponents, and $0+1+\cdots+(n-1) = n(n-1)/2$ is the number of pairs.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So the chance of a match depends on the number of *pairs*, $n(n-1)/2$, which grows like the square of the number of people. In words: **if there are $N$ equally likely labels, matches become likely once you have handed out about $1.2\sqrt N$ of them.** For 365 days that is 23.
+
+</Maths>
+
+<Animation title="The whole sample space on one wall">
+
+A formula like $\binom{12}{3}$ hides what it counts. Here is the list itself. Each small tile is one inspection, drawn as a map of the 12 stalls. At the end the tiles are sorted, and the probability is an area you can see.
+
+<SceneBySlug slug="every-selection" />
+
+Then try one fault instead of two. With 3 stalls checked, the chance is exactly 3 in 12. The simple rule "a quarter of the stalls, a quarter of the chance" is right when there is one thing to find and wrong when there are more.
+
+</Animation>
+
+<QuantUse title="Star managers, trade numbers and trees">
+
+**An analyst who picks fund managers** sees a <Term id="track-record">track record</Term> with ten good years in a row. If each year were a fair guess, one manager would have $2^{10} = 1{,}024$ equally likely records, and only one of them is perfect. That is a chance below 0.1%. Impressive, until you ask how many managers there were.
+
+<SceneBySlug slug="ten-good-years" />
+
+With 1,000 managers, the chance that nobody is perfect is $(1023/1024)^{1000}$. So
+
+$$
+\begin{aligned}
+\mathbb P(\text{somebody}) &= 1 - \Bigl(\frac{1023}{1024}\Bigr)^{1000} \\
+&= 62.4\%.
+\end{aligned}
+$$
+
+**A developer who numbers trades** gives each trade a random number of six digits, one of 1,000,000. With 1,000 trades a day, only one number in a thousand is in use. Yet there are 499,500 pairs of trades, and the chance that two trades share a number on a given day is 39.3%. That it happens on at least one of ten days has a chance of 99.3%. This is the birthday problem with a longer year. With twelve digits it drops to about 1 in 2,000,000 per day.
+
+**An options quant** builds a tree in which a price moves up or down at each step. After 30 steps there are $2^{30} = 1{,}073{,}741{,}824$ paths, but only 31 different ends, because the end depends only on *how many* moves went up. The middle end is reached by $\binom{30}{15} = 155{,}117{,}520$ of the paths. So a tree is computed end by end, and never path by path. Lesson 10.3 does it.
+
+<InYourPapers>
+
+Paper 1 looks at three measures of the smile, on two indices, and compares the real date with many fake ones. Before you see any result, count the places where something striking could turn up by luck. How would you write that number down so that you cannot forget it later?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Count the tries before you admire the result">
+
+<Compare title="The perfect record">
+
+<Without>
+
+"Without skill, ten good years in a row happen to one manager in 1,024. That is less than 0.1%, so this manager has skill. Invest."
+
+</Without>
+
+<With>
+
+"There are 1,000 managers in this field. Luck alone produces a perfect record somewhere in 62% of such fields. Do not pay for this record. Watch the next years instead, which nobody has been able to pick from."
+
+</With>
+
+</Compare>
+
+<Compare title="Six digits for a trade number">
+
+<Without>
+
+"We use 1,000 numbers out of a million. A clash has a chance of about one in a thousand. Six digits are plenty."
+
+</Without>
+
+<With>
+
+"A clash needs any pair, and there are 499,500 pairs. That is a 39% chance every day. Use twelve digits, or count upwards."
+
+</With>
+
+</Compare>
+
+In both stories nobody made an error in arithmetic. The first analyst computed the probability of the wrong event.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how good does the best of many look?">
+
+<ModelStep step="modelling">
+
+<Look at="ten-good-years" />
+
+We are modelling the records of 1,000 managers who have no skill. The decision is whether a perfect record is a reason to invest. If luck alone makes such records often, it is not.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Every year is either good or bad for a manager. This throws away *how* good, but it keeps the question sharp.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+A good year has probability one half. Fees alone can push it lower.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+One year says nothing about the next, so that all 1,024 records are equally likely. This is the claim of "no skill" itself, and a real field may break it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One manager's record says nothing about another's. Many of them hold the same shares, and have their good years together.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+|\Omega| &= 2^{T} \\
+p_{\text{one}} &= \frac{1}{2^{T}} \\
+p_{\text{some}} &= 1 - (1 - p_{\text{one}})^{M}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $T$ | Years of record | years | 10 |
+| $M$ | Managers in the field | none | 1,000 |
+| $\lvert\Omega\rvert$ | Possible records of one manager | none | 1,024 |
+| $p_{\text{one}}$ | Chance that one named manager is perfect | none | 0.098% |
+| $p_{\text{some}}$ | Chance that somebody is perfect | none | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`p_{\text{one}} = \htmlData{term=count}{\frac{|A|}{|\Omega|}}`,
+    String.raw`p_{\text{some}} = \htmlData{term=opposite}{1 -}\,\htmlData{term=nobody}{(1 - p_{\text{one}})^{M}}`,
+  ]}
+  terms={[
+    { id: 'count', label: 'Count the ones you want, over all' },
+    { id: 'nobody', label: 'Nobody is perfect' },
+    { id: 'opposite', label: 'The opposite event' },
+  ]}
+  lines={[
+    { code: 'good = records.sum(axis=1)' },
+    { code: 'p_one = (good == years).mean()', term: 'count' },
+    { code: '' },
+    { code: 'nobody = (1 - p_one)**managers', term: 'nobody' },
+    { code: 'p_some = 1 - nobody', term: 'opposite' },
+  ]}
+/>
+
+The list `records` is a table with one row for each possible record and one column for each year. `good == years` compares every row's total with 10 and gives `True` or `False`. Python counts `True` as 1 and `False` as 0, so the average is the share that is `True`.
+
+<PythonCell cell={cells.records} />
+
+For one named manager a perfect record is a small miracle. For the field it is more likely than not.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The list was made by a computer and the formula by an argument. They should agree exactly. Then we let 4,000 made-up fields play it out.
+
+<PythonCell cell={cells.check} before={[cells.records]} />
+
+A simulated share is never exactly right. Its typical error is the <Term id="standard-error">standard error</Term>, here $\sqrt{p(1-p)/4000}$, which lesson 2.13 explains. A gap of one or two of them is ordinary.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.records, cells.check]} />
+
+All three inputs matter, and the length of the record matters most. Each extra year halves the number of lucky perfect records. With 1,000 managers a five-year record is worthless as evidence, and a fifteen-year one would be rare: 3%. The right-hand chart is a warning. If a good year has a chance of 60% for everybody, because the comparison is unfair, perfect records are almost certain.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now a field of <strong>synthetic</strong> managers. Nobody has skill, but the managers are not independent: half hold small companies, half hold large ones, and one kind had a good decade.
+
+<PythonCell cell={cells.fit} before={[cells.records, cells.check]} />
+
+- The share of good years comes out near one half, so the one parameter of the model looks fine. The range beside it just misses the true 0.5, and that is chance. The shared bet does not show up here, because each year one half of the managers gains what the other half loses.
+- The ends are where the model fails. It expects about 11 managers with nine or more good years and the data has 25.
+- It would be easy to call the extra ones skilled. They are not. We built the data, and they held the kind of share that did well. Counts alone cannot tell skill from a shared bet.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the counting** as a picture of what luck looks like. It needs no data, only the size of the field.
+
+**Do not trust it** to prove skill when a record beats it. It assumes that managers are independent, and they are not.
+
+**What I would do differently because of this:** ask "out of how many?" before looking at any record, and compare a manager with others who hold the same kind of shares.
+
+<SaveModel id="2.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.1 Outcomes, events and counting" file="2-1-counting" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways a count goes wrong">
+
+**The outcomes are not equally likely.** Counting is only division by $|\Omega|$ when each outcome weighs the same. Real birthdays are not spread evenly over the year. That makes matches a little *more* likely, never less. The third quiz question shows the trap in its simplest form.
+
+<Look at="ten-good-years" step={1}>
+
+**The event was chosen after looking.** "Somebody has a pattern like this" is a different event from "this one has it". When you notice something striking first and compute its probability afterwards, the number is far too small. It feels like proof and it is not.
+
+</Look>
+
+**The things you count are linked.** Managers who hold the same shares, or stalls that share one power cable, do not fail one at a time. Products such as $(1-p)^M$ then give the wrong answer. Lesson 2.2 makes "do not affect each other" precise.
+
+**The list never ends.** A bus can arrive at any moment between 8:00 and 8:20, and those moments cannot be counted. Probability becomes length or area instead. Lesson 2.3 starts there.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four different digits">
+
+A bank card gets a random code of four digits, from 0000 to 9999. What is the probability that all four digits are different?
+
+<Hint>
+
+Order counts here. How many choices are left for the second digit, once the first is fixed?
+
+</Hint>
+
+<Solution>
+
+There are $10^4 = 10{,}000$ codes, all equally likely. Codes with four different digits: $10 \times 9 \times 8 \times 7 = 5{,}040$. The probability is 50.4%.
+
+So almost half of all random codes repeat a digit. A code with a repeat does not look random to us, and it is.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two friends in one team">
+
+A football coach picks 11 of 16 players at random. What is the probability that two friends are both picked? First guess whether it is above or below $(11/16)^2 = 47.3\%$.
+
+<Hint>
+
+Fix the two friends in the team. In how many ways can the other 9 places be filled?
+
+</Hint>
+
+<Solution>
+
+All teams: $\binom{16}{11} = 4{,}368$. Teams with both friends: the other 9 come from 14 players, so $\binom{14}{9} = 2{,}002$.
+
+$$
+\frac{2{,}002}{4{,}368} = 45.8\%
+$$
+
+It is a little below 47.3%. Once one friend has a place, only 10 places are left for 15 players, and $\frac{11}{16}\times\frac{10}{15} = 45.8\%$ gives the same answer.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `shared_birthday(n, days)`. It gives the chance that at least two of `n` people share a birthday in a year of `days` days. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.birthday} />
+
+<Hint>
+
+Work out the chance of *no* match first. The person at place $i$, counted from 0, has `days - i` free days out of `days`. `np.arange(n)` gives 0, 1, 2 and so on, and `np.prod` multiplies a whole array.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.birthday.solution} />
+
+Try `shared_birthday(1000, days=1_000_000)`. It gives the 39.3% of the trade numbers.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Which bet do you take?">
+
+Bet A pays if at least one six appears in 4 rolls of a die. Bet B pays if at least one double six appears in 24 rolls of two dice. A friend says they are the same: a double six is six times as rare, and you get six times as many rolls. Are they the same?
+
+<Hint>
+
+"At least one" calls for the opposite event. What is the chance of no six in 4 rolls?
+
+</Hint>
+
+<Solution>
+
+$$
+\begin{aligned}
+\mathbb P(A) &= 1 - (5/6)^4 = 51.8\% \\
+\mathbb P(B) &= 1 - (35/36)^{24} = 49.1\%
+\end{aligned}
+$$
+
+At even odds, A makes money on average and B loses it. The friend's rule compares the *expected number* of successes, $4/6$ and $24/36$, and those are equal. But the chance of at least one is something else: a lucky run that has two or more successes uses them up in one bet.
+
+A strong answer adds how many rolls B needs: 25 rolls give 50.6%. And it names the check: for a rare event with chance $p$, you need about $0.693/p$ tries to reach one half. That is 24.95 for $p = 1/36$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Names in a hat">
+
+At a party $n$ people put their names in a hat, and each draws one. What is the probability that nobody draws their own name? For three events, the rule for "one or the other" becomes
+
+$$
+\begin{aligned}
+&\mathbb P(A\cup B\cup C) \\
+&\quad = \mathbb P(A) + \mathbb P(B) + \mathbb P(C) \\
+&\qquad - \mathbb P(A\cap B) - \mathbb P(A\cap C) \\
+&\qquad - \mathbb P(B\cap C) + \mathbb P(A\cap B\cap C),
+\end{aligned}
+$$
+
+and it goes on in the same way, with the sign changing each time. Use it, and find what happens as $n$ grows.
+
+<Hint>
+
+Let $A_i$ be the event that person $i$ draws their own name. The chance that $k$ named people all do is $(n-k)!/n!$. How many groups of $k$ people are there?
+
+</Hint>
+
+<Solution>
+
+There are $n!$ equally likely ways to hand out the names. If $k$ named people get their own, the others can be arranged in $(n-k)!$ ways. There are $\binom nk$ such groups, so all terms of size $k$ add up to
+
+$$
+\binom nk \frac{(n-k)!}{n!} = \frac{1}{k!}.
+$$
+
+Therefore
+
+$$
+\begin{aligned}
+\mathbb P(\text{nobody}) &= 1 - \mathbb P(A_1 \cup \cdots) \\
+&= \frac{1}{2!} - \frac{1}{3!} + \cdots \pm \frac{1}{n!}.
+\end{aligned}
+$$
+
+For $n = 3, 4, 5$ this is 33.3%, 37.5% and 36.7%. After that it hardly moves, and it settles on $e^{-1} = 36.8\%$, since this sum is the series for $e^{x}$ at $x = -1$ (lesson 0.3).
+
+So with 10 people or with 10,000, the chance is the same 37%. Lesson 2.4 asks how many people draw their own name *on average*, and gets the answer without any of this work.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Counting:** $\mathbb P(A) = |A|/|\Omega|$, but only when all outcomes are equally likely.
+- **At least one:** $1 - \mathbb P(\text{none})$.
+- **Choosing:** $\binom nk$ when the order does not count, $n!/(n-k)!$ when it does.
+- **Pairs:** matches grow with $n(n-1)/2$, which is why 23 people are enough.
+- **The habit:** "out of how many?" Somebody is common where this one is rare.
+
+Next, 2.2 asks what happens to a probability when you learn something, and finishes the story of the star manager. Lesson 2.5 turns the count of good years into the binomial distribution, and 19.3 corrects a backtest for the number of strategies that were tried.
+
+<FinishLesson id="2.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

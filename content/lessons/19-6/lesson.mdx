@@ -1,0 +1,520 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You rate 500 shares every month. Your ratings are right a little more often than a coin. How good can the whole portfolio be? And are 500 shares really 500 chances to be right?
+
+</Question>
+
+<Intuition title="Sofia at the flea market">
+
+Every Sunday Sofia buys old things at a flea market and sells them later. She rates each find before she buys it. Her eye is only a little better than a coin. On a single find that is worth nothing: she may lose on the best clock and win on the ugliest vase.
+
+But she buys forty finds a Sunday, fifty Sundays a year. The small skill is in each of them, and the luck is different each time. Over the year the luck fades and the skill stays.
+
+One Sunday she falls in love with lamps and buys forty. In spring nobody wants lamps. **Forty lamps are not forty bets.** They are one bet, bought forty times.
+
+<SceneBySlug slug="weak-forecast-many-shares" />
+
+A portfolio gain needs two things: a little skill in each bet, and many bets whose luck is not the same luck.
+
+</Intuition>
+
+<RealWorld title="Six finds and one antique">
+
+Sofia rates six finds from 1 to 6, and later writes down the profit in euros. The numbers are made up. How good was her eye?
+
+| Find | vase | lamp | clock | chair | radio | mirror |
+|---|---:|---:|---:|---:|---:|---:|
+| Rating | 1 | 2 | 3 | 4 | 5 | 6 |
+| Profit | −4 | +6 | −2 | +3 | +1 | +5 |
+| Its rank | 1 | 6 | 2 | 4 | 3 | 5 |
+
+The ordinary correlation of rating and profit is 0.48. The correlation of the two rows of *ranks* is 0.37.
+
+Now suppose that the lamp was an antique and brought 60 in place of 6. The ordinary correlation falls to −0.28. The ranks have not changed: the lamp was first before and is first now. So their correlation is still 0.37.
+
+Neither number is wrong. The first asks about money, the second about order. **For one find in six to decide everything is a property of the first.**
+
+</RealWorld>
+
+<Maths title="Skill, times the root of the chances">
+
+### One date, many shares
+
+At the end of a month each share $i$ gets a rating $z_i$, scaled so that over many months it has average 0 and spread 1. $r_i$ is its return in the month after that, counted in usual moves of the share. The **<Term id="information-coefficient">information coefficient</Term>**, IC, is the correlation of $z_i$ and $r_i$ across the shares, one number per date. Its true value is $\rho$.
+
+One date says little. For $N$ unlinked shares the IC of a month has a spread of about $1/\sqrt N$. With 100 shares that is 0.10, twice as much as a true IC of 0.05.
+
+### The law
+
+Hold each share in proportion to its rating. The gain of the month is
+
+$$
+g = \frac1N\sum_{i=1}^N z_i r_i .
+$$
+
+<Statement kind="Theorem" name="The fundamental law, for unlinked bets">
+
+Let rating and return of each share be jointly normal, each with average 0 and spread 1, with correlation $\rho$, and let different shares and different periods be independent. Then the average gain of a period, divided by its spread, is $\rho\sqrt{N}/\sqrt{1+\rho^2}$. With $T$ periods in a year, the ratio of a year is
+
+$$
+\frac{\rho\,\sqrt{N T}}{\sqrt{1+\rho^2}} \;\approx\; \rho\,\sqrt{N T}.
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One bet.** $z_i r_i$ has the average $\rho$ and the variance $1 + \rho^2$.
+
+<Why>
+
+Write $r = \rho z + \sqrt{1-\rho^2}\,e$. The average of $z r$ is $\rho$. The average of $z^2r^2$ is $3\rho^2 + (1-\rho^2) = 1 + 2\rho^2$, because $z^4$ has the average 3. Subtract $\rho^2$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**$N$ bets.** The average stays $\rho$. The variance of $g$ is $(1+\rho^2)/N$.
+
+<Why>
+
+Independent bets add their variances, and $g$ divides the sum by $N$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A year.** $T$ independent periods multiply the ratio by $\sqrt T$.
+
+<Why>
+
+The average grows like $T$ and the spread like $\sqrt T$, as in lesson 19.3.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+$NT$ is the **<Term id="breadth">breadth</Term>**: the number of independent bets in a year. If the gain is measured against a benchmark, the ratio is called the **<Term id="information-ratio">information ratio</Term>**. Here it is the same as the <Term id="sharpe-ratio">Sharpe ratio</Term>. So the law reads "IR = IC × √breadth".
+
+For an IC of 0.05 and twelve months:
+
+| Shares $N$ | 1 | 25 | 100 | 400 |
+|---|---:|---:|---:|---:|
+| Months with a gain | 52% | 60% | 69% | 84% |
+| Ratio of a year | 0.17 | 0.87 | 1.73 | 3.46 |
+| Years until the average is 2 standard errors from 0 | 133 | 5.3 | 1.3 | 0.3 |
+
+Breadth does more than raise the ratio. It lets you find out in a lifetime whether the ratings are any good.
+
+### When the bets are linked
+
+<Statement kind="Proposition" name="The correlation of two bets is a product">
+
+Let the ratings of two shares have correlation $q$. Let the parts of their returns that the ratings do not explain have correlation $c$ and be independent of the ratings. For small $\rho$ their two bets have a correlation of about $q\,c$. If this holds for all pairs, $N$ shares are worth
+
+$$
+N_{\text{eff}} = \frac{N}{1 + (N-1)\,q\,c}
+$$
+
+independent ones. For $q\,c > 0$ this stays below $1/(q\,c)$, however large $N$ is.
+
+</Statement>
+
+For $\rho$ near zero the two bets are $z_i e_i$ and $z_j e_j$. The average of their product is the average of $z_i z_j$ times that of $e_i e_j$, which is $q\,c$. The rest is the variance of an average from lesson 2.7.
+
+Take $q = 0.2$ and $c = 0.25$, which look harmless, and an IC of 0.03:
+
+| Shares $N$ | 10 | 50 | 200 | 500 |
+|---|---:|---:|---:|---:|
+| Worth | 6.9 | 14.5 | 18.3 | 19.3 |
+| Ratio of a year | 0.27 | 0.40 | 0.44 | 0.46 |
+| The law with $N$ | 0.33 | 0.73 | 1.47 | 2.32 |
+
+### Two correlations
+
+The **<Term id="rank-correlation">rank correlation</Term>** replaces both rows by their ranks. For jointly normal numbers it is $\frac{6}{\pi}\arcsin\frac{\rho}{2}$, which for small $\rho$ is about $0.95\,\rho$ (problem 5). For returns with wild single values the two can be far apart, even in sign. The law is about the ordinary one, because gains are money and not ranks.
+
+</Maths>
+
+<Animation title="Where more shares stop helping">
+
+Shares are added until there are 500. The grey line is the law. The orange line is what you get.
+
+<SceneBySlug slug="breadth-has-a-ceiling" />
+
+Only both links together do harm. Shares move together, and you cannot change that. **What you can change is $q$:** compare each share with its own group, so that the ratings do not all point the same way.
+
+</Animation>
+
+<QuantUse title="A research desk counts its bets">
+
+The CFA Institute's reading *Analysis of Active Portfolio Management* (2026) credits the law to Grinold (1989). It defines breadth as the number of *independent* decisions in a year, and it warns that this number is hard to pin down.
+
+A desk uses the law backwards. Somebody proposes a rating for 500 shares, monthly, with a hoped-for ratio of 2. That needs an IC of $2/\sqrt{6000} = 0.026$ if the bets are unlinked. If they are worth 19 shares, it needs 0.13. The question for the meeting is now concrete: do we believe 0.13?
+
+There is also a way to read the breadth from the data. With ratings and returns scaled to a spread of 1, the gain $g$ of single months has a spread of about $1/\sqrt{N_{\text{eff}}}$. If 300 shares give monthly gains with a spread of 0.13, they are worth $1/0.13^2 \approx 59$.
+
+The spread of the monthly ICs is a weaker sign. It grows when the links lie inside groups. A link among *all* shares does not show in it, because the IC compares each share with the average share.
+
+<InYourPapers>
+
+How many rows does your largest table have, and how many independent days stand behind them? What links two rows of the same day? And would each correlation that you report survive without its most extreme value?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What counts as another chance">
+
+<Compare title="Five hundred shares">
+
+<Without>
+
+"Our IC is 0.03, on 500 shares, every month. $0.03 \times \sqrt{6000} = 2.3$. This is an excellent strategy."
+
+</Without>
+
+<With>
+
+"Similar companies get similar ratings, correlation 0.2, and their returns are linked with 0.25. So 500 shares are worth 19, and the ratio is 0.46. If we rate each share against its own industry, the first link shrinks. We try that before we add shares."
+
+</With>
+
+</Compare>
+
+<Compare title="From months to weeks">
+
+<Without>
+
+"The rating has an IC of 0.04 for the next month, on 100 shares. If we trade every week in place of every month, we have 52 periods and not 12. The ratio rises from 1.4 to 2.9."
+
+</Without>
+
+<With>
+
+"The rating is the same all month. What it forecasts is spread over the weeks, and the luck of a week is only half as large as that of a month. So the IC of a week is $0.04/\sqrt{52/12} = 0.019$, and $0.019 \times \sqrt{5200}$ is again 1.4. Cutting the same forecast into pieces makes no new bets. It can only add costs."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: the law, its failure, and a repair">
+
+<ModelStep step="modelling">
+
+<Look at="breadth-has-a-ceiling" step={0} />
+
+We are modelling the ratio of a portfolio that holds many shares in proportion to a weak rating. The decision is where to put the work: better ratings, more shares, or less linked bets.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The bets are independent. Shares of one industry share their news.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every share has the same IC, in every month.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The IC is small, so $\sqrt{1+\rho^2}$ can be left out. At 0.05 this changes the ratio by 0.1%.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Trading costs nothing, and every holding may be as large or as short as the rating says.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\text{ratio of a year} \approx \rho\,\sqrt{T\,N_{\text{eff}}}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $\rho$ | IC, correlation of rating and next return | none | 0.03 to 0.05 |
+| $N$ | Shares rated at one date | count | up to 500 |
+| $T$ | Periods in a year | per year | 12 |
+| $q$ | Correlation of two ratings | none | 0.2 |
+| $c$ | Correlation of two unexplained returns | none | 0.25 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\text{IC}_t = \frac{\sum_i \htmlData{term=rating}{(z_{ti} - \bar z_t)}\,\htmlData{term=later}{(r_{ti} - \bar r_t)}}{\htmlData{term=size}{\sqrt{\sum_i (z_{ti} - \bar z_t)^2 \sum_i (r_{ti} - \bar r_t)^2}}}`,
+    String.raw`g_t = \htmlData{term=gain}{\frac1N \sum_i z_{ti}\, r_{ti}}`,
+  ]}
+  terms={[
+    { id: 'rating', label: 'Rating, against the average share' },
+    { id: 'later', label: 'Later return, against the average share' },
+    { id: 'size', label: 'Scale of both' },
+    { id: 'gain', label: 'Gain of the month' },
+  ]}
+  lines={[
+    { code: 'a = z - z.mean(1, keepdims=True)', term: 'rating' },
+    { code: 'b = r - r.mean(1, keepdims=True)', term: 'later' },
+    { code: 'aa = (a**2).sum(1)', term: 'size' },
+    { code: 'bb = (b**2).sum(1)', term: 'size' },
+    { code: 'ic = (a * b).sum(1)', term: 'later' },
+    { code: 'ic = ic / np.sqrt(aa * bb)', term: 'size' },
+    { code: 'gain = (z * r).mean(1)', term: 'gain' },
+  ]}
+/>
+
+<PythonCell cell={cells.ics} />
+
+Rows are dates and columns are shares, so every sum runs along axis 1. The last line is worth a second look: with a true IC of 0.05 and 100 shares, one month in three shows an IC below zero. A bad month is no news about the rating.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.law} before={[cells.ics]} />
+
+- **The first three rows agree with the law** within their errors. From 1 to 100 shares the ratio grows tenfold.
+- **At an IC of 0.30 the simple law is too high,** 5.20 against 5.01. The factor $1/\sqrt{1+\rho^2}$ repairs it. An IC of 0.30 stands here only to make the factor visible.
+- **The ranks agree with the arcsine formula.** They are a little below the ordinary correlation, at every size.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.linked} before={[cells.ics, cells.law]} />
+
+**One link alone changes almost nothing.** With linked returns only, or linked ratings only, 500 shares are worth about 500. With both, the ratio is 0.46 where the law promises 2.32, five times less.
+
+The curve with both links is flat after the first 50 shares. From there on more shares are work without a reward. A lower $q$ is worth more than all of them.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> data: 300 shares in 10 groups. Half of each rating is a view on the whole group, and in this recipe that half forecasts nothing. The shares of a group also share their news. The cell measures the raw ratings, and then the same ratings compared with the average of the group.
+
+<PythonCell cell={cells.fit} before={[cells.ics, cells.law]} />
+
+- **The raw ratings claim 2.42.** That is the measured IC times the root of $12 \times 300$ bets. The portfolio had 0.72, and the truth of the recipe is about 0.95. The claim is wrong because 300 shares in linked groups are worth only 56.
+- **Within the groups the claim holds:** 3.47 claimed, 3.60 measured, 3.57 true. The useless half of the rating is gone, and so is the shared news.
+- **Look at the errors of the IC.** They fall from 0.024 to 0.010. The law for unlinked shares would give $1.96/\sqrt{300 \times 120} = 0.010$. So the raw error already told us that the bets were linked. This works because the links lie inside groups.
+
+The repair works here because the recipe put no skill into the view on the group. If your skill lies there, you would throw it away.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the direction:** the ratio grows with the IC and with the root of the number of *independent* bets.
+
+**Do not trust a ratio that was computed** as IC times the root of the number of shares. Compute it from the gains.
+
+**What I would do differently because of this:** I look at the spread of the monthly gains before I count shares. With ratings and returns scaled to a spread of 1, $1/\text{spread}^2$ is about the number of shares that I really have.
+
+<SaveModel id="19.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.6 Cross-sectional signals, IC and breadth" file="19-6-breadth" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When one share decides">
+
+A company is bought overnight, and its share jumps by fifteen usual moves. What does your IC say about the rating now?
+
+<SceneBySlug slug="one-wild-share" />
+
+**Report both numbers.** If the ordinary IC and the rank IC tell different stories, look for the share that makes the difference. The ranks say whether the rating orders the shares. The ordinary IC is nearer to the money, and the money did depend on that one share.
+
+**The law forgets the costs.** A fast rating has many bets a year and pays for each of them. Lesson 19.9 puts a price on that, and lesson 19.10 turns ratings into holdings.
+
+**The IC moves.** If it is 0.05 in some years and −0.02 in others, all bets of a year share this luck. More shares do not make this part smaller, and neither do more months of the same year.
+
+**The IC you found is the best of many.** If you tried fifty ratings and kept one, lesson 19.3 says how much of its IC is the search.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Fifty shares a week">
+
+A rating covers 50 unlinked shares and has an IC of 0.04 for the next week. What is the ratio of a year? Another rating has the same IC of 0.04, but for the next month. What is its ratio?
+
+<Hint>
+
+Count the bets of a year first.
+
+</Hint>
+
+<Solution>
+
+Weekly: $50 \times 52 = 2{,}600$ bets, and $0.04 \times \sqrt{2600} = 2.04$.
+
+Monthly: 600 bets, and $0.04 \times \sqrt{600} = 0.98$.
+
+The same IC is worth twice as much on a week as on a month. This is no conflict with the example of months and weeks above. There one forecast was cut into pieces, and its IC fell. Here each week has a new forecast.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. More shares or fewer links?">
+
+You rate 300 shares. Two ratings have a correlation of 0.3, two unexplained returns 0.2. How many independent shares are they worth? Compare two plans: rate 600 shares, or halve the correlation of the ratings.
+
+<Hint>
+
+The correlation of two bets is $0.3 \times 0.2$.
+
+</Hint>
+
+<Solution>
+
+$q\,c = 0.06$, so $300/(1 + 299 \times 0.06) = 15.8$.
+
+- 600 shares: $600/(1 + 599 \times 0.06) = 16.2$. Twice the work for nothing. The ceiling is $1/0.06 = 16.7$.
+- Half the link: $300/(1 + 299 \times 0.03) = 30.1$. The worth almost doubles, and the ratio grows by the factor $\sqrt{30.1/15.8} = 1.38$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `mean_rank_ic(rating, returns)`: the average rank correlation of each month's rating with the *next* month's return, and its standard error. The hidden check looks for the wrong month, the wrong axis and the wrong correlation.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+Pair `rating[:-1]` with `returns[1:]`. `x.argsort(axis=1).argsort(axis=1)` gives ranks from 0. The error of an average of $n$ months is their spread divided by $\sqrt n$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+This standard error treats the months as independent. That is fair for a monthly rating and the return of one month. If you measure the return of the next three months every month, neighbouring values share two months, and the error is too small.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two managers">
+
+Manager A decides once a month whether to hold the whole market, with an IC of 0.10. Manager B rates 300 shares a month with an IC of 0.02. Whom do you prefer?
+
+<Hint>
+
+Use the law for both. Then ask how linked the bets of B may be before the answer changes.
+
+</Hint>
+
+<Solution>
+
+A strong answer starts with the law and does not stop there.
+
+A: $0.10 \times \sqrt{12} = 0.35$. B: $0.02 \times \sqrt{3600} = 1.20$. On paper B wins, with a fifth of the skill per bet.
+
+**How safe is this?** B falls to the level of A when the 300 shares are worth 25, because $0.02 \times \sqrt{12 \times 25} = 0.35$. That happens at
+
+$$
+\frac{300}{1 + 299\,x} = 25 \quad\Rightarrow\quad x = 0.037 .
+$$
+
+A correlation of 0.037 between two bets is enough. Ratings linked with 0.2 and returns linked with 0.18 do it.
+
+So I ask B for the spread of the monthly gains, with ratings and returns scaled to a spread of 1. For 300 unlinked shares it should be near 0.058. If it is near 0.20, B has 25 bets a month and not 300. I also ask both for the costs. And I ask how long it takes to tell skill from luck: at a ratio of 0.35, two standard errors need 33 years. The record alone will hardly tell us in time whether A is good.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Where the arcsine comes from">
+
+$X$ and $Y$ are jointly normal with correlation $\rho$. In a very large sample, the rank of $X$ divided by the number of values is the share of values below $X$. Show that the correlation of the two ranks is $\frac6\pi\arcsin\frac\rho2$.
+
+<Hint>
+
+The share of values below $X_1$ is the chance that a new value $X_2$ is smaller. Use one new value for $X$ and *another* one for $Y$. Two centred normal numbers with correlation $s$ are both positive with probability $\frac14 + \frac{1}{2\pi}\arcsin s$.
+
+</Hint>
+
+<Solution>
+
+Let $F$ and $G$ be the shares below $X_1$ and $Y_1$. Both are uniform between 0 and 1, with average $\frac12$ and variance $\frac1{12}$. So their correlation is
+
+$$
+12\,\Bigl(\mathbb E[F G] - \tfrac14\Bigr).
+$$
+
+Take independent draws $X_2$ and $Y_3$. Given the first pair, $F$ is the chance of $X_2 < X_1$ and $G$ the chance of $Y_3 < Y_1$, and these two events are independent. So $\mathbb E[FG]$ is the probability that $X_1 - X_2 > 0$ and $Y_1 - Y_3 > 0$.
+
+These two differences are normal with variance 2 each. Their covariance is $\rho$, because only the first pair is shared. So their correlation is $\rho/2$, and
+
+$$
+12\Bigl(\tfrac14 + \tfrac1{2\pi}\arcsin\tfrac\rho2 - \tfrac14\Bigr) = \frac6\pi\arcsin\frac\rho2 .
+$$
+
+At $\rho = 1$ this gives 1, as it must. For small $\rho$ it is $\frac{3}{\pi}\rho \approx 0.955\,\rho$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The IC** is the correlation of a rating with the *next* return, across shares, one number per date. Single months are mostly noise.
+- **IR ≈ IC × √breadth,** for small ICs and independent bets held in proportion to the rating. Without skill, breadth gives nothing.
+- **The correlation of two bets is a product:** link of the ratings times link of the unexplained returns. $N$ shares are worth less than $1/(qc)$.
+- **Lower the link of the ratings** before you add shares, for example by comparing each share with its group.
+- **The spread of the monthly gains,** with ratings and returns scaled to a spread of 1, shows how many shares you really have.
+- **Rank correlation asks about order,** ordinary correlation about size. One wild share can part them.
+
+This lesson builds on 3.6 (many shares at once) and 19.3 (what a ratio proves). Next, lesson 19.7 goes to the place where the shares are bought and sold, and lesson 19.10 makes a portfolio out of ratings.
+
+<FinishLesson id="19.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

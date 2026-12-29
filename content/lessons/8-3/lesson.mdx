@@ -1,0 +1,557 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Two prices that usually move together have drifted apart. You bet that the gap closes. You know how wide it is. What do you need to know besides?
+
+</Question>
+
+<Intuition title="A ball between two springs">
+
+<SceneBySlug slug="mean-reversion" />
+
+Pull the ball away and let go. The springs pull it back, hard when it is far away and softly when it is near. This is the rule of the coffee cup in lesson 0.8: the speed is a fixed share of the gap. The cup lost 5% of its gap to the room each minute.
+
+The cup had no luck. Now add some: draughts, sunlight, a warm hand. Far from the room temperature you hardly notice it, because the pull is strong. Near the room temperature the pull is almost gone, and the luck is all that you see. So the ball never comes to rest. The pull takes away what the luck brings, and at some width the two are in balance.
+
+This is called <Term id="mean-reversion">mean reversion</Term>. A gap between two prices may behave like this, and so may an interest rate or a volatility.
+
+</Intuition>
+
+<RealWorld title="A cold cabin">
+
+A cabin should be at 20°. A window was open all night, and now it is 12° inside. The heating closes the gap at a speed of one half per hour: with 8 degrees missing, it heats at 4 degrees an hour. With 2 degrees missing, at 1 degree an hour. The luck, from doors, sun and cooking, has a size of 1 degree per root of an hour. (Made-up numbers.)
+
+| Hours | Gap left on average | Temperature on average | Standard deviation |
+|---:|---:|---:|---:|
+| 0 | 8.0 | 12.0 | 0 |
+| 1 | $8e^{-0.5} = 4.9$ | 15.1 | 0.80 |
+| 1.4 | 4.0 | 16.0 | 0.87 |
+| 2 | $8e^{-1} = 2.9$ | 17.1 | 0.93 |
+| 4 | $8e^{-2} = 1.1$ | 18.9 | 0.99 |
+| 8 | $8e^{-4} = 0.1$ | 19.9 | 1.00 |
+
+Half of the gap is gone after 1.4 hours, whatever the gap was. The last column does something new. It grows quickly at first, as for a Brownian motion, and then it stops at 1.00. For a Brownian motion with the same luck it would be $\sqrt 8 = 2.8$ after eight hours.
+
+</RealWorld>
+
+<Maths title="Pull, luck, and the balance between them">
+
+<Statement kind="Definition" name="Ornstein-Uhlenbeck process">
+
+Let $\kappa > 0$, $\sigma > 0$ and $\theta$ be constants. The solution of
+
+$$
+dX_t = \kappa\,(\theta - X_t)\,dt + \sigma\,dB_t
+$$
+
+is called an <Term id="ornstein-uhlenbeck">Ornstein-Uhlenbeck process</Term>.
+
+</Statement>
+
+$\theta$ is the usual level. $\kappa$ (kappa) is the <Term id="speed-of-return">speed of return</Term>, a number per year. $\sigma$ is the size of the luck, in units of $X$ per root of a year, and here it does *not* grow with $X$. Both functions satisfy the conditions of lesson 8.1, so there is exactly one strong solution.
+
+<Statement kind="Theorem" name="Solution, mean and variance">
+
+For a fixed start $x_0$,
+
+$$
+\begin{aligned}
+X_t ={}& \theta + (x_0 - \theta)\,e^{-\kappa t} \\
+&+ \sigma\int_0^t e^{-\kappa(t-s)}\,dB_s .
+\end{aligned}
+$$
+
+$X_t$ is normal, with
+
+$$
+\begin{aligned}
+\mathbb E[X_t] &= \theta + (x_0 - \theta)\,e^{-\kappa t}, \\
+\operatorname{Var}(X_t) &= \frac{\sigma^2}{2\kappa}\bigl(1 - e^{-2\kappa t}\bigr).
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Undo the pull.** Let $Y_t = X_t - \theta$ be the gap and look at $e^{\kappa t}Y_t$.
+
+$$
+\begin{aligned}
+d(e^{\kappa t}Y) &= \kappa e^{\kappa t}Y\,dt + e^{\kappa t}\,dY \\
+&= \sigma e^{\kappa t}\,dB
+\end{aligned}
+$$
+
+<Why>
+
+The product rule of lesson 7.5. There is no extra term, because $e^{\kappa t}$ is smooth. With $dY = -\kappa Y\,dt + \sigma\,dB$, the two terms with $dt$ cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up and divide by $e^{\kappa t}$.**
+
+$$
+Y_t = e^{-\kappa t}Y_0 + \sigma\int_0^t e^{-\kappa(t-s)}\,dB_s
+$$
+
+<Why>
+
+$Y$ appears only on the left now, so this is the solution. Each past shock $dB_s$ is still there, but it has faded by the time that has passed since.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Mean and variance.**
+
+$$
+\begin{aligned}
+\operatorname{Var}(X_t) &= \sigma^2\!\int_0^t e^{-2\kappa(t-s)}\,ds \\
+&= \frac{\sigma^2}{2\kappa}\bigl(1 - e^{-2\kappa t}\bigr)
+\end{aligned}
+$$
+
+<Why>
+
+The integral has mean 0, and its variance comes from the Itô isometry (lesson 7.3). It is normal because the weights $e^{-\kappa(t-s)}$ are fixed in advance and not random.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**The <Term id="half-life">half-life</Term>.** The average gap shrinks by the factor $e^{-\kappa t}$. It is halved when $\kappa t = \ln 2$, so after
+
+$$
+\frac{\ln 2}{\kappa} = \frac{0.693}{\kappa}.
+$$
+
+For the cabin that is $0.693/0.5 = 1.4$ hours. Lesson 3.9 counts the same time in steps, as $\ln 2/(-\ln\varphi)$. The next section shows that the two agree.
+
+### The state that no longer changes
+
+Let $t$ grow. The start is forgotten, and the variance stops at $\sigma^2/(2\kappa)$.
+
+<Statement kind="Theorem" name="Stationary distribution">
+
+For $\kappa > 0$ and any start, the distribution of $X_t$ approaches the normal distribution with mean $\theta$ and variance
+
+$$
+\frac{\sigma^2}{2\kappa}.
+$$
+
+If $X_0$ itself is drawn from this distribution, independently of $B$, then every $X_t$ has it, and
+
+$$
+\operatorname{Cov}(X_s, X_t) = \frac{\sigma^2}{2\kappa}\,e^{-\kappa|t-s|}.
+$$
+
+</Statement>
+
+Lesson 4.3 had a <Term id="stationary-distribution">stationary distribution</Term> for a chain with separate states. Here it is one for a path on the whole line: a path that starts with these probabilities keeps them at all times, and every other start comes closer and closer to them. The balance is easy to see in the variance $v$ of the cloud. The luck adds $\sigma^2$ a year, and the pull takes away $2\kappa v$. The two are equal when $v = \sigma^2/(2\kappa)$.
+
+**Two numbers, two questions.** The width $\sigma/\sqrt{2\kappa}$ says how far the path usually wanders. The half-life $\ln 2/\kappa$ says how long it takes to come back. A wide gap can be quick and a narrow one slow.
+
+### Read once a day, it is an AR(1)
+
+Start the theorem at time $t$ in place of 0, and look one step of length $\Delta$ ahead:
+
+$$
+\begin{aligned}
+X_{t+\Delta} - \theta &= \varphi\,(X_t - \theta) + s\,Z, \\
+\varphi &= e^{-\kappa\Delta}, \\
+s^2 &= \frac{\sigma^2}{2\kappa}\,(1 - \varphi^2).
+\end{aligned}
+$$
+
+$Z$ is standard normal and independent of the past. This is the <Term id="ar-model">AR(1)</Term> model of lesson 3.9, and nothing was rounded. So the process can be simulated exactly with steps of any length, and a regression of each day on the day before gives an estimate of $\varphi$ and with it one of $\kappa = -\ln\varphi/\Delta$. The half-life of $\ln 2/(-\ln\varphi)$ steps from lesson 3.9 is $\ln 2/\kappa$ years.
+
+</Maths>
+
+<Animation title="Same width, other clock">
+
+Now two price gaps. Both have a long-run standard deviation of 0.5, and both stand at 1.0 today. On a chart of the last year they would look equally tempting.
+
+<SceneBySlug slug="same-width-other-speed" />
+
+The half-life speaks about the *average* gap. A trader is paid when the gap really closes, and that takes longer. From two standard deviations, half of the gaps have touched zero after 1.65 half-lives, which is 36 days for the fast one. (Problem 5 finds this number.)
+
+</Animation>
+
+<QuantUse title="Is it worth holding?">
+
+**A gap between two shares.** Suppose keeping such a position costs 0.0024 a day for each unit, for borrowed shares and money. A trader plans to hold for 44 days. The fast gap has $\kappa = 8$, the slow one $\kappa = 1$.
+
+| | Fast | Slow |
+|---|---:|---:|
+| Half-life in trading days | 22 | 175 |
+| Average gain, $1 - e^{-\kappa t}$ | 0.75 | 0.16 |
+| Costs of 44 days | 0.11 | 0.11 |
+| Average gain after costs | 0.65 | 0.05 |
+| Chance of a loss | 9% | 42% |
+
+**An interest rate.** Short rates are often modelled in the same way, with a pull towards a usual rate. The model is then called Vasicek, and module 16 builds on it. One property is worth knowing now: the distribution is normal, so the rate may become negative. Problem 3 asks how often.
+
+All probabilities here are real-world ones, P. For prices, lesson 10.2 changes them, and the level $\theta$ can change with them.
+
+<InYourPapers>
+
+Suppose you measure the shape of the smile once a day, and the number is pulled back to a usual level. How many of its half-lives does your record hold before the reform, and how many after it? If two neighbouring days are linked, what does that do to the error of an average? And if you see a slow return after a change, how would you tell it from a level that has moved for good?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="How fast is it really?">
+
+The table above took $\kappa$ as known. In practice it is measured, and this is where most of the trouble starts.
+
+<SceneBySlug slug="speed-from-one-year" />
+
+Take a record of $T$ years. It holds many half-lives, its steps are much shorter than a half-life, and its level stays the same and is estimated from the record too. Then the estimate from the regression has roughly
+
+$$
+\operatorname{SE}(\hat\kappa) \approx \sqrt{\frac{2\kappa}{T}}, \qquad \text{bias} \approx +\frac4T .
+$$
+
+Both follow from lesson 3.9. There the slope $\hat\varphi$ from $n$ steps has a standard error of about $\sqrt{(1-\varphi^2)/n}$ and is too small by about $(1+3\varphi)/n$ on average. Here $\varphi = e^{-\kappa\Delta}$ and $n = T/\Delta$. For short steps $\varphi$ is close to 1, and $1 - \varphi^2$ is close to $2\kappa\Delta$. An error in $\varphi$ becomes an error in $-\ln\varphi/\Delta$ that is $1/\Delta$ times as large, with the other sign:
+
+$$
+\begin{aligned}
+\operatorname{SE}(\hat\kappa) &\approx \frac1\Delta\sqrt{\frac{2\kappa\Delta}{T/\Delta}} = \sqrt{\frac{2\kappa}{T}}, \\
+\text{bias} &\approx \frac1\Delta \times \frac{4}{T/\Delta} = \frac4T .
+\end{aligned}
+$$
+
+The step $\Delta$ cancels, so neither contains the number of observations. For $\kappa = 8$ and one year, the standard error is about 4 and the estimate is too high by about 4 on average. (Simulated, the average estimate is 12.5 for one year and 8.8 for five.) Daily or hourly prices make no difference to that. If the level is known and need not be estimated, the bias is about half as large, $2/T$.
+
+<Compare title="Two gaps at two standard deviations">
+
+<Without>
+
+"Both gaps are 1.0 wide, and both have a long-run spread of 0.5. They are equally good. Take both, half the money each."
+
+</Without>
+
+<With>
+
+"The fast one is expected to earn 0.65 after costs in 44 days, the slow one 0.05 with a 42% chance of a loss. Put the money into the fast one and leave the slow one alone."
+
+</With>
+
+</Compare>
+
+<Compare title="A half-life of 22 days from one year of data">
+
+<Without>
+
+"The regression says 22 days. We hold for two half-lives and expect to win three quarters of the gap. Start tomorrow."
+
+</Without>
+
+<With>
+
+"A gap that is never pulled back shows 22 days or less in one of five such records. The fit is no proof of a pull. First get more years of data, or a reason outside the data why these two prices must come together."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which gap to trade?">
+
+<ModelStep step="modelling">
+
+<Look at="same-width-other-speed" step={1} />
+
+We are modelling two price gaps over 44 trading days. The decision is which of them to trade, given that holding costs money every day.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Near the level, the pull is proportional to the gap. A wider gap tempts more traders to bet on its closing.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The luck has the same size at all times. For most gaps it comes in waves.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The level never moves. A merger, a new product or a new rule can shift it for good.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+dX = -\kappa X\,dt + \sigma\,dB, \qquad X_0 = 1
+$$
+
+| Symbol | Meaning | Unit | Fast | Slow |
+|---|---|---|---:|---:|
+| $X$ | Gap between the two prices | money | 1.0 today | 1.0 today |
+| $\kappa$ | Speed of return | per year | 8 | 1 |
+| $\sigma$ | Size of the luck | money per $\sqrt{\text{year}}$ | 2 | 0.707 |
+| $\sigma/\sqrt{2\kappa}$ | Long-run standard deviation | money | 0.5 | 0.5 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=keep}{\varphi = e^{-\kappa\Delta}}`,
+    String.raw`\htmlData{term=shock}{s = \sigma\sqrt{\frac{1-\varphi^2}{2\kappa}}}`,
+    String.raw`X_{t+\Delta} = \htmlData{term=keep}{\varphi X_t} + \htmlData{term=shock}{s\,Z}`,
+  ]}
+  terms={[
+    { id: 'keep', label: 'Share of the gap that stays' },
+    { id: 'shock', label: 'Luck of one step' },
+  ]}
+  lines={[
+    { code: 'keep = np.exp(-kappa * dt)', term: 'keep' },
+    { code: 'shock = sigma * np.sqrt(', term: 'shock' },
+    { code: '    (1 - keep**2) / (2 * kappa))', term: 'shock' },
+    { code: 'X = keep * X + shock * Z' },
+  ]}
+/>
+
+The shock is a little smaller than $\sigma\sqrt\Delta$, because part of the luck is already pulled back before the step ends.
+
+<PythonCell cell={cells.trade} />
+
+Equal width, equal costs, and very different trades.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.trade]} />
+
+Mean and spread agree with the formulas on all four days. The last two lines take steps of a quarter of a year. The exact step still gives the right spread. The rough step of lesson 8.1 multiplies the gap by $1 - \kappa\Delta = -1$, so the gap changes its sign in every step and never fades. The spread is nine times too large and still growing.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.trade]} />
+
+**The size of the gap at the start and the half-life decide the average gain.** The luck $\sigma$ does not touch it at all: the line is flat, and only the chance of a loss moves. The days held have a best value in the middle. Holding on after the gap has mostly closed costs money and wins nothing.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the speed is measured from data. The gap is <strong>synthetic</strong>: it has a true speed of 8, and after two years its level moves from 0 to 1.5.
+
+<PythonCell cell={cells.fit} before={[cells.trade]} />
+
+- **The first two years** give a speed of 10.1, give or take 6.4. The truth, 8, is inside, and so is a lot else. As expected in a short record, the estimate is on the high side.
+- **Against nothing:** among gaps without any pull, only 1.2% look as fast in two years. So here a pull is likely. A half-life of 78 days would have been no evidence at all.
+- **All three years** give 3.2, a half-life of 54 days. The speed did not change. The *level* moved, and the model has only one level. It books the long absence as a slow return. The blue line in the left chart is the average of the whole record, about 0.7. Any single level has to lie in between like this. It is wrong for the first two years and wrong for the third.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the comparison.** Of two gaps with the same width, the quicker one is the better trade, because time costs money.
+
+**Do not trust a measured half-life from a short record.** It is uncertain, and too short on average.
+
+**What I would do differently because of this:** next to every half-life, print how often a gap without any pull would show the same. And plan in advance at which width the bet is given up, because a moved level looks like a bargain.
+
+<SaveModel id="8.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="8.3 The Ornstein-Uhlenbeck process" file="8-3-ornstein-uhlenbeck" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the spring is not there">
+
+<Look at="mean-reversion" step={3}>
+
+**No pull.** With $\kappa = 0$ there is no usual level, and the spread grows without end. The formulas for the half-life and the long-run width have no meaning then. Lesson 3.10 tests for this case.
+
+</Look>
+
+**The spring breaks when you need it.** The model says that a wider gap is a better bet, without end. But a gap may be wide because something has happened, and then the old level is gone.
+
+**Negative values.** A normal distribution reaches below zero. For a gap that is fine. For a variance it is not. Lesson 8.4 lets the luck shrink near zero.
+
+**Half-life is not a deadline.** It describes the average. A single path may cross its level the next day or stay away for ten half-lives.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="8.3" />
+
+<Problem level="Easy" title="1. The coffee cup with luck">
+
+Coffee at 90° stands in a room of 20°. The speed of return is 0.05 per minute, and the luck is 0.5 degrees per root of a minute. What are the mean and the standard deviation after 10 minutes? How large is the standard deviation in the long run?
+
+<Hint>
+
+$e^{-0.5} = 0.607$ and $e^{-1} = 0.368$. The long-run variance is $\sigma^2/(2\kappa)$.
+
+</Hint>
+
+<Solution>
+
+Mean: $20 + 70\,e^{-0.5} = 62.46°$, as in lesson 0.8 without luck.
+
+Long-run variance: $0.25/0.1 = 2.5$, a standard deviation of 1.58°. After 10 minutes the variance is $2.5 \times (1 - e^{-1}) = 1.58$, a standard deviation of 1.26°.
+
+So the luck changes nothing in the average, and after 10 minutes most of its final spread is there already.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Two people, one gap">
+
+One person has daily data, the other weekly data. Their regressions give different numbers. Write `to_yearly(phi, s, dt)`, which turns the result of a regression into the numbers of the model. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.yearly} />
+
+<Hint>
+
+First $\kappa$ from $\varphi = e^{-\kappa\Delta}$. The long-run standard deviation of an AR(1) is $s/\sqrt{1-\varphi^2}$. It must equal $\sigma/\sqrt{2\kappa}$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yearly.solution} />
+
+Both people have measured the same gap: speed 8, luck 2, width 0.5, half-life 22 trading days. The share $\varphi$ and the shock $s$ belong to the step. $\kappa$ and $\sigma$ belong to the gap.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="3. A rate below zero">
+
+A short interest rate follows the model with $\kappa = 0.5$, $\theta = 2\%$ and a luck of $\sigma = 1\%$ per root of a year, in the real world. Today it is 0.5%. How likely is a negative rate in one year? And in the very long run?
+
+<Hint>
+
+Mean and variance after one year, then a standard normal. $e^{-0.5} = 0.607$, $e^{-1} = 0.368$.
+
+</Hint>
+
+<Solution>
+
+Mean after one year: $2 - 1.5 \times 0.607 = 1.09\%$. Variance: $\frac{1}{2 \times 0.5}(1 - 0.368) = 0.632$, a standard deviation of 0.80%.
+
+$\Phi(-1.09/0.80) = 8.5\%$. In the long run the mean is 2% and the standard deviation 1%, so $\Phi(-2) = 2.3\%$.
+
+Whether that is a fault depends on the question. If rates below zero are possible in your market, it is not.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. Half-life 35 days">
+
+"We regressed the daily gap between two shares over the last year. The half-life is 35 trading days, and today the gap is two standard deviations wide. Should we trade?" What do you ask?
+
+<Hint>
+
+What would the same regression say about a gap that never closes? And what does "two standard deviations" mean if there is no usual level?
+
+</Hint>
+
+<Solution>
+
+The first question is whether there is any pull. In one year of data, a pure random walk typically shows a half-life of about 40 days. So 35 days is what one would expect to see without a pull.
+
+The second number falls with the first. The long-run width comes from the same fit. A random walk near the end of its record is often far from its average, and looks "two standard deviations" away from a level that does not exist.
+
+Then ask for a reason outside the data: can one share be turned into the other, do they own the same assets? How long is the full history, and did the level move before? What are the costs of holding for two or three half-lives, and at what width do we give up?
+
+A strong answer adds that the pair was probably *chosen* because its gap looked good. The best of a hundred random pairs looks far better than one random pair.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. When has it really closed?">
+
+A gap follows $dX = -\kappa X\,dt + \sigma\,dB$ and starts at $m$ long-run standard deviations above zero. Show that the chance of having touched zero by time $t$ is
+
+$$
+2\,\Phi\Bigl(-\frac{m}{\sqrt{e^{2\kappa t} - 1}}\Bigr).
+$$
+
+After how many half-lives have half of the gaps with $m = 2$ touched zero?
+
+<Hint>
+
+$e^{\kappa t}X_t$ has no pull. It reaches zero at the same moments as $X_t$. Its luck has a changing size, but it is fixed in advance, so it is a Brownian motion on another clock. Then use the reflection principle (lesson 6.6).
+
+</Hint>
+
+<Solution>
+
+From the derivation, $e^{\kappa t}X_t = X_0 + \sigma\int_0^t e^{\kappa s}\,dB_s$. The integral has independent normal moves, and its variance up to $t$ is
+
+$$
+v(t) = \sigma^2\int_0^t e^{2\kappa s}\,ds = \frac{\sigma^2}{2\kappa}\bigl(e^{2\kappa t} - 1\bigr).
+$$
+
+So it behaves like a Brownian motion that is read at the time $v(t)$. $X$ touches zero when this Brownian motion has fallen by $X_0$. By the reflection principle that has the chance $2\,\Phi(-X_0/\sqrt{v(t)})$ by time $t$. With $X_0 = m\,\sigma/\sqrt{2\kappa}$ the $\sigma$ and $\kappa$ in front cancel, and the formula is there.
+
+Half have touched when $m/\sqrt{e^{2\kappa t}-1} = 0.6745$. For $m = 2$: $e^{2\kappa t} = 1 + (2/0.6745)^2 = 9.79$, so $\kappa t = 1.141$. In half-lives that is $1.141/0.693 = 1.65$, or 36 days for the fast gap.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="8.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The model:** $dX = \kappa(\theta - X)\,dt + \sigma\,dB$. The pull is a share of the gap, and the luck has constant size.
+- **Two numbers:** the half-life $\ln 2/\kappa$ says how long, the width $\sigma/\sqrt{2\kappa}$ says how far.
+- **Stationary:** in the long run the cloud stands still, normal around $\theta$. Single paths keep moving.
+- **Exact AR(1):** read every $\Delta$ years, $\varphi = e^{-\kappa\Delta}$.
+- **A measured speed is a weak number.** The error depends on the years, not on the number of prices, and a short record makes a gap look quicker than it is on average, even one that never closes.
+
+This lesson builds on 8.1 (what an SDE says), 7.5 (the product rule) and 3.9 (AR(1)). Next, 8.4 changes the luck so that the path cannot go below zero. Lesson 8.5 finds stationary distributions from an equation, module 16 uses the process for interest rates, and 19.5 builds a strategy on gaps.
+
+<FinishLesson id="8.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

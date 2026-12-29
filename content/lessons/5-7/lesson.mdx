@@ -1,0 +1,666 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A candle stands in the wind. At any exact moment you name in advance, the chance that it goes out then is zero. And yet it goes out. What does it mean to know, at every moment, what has happened so far?
+
+</Question>
+
+<Intuition title="One moment announces itself, the other does not">
+
+<SceneBySlug slug="kettle-and-candle" />
+
+You sit at a camping stove. You wait for the water to boil, and beside you a candle burns in the wind.
+
+Both moments are <Term id="stopping-time">stopping times</Term> (lesson 4.7): when they come, you notice. But they come in different ways. Before the water is at 100 degrees it is at 99, and before that at 98. You can hold your cup ready. Before the gust there is nothing. A second earlier the chance was the same as an hour earlier.
+
+As long as time came in steps, "just before" was the last step. Lesson 4.5 could say "known one step before it is used" and mean something exact. Now time flows. Between any moment and the next one you think of there are infinitely many others, and there is no last step before the gust.
+
+So three small words need care: **just before, at, and just after.** This lesson gives them a meaning. It is the last one before Brownian motion, and it holds the few definitions that modules 6 and 7 use on every page.
+
+</Intuition>
+
+<RealWorld title="A bet on the candle">
+
+Two friends make a game of it. Gusts come once in ten minutes on average, and after each one the candle is lit again at once. Whoever holds the "cover" pays 0.1 a minute and gets 1 for every gust. With a rate of 0.1 gusts a minute that is a fair price.
+
+On one evening of 20 minutes, the gusts come at minutes 4, 6.5 and 15. Three people hold the cover in three ways.
+
+| Rule | Minutes covered | Paid | Received | Gain |
+|---|---:|---:|---:|---:|
+| All the time | 20 | 2.00 | 3 | +1.00 |
+| For five minutes after each gust | 12.5 | 1.25 | 1 | −0.25 |
+| Only at the instants of the gusts | 0 | 0 | 3 | +3.00 |
+
+The second person is covered from 4 to 11.5 and from 15 to 20. The gust at 6.5 falls into the first stretch. The gusts at 4 and at 15 do not count, because they are what *started* the cover.
+
+Over many evenings the first two rules gain 0 on average. The third gains 2 on every 20 minutes, and nobody would sell it. Yet it uses no look into the future. At each moment that person knows whether there is a gust *now*, and holds the cover if there is.
+
+Every insurer knows this rule by another name. You cannot insure the house while it burns.
+
+</RealWorld>
+
+<Maths title="Information that grows without steps">
+
+Two words come from lesson 4.5. A <Term id="filtration">filtration</Term> is a growing family of lists: $\mathcal F_t$ holds the questions that can be answered at time $t$, and $\mathcal F_s \subseteq \mathcal F_t$ for $s \le t$. A process $X$ is <Term id="adapted">adapted</Term> if each $X_t$ is known at time $t$. Now there is a list for every moment $t \ge 0$.
+
+<Statement kind="Definition" name="Stopping time in continuous time">
+
+A random time $T$ with values in $[0, \infty]$ is a stopping time if, for every $t \ge 0$, it is known at time $t$ whether $T$ has come:
+
+$$
+\{T \le t\} \in \mathcal F_t.
+$$
+
+</Statement>
+
+You know it when it has happened. In steps you could also ask "does it come *now*?" at every step. When time flows this is not enough: for the candle, the answer is no at every moment you name, with probability 1.
+
+There are uncountably many moments, and probabilities do not add up over uncountably many events (lesson 5.2). That causes two problems.
+
+### First problem: every frame is known, and the film is not
+
+Somebody draws a number $U$ between 0 and 1, all values equally likely, and hides it. Let $X_t = 1$ if $t = U$, and $X_t = 0$ at all other times.
+
+Take any single time, say $t = 0.3$. The chance that $U$ is exactly 0.3 is 0, so $X_{0.3} = 0$ with probability 1. If you count events of probability 0 as known, you know $X_t$ at every single time, without any information. So $X$ is adapted to information that says nothing. But the path as a whole gives the secret away: it is 1 at the time $U$.
+
+"With probability 1 at each time" and "with probability 1 at all times" are different statements. So we ask for a little more than adapted.
+
+<Statement kind="Definition" name="Progressively measurable">
+
+$X$ is <Term id="progressively-measurable">progressively measurable</Term> if, for every $t$, the function that takes a time $s \le t$ and an outcome $\omega$ to the value $X_s(\omega)$ is measurable with respect to $\mathcal B_{[0,t]} \otimes \mathcal F_t$.
+
+</Statement>
+
+$\mathcal B_{[0,t]}$ are the Borel sets of times up to $t$, and the sign $\otimes$ joins the two lists of questions: about the time and about the outcome. In words: **not only each frame up to $t$ is known at time $t$, but the film.** Two things follow that adapted alone does not give. The area $\int_0^t X_s\,ds$ so far is known at time $t$, if it exists. And the value $X_T$ at a stopping time $T$ is known at time $T$.
+
+You will hardly ever have to check the definition.
+
+<Statement kind="Theorem" name="When adapted is enough">
+
+An adapted process whose paths are all right-continuous, or all left-continuous, is progressively measurable.
+
+</Statement>
+
+A path is <Term id="right-continuous-path">right-continuous</Term> if its value at each moment is the limit of its values just after it. It may jump, and at the jump it already has the new value. A count of events is drawn in this way.
+
+<Derivation>
+
+<Step>
+
+**Copy the film with a staircase.** Fix $t$ and cut $[0,t]$ into $2^n$ equal pieces. For right-continuous paths, let $X^n_s$ be the value of $X$ at the *end* of the piece that contains $s$.
+
+<Why>
+
+There are finitely many pieces, and on each of them $X^n$ is one value $X_{t_i}$ with $t_i \le t$. That value is known at time $t$, because $X$ is adapted. So the staircase is a film that is known at time $t$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Refine it.** At every $s$ and for every outcome, $X^n_s \to X_s$. Limits of measurable functions are measurable.
+
+<Why>
+
+The ends of the pieces close in on $s$ from the right, and the path is right-continuous. For left-continuous paths, take the start of each piece.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The film of the hidden number has a lonely point, so it is neither right- nor left-continuous.
+
+### Second problem: the instant after now
+
+Think of a car that drives to a fork and reaches it at time 1. At time 1 you do not know whether it will turn left. At time 1.000001 you do. Write $\mathcal F_{t+}$ for what is known an instant after $t$:
+
+$$
+\mathcal F_{t+} = \bigcap_{s > t} \mathcal F_s.
+$$
+
+These are the questions that can be answered at *every* time after $t$, however close. For the car, "does it turn left?" is in $\mathcal F_{1+}$ and not in $\mathcal F_1$.
+
+<Statement kind="Definition" name="The usual conditions">
+
+A filtration satisfies the <Term id="usual-conditions">usual conditions</Term> if
+
+1. **it is complete:** $\mathcal F_0$ contains every event of probability 0, and every part of such an event,
+2. **it is <Term id="right-continuous-filtration">right-continuous</Term>:** $\mathcal F_{t+} = \mathcal F_t$ for every $t$.
+
+</Statement>
+
+| Condition | In plain words | Without it |
+|---|---|---|
+| Complete | What surely does not happen needs no news | Change a process on an event of probability 0, or take a limit that holds almost surely, and it may no longer be adapted |
+| Right-continuous | What you will know an instant from now, you know now | "The first time the price is *above* 100" need not be a stopping time. At that moment the price is still 100 |
+
+The second row in symbols: with a right-continuous filtration, $T$ is a stopping time as soon as $\{T < t\} \in \mathcal F_t$ for every $t$. The reason is that $T \le t$ means $T < t + \frac1n$ for every $n$. So the question is answered at every time after $t$, and then also at $t$.
+
+Take an adapted process with continuous paths, and ask when it first gets somewhere.
+
+- **At or above 100,** a closed set. The path has been there by time $t$ exactly if its highest value up to $t$ is at least 100. This is known at time $t$, so the first time is a stopping time without any further condition.
+- **Above 100,** an open set. The path has been there *before* $t$ exactly if it was there at some fraction $s < t$. This gives $\{T < t\} \in \mathcal F_t$, and in general no more. Here the right-continuous filtration is needed.
+
+### Brownian information has both
+
+A <Term id="brownian-motion">Brownian motion</Term> $B$ starts at 0, has continuous paths, and its moves over separate stretches of time are independent and normal, with mean 0 and a variance equal to the length of the stretch. Lesson 6.2 studies it. All of modules 6 and 7 stand on the next theorem, mostly without saying so.
+
+<Statement kind="Theorem" name="A Brownian filtration after completion">
+
+Let $\mathcal F_t$ contain all questions about the path of $B$ up to time $t$, and all events of probability 0 with their parts. Then
+
+1. this filtration satisfies the usual conditions,
+2. the move $B_t - B_s$ is still independent of $\mathcal F_s$ for all $s \le t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The instant after $t$ knows nothing about the later moves.** Let $A$ be in $\mathcal F_{t+}$. Then $A$ is independent of all moves after $t$.
+
+<Why>
+
+For every $\varepsilon > 0$, $A$ is known at time $t + \varepsilon$, so it is independent of the moves after $t + \varepsilon$. The paths are continuous, so the moves after $t$ are limits of these as $\varepsilon \to 0$. Independence survives such limits.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $A$ and its best guess at time $t$ have the same averages.** Let $C$ be known at time $t$, and let $D$ be a question about the moves after $t$. Then
+
+$$
+\begin{aligned}
+\mathbb P(A \cap C \cap D) &= \mathbb P(A \cap C)\,\mathbb P(D) \\
+&= \mathbb E\bigl[\,\mathbb E[\mathbf 1_A \mid \mathcal F_t]\,\mathbf 1_C \mathbf 1_D\bigr].
+\end{aligned}
+$$
+
+<Why>
+
+$A \cap C$ is in $\mathcal F_{t+}$, so the first step gives the first line. In the second line, $\mathbf 1_D$ is independent of the rest and comes out as $\mathbb P(D)$. By the definition of the conditional expectation (lesson 5.5), what is left is $\mathbb P(A \cap C)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So they are equal:** $\mathbf 1_A = \mathbb E[\mathbf 1_A \mid \mathcal F_t]$ almost surely.
+
+<Why>
+
+Every question about the path is built from questions of the form "$C$ and $D$". Two quantities with the same averages over all of these are equal almost surely. (That it is enough to check these is a standard theorem, which we take on trust.) The right side is known at time $t$, so $A$ differs from an event known at time $t$ only by a null set. Null sets are in $\mathcal F_t$, and so $A$ is, too.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The second claim is quick: an event of probability 0 changes no probability, so adding it cannot create a dependence.
+
+At $t = 0$ the theorem says something strange. Before the start you know only $B_0 = 0$. So every question that is decided in the first instant has the probability 0 or 1. This is a <Term id="zero-one-law">zero-one law</Term>, and problem 5 shows what it does.
+
+### Fair games
+
+Lesson 4.6 compared one step with the next. Now there is no next step, so the rule must hold for every pair of times.
+
+<Statement kind="Definition" name="Martingale in continuous time">
+
+$M$ is a <Term id="martingale">martingale</Term> if it is adapted, $\mathbb E\lvert M_t\rvert$ is finite for every $t$, and
+
+$$
+\mathbb E[M_t \mid \mathcal F_s] = M_s \quad\text{for all } s \le t.
+$$
+
+</Statement>
+
+The oldest example is on the campsite. Let $N_t$ count the gusts up to time $t$, a <Term id="poisson-process">Poisson process</Term> with rate $\lambda$. In lesson 4.4 the difference $N_t - \lambda t$ had an average change of zero, whatever had happened before. So it is a martingale for the filtration of the gusts. Its <Term id="compensator">compensator</Term> $\lambda t$ is the fair price of the cover.
+
+Under the usual conditions, every martingale has a <Term id="version">version</Term> whose paths are right-continuous and have a limit from the left at every moment. A version agrees with the original with probability 1 at each fixed time. We use this theorem without proof, and from now on we always take that version.
+
+<Statement kind="Theorem" name="Optional stopping in continuous time">
+
+Let $M$ be a right-continuous martingale and $T$ a stopping time. Then $M_{T \wedge t}$ is a martingale, and for every fixed $t$
+
+$$
+\mathbb E[M_{T \wedge t}] = \mathbb E[M_0].
+$$
+
+If $T$ is certain to come, then also $\mathbb E[M_T] = \mathbb E[M_0]$, provided that $T \le c$ for some fixed number $c$, or that $\lvert M_{T \wedge t}\rvert \le c$ for all $t$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Round the moment up.** Fix $t$, and let $T_n$ be $T$ rounded up to the next multiple of $t/2^n$. On this grid $T_n$ is a stopping time in the sense of lesson 4.7, so $\mathbb E[M_{T_n \wedge t}] = \mathbb E[M_0]$.
+
+<Why>
+
+At a time $u$ of the grid, $T_n \le u$ says the same as $T \le u$, and that is known at $u$. On the grid $M$ is a martingale in steps.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Refine the grid.** $T_n$ falls to $T$, so $M_{T_n \wedge t} \to M_{T \wedge t}$.
+
+<Why>
+
+Rounding up means that we come from the right. This is where right-continuous paths are needed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The averages go along.** So $\mathbb E[M_{T \wedge t}] = \mathbb E[M_0]$.
+
+<Why>
+
+If $\lvert M\rvert$ has a limit up to time $t$, this is dominated convergence (lesson 5.4). In general, all $M_{T_n \wedge t}$ are best guesses of one quantity $M_t$. Such a family is uniformly integrable, which is enough. We take that on trust.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The last sentence of the theorem follows as in lesson 4.7. Condition (c) of that lesson counted steps, and here there are none to count. Lesson 7.3 puts a limit on the size of the position in its place.
+
+</Maths>
+
+<Animation title="A fair game, beaten without looking ahead">
+
+Here is the bet on the candle again, with 300 people. Only the rule for holding the cover changes.
+
+<SceneBySlug slug="covered-in-time" />
+
+The third rule is adapted. But a stake that is chosen *at* the jump already knows the jump. In a game that can jump, a stake must be fixed **just before**. The word is <Term id="predictable">predictable</Term>. In lesson 4.5 it meant "known one step before". Without steps, the standard example is an adapted process with left-continuous paths: its value now is the limit of its values just before.
+
+Every predictable process is progressively measurable, and every progressively measurable one is adapted. Neither statement can be turned round. The third rule is progressively measurable and not predictable. The film of the hidden number is adapted and not progressively measurable.
+
+This is why stretches of cover are written $(a, b]$, open at the start. A decision made at time $a$ earns what comes *after* $a$. Lesson 7.2 writes its trading strategies in the same way.
+
+If the path has no jumps, "at" and "just before" show the same price, and the difference disappears. For Brownian motion, progressively measurable is enough.
+
+</Animation>
+
+<QuantUse title="Protection on a loan">
+
+**Someone who sells protection** promises to pay 60 when a loan of 100 fails. The loan fails at a random time $T$ with a constant rate of $\lambda = 0.03$ a year. That is the candle: no sign, no memory. The buyer pays a yearly price until the failure, or until the contract ends after five years. We leave out interest. All averages are under the probabilities used for pricing.
+
+The compensator gives the fair price at once: $0.03 \times 60 = 1.80$ a year. Then
+
+$$
+M_t = 60\,\bigl(\mathbf 1_{\{T \le t\}} - 0.03\,(T \wedge t)\bigr)
+$$
+
+is a martingale that starts at 0. Check it over the five years. The loan fails with a chance of $1 - e^{-0.15} = 13.9\%$, so the average payment is 8.36. The price is paid for 4.64 years on average, and $1.80 \times 4.64$ is 8.36 as well. Lesson 17.1 continues from here.
+
+**Someone who trades** meets the other side of it. A share moves without jumps down to a level: you can sell on the way. A share jumps past the level: there was no way. Both events look the same in a table of daily prices.
+
+<SceneBySlug slug="one-instant-later" />
+
+The last animation is about information and not about prices. The car's turn is news that appears between "now" and "an instant later". In a Brownian world no such news exists. In a world with announcements at fixed hours, it does: at 10:00 sharp you know nothing, and right after it you know the number.
+
+<InYourPapers>
+
+Was the reform a kettle or a candle for the market? From which day on could option prices contain it, and what does that mean for the days you call "before"? For the second paper: a price can come to a strike far below in two ways, by moving there or by jumping there. How does the chance of each shrink as the time left goes to 0? And which one would you see coming?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Who can act just before?">
+
+<Compare title="A stop at 90">
+
+<Without>
+
+"We buy 1,000 shares at 100 and place an order to sell as soon as the price is at 90 or below. The most we can lose is 10 a share, 10,000 in total. That is our limit. Buy."
+
+</Without>
+
+<With>
+
+"The order works if the price walks through 90. If it jumps from 95 to 70, we sell at 70 and lose 30,000. Nobody can sell just before, because nothing announces it. If a jump like that must fit into our limit, we may hold 333 shares, or we buy puts with a strike of 90."
+
+</With>
+
+</Compare>
+
+<Compare title="Protection for everybody who asks">
+
+<Without>
+
+"About three loans in a hundred fail each year, and we pay 60. So 1.80 a year is fair. Sell to everybody, with cover from the first minute."
+
+</Without>
+
+<With>
+
+"It is fair for our information. Some buyers have more. Suppose one sees a failure coming three months ahead on average. That buyer costs us 59.5. Let the cover start three months after the purchase, and it is 21.6. If the warnings are one month long, it is 2.8. No waiting period, no contract."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: protection that starts in time">
+
+<ModelStep step="modelling">
+
+<Look at="covered-in-time" step={2} />
+
+We are modelling protection on loans that fail without a sign. Two decisions depend on it: what to charge, and from when the cover may hold after somebody has bought it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price is paid all the time until the failure, and interest is left out. Over a few years this changes the numbers a little and the argument not at all.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every loan fails at the same constant rate. Real rates differ between borrowers and change with the times.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Buyers know no more than the seller. Then $N_t - \lambda t$ would be a fair game for everybody. In fact those who know more buy more.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+G &= L\,\mathbf 1_{\{a < T \le b\}} - c \int_a^b \mathbf 1_{\{T > s\}}\,ds \\
+c &= \lambda L \quad\Rightarrow\quad \mathbb E[G \mid \mathcal F_a] = 0
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $T$ | Time at which the loan fails | years | random |
+| $\lambda$ | Failures per year | per year | 0.03 |
+| $L$ | Payment for a loan of 100 | money | 60 |
+| $c$ | Price of the cover | money per year | 1.80 |
+| $(a, b]$ | Stretch with cover, decided at $a$ | years | 0 to 5 |
+| $G$ | Buyer's gain | money | the answer |
+
+The integral is the time during which the price is paid. The average is 0 for every stretch that is fixed at its start.
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`G = \htmlData{term=pay}{L}\,\htmlData{term=hit}{\mathbf 1_{\{a < T \le b\}}} - \htmlData{term=price}{c}\,\htmlData{term=time}{\int_a^b \mathbf 1_{\{T > s\}}\,ds}`,
+  ]}
+  terms={[
+    { id: 'hit', label: 'It fails while covered' },
+    { id: 'pay', label: 'Payment' },
+    { id: 'time', label: 'Time during which the price is paid' },
+    { id: 'price', label: 'Price per year' },
+  ]}
+  lines={[
+    { code: 'paid = (T > start) & (T <= end)', term: 'hit' },
+    { code: 'payment = pays * paid', term: 'pay' },
+    { code: 'held = np.minimum(T, end) - start', term: 'time' },
+    { code: 'charge = price * held.clip(0)', term: 'price' },
+    { code: 'gain = payment - charge', term: 'price' },
+  ]}
+/>
+
+<PythonCell cell={cells.cover} />
+
+Three rules that are fixed in advance gain nothing, within their errors. The fourth gains 8.31 on every loan of 100. In the code it is one line without a price in it, and that is the mistake.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A martingale promises more than an average of 0. The average must be 0 *given everything known at an earlier time*. At year 2 one knows whether the loan is alive. So we check both groups.
+
+<PythonCell cell={cells.check} before={[cells.cover]} />
+
+Loans that are alive at year 2 have an average gain of 0 from there on. Loans that have failed have no gain at all any more. The size of the risk is right as well: the average square is $60^2 \times 13.9\% = 501.5$.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now let some buyers see the failure coming, a random time ahead. They buy at that moment.
+
+<PythonCell cell={cells.sensitivity} before={[cells.cover]} />
+
+**What matters most is the waiting period compared with the warning.** With no wait, an informed buyer costs nearly the full 60, however short the warning is. A wait three times as long as the average warning cuts this to about a twentieth. The price per year hardly matters: an informed buyer pays it for a few weeks or months.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> book of 3,000 contracts. In 5% of them the buyer had seen trouble coming. The seller does not know this. Can the seller find out?
+
+<PythonCell cell={cells.fit} before={[cells.cover]} />
+
+- In the first half year, loans fail at a rate of 0.128 ± 0.018, and later at 0.031 ± 0.003. The rate that was used for the price is 0.03.
+- The chart shows the count minus its compensator. For a fair game it would wander inside the band. It climbs steeply at first and is then nearly level. **From the second year on the seller has a fair game. Right after the purchase, not.**
+- What the model cannot tell us: *why* the early rate is high. Informed buyers would do it. So would loans that were weak from the first day, with nobody knowing.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust** the price of rate times payment for buyers who decide in advance and know what you know.
+
+**Do not trust** it in the first months of a contract, and never for cover that can start at once.
+
+**What I would do differently because of this:** before I call a strategy or a price fair, I write down whose information is meant, and whether each decision is made before the move that it earns.
+
+<SaveModel id="5.7" />
+
+</ModelStep>
+
+<DownloadNotebook title="5.7 Continuous-time filtrations, adapted processes and martingales" file="5-7-continuous-time" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the clock is not that fine">
+
+<Look at="kettle-and-candle" step={1}>
+
+**Your data have steps, and the event does not.** In a file with one price a minute, a fall that took 40 seconds and a jump look the same. Whether a moment was announced depends on how often you look.
+
+</Look>
+
+**One time stamp for two things.** A file shows a headline and a price for the same second. Which came first? If your rule reads the headline and trades at that price, it may be the person who holds the cover at the instant of the gust. Use the next price after the signal.
+
+**Somebody else's information.** A martingale is a martingale for a filtration. Add knowledge to it, and it may stop being fair. Take knowledge away, and it stays fair as long as it is still adapted.
+
+**News at fixed times.** With announcements at known hours, the natural information is not right-continuous there. In models one lets the news arrive *at* the hour, so that the price jumps at that time, and the usual conditions hold again. Then the trade before the news must be made before the hour.
+
+**Conditions that sound harmless.** Completion adds only events of probability 0. But it must be done with the right probabilities. Two models that disagree about what is impossible do not have the same null sets (lesson 5.6).
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="5.7" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Kettle or candle?">
+
+All four are stopping times. Which of them announce themselves, so that you can act just before?
+
+(a) A river, whose level changes without jumps, reaches the top of a wall. (b) The next call at a fire station, if calls are a Poisson process. (c) The market closes at a fixed hour. (d) A share is at or below 90 for the first time. It starts at 100, moves without jumps most of the time, and jumps now and then.
+
+<Hint>
+
+Is there a sequence of earlier moments, each of which you recognise, that comes as close as you like?
+
+</Hint>
+
+<Solution>
+
+(a) Yes. It is 1 cm below the top before that, and 1 mm below the top even later.
+
+(b) No. The chance of a call within the next minute is the same at every moment.
+
+(c) Yes. A minute before, a second before, and so on.
+
+(d) It depends on the path. If it walks to 90, yes. If it jumps past 90, no. Such a time is of neither pure kind.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The candle cannot be announced">
+
+(a) $N$ is a Poisson process with rate $\lambda$ and $M_t = N_t - \lambda t$. Show that $M_t^2 - \lambda t$ is a martingale. (b) Let $T$ be the first event, and suppose somebody has a stopping time $S < T$ that serves as a warning. After $S$, the wait for the event is again exponential with rate $\lambda$, whatever has happened before. Why can no sequence of warnings $S_1 < S_2 < \cdots < T$ come as close to $T$ as you like?
+
+<Hint>
+
+(a) Write $M_t = M_s + \Delta$, where $\Delta = N_t - N_s - \lambda(t-s)$ is independent of $\mathcal F_s$. (b) How likely is it that the event is still more than $h$ away after $S_n$?
+
+</Hint>
+
+<Solution>
+
+(a) $\Delta$ has mean 0 and variance $\lambda(t-s)$, since the variance of a Poisson count is its mean. So
+
+$$
+\begin{aligned}
+\mathbb E[M_t^2 \mid \mathcal F_s] &= M_s^2 + 2M_s\,\mathbb E[\Delta] + \mathbb E[\Delta^2] \\
+&= M_s^2 + \lambda\,(t - s).
+\end{aligned}
+$$
+
+Subtract $\lambda t$ on both sides. $M_t^2$ has a finite average, because a Poisson count has a finite variance.
+
+(b) For every $n$, $\mathbb P(T - S_n > h) = e^{-\lambda h}$. This does not get smaller as $n$ grows. If $S_n \to T$ with probability 1, it would have to go to 0. So there is no such sequence.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `covered_gain(T, start, end, price, pays)`, the buyer's gain when the cover holds on the stretch $(\text{start}, \text{end}]$. Mind the two edges.
+
+<PythonCell cell={cells.later} />
+
+<Hint>
+
+There are two parts. The payment is made if `(T > start) & (T <= end)`. The price is paid from `start` until the failure or the end, whichever comes first, and never for a negative time.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.later.solution} />
+
+With a continuous $T$ the edges have probability 0, and `>` or `>=` gives the same average. The edge matters as soon as the start itself is chosen by looking at $T$.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Equal at every time, and never the same">
+
+Can two processes $X$ and $Y$ satisfy $\mathbb P(X_t = Y_t) = 1$ for every $t$, while $\mathbb P(X \text{ and } Y \text{ have the same path}) = 0$? If all paths of both are right-continuous, can it still happen?
+
+<Hint>
+
+For the first part, use a hidden random time. For the second part, compare them at all fractions first.
+
+</Hint>
+
+<Solution>
+
+Yes. Let $U$ be uniform on $[0,1]$, $X_t = 0$ for all $t$, and $Y_t = 1$ if $t = U$ and 0 otherwise. At a fixed $t$ they differ only if $U = t$, which has probability 0. But every path of $Y$ has a 1 in it, and no path of $X$ has.
+
+With right-continuous paths it cannot happen. There are countably many fractions, so with probability 1 the two agree at all fractions at once. Every time $t$ is the limit of fractions from the right, and there both paths have the same limit. So they agree at every $t$.
+
+A strong answer names the reason: countably many events of probability 0 have probability 0 together, and uncountably many need not. This is why one insists on right-continuous paths.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. What happens in the first instant">
+
+$B$ is a Brownian motion, and $T = \inf\{t > 0 : B_t > 0\}$ is the first time it goes above 0.
+
+(a) Why is the event $T = 0$ in $\mathcal F_{0+}$? (b) Show that $\mathbb P(T = 0) \ge \frac12$. (c) Conclude that $T = 0$ with probability 1, and that in every stretch $[0,\varepsilon]$ the path is above 0 and below 0 again and again. (d) The car from the fork starts its turn at time 0. Why does the argument not apply to it?
+
+<Hint>
+
+For (b), $B_t > 0$ implies $T \le t$. How likely is $B_t > 0$?
+
+</Hint>
+
+<Solution>
+
+(a) $T = 0$ means that in every stretch after 0, however short, the path is above 0 somewhere. Take any $s > 0$. By time $s$ you can answer this, since it is enough to look at the stretches shorter than $s$. So the question is in every $\mathcal F_s$ with $s > 0$.
+
+(b) $B_t$ is normal with mean 0, so $\mathbb P(T \le t) \ge \mathbb P(B_t > 0) = \frac12$ for every $t > 0$. As $t$ falls to 0, these events shrink to $T = 0$, and by the rule for shrinking events (lesson 5.2) its probability is at least $\frac12$.
+
+(c) After completion $\mathcal F_{0+} = \mathcal F_0$, and there every event has probability 0 or 1. So $\mathbb P(T = 0) = 1$. The path $-B$ is a Brownian motion too, so $B$ also goes below 0 at once. Both hold in every $[0,\varepsilon]$. Between a time above 0 and a later one below 0, a continuous path crosses 0. As both signs occur in every shorter stretch as well, the crossings never stop as you go back to 0.
+
+(d) "It turns left" is decided in the first instant, too, and has the probability $\frac12$. The zero-one law fails, because the car's later path is not independent of its first instant. That was the first step of the proof.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="5.7" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Adapted:** every frame on time. **Progressively measurable:** the film so far. With right- or left-continuous paths, adapted is enough.
+- **Usual conditions:** what has probability 0 is known, and the instant after now brings nothing new. A Brownian filtration has both once the null sets are added.
+- **Martingale:** given all that is known at $s$, the average of $M_t$ is $M_s$, for all $s \le t$. Always say whose information.
+- **Kettle and candle:** a continuous path announces the moment when it reaches a level. A jump does not.
+- **Just before:** with jumps, a stake must be fixed before the move that it earns.
+- **Stopping:** up to a fixed time, a stopped martingale is fair. Without a fixed end you need a limit, as in lesson 4.7.
+
+This lesson builds on 5.5 (best guesses) and 4.6 (martingales). Next, 6.1 and 6.2 build Brownian motion, and 6.5 finds three martingales in it. Lesson 7.2 defines the integral for progressively measurable positions, 8.8 brings the jumps back, and 17.1 turns the candle into a model of default.
+
+<FinishLesson id="5.7" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

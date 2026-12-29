@@ -1,0 +1,643 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You think that an index will move more in the next month than others expect. You have no idea in which direction. Which options do you buy, so that you are paid for the movement and for nothing else?
+
+</Question>
+
+<Intuition title="One lamp is not enough for a road">
+
+<SceneBySlug slug="a-row-of-lamps" />
+
+A single street lamp lights one stretch of a road. Whoever walks on steps out of the light. That was the trouble in lesson 12.6. A hedged option pays for the movement of the share with the weight $S^2\Gamma$, and this weight is large near the strike and gone far away from it.
+
+Put lamps along the whole road, and it does not matter where you walk. Here the road is the price axis, and the lamps are options at many strikes.
+
+There is one catch. The lamps are not alike. An option with a high strike lights a wider stretch, and lights it brighter. If you want even light, you need **fewer** of them. The right number falls with the square of the strike.
+
+Then the weight is the same at every price and on every day, and what you are paid for is movement. The price of this row of lamps is a price for movement too. Computed again every few seconds from the prices of listed options, it is known as a volatility index.
+
+</Intuition>
+
+<RealWorld title="A frost bill made of straight pieces">
+
+A vineyard loses money on a cold spring night. One degree of frost costs 100, two degrees cost 400, three cost 900: the square of the degrees, times 100. Nobody sells insurance with such a curve. But one insurer sells covers of the kind "100 for every degree **beyond** degree $K$". These are the prices for one night (made up, in units of 100, without interest or profit):
+
+| Cover beyond degree $K$ | 0 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|---:|
+| Price | 1.29 | 0.69 | 0.34 | 0.14 | 0.04 |
+
+**How many of each?** The bill rises by 1, then by 3, by 5, by 7. So the grower needs one cover from degree 0, and from each further degree two more, because the slope grows by two each time. For three degrees of frost they pay $3 + 2 \times 2 + 2 \times 1 = 9$. That is the bill.
+
+**What does it cost?** $1.29 + 2 \times (0.69 + 0.34 + 0.14 + 0.04) = 3.71$. So if the frost comes in whole degrees, the price list contains the average of the *squared* frost, 3.71, although nobody wrote it there.
+
+Two things can go wrong.
+
+- **Gaps.** At 2.5 degrees the covers pay $2.5 + 2 \times 1.5 + 2 \times 0.5 = 6.5$, and the bill is 6.25. Straight pieces lie above a curve that bends upwards.
+- **A short list.** Without the covers beyond degree 3 and degree 4 the price is 3.35, and a night with five degrees brings 19 and not 25.
+
+The rest of this lesson is the same trade. The curve is a logarithm, the covers are puts and calls, and both mistakes come back.
+
+</RealWorld>
+
+<Maths title="From the squares to a row of options">
+
+### The contract
+
+<Statement kind="Definition" name="Variance swap">
+
+A <Term id="variance-swap">variance swap</Term> with the amount $N$ pays at time $T$
+
+$$
+\begin{gathered}
+N\,\bigl(\text{RV} - K_{\text{var}}\bigr) , \\
+\text{RV} = \frac{A}{n}\sum_{i=1}^{n}\Bigl(\log\frac{S_i}{S_{i-1}}\Bigr)^2 .
+\end{gathered}
+$$
+
+$S_0, \dots, S_n$ are the prices on fixed days, and $A$ is the number of such days in a year. The <Term id="variance-strike">variance strike</Term> $K_{\text{var}}$ is chosen so that nobody pays anything on the first day.
+
+</Statement>
+
+$N$ is money for 1.00 of yearly variance. RV is the <Term id="realised-variance">realised variance</Term> of lesson 14.1. If the days are close together and nothing jumps, RV is close to $\frac1T\int_0^T\sigma_t^2\,dt$ (lesson 6.4). From here on we work with this integral.
+
+### The claim
+
+Let $F_t$ be the forward price at time $t$ for delivery at $T$, and $D$ today's discount factor. Dividends and interest are already inside $F_t$, so we do not have to speak of them again.
+
+<Statement kind="Theorem" name="Variance from a strip of options">
+
+Assume that
+
+1. the forward price is positive and **does not jump**: under $\mathbb Q$, $dF_t = \sigma_tF_t\,dB_t$, where $\sigma_t$ may be random, $\mathbb E^{\mathbb Q}\int_0^T\sigma_t^2\,dt$ is finite, and $F_t$ is a <Term id="martingale">martingale</Term>,
+2. European puts and calls with expiry $T$ have prices at **every** strike $K > 0$, each $D$ times the average of its payoff under $\mathbb Q$,
+3. interest rates are known in advance, so that forwards and futures cost the same.
+
+Then
+
+$$
+\begin{aligned}
+&\mathbb E^{\mathbb Q}\Bigl[\frac1T\int_0^T\sigma_t^2\,dt\Bigr] \\
+&\quad = \frac{2}{T D}\Bigl(\int_0^{F_0}\frac{P(K)}{K^2}\,dK \\
+&\qquad\qquad + \int_{F_0}^\infty\frac{C(K)}{K^2}\,dK\Bigr) .
+\end{aligned}
+$$
+
+</Statement>
+
+The right side holds nothing but prices of today. No volatility was put in, and no model for $\sigma_t$ is needed.
+
+<Derivation>
+
+<Step>
+
+**The squares are a gain less a logarithm.** On every path
+
+$$
+\int_0^T\sigma_t^2\,dt = 2\int_0^T\frac{dF_t}{F_t} - 2\log\frac{F_T}{F_0} .
+$$
+
+<Why>
+
+Itô's lemma for $\log F$ (lesson 7.4): $d\log F_t = \frac{dF_t}{F_t} - \frac12\sigma_t^2\,dt$. Add up from 0 to $T$ and solve for the squares. This is where a continuous path is needed.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The first part is a trade in futures.** Hold futures worth 2 units of money at each moment. This costs nothing to start, and its average result is 0.
+
+<Why>
+
+The result is $2\int\sigma_t\,dB_t$. Because $\mathbb E^{\mathbb Q}\int\sigma_t^2dt$ is finite, this is a martingale that starts at 0 (lesson 7.3). To have the gains at $T$ without interest on them, hold the number of futures times the discount factor from $t$ to $T$. That factor is known because rates are.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The second part is a payoff at expiry.** It is called a <Term id="log-contract">log contract</Term>. Nobody sells it, but every smooth curve can be cut into straight pieces: for $x > 0$
+
+$$
+\begin{aligned}
+f(x) = {}& f(F_0) + f'(F_0)\,(x - F_0) \\
+&+ \int_0^{F_0} f''(K)\,(K - x)^+\,dK \\
+&+ \int_{F_0}^\infty f''(K)\,(x - K)^+\,dK .
+\end{aligned}
+$$
+
+<Why>
+
+$y^+$ means $\max(y, 0)$. For $x > F_0$ only the last integral counts, and integrating by parts gives $f(x) - f(F_0) - f'(F_0)(x - F_0)$. For $x < F_0$ it is the same with the first one. The bend $f''(K)$ is the number of options at strike $K$, like the two covers per degree in the vineyard.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Use it for $f(x) = -\log(x/F_0)$,** with $f'(F_0) = -1/F_0$ and $f''(K) = 1/K^2$:
+
+$$
+\begin{aligned}
+-\log\frac{F_T}{F_0} = {}& -\frac{F_T - F_0}{F_0} \\
+&+ \int_0^{F_0}\frac{(K - F_T)^+}{K^2}\,dK \\
+&+ \int_{F_0}^\infty\frac{(F_T - K)^+}{K^2}\,dK .
+\end{aligned}
+$$
+
+<Why>
+
+The bend of the logarithm gives the $1/K^2$. This is the "fewer lamps at high strikes" of the picture.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the average under $\mathbb Q$.** The futures bring 0, the term $F_T - F_0$ brings 0, and the average of an option payoff is its price divided by $D$. Multiply by $2/T$.
+
+<Why>
+
+Conditions 1 and 2. Average and integral may change places because the payoffs are never negative.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The proof gives more than a price. It is a hedge that works path by path. Buy $\frac{2}{TK^2}\,dK$ options at each strike once and keep them: this is the <Term id="option-strip">strip</Term>. Then hold $\frac2T\,(1/F_t - 1/F_0)$ futures at each moment, with the discount factor of step 2. The strip costs $D\,K_{\text{var}}$ today, which is $K_{\text{var}}$ at $T$. After this cost the owner's result at $T$ is
+
+$$
+\frac1T\int_0^T\bigl(\sigma_t^2 - K_{\text{var}}\bigr)\,dt .
+$$
+
+Compare this with the formula of lesson 12.6. **The weight has gone.** Every squared move counts the same, wherever the price is and however much time is left.
+
+### What a jump does
+
+Suppose that on one day the forward goes from $F$ to $Fe^{x}$ in one step. For that day the swap pays the square $x^2$. The strip and its futures bring $2(e^x - 1) - 2x$. So
+
+$$
+\underbrace{2\,(e^x - 1 - x)}_{\text{strip}} - \underbrace{x^2}_{\text{swap}} = \frac{x^3}{3} + \frac{x^4}{12} + \dots
+$$
+
+The squares cancel. What is left is a **cube, and a cube has a sign**. After a fall the strip brings less than the swap costs.
+
+| Move on one day | Swap pays $x^2$ | Strip brings | Difference |
+|---:|---:|---:|---:|
+| −5% | 0.00263 | 0.00259 | −0.00004 |
+| −20% | 0.04979 | 0.04629 | −0.00351 |
+| +20% | 0.03324 | 0.03536 | +0.00212 |
+
+So with jumps the strip has a price, but it is not the price of the squares. If the jumps in prices are mostly falls, the fair strike of the swap is *higher* than the strip says. [Martin](https://personal.lse.ac.uk/martiniw/simple%20variance%20swaps%20latest.pdf) works out what the strip measures when the price may jump: $\frac2T\bigl(\log\mathbb E^{\mathbb Q}[R] - \mathbb E^{\mathbb Q}[\log R]\bigr)$ for the return $R = S_T/S_0$. This holds with and without jumps, and it needs no path at all. With jumps it is in general not the expected variance.
+
+</Maths>
+
+<Animation title="One month, two running totals">
+
+<SceneBySlug slug="squares-against-the-hedge" />
+
+Press *New random paths* with the choice "no jump". The share ends in another place each time, and the two lines stay together. That is the first step of the proof, drawn. With daily trades it is not exact, because each day has a small cube of its own. On quiet days it is too small to see.
+
+</Animation>
+
+<QuantUse title="Selling a swap, and computing an index">
+
+### A quote for thirty days
+
+A made-up index has a forward of 25,000, and the discount factor for 30 days is 0.9947. In its option prices the next month is calm in 80% of the cases, with a volatility of 12%, and wild in 20%, with 24%. So the expected variance is
+
+$$
+0.8 \times 0.12^2 + 0.2 \times 0.24^2 = 0.02304 .
+$$
+
+A desk does not know these 80 and 20. It adds up the strip of all strikes from 20,000 to 30,000, 100 points apart, and finds 0.02306.
+
+A client wants to receive the realised variance on $N = 10$ million. The hedge starts with $\frac{2}{T}\cdot\frac{100\,N}{K^2}$ options at each strike: about 39 at 25,000 and 61 at 20,000. All of them cost $N \cdot D \cdot 0.02306$, which is about 229,000. If the month comes with 20%, the client receives $10\text{ million} \times (0.04 - 0.02306) = 169{,}400$. With 12% they pay 86,600. The desk earns or loses the opposite on the swap and gets it back from the strip, as long as nothing jumps.
+
+### Three numbers for one market
+
+| What is computed | Value |
+|---|---:|
+| Average volatility, $0.8 \times 12\% + 0.2 \times 24\%$ | 14.40% |
+| <Term id="implied-volatility">Implied volatility</Term> at the forward | 14.40% |
+| Root of the expected variance | 15.18% |
+
+The last one is higher although nobody made a mistake. The root of an average square is at least as large as the average (lesson 2.12). **The strip gives an expected variance, and its root is not the expected volatility.** The less certain the volatility is, the wider the gap.
+
+### A volatility index, step by step
+
+A <Term id="volatility-index">volatility index</Term> is the strip, computed from the quotes that exist. The rules must say what to do about everything that the theorem takes for granted. Here is how one of them is computed, the VIX of the exchange Cboe, taken from its [mathematics methodology](https://cdn.cboe.com/resources/indices/Cboe_Volatility_Index_Mathematics_Methodology.pdf) and its [index document](https://cdn.cboe.com/resources/indices/governance/Volatility_Index_Methodology_Cboe_Volatility_Index.pdf). Both were read in December 2026 and give 21 December 2026 as their last revision. Rules change, so open them again before you rely on a detail.
+
+1. **Two expiries** of options on the S&P 500: one with at most 30 days left, and the next one after it.
+2. **A forward** for each, from the strike at which call and put cost nearly the same. $K_0$ is the first strike at or below it.
+3. **Out-of-the-money options only**: puts below $K_0$, calls above it, and at $K_0$ the average of the two. Each price is the middle between bid and ask.
+4. **An end to the list.** Going outwards, options with a bid or an ask of zero are left out. After two such strikes in a row, nothing further out is used.
+5. **The sum**, with $Q(K_i)$ for the price and $\Delta K_i$ for half the distance between the two neighbours:
+
+$$
+\begin{aligned}
+\sigma^2 = {}& \frac2T\sum_i\frac{\Delta K_i}{K_i^2}\,e^{RT}Q(K_i) \\
+&- \frac1T\Bigl(\frac{F}{K_0} - 1\Bigr)^2
+\end{aligned}
+$$
+
+6. **Thirty days**, by a straight line in $T\sigma^2$ between the two expiries. This is the <Term id="total-implied-variance">total variance</Term> rule of lesson 14.3. The index is 100 times the root.
+
+You know every piece. $e^{RT}$ is $1/D$, and the last term repairs the fact that $K_0$ is not exactly the forward (problem 5). What is new is in lines 3 and 4: **the list of strikes is short, and it has gaps.**
+
+<SceneBySlug slug="index-from-a-price-list" />
+
+**A short list makes the index too low.** With strikes up to 5% away it says 13.9 in place of 15.2.
+
+**Gaps make it too high.** Between two strikes a distance $h$ apart the straight piece lies above the curve, on average by $\frac{h^2}{12}$ times the bend. The bend of $-2\log x$ near $F$ is $2/F^2$. Per year that is about
+
+$$
+\frac{h^2}{6\,F^2\,T} .
+$$
+
+With $h = 500$ it is 0.0008, a quarter of a point. It has $T$ below the line. With 3 days left in place of 30, the same gap costs ten times as much variance.
+
+<InYourPapers>
+
+Do you need a number for "the volatility of a day", and what for? You could take one option, a fitted curve, a strip, or an index that somebody else computes. What does each of them do on a day on which fewer strikes were traded, and would you notice? For an index from outside: which document says how it is computed, which strikes and expiries go in, and did the rules change within your sample? What does a strip measure if prices contain jumps? And if you ever want to speak of the gap between what was paid and what came, which of its two sides can you compute from your files, at which moment does each become known, and does your plan ask for it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A number from many options">
+
+<Compare title="Tuesday is calmer than Monday">
+
+<Without>
+
+"Our index was 15.2 on Monday and it is 13.9 today. The market expects a calmer month. Protection has become cheap. We wait with buying it, because the trend is down."
+
+</Without>
+
+<With>
+
+"On Monday there were quotes up to 20% from the forward, today only up to 5%. From the strikes that exist on *both* days I get 13.9 twice. No price has changed. **We do not act on this number**, and we show the range of strikes next to the index from now on."
+
+</With>
+
+</Compare>
+
+<Compare title="A perfectly hedged swap">
+
+<Without>
+
+"We are short a variance swap on 10 million and own the whole strip. The theorem holds path by path. The risk is zero, so we can do this trade fifty times."
+
+</Without>
+
+<With>
+
+"It holds on paths without jumps. If the index falls by 20% overnight, the swap costs us 6.06 million and the strip brings 5.63. The hole is 426,000 for one trade and 21 million for fifty. **We do it a few times at most, or we write a cap on the payoff into the contract.**"
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: read the variance from a price list">
+
+<ModelStep step="modelling">
+
+<Look at="index-from-a-price-list" step={1}>
+
+We are modelling the price of future squared moves, read from options of one expiry. The decision: which strike to quote for a variance swap, and whether an index may be compared from day to day.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The options can be exercised only at expiry, and the interest until then is known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All quotes belong to the same moment and the same forward. The sum uses every one of them, also the oldest.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+There is an option at every strike. In the code there are gaps and ends, and we measure what they cost.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The price never jumps. The check shows what happens if it does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\sigma^2_{\text{strip}} &= \frac{2}{TD}\sum_i\frac{\Delta K_i}{K_i^2}\,Q(K_i) \\
+\text{squares} &= \frac1T\sum_j\Bigl(\log\frac{F_{j+1}}{F_j}\Bigr)^2 \\
+\text{hedge} &= \frac2T\Bigl(\sum_j\frac{F_{j+1} - F_j}{F_j} - \log\frac{F_T}{F_0}\Bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $F_0$ | Forward today | index points | 25,000 |
+| $T$ | Time to expiry | years | 30/365 |
+| $D$ | Discount factor | none | 0.9947 |
+| $Q(K)$ | Price out of the money | index points | from the law |
+| $\Delta K_i$ | Width that a strike stands for | index points | 100 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=scale}{\frac{2}{TD}}\sum_i\frac{\htmlData{term=width}{\Delta K_i}\,Q(K_i)}{\htmlData{term=weight}{K_i^2}}`,
+  ]}
+  terms={[
+    { id: 'width', label: 'The stretch each strike stands for' },
+    { id: 'weight', label: 'Fewer options at high strikes' },
+    { id: 'scale', label: 'Per year, in money of expiry' },
+  ]}
+  lines={[
+    { code: 'width = np.gradient(strikes)', term: 'width' },
+    { code: 'held = width / strikes**2', term: 'weight' },
+    { code: 'cost = np.sum(held * prices)' },
+    { code: 'variance = 2 / (T * D) * cost', term: 'scale' },
+  ]}
+/>
+
+We choose a law for the index, compute each option as an average payoff, and forget the law. `np.gradient` of the strikes gives half the distance between the two neighbours, and the full distance at both ends.
+
+<PythonCell cell={cells.strip} />
+
+The strip finds 0.02306, and the truth is 0.02304. The last column shows the $1/K^2$: 156 options at 20,000 for each 100 at 25,000, and 69 at 30,000.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem speaks about paths, so we test it on paths. `squares` is what the swap pays, and `hedge` is futures less logarithm.
+
+<PythonCell cell={cells.check} before={[cells.strip]} />
+
+- **Without a jump** the two agree on each path to about 0.0001, and their average is the true variance within its error. Each path is calm or wild, and the hedge never asked which.
+- **With a fall of 20%** the hedge is short by 0.043 per year of variance, nearly twice the whole price of the month. With a rise it has 0.026 too much.
+- **At expiry** the pile of options and the logarithmic curve differ by at most 0.00001.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.strip]} />
+
+**How far the strikes reach matters most**, as long as they are not very far apart. Read the first column downwards.
+
+Then look at the first row. With strikes 100 apart the index is 1.72 too low. With strikes 1,000 apart it is only 0.29 off. That is no reason to like large gaps. **Two mistakes with opposite signs happen to cancel**, and on the next day they may not.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Lesson 12.6 asked for a clean measure of the gap between the volatility that was paid and the one that came. Here it is: strip less squares, the same weight on each day. The months are <strong>synthetic</strong>. Prices contain wild months with a chance of 20%, and in the world that makes the paths they come with 10%.
+
+<PythonCell cell={cells.fit} before={[cells.strip]} />
+
+- The measure is clean, and it is still **noisy**. The true gap is 0.0043 a month, as variance per year. After five years we have $0.0020 \pm 0.0023$. That cannot be told apart from zero, nor from the truth.
+- The seller lost in only 12 of the 60 months. But the three worst months took back more than half of what all others brought.
+- What the average cannot say: whether the gap is a reward for carrying wild months or a mistake in the prices. Both look the same here.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the strip** as a price for squared moves, if the list of strikes is long and dense and jumps are small.
+
+**Do not trust a change of an index** without the list of strikes on both days, and do not read its root as the volatility that people expect.
+
+**What I would do differently because of this:** report the lowest and the highest strike with each value, compute both days from the common strikes, and never call a hedge of squares safe before I have put a jump of 20% through it.
+
+<SaveModel id="14.10" />
+
+</ModelStep>
+
+<DownloadNotebook title="14.10 Variance swaps and volatility indices" file="14-10-variance-swaps" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where even light fails">
+
+<Look at="squares-against-the-hedge" step={0}>
+
+**A jump.** The hedge misses about a third of the cubed log move, and falls hurt the seller. Martin writes in the paper linked above that a cap on the payoff has been the usual form of these contracts since 2008, because jumps cannot be hedged. He also quotes Carr and Lee (2009): after sharp moves in prices the market for swaps on *single* shares disappeared in 2009.
+
+</Look>
+
+<Look at="a-row-of-lamps" step={2}>
+
+**The last days.** Each lamp lights a narrower stretch as expiry comes closer. With strikes a fixed distance apart the light begins to flicker, and the error from the gaps grows like $1/T$.
+
+</Look>
+
+**A list that breathes.** The end of the list is set by the quotes. When far options lose their bids, the index falls. When they come back, it rises. You see it when a jump of the index has no partner in any single option price.
+
+**It is a price, not a forecast.** The strip gives $\mathbb E^{\mathbb Q}$. If people pay extra for protection against wild months, it lies above what comes on average. An index of 15 is not a statement that 15 will come.
+
+**A dividend in cash.** On the day it is paid the share price falls by about that amount, and the squares of $S$ contain it. The forward price does not move. So a contract must say which of the two it counts, and whether dividends are taken out.
+
+**Days that are not in the count.** RV uses closing prices of trading days and multiplies by the number of trading days in a year. The strip counts calendar time. For one month that mostly agrees. For three days around a weekend it does not.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="14.10" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Who pays whom?">
+
+You receive realised variance on $N = 2$ million per 1.00, against a strike of $15\%^2 = 0.0225$. What happens if the month comes with 18%? With 12%? Three points up and three points down: why are the two amounts not the same?
+
+<Hint>
+
+Square first, then subtract.
+
+</Hint>
+
+<Solution>
+
+18%: $2{,}000{,}000 \times (0.0324 - 0.0225) = +19{,}800$.
+
+12%: $2{,}000{,}000 \times (0.0144 - 0.0225) = -16{,}200$.
+
+A square bends upwards. The owner of variance gains more from three points up than they lose from three points down. That is worth something, and it is why the root of the fair strike lies above the average volatility.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. An index with a pencil">
+
+Five options on the index of this lesson ($F = 25{,}000$, $D = 0.9947$, $T = 30/365$):
+
+| Strike | 23,000 | 24,000 | 25,000 | 26,000 | 27,000 |
+|---|---:|---:|---:|---:|---:|
+| Price | 19.63 | 95.82 | 409.52 | 105.98 | 26.64 |
+
+Compute the index. The true root is 15.2%. Your list is short, so your number should be too low. Is it?
+
+<Hint>
+
+All widths are 1,000. Compute $1{,}000\,Q/K^2$ for each strike, add, multiply by $2/(TD) = 24.46$, take the root.
+
+</Hint>
+
+<Solution>
+
+The five terms are, in units of $10^{-4}$: 0.371, 1.664, 6.552, 1.568 and 0.365. The sum is 10.52. Times 24.46 gives 0.02574, and the root is **16.0%**.
+
+It is too high. The list is short, which takes away about 0.4 points. But the strikes stand 1,000 apart, and that alone adds $1{,}000^2/(6F^2T) = 0.0032$ of variance, about one point. The larger mistake wins.
+
+So "too few strikes" does not tell you the direction of the error. Ask separately how far they reach and how dense they are.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `index_from_quotes(strikes, quotes, F, D, T)`. The strikes need not be evenly spaced, some quotes are missing (`nan`), and the forward need not be a strike. The forward is given. (Finding it from calls and puts is a function that you write alone, in [the workshop](/research/workshop/).)
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+First throw out the strikes without a quote. Then compute the widths from what is left. The widths of the first and the last strike are the full distance to their only neighbour. At the end take off $(F/K_0 - 1)^2/T$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The order matters. If you compute the widths before you drop a strike, a hole stays in the sum, and nobody stands for that stretch.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The index says 15">
+
+"A volatility index stands at 15.2. In the following month the index of shares moves with 14%. A colleague says: options were too dear, let us sell them every month." What do you answer?
+
+<Hint>
+
+What is 15.2 an average of? What is 14 one draw of? And how would you have been paid?
+
+</Hint>
+
+<Solution>
+
+"Four things.
+
+One month is one draw. In a market where the months are 12% or 24%, a fair price is 15.2, and four months in five come in below it. Being below says nothing about a price that is right on average.
+
+15.2 is the root of an expected *variance*. Even if prices held no reward for risk, the average volatility would be lower than 15.2. In that market it is 14.4.
+
+The average is taken under $\mathbb Q$. If it does lie above what comes in the long run, that can be the reward for losing a lot in the worst months. I want to see the worst three months of the last ten years before I call it dear.
+
+And 'sell options' is not 'sell variance'. A single hedged option pays the gap with a weight that wanders. If I want this bet, I sell the strip or the swap, I hedge, and I ask what a jump costs me."
+
+A strong answer also mentions the data behind the index: which strikes, which expiry, and whether 14% was measured with the same clock.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The little term at the end">
+
+The forward $F$ lies between two strikes, and $K_0$ is the strike just below it. An index buys puts below $K_0$ and calls above. Show that with a strike at every price
+
+$$
+\begin{aligned}
+\frac{2}{TD}\,&\text{strip}(K_0) = \sigma^2 \\
+&+ \frac2T\Bigl(\frac F{K_0} - 1 - \log\frac F{K_0}\Bigr)
+\end{aligned}
+$$
+
+where $\sigma^2$ is the expected variance per year, and explain the term in the Cboe formula. How large is it in points of the index for $F = 25{,}060$, $K_0 = 25{,}000$, $T = 30/365$ and an index of 15.2? And with 3 days left?
+
+<Hint>
+
+Cut the logarithm at $K_0$ in place of $F$. Take the average, and use $\mathbb E^{\mathbb Q}[F_T] = F$. For small $y$, $y - \log(1+y) \approx y^2/2$.
+
+</Hint>
+
+<Solution>
+
+Cut $-\log(x/K_0)$ at $K_0$:
+
+$$
+\begin{aligned}
+-\log\frac{F_T}{K_0} = {}&-\frac{F_T - K_0}{K_0} \\
+&+ \text{payoff of strip}(K_0) .
+\end{aligned}
+$$
+
+Take the average. On the left stands $-\mathbb E^{\mathbb Q}\log(F_T/F) - \log(F/K_0) = \frac12\sigma^2T - \log(F/K_0)$. On the right, $-(F/K_0 - 1) + \text{strip}(K_0)/D$. Solve for the strip and multiply by $2/T$. That is the claim.
+
+With $y = F/K_0 - 1$ the bracket is about $y^2/2$, so the extra term is $y^2/T$. The formula takes exactly this away.
+
+For $y = 60/25{,}000 = 0.0024$ it is $0.00000576/0.0822 = 0.00007$. On a variance of 0.0231 that is 0.02 points of the index. With 3 days left it is ten times larger, 0.0007, or 0.23 points. A term that looks like cosmetics at thirty days is not cosmetics in the last week.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="14.10" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A variance swap** pays realised less fixed variance. Its owner is paid for squared moves, with the same weight at every price and on every day.
+- **The hedge:** options at all strikes, $1/K^2$ of each, and futures that are adjusted all the time. It follows from $\int\sigma^2dt = 2\int dF/F - 2\log(F_T/F_0)$, on paths without jumps.
+- **The price of the strip** is the expected variance under $\mathbb Q$. The volatility may be random. No model is needed for it.
+- **A jump** leaves about $x^3/3$: after a fall the strip brings less than the swap costs.
+- **An index is a short strip.** Strikes that end too early make it too low, gaps between strikes make it too high by about $h^2/(6F^2T)$ in variance.
+- **The root of an expected variance is not the expected volatility**, and a price is not a forecast.
+
+This lesson keeps the promises of 7.4, 12.6 and 14.1. It builds on 14.5 (curves from many strikes) and 6.4 (squares measure volatility). Lesson 14.11 looks at how the volatility itself moves from day to day.
+
+<FinishLesson id="14.10" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

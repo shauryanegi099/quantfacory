@@ -1,0 +1,535 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A model gives back the price of every bond of today, to the last digit. What has it proved?
+
+</Question>
+
+<Intuition title="As many free numbers as the curve has points">
+
+The models of lesson 16.5 pull the rate to one level that never changes. A market curve has more shape than that. Take the quotes of lesson 16.2 and a luck of 1%. The closest Vasicek curve then misses the five-year rate by about 10 basis points. Whoever trades on such a curve buys and sells bonds at prices that do not exist.
+
+The repair is simple to say: **let the level depend on time.** Then there is one free number for each date, enough to meet every point of the curve. This is the <Term id="hull-white-model">Hull-White model</Term>.
+
+<SceneBySlug slug="through-every-dot" />
+
+The second and the third step hold the warning of this lesson. The curve is met with any luck and with any pull. So a perfect fit says nothing about either of them.
+
+</Intuition>
+
+<RealWorld title="A kiln that must follow a plan">
+
+A potter has a plan for the temperature in the kiln: up by 100 degrees an hour for five hours, then hold. The kiln has a dial. It is pulled towards the setting of the dial, and it closes a gap at the speed 0.5 per hour. The numbers are made up.
+
+If the dial always shows the temperature of the plan, the kiln comes too late. After five hours it is 184 degrees behind. To climb by 100 degrees an hour, it needs a gap of $100/0.5 = 200$ degrees. So the dial must stand 200 degrees **above the plan** while the plan climbs:
+
+$$
+\text{dial} = \text{plan} + \frac{\text{slope of the plan}}{\text{speed of the pull}} .
+$$
+
+<SceneBySlug slug="kiln-behind-its-plan" />
+
+The short rate is the kiln, today's forward curve is (nearly) the plan, and the level $\theta(t)$ is the dial. Two lessons carry over. The dial is not a forecast: it can stand far above any temperature that the kiln will ever have. And a jump in the plan cannot be followed with a dial.
+
+</RealWorld>
+
+<Maths title="A plan plus luck">
+
+Let $D(T)$ be today's discount factors, with $D(0) = 1$, positive and smooth except perhaps for corners at a few dates. Away from these dates the forward curve is $f(t) = -\frac{d}{dt}\ln D(t)$. Under $Q$ the short rate follows
+
+$$
+\begin{aligned}
+dr &= \kappa\,(\theta(t) - r)\,dt + \sigma\,dB, \\
+r_0 &= f(0),
+\end{aligned}
+$$
+
+with $\kappa > 0$ and $\sigma \ge 0$. We look for the $\theta(t)$ that gives $P(0,T) = D(T)$ for every $T$. As in lesson 16.5, $B(\tau) = (1-e^{-\kappa\tau})/\kappa$.
+
+(You will also meet $\theta(t)$ for the product $\kappa\theta(t)$, for example [here](https://en.wikipedia.org/wiki/Hull%E2%80%93White_model). Check the convention before you copy a formula.)
+
+<Statement kind="Theorem" name="The level that fits">
+
+The model gives back every $D(T)$ exactly if
+
+$$
+\begin{aligned}
+r_t &= \varphi(t) + x_t, \\
+\varphi(t) &= f(t) + \tfrac12\sigma^2B(t)^2,
+\end{aligned}
+$$
+
+where $dx = -\kappa x\,dt + \sigma\,dB$ and $x_0 = 0$. If $f$ has a derivative, this is the Hull-White model with
+
+$$
+\theta(t) = f(t) + \frac{f'(t)}{\kappa} + \frac{\sigma^2}{2\kappa^2}\bigl(1-e^{-2\kappa t}\bigr) .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Split the rate** into a known part $\varphi(t)$ and a random part $x_t$ that starts at zero. Then
+
+$$
+P(0,T) = e^{-\int_0^T\varphi(t)\,dt}\;\mathbb{E}^Q\Bigl[e^{-\int_0^T x_t\,dt}\Bigr].
+$$
+
+<Why>
+
+The known part is the same on every path, so it can be taken out of the average. This $\varphi$ is a <Term id="deterministic-shift">deterministic shift</Term>.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average the random part.** The area under $x$ is normal with mean 0 and variance $V(T) = \sigma^2\int_0^T B(u)^2\,du$. So the average is $e^{V(T)/2}$.
+
+<Why>
+
+A shock $\sigma\,dB_s$ at time $s$ adds $\sigma B(T-s)\,dB_s$ to the area, since it fades at the speed $\kappa$. The variance is the integral of the squares (lesson 7.3). For a normal $X$ with mean 0, $\mathbb{E}[e^{-X}] = e^{\text{Var}(X)/2}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Set the price equal to $D(T)$** and take logarithms:
+
+$$
+\int_0^T\varphi(t)\,dt = -\ln D(T) + \tfrac12V(T) .
+$$
+
+The derivative in $T$ is $\varphi(T) = f(T) + \frac12\sigma^2B(T)^2$.
+
+<Why>
+
+This must hold for every $T$. At a corner of $D$ any value will do, since a single date adds nothing to the area. $V'(T) = \sigma^2B(T)^2$ by the definition of $V$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Read off the level.** From $r = \varphi + x$ follows $dr = \varphi'\,dt - \kappa(r - \varphi)\,dt + \sigma\,dB$, so
+
+$$
+\theta(t) = \varphi(t) + \frac{\varphi'(t)}{\kappa} .
+$$
+
+<Why>
+
+This is the rule of the potter: plan plus slope over speed. With $\varphi' = f' + \sigma^2B(t)e^{-\kappa t}$ the two terms with $\sigma^2$ add up to $\frac{\sigma^2}{2\kappa^2}(1-e^{-2\kappa t})$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So $\varphi(t)$ is the expected short rate under $Q$. It lies above the forward rate by the convexity term of lesson 16.5.
+
+### Prices at later dates
+
+<Statement kind="Theorem" name="Bond price at time t">
+
+With $B = B(T-t)$,
+
+$$
+\begin{aligned}
+P(t,T) &= \frac{D(T)}{D(t)}\;e^{B\,(f(t) - r_t) - C}, \\
+C &= \frac{\sigma^2}{4\kappa}\bigl(1-e^{-2\kappa t}\bigr)B^2 .
+\end{aligned}
+$$
+
+</Statement>
+
+Read it from left to right: today's forward price, moved by the gap between the short rate then and the forward rate of today, less a term for convexity. Neither $\theta$ nor $f'$ appears. Problem 5 derives it.
+
+### What a kink does
+
+A bootstrapped curve is made of pieces (lesson 16.2). Follow one corner through the formulas:
+
+1. The **zero rate** has a corner at $T_k$: its slope changes by $\Delta m$.
+2. The **forward rate** then jumps by $\Delta f = T_k\,\Delta m$.
+3. The **level** contains $f'/\kappa$. The slope of a jump is an infinite spike. It has no width, and an area of $\Delta f/\kappa$.
+
+A program that reads $\theta(t)$ on a grid of months never sees the spike. Suppose it uses $f'$ inside the gaps and skips the jumps. After $T_k$ every path is then too low by $\Delta f\,e^{-\kappa(t-T_k)}$. The area up to $T$ is too small by $\Delta f\,B(T-T_k)$, and the price is too high by the factor
+
+$$
+\exp\Bigl(\sum_{T_k<T}\Delta f_k\,B(T-T_k)\Bigr).
+$$
+
+The shift $\varphi$ needs only $f$. If $f$ jumps, the short rate jumps with it on a known date, and every price is right.
+
+</Maths>
+
+<Animation title="From a small corner to a wrong price">
+
+The same six quotes, with three rules for the gaps between them. The pull is 0.1.
+
+<SceneBySlug slug="kink-becomes-spike" />
+
+So there are two safe ways. Use a curve with a continuous slope of the forward rate, or **do not use $\theta(t)$ at all** and simulate $x$ and $\varphi$. The second way works for any curve.
+
+</Animation>
+
+<QuantUse title="What an exact fit is good for">
+
+**Options need the right starting point.** An option on a bond pays the gap between a later price and a fixed one. If the model already has today's prices wrong, this error goes straight into the option.
+
+Take a contract to buy, in two years, a bond that ends after five years, for today's forward price $D(5)/D(2) = 88.54$ for each 100. It is worth zero, by the prices of today alone. The closest model with a constant level and the same luck says that it is worth $+0.57$. The right to buy the same bond costs about 1.12 in the Hull-White model with $\kappa = 0.1$ and $\sigma = 1\%$. The error in the bond is half the price of the option.
+
+**What the fit does not give.** $\kappa$ and $\sigma$ are still open. They come from the prices of options (lesson 16.9) or from history.
+
+**The next morning.** The model says how the whole curve will move: a forward rate for a date $u$ years away moves by $e^{-\kappa u}$ times the surprise in the short rate. The real curve moves in another way. So the level is computed again each day, although the model says that $\theta(t)$ is known for all time. The <Term id="exact-curve-fit">exact fit</Term> is renewed every morning, and it hides that yesterday's model was wrong.
+
+<InYourPapers>
+
+If you make a curve or a surface go through all quotes of one day, which statement about the next day have you tested? What would you have to compare to test one?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A gain that is not there, a price that is not known">
+
+<Compare title="Buying a bond in two years">
+
+<Without>
+
+"Our Vasicek model has been fitted to the curve with errors of 5 to 10 basis points. It values this forward contract at 0.57 for each 100. On 100 million that is 575,000. We buy."
+
+</Without>
+
+<With>
+
+"Two bonds of today copy this contract, and their prices say zero. The 575,000 is the error of our curve. We use a model that gives back today's prices, and we do nothing."
+
+</With>
+
+</Compare>
+
+<Compare title="Selling the right to buy it">
+
+<Without>
+
+"The model gives back all discount factors to seven digits, so it is calibrated. With a pull of 0.5 the option is worth 0.48. We sell it at 0.60."
+
+</Without>
+
+<With>
+
+"With a pull of 0.1 the same curve is met just as well, and the option is worth 1.12. Today's bonds cannot decide between the two. We do not quote until we have option prices or a good history."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: fit, test, and find the limits of the fit">
+
+<ModelStep step="modelling">
+
+<Look at="through-every-dot" step={0} />
+
+We are modelling the short rate so that today's bonds have their market prices. The decision is what to charge for the right to buy a bond in two years.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Today's curve is known at every date. Between the quotes it is a choice (lesson 16.2), and here it must be a smooth one.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Later rates are normal with a constant $\sigma$. They can be negative, and quiet and wild years look the same.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One source of luck moves all rates, and $\theta(t)$ never has to be changed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\varphi(t) &= f(t) + \tfrac12\sigma^2B(t)^2 \\
+\theta(t) &= f(t) + \frac{f'(t)}{\kappa} + \frac{\sigma^2}{2\kappa^2}\bigl(1-e^{-2\kappa t}\bigr)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $D(T)$ | Discount factor today | none | 0.980 to 0.692 |
+| $f(t)$ | Forward rate today | per year | 1.8% to 4.4% |
+| $\varphi(t)$ | Shift, expected rate under $Q$ | per year | 1.8% to 4.5% |
+| $\theta(t)$ | Level | per year | 1.4% to 12.3% |
+| $\kappa$ | Pull | per year | 0.1 |
+| $\sigma$ | Luck | per year, per root of a year | 1% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\varphi(t) = \htmlData{term=forward}{f(t)} + \htmlData{term=bend}{\tfrac12\sigma^2B(t)^2}`,
+    String.raw`\theta(t) = \htmlData{term=forward}{f(t)} + \htmlData{term=lead}{\frac{f'(t)}{\kappa}} + \htmlData{term=convex}{\frac{\sigma^2}{2\kappa^2}(1-e^{-2\kappa t})}`,
+  ]}
+  terms={[
+    { id: 'forward', label: 'Today’s forward rate' },
+    { id: 'bend', label: 'Convexity in the shift' },
+    { id: 'lead', label: 'The lead of the dial' },
+    { id: 'convex', label: 'Convexity in the level' },
+  ]}
+  lines={[
+    { code: 'plan = curve(t, 1)', term: 'forward' },
+    { code: 'shift = plan + 0.5 * sigma**2 * B(t)**2', term: 'bend' },
+    { code: 'lead = curve(t, 2) / kappa', term: 'lead' },
+    { code: 'fade = 1 - np.exp(-2 * kappa * t)', term: 'convex' },
+    { code: 'convex = sigma**2 / (2 * kappa**2) * fade', term: 'convex' },
+    { code: 'level = plan + lead + convex' },
+  ]}
+/>
+
+<PythonCell cell={cells.today} />
+
+The last two columns are the test that the task asks for. The model price is computed from the level alone, with the two equations of lesson 16.5, and it does not use $D$. The largest miss of 100 dates is $10^{-7}$, the error of the sum with 2,000 steps. The level goes up to 12% and down to 1.4%, while the shift stays near the forward rate.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A second road: simulate $x$ with exact monthly steps, add the shift, and average. A third one tests later prices: value the five-year bond after two years inside the model, bring it back along each path, and average.
+
+<PythonCell cell={cells.check} before={[cells.today]} />
+
+All five averages lie within one standard error. (They are not five independent tests, because they use the same paths.)
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What does a kinked curve cost, and what does a perfect fit leave open?
+
+<PythonCell cell={cells.sensitivity} before={[cells.today]} />
+
+With forward rates in steps and a level that is read between the dates, the ten-year price is wrong by 12% for a pull of 0.1, and still by 2% for a pull of 1. A slow pull needs a long lead, so it suffers most.
+
+In the second table every row fits today's curve exactly. **The price of the option runs from 0.48 to 1.67.** It grows in proportion to $\sigma$, and it falls when the pull gets stronger.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Can history give the pull? The model says that a forward rate $u$ years away moves by $e^{-\kappa u}$ times the short rate. So each distance $u$ gives its own estimate of $\kappa$, and they should agree. We make <strong>synthetic</strong> months in two worlds: one with a single shock, one with two shocks that fade at different speeds.
+
+<PythonCell cell={cells.fit} before={[cells.today]} />
+
+- With one shock, all four distances give a pull near 0.10, and nearly all variance is explained.
+- With two shocks the answer is $0.35 \pm 0.04$ at one year and $0.10 \pm 0.01$ at ten. No single pull is right, and at ten years half of the variance is not explained.
+- Both worlds are fitted perfectly on any single day. **The failure shows only when days are compared.**
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** prices that depend on today's curve, and bond prices inside the model.
+
+**Do not trust:** the fit as evidence. It would be just as perfect with a wrong pull and a wrong $\sigma$.
+
+**What I would do differently:** I would simulate with the shift and never with the level, and I would test the pull at several distances before pricing an option.
+
+<SaveModel id="16.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.6 Hull-White" file="16-6-hull-white" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Exact, and still wrong">
+
+- **Kinks in the curve.** $\theta(t)$ needs the slope of the forward curve, which is the second derivative of $\ln D$. Every small error of a quote is magnified there. Use the shift.
+- **A level that is read as a forecast.** A level of 12% does not mean that anybody expects such a rate. It is the lead that the dial needs. The expected rate under $Q$ is $\varphi(t)$, and even that is not a forecast under $P$.
+- **One source of luck.** A surprise cannot push the short end and the long end in opposite directions. A contract on the difference between two rates needs more factors.
+- **Negative rates.** Later rates are normal. With a low curve and a large $\sigma$, a good part of the paths is below zero. For some contracts that is the whole price (lesson 16.5).
+- **A new fit every day.** Each new $\theta(t)$ contradicts the old one. Keep a record of how much it changes. That is a measure of how wrong the model is.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. A flat curve">
+
+Today's forward rate is 3% for every date. With $\kappa = 0.1$ and $\sigma = 1\%$, find the shift and the level for $t = 10$. What is the expected short rate in ten years under $Q$? Why is it not 3%?
+
+<Hint>
+
+$e^{-1} = 0.3679$ and $e^{-2} = 0.1353$. The forward curve has no slope.
+
+</Hint>
+
+<Solution>
+
+$B(10) = 0.6321/0.1 = 6.321$. The shift is $3\% + \frac12 \times 0.0001 \times 39.96 = 3\% + 0.20\% = 3.20\%$. The level is $3\% + \frac{0.0001}{0.02}(1 - 0.1353) = 3\% + 0.43\% = 3.43\%$.
+
+The expected short rate is the shift, 3.20%. If it were 3%, the convexity of the price would make long bonds more expensive than the market says. The extra 0.20 points undo that.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. One corner">
+
+Zero rates are 2.0% for one year, 3.0% for two and 3.2% for three, with straight lines between them. The pull is $\kappa = 0.2$. By how much does the forward rate jump at two years? How large is the area of the spike in $\theta(t)$? How high is it if a program spreads it over one month? By how much is the three-year price wrong if the jump at two years is skipped?
+
+<Hint>
+
+The slope of the zero rate falls from 1.0 to 0.2 points a year. $B(1) = (1-e^{-0.2})/0.2 = 0.9063$.
+
+</Hint>
+
+<Solution>
+
+$\Delta f = 2 \times (0.2 - 1.0) = -1.6$ points. The area of the spike is $-1.6/0.2 = -8$ points times years. Spread over one month it is $-8 \times 12 = -96$ points: for a month the rate is pulled towards a level near $-90\%$.
+
+If this jump is skipped, the price is multiplied by $e^{-0.016 \times 0.9063} = 0.9856$. It is 1.4% too low.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. The price at a later date">
+
+Write `later_price`, the price at time $t$ of a bond that pays 1 at $T$. Use today's discount factors and today's forward rate for $t$.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+$B$ belongs to $T - t$. The factor $1 - e^{-2\kappa t}$ belongs to $t$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+At $t = 0$ the convexity term is zero, and with $r = f(0)$ the price is $D(T)$. For $\sigma = 0$ nothing is random: the short rate at $t$ is $f(t)$, and the price is the forward price $D(T)/D(t)$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. It fits, so it is right?">
+
+<Look at="notebook" />
+
+"Our Hull-White model has an error of zero on all bonds. The CIR model of the other team has an error of five basis points. So ours is better." Do you agree?
+
+<Hint>
+
+Count the free numbers. Then ask what each team could have found out by fitting.
+
+</Hint>
+
+<Solution>
+
+Not from this evidence. Hull-White has a free function, so an error of zero is built in. It would also be zero for a curve with a typing error in it. The five basis points of the other model say something, because that model could have failed badly and did not.
+
+Then say what the exact fit is good for: a desk that hedges with today's bonds needs a model that agrees on their prices. For that purpose Hull-White is the better tool, whether or not it is the better description.
+
+Last, say how you would compare them: on something that was not fitted. How well does each predict the change of one forward rate, given the change of another? What do they say about option prices? How much does $\theta(t)$ change from day to day?
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Derive the later price">
+
+Start from $r_t = \varphi(t) + x_t$ and $V(T) = \sigma^2\int_0^T B(u)^2\,du$. Show first that, with $B = B(T-t)$,
+
+$$
+\begin{aligned}
+P(t,T) &= \frac{D(T)}{D(t)}\,e^{-B\,x_t + \frac12 W}, \\
+W &= V(T-t) - V(T) + V(t) .
+\end{aligned}
+$$
+
+Then replace $x_t$ and find the term $C$ of the theorem.
+
+<Hint>
+
+$B(t+u) = B(u) + e^{-\kappa u}B(t)$. Also $B'(u) = e^{-\kappa u}$, and $\int_0^\tau e^{-2\kappa u}\,du = B - \frac12\kappa B^2$ with $B = B(\tau)$.
+
+</Hint>
+
+<Solution>
+
+Seen from $t$, the area under $x$ from $t$ to $T$ is normal with mean $B\,x_t$ and variance $V(T-t)$. The known part contributes $\int_t^T\varphi = \ln\frac{D(t)}{D(T)} + \frac12(V(T) - V(t))$. Together this is the first claim.
+
+For $W$, use the hint inside the integral, with $\tau = T-t$ and $b = B(t)$:
+
+$$
+\begin{aligned}
+-W &= \sigma^2\int_0^\tau\bigl[B(t+u)^2 - B(u)^2\bigr]du \\
+&= \sigma^2\int_0^\tau\bigl[2bB(u)e^{-\kappa u} + b^2e^{-2\kappa u}\bigr]du \\
+&= \sigma^2\bigl[b\,B^2 + b^2B - \tfrac12\kappa\,b^2B^2\bigr] .
+\end{aligned}
+$$
+
+Now $x_t = r_t - f(t) - \frac12\sigma^2b^2$. The exponent becomes
+
+$$
+B\,(f(t) - r_t) + \tfrac12\sigma^2b^2B + \tfrac12W .
+$$
+
+The terms with $b^2B$ cancel. What is left is $-\frac12\sigma^2B^2(b - \frac12\kappa b^2)$. By the hint, $b - \frac12\kappa b^2 = \frac{1-e^{-2\kappa t}}{2\kappa}$. That gives $-C$.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- Hull-White is Vasicek with a level that depends on time, chosen so that all discount factors of today come back.
+- The level is the forward rate, plus its slope divided by the pull, plus a convexity term. It is a dial and not a forecast.
+- A corner in the zero curve is a jump in the forward curve and an infinite spike in the level. The shift $\varphi(t) = f(t) + \frac12\sigma^2B(t)^2$ avoids it.
+- Any $\kappa$ and any $\sigma$ meet today's curve. Option prices or history must decide about them.
+- The test of the model is the next day's curve, not today's.
+
+<FinishLesson id="16.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

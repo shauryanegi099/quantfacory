@@ -1,0 +1,548 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A model forecasts the return over the next 20 days. In a random test it explains 45% of the variance. The model knows nothing. Where do the 45% come from, and which test would have told you?
+
+</Question>
+
+<Intuition title="The missing page">
+
+Every evening you note how much rain falls over the **next** ten days. (You fill in the page ten days later.) One page of your notebook gets lost. Can you say what was on it?
+
+Yes, quite closely. Take the average of the page before and the page after. Each of them covers nine of the same ten days.
+
+Have you forecast the weather? No. You have copied an answer that was lying next to the question.
+
+<SceneBySlug slug="shared-days" />
+
+This is what happens if you test a model on random rows. The result that a model learns to forecast is called a <Term id="label">label</Term>. If labels look 20 days ahead, neighbouring rows share 19 of their 20 days. **The training data hold the answers of the test.**
+
+So a test needs two things: blocks in time in place of random rows, and a gap around them. The gap has two parts with two reasons. They are called purging and embargo.
+
+</Intuition>
+
+<RealWorld title="Twelve rows, by hand">
+
+Labels cover the next 3 days. Row 0 uses the days 1 to 3, row 1 the days 2 to 4, and so on. The rows 5 and 6 are the test. Their labels use the days 6 to 9.
+
+| Row | Days in its label | Shared | May it train? |
+|---:|:---:|:---:|:---:|
+| 2 | 3, 4, 5 | none | yes |
+| 3 | 4, 5, 6 | 6 | no |
+| 4 | 5, 6, 7 | 6, 7 | no |
+| **5** | **6, 7, 8** | | test |
+| **6** | **7, 8, 9** | | test |
+| 7 | 8, 9, 10 | 8, 9 | no |
+| 8 | 9, 10, 11 | 9 | no |
+| 9 | 10, 11, 12 | none | yes |
+
+Two rows go on each side. That is the length of the label minus one. Of the 12 rows, 2 are the test, 4 are purged, and 6 may train: the rows 0 to 2 and 9 to 11.
+
+With an embargo of one row, row 9 goes as well.
+
+</RealWorld>
+
+<Maths title="Which rows must go, and why">
+
+<Term id="cross-validation">Cross-validation</Term> cuts the rows into blocks. Each block is the test once, while the other rows train the model. The squared misses of all blocks give one score. Compared with a single <Term id="hold-out">hold-out</Term>, every row is used for testing once.
+
+It rests on one condition: the training rows must not know the answers of the test.
+
+### The rule
+
+Let row $i$ have the label $y_i = r_{i+1} + \dots + r_{i+h}$, the sum of the returns of the next $h$ days. The test holds the rows $a$ to $b$.
+
+<Statement kind="Theorem" name="Purging">
+
+A row $i$ outside the test shares at least one day with a test label exactly if
+
+$$
+\begin{aligned}
+&a - h + 1 \le i \le a - 1 \\
+\text{or}\quad &b + 1 \le i \le b + h - 1 .
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Two time spans** $[s, e]$ and $[s', e']$ share a day exactly if $s \le e'$ and $s' \le e$.
+
+<Why>
+
+If one of the two fails, one span ends before the other starts. If both hold, the later of the two starts lies in both spans.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The labels of the test** together cover the days $a+1$ to $b+h$ without a gap. The label of row $i$ covers $i+1$ to $i+h$. So they share a day exactly if $i + 1 \le b + h$ and $a + 1 \le i + h$.
+
+<Why>
+
+This is the first step with $s = i+1$, $e = i+h$, $s' = a+1$ and $e' = b+h$. Solved for $i$, it gives $a-h+1 \le i \le b+h-1$. Take out the test rows, and the claim is left.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Removing these rows is called <Term id="purging">purging</Term>. The first step also works for labels of different lengths. There, write down the first and the last day of each label, and compare. Problem 3 does this.
+
+### What it costs to forget it
+
+<Statement kind="Theorem" name="Copying two neighbours">
+
+Let the returns be uncorrelated with mean zero and equal variance $\sigma^2 > 0$, and let $h \ge 2$. The forecast $\frac12(y_{i-1} + y_{i+1})$ of $y_i$ explains the share
+
+$$
+R^2 = 1 - \frac1h .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The miss is** $y_i - \frac12(y_{i-1}+y_{i+1}) = \frac12\bigl[(y_i - y_{i-1}) - (y_{i+1} - y_i)\bigr]$.
+
+<Why>
+
+Write $y_i$ as $\frac12 y_i + \frac12 y_i$ and sort.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A step from one label to the next** gains one day and loses one: $y_i - y_{i-1} = r_{i+h} - r_i$. So the miss is $\frac12\,(r_{i+h} - r_i - r_{i+h+1} + r_{i+1})$.
+
+<Why>
+
+All other days are in both labels and cancel.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**These are four different days**, so the miss has the variance $\frac14 \cdot 4\sigma^2 = \sigma^2$. The label has the variance $h\sigma^2$. One minus the ratio is $1 - 1/h$.
+
+<Why>
+
+For $h \ge 2$ the days $i$, $i+1$, $i+h$ and $i+h+1$ are all different. The variances of uncorrelated terms add up.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Memory
+
+Purging removes shared days. It does not remove memory. If each daily value keeps the share $\varphi$ of the one before (lesson 3.9), the label right after the purged zone is still linked to the last test label. With $h = 20$ and $\varphi = 0.9$ the correlation is 0.31.
+
+So a second gap follows, the <Term id="embargo">embargo</Term>: $e$ more rows, from $b+h$ to $b+h+e-1$. Each row of waiting multiplies this link by $\varphi$.
+
+There is no embargo before the test. After purging, the labels before the test were finished when the first test day began. If they help through the memory of the data, a trader could have used the same help. This is skill and not a leak. Both rules, and the name embargo, are described in López de Prado's paper *The 10 Reasons Most Machine Learning Funds Fail* (2018).
+
+</Maths>
+
+<Animation title="How far is far enough?">
+
+<SceneBySlug slug="copy-the-neighbour" />
+
+The copy needs no feature, no model and no market. It is what any flexible method learns by itself, as soon as its inputs tell it which rows are close in time. Slow inputs do that: a volatility, an interest rate, a price level.
+
+Now the part that purging leaves behind.
+
+<SceneBySlug slug="memory-after-the-purge" />
+
+López de Prado writes that an embargo of about 1% of all rows often suffices. The animation shows what to check before you rely on it: how fast the link of your own labels fades.
+
+</Animation>
+
+<QuantUse title="Three ways to cut time">
+
+| Test | What it answers | What speaks against it |
+|---|---|---|
+| Walk-forward (19.2) | What could a trader have earned? | Early blocks learn from few rows |
+| Purged blocks | Is the link stable over the whole history? | Learns from the future of the test |
+| Random rows | Nothing, if labels overlap | Copies answers |
+
+**Walk-forward needs the purge too.** The last training labels reach into the test. Leave out the last $h-1$ rows before it. A sensible order is to compare models with purged blocks and to judge the chosen one walk-forward, on years that took no part in the choice.
+
+**Choosing a setting is training as well.** Say you compare 30 penalties of the ridge (lesson 20.2) or 30 depths of a tree. The best score is the best of 30 noisy numbers, and lesson 19.3 shows how much luck that holds. So use two rings. The inner ring compares the settings by purged cross-validation. The outer ring holds days that the inner one never saw, and gives the number that you report.
+
+**Many rows, few labels.** Four years of daily rows with 20-day labels hold about $1{,}000/20 = 50$ labels that share no day. A score from them is noisy, however cleanly it is cut.
+
+<InYourPapers>
+
+Neither paper trains a model, but the question of shared days is older than machine learning. Is there a number in your analysis that describes one day and is computed from several days? If you compare two periods, does a window from one of them reach into the other? How many days would you have to leave out between them, and have you written the reason down before looking at the result?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Same model, other test">
+
+<Compare title="The model with 45%">
+
+<Without>
+
+"We split the rows at random, 80 to 20, and trained the nearest-neighbour model on 20-day returns. It explains 45% on rows it has never seen. We start with 10 million."
+
+</Without>
+
+<With>
+
+"The labels cover 20 days and the split was random. So nearly every test row had relatives in the training data. With purged blocks the same model scores −49%. That is worse than forecasting zero. We trade nothing, and we throw out every earlier result that used the random split."
+
+</With>
+
+</Compare>
+
+<Compare title="Which of the two models?">
+
+<Without>
+
+"The simple line explains 7%, the neighbours 82%. Even if the test is a bit generous, a gap like that cannot turn around. We take the neighbours."
+
+</Without>
+
+<With>
+
+"A leak does not add the same bonus to every model. It pays the flexible one, because only that one can copy. Purged, the line has 5% and the neighbours −49%. We take the line."
+
+</With>
+
+</Compare>
+
+The second case is the dangerous one. **A leaking test does not only flatter. It can pick the wrong model.**
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: four tests for a model that knows nothing">
+
+<ModelStep step="modelling">
+
+<Look at="shared-days" step={2} />
+
+We are modelling how well a test tells the truth about a model. The decision is which model to use, and whether to use any.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The first and the last day of every label are known.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Behind the embargo, rows are no longer linked. With slow data the link fades slowly.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Rows from after the test describe the same world as rows from before it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Rows can be shuffled like cards. With overlapping labels they cannot.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{may train:}\quad &i \le a - h \\
+\text{or}\quad &i \ge b + h + e
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $a,\ b$ | First and last row of the test | row | one block |
+| $h$ | Days in a label | days | 1 to 60 |
+| $e$ | Embargo | rows | 0 or 25 |
+| $i$ | A row that wants to train | row | all others |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=before}{i \le a - h}\quad\text{or}\quad \htmlData{term=after}{i \ge b + h}\htmlData{term=wait}{{}+ e}`,
+  ]}
+  terms={[
+    { id: 'before', label: 'Label ends before the test labels start' },
+    { id: 'after', label: 'Label starts after the test labels end' },
+    { id: 'wait', label: 'Embargo' },
+  ]}
+  lines={[
+    { code: 'i = np.arange(n)' },
+    { code: 'before = i <= first - h', term: 'before' },
+    { code: 'after = i >= last + h', term: 'after' },
+    { code: 'after = after & (i >= last+h+e)', term: 'wait' },
+    { code: 'return before | after' },
+  ]}
+/>
+
+The cell writes the last two conditions in one line.
+
+<PythonCell cell={cells.rows} />
+
+These are the rows of the first animation.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.rows]} />
+
+- **Writing down the days** of every label and looking for shared ones gives the same rows as the rule.
+- **Walk-forward in scikit-learn** has a setting `gap`. With `gap = h - 1` it leaves out the same rows. Its default is 0.
+- **The best-known helper**, `train_test_split`, shuffles if you do not forbid it.
+- **Copying two neighbours** explains 95% of pure noise, as derived.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now a real method. It looks for the five training days that were most similar in three slow inputs, and forecasts their average label. The inputs have nothing to do with the returns. The last line of the table trains on one history and forecasts another, unrelated one. That is the truth.
+
+<PythonCell cell={cells.sensitivity} before={[cells.rows, cells.check]} />
+
+- **With one-day labels the shuffled test is honest.** Nothing overlaps, and all tests agree.
+- **The longer the label, the better the lie.** From 17% at 5 days to 56% at 60 days, for a model that knows nothing.
+- **Blocks and purged blocks come close to the truth**, a few points away at most lengths and always on the right side of zero. The scores are far below zero, since an average of five noisy labels is a bad forecast.
+
+With five large blocks and labels of up to 20 days, purging hardly changes the score. Only the rows at the edges are touched, and a block has many others. So what does each repair do? Small blocks have more edge.
+
+<PythonCell cell={cells.repairs} before={[cells.rows, cells.check, cells.sensitivity]} />
+
+- **Purging repairs shared days.** With blocks as short as the label it takes off 32 ± 3 points without memory and 52 ± 4 with a long one.
+- **The embargo repairs memory.** Without memory there is nothing left to repair, since labels that share no day are unlinked. The change of −1.0 ± 1.8 points cannot be told from zero. With 98% memory it takes off 8 ± 1.5 more points, and it would need to be longer to finish the job.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The <strong>synthetic</strong> data have a true, weak signal now: the first of six inputs explains 0.5% of a daily return. Since this input is slow, it explains about 5% of a 20-day return. Two models compete. One fits a single slope to the right input. The other one searches for similar days in all six.
+
+<PythonCell cell={cells.fit} before={[cells.rows, cells.check, cells.sensitivity]} />
+
+- **The shuffled test chooses the wrong model in 24 of 24 worlds.** That is not bad luck.
+- **All tests with blocks choose the right one in every world.** Here the purge and the embargo change little, because the blocks are ten times as long as the labels.
+- **The score of the good model is uncertain.** The error of 2.7 points belongs to the average of 24 worlds. In a single world the spread is about 7 points, more than the score itself. Clean cutting removes the lie and not the noise.
+
+What the simulation leaves out: the world does not change here, so learning from later rows does no harm.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a purged score** to tell a useless flexible model from a modest honest one.
+
+**Do not trust it to rank** two models whose scores differ by less than the noise of 50 separate labels.
+
+**What I would do differently because of this:** before I look at any score, I write down the first and last day of each label, and I ask for the split. If the split was random, I do not read the number.
+
+<SaveModel id="20.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="20.4 Cross-validation for time series" file="20-4-cross-validation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Leaks that a clean cut does not stop">
+
+**Shuffling hidden inside a method.** The <Term id="out-of-bag">out-of-bag score</Term> of a forest (lesson 20.3) tests each row with trees that saw its neighbours. The histogram boosting of scikit-learn does it too. With more than 10,000 rows it keeps a tenth of them aside to decide when to stop, unless you [set it otherwise](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html), and it draws these rows at random. Both are shuffled tests under another name.
+
+**Many shares on one day.** Suppose the rows are 500 shares times 1,000 days. If you cut by share, the same days are in both parts, and most shares move together. Cut by date, for all shares at once.
+
+**Features that know too much.** Purging looks at labels only. A feature that was scaled with the mean of all years carries the test into the training by another door. Lesson 20.5 is about these.
+
+<Look at="memory-after-the-purge" step={2}>
+
+**Slow labels.** If the label is a level with long memory, such as next month's volatility, a short embargo is not enough. If the daily values keep 98%, 25 rows leave a correlation of 0.47. To get below 0.05 you would need 136 rows. If you cannot afford this, use walk-forward.
+
+</Look>
+
+**A changed world.** Blocks from 2010 tested on a model from 2020 answer a question about a world that stays the same. If it does not, only the most recent walk-forward blocks count.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="20.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Count the rows">
+
+There are 1,000 rows, labels cover 20 days, and the test is the block from row 400 to row 599. Which rows are purged? How many rows are left for training, without an embargo and with one of 10 rows?
+
+<Hint>
+
+$a = 400$, $b = 599$, $h = 20$. On each side $h - 1$ rows go.
+
+</Hint>
+
+<Solution>
+
+Purged are the rows 381 to 399 and 600 to 618, 19 on each side. Left are $1{,}000 - 200 - 38 = 762$ rows.
+
+The embargo takes out the rows 619 to 628. Then 752 rows are left. For a block of this size the repair costs only 6% of the training rows.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Leave one out">
+
+A colleague tests each row alone and trains on all others. "Each model has 999 rows, so this is the most precise test there is." Labels cover 5 days, and the model finds the two rows that are closest in time. Which score do you expect on pure noise? Which score is honest, if the two nearest rows that are allowed are used?
+
+<Hint>
+
+The two closest rows are the neighbours. For the honest score, the two copied labels are unrelated to the test label. Are they related to each other?
+
+</Hint>
+
+<Solution>
+
+The model copies the average of both neighbours. That gives $1 - 1/5 = 80\%$.
+
+After purging, the two nearest rows are 5 before and 5 after. They share no day with the test label, and none with each other. The miss has the variance $5\sigma^2 + \frac14(5\sigma^2 + 5\sigma^2) = 7.5\,\sigma^2$, against $5\sigma^2$ for the label. The score is $1 - 1.5 = -50\%$.
+
+So 130 points of the difference are shared days. Leaving out one row at a time is the worst choice of all here, since every test row has all its relatives in the training data.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Labels can have different lengths, for example if a trade is closed when a loss limit is hit. Write `keep_rows(start, end, test, embargo)`. The hidden check knows the usual mistakes: looking only at the start of a label, forgetting a label that contains the whole test, treating one shared day as none, and an embargo on both sides.
+
+<PythonCell cell={cells.purge} />
+
+<Hint>
+
+The test labels run from `start[test].min()` to `end[test].max()`. A row may train if its label ends before that span or starts after it. The embargo moves only the second condition.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.purge.solution} />
+
+You could also ask whether a label overlaps, and then say no. Asking for "ends before" or "starts after" is shorter, and a label that contains the test fails both by itself.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Ten folds and a beautiful curve">
+
+"We forecast 10-day returns with ten-fold cross-validation, shuffled, and find 30%. In walk-forward the same model has −5%. We think that walk-forward suffers from too little training data in the early years." What do you say?
+
+<Hint>
+
+Find one experiment that separates the two explanations.
+
+</Hint>
+
+<Solution>
+
+Both explanations predict a gap. So look for a test in which only one of them is at work.
+
+First, keep ten folds but cut them as blocks, and purge 9 rows on each side. The model still trains on nearly 90% of the rows. If the score collapses, it was the shared days and not the amount of data.
+
+Second, run the shuffled test on returns that you have replaced by random numbers, with the same inputs. If it shows 30% again, the test produces the number by itself.
+
+Then a word on size. Lesson 20.1 speaks of one percent or less for daily returns. Ten-day returns with 30% would be a sensation, and a leak is the more likely story. A strong answer names this first.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How long must the embargo be?">
+
+Daily values follow $x_t = \varphi x_{t-1} + \varepsilon_t$ with $0 < \varphi < 1$, unrelated $\varepsilon_t$ and the variance $\gamma$ of $x_t$. Labels add up $h$ values. Show that two labels whose rows are $h + e$ apart, with $e \ge 0$, have the covariance
+
+$$
+\gamma\,\varphi^{\,e+1}\left(\frac{1-\varphi^h}{1-\varphi}\right)^2 .
+$$
+
+For $\varphi = 0.98$ and $h = 20$ the correlation at $e = 0$ is 0.77. How long must the embargo be for a correlation below 0.05?
+
+<Hint>
+
+The covariance of $x_s$ and $x_t$ is $\gamma\varphi^{|t-s|}$. Measure each distance from the last day of the first label.
+
+</Hint>
+
+<Solution>
+
+Let the first label end on day $T$. Its days are $T - j$ with $j = 0, \dots, h-1$. The second label starts on day $T + e + 1$. Its days are $T + e + 1 + k$ with $k = 0, \dots, h-1$. Since all distances are positive,
+
+$$
+\sum_{j,k} \gamma\,\varphi^{\,e+1+j+k} = \gamma\,\varphi^{\,e+1}\Bigl(\sum_{j=0}^{h-1}\varphi^j\Bigr)^2 ,
+$$
+
+and the sum is the geometric one.
+
+The variance of the labels does not depend on $e$. So the correlation is $0.77 \times 0.98^e$. It falls below 0.05 when $e > \ln(0.05/0.77)/\ln 0.98 \approx 135.3$, that is from 136 rows on.
+
+For 1,000 rows, a rule of 1% would give an embargo of 10. The correlation behind it would still be 0.63.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="20.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Overlapping labels** put the answers of the test into the training data. Copying two neighbours explains $1 - 1/h$ of pure noise.
+- **Purging** removes $h - 1$ rows on each side of a test block: all rows with $a-h+1 \le i \le b+h-1$. It repairs shared days.
+- **An embargo** removes $e$ more rows, only after the test. It repairs memory, and its length depends on how fast the link fades.
+- **A shuffled test can pick the wrong model**, because the leak pays only those that can copy.
+- **The best of many settings** needs fresh days, also if every single score was purged.
+
+This lesson builds on 19.2 (backtests) and 19.3 (many tries). Lesson 20.5 closes the other door, the features.
+
+<FinishLesson id="20.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

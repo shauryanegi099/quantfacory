@@ -1,0 +1,555 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A trading rule made 120% a year in a test on old data, with hardly a bad month. All the code is correct. What could still be wrong, and how do you find it before the money does?
+
+</Question>
+
+<Intuition title="The table that knew the results">
+
+A friend bets on volleyball. The rule is simple: back the team that is higher in the table. On last season's file it won 59% of all matches.
+
+Now suppose that all teams in this league are equally good, and every match is a coin flip. On average nobody can win more than half of the bets. So where does the 59% come from?
+
+<SceneBySlug slug="league-of-equals" />
+
+The file holds one table, the one after the last match. A team is high in it because it won, and one of the matches it won is the match you bet on. The rule reads a little of the result before it bets.
+
+A **<Term id="backtest">backtest</Term>** replays a rule on old data. It is honest only if, on each day of the replay, the rule sees what a person could have seen on that day. That is one sentence, and most of this lesson is about the ways in which files break it.
+
+</Intuition>
+
+<RealWorld title="The bettor's bill">
+
+Twenty teams meet twice, which makes 380 matches. If two teams are level, the friend backs the home team. The stake is 10 on each match.
+
+| | Final table | Table of the morning |
+|---|---:|---:|
+| Is it known when you bet? | no | yes |
+| Bets won | 59.0% | 50% |
+| Gain per bet, if a win pays 20 | +1.80 | 0 |
+| Gain per bet, if a win pays 19 | +1.21 | −0.50 |
+| A season of 380 bets at 19 | +460 | −190 |
+
+The last two rows add the second enemy of every rule, the cost of playing. With a payout of 19, a bettor breaks even at $10/19 = 52.6\%$. An honest rule that wins 52% loses money.
+
+There is a third trap, and the file cannot show it. Two teams have left the league since, because they lost too often. If the file lists only today's teams, those results are gone, and the average team in it looks better than the average team was. In markets, the missing teams are bankrupt companies.
+
+</RealWorld>
+
+<Maths title="What a backtest may use">
+
+### Hold, trade, pay
+
+At the end of day $t$ you decide to hold $H_t$ units. The return of the next day is $r_{t+1}$, in percent. Each unit that you buy or sell costs $c$ percent. Then the net gain of day $t+1$ is
+
+$$
+g_{t+1} = H_t\, r_{t+1} - c\,\lvert H_t - H_{t-1}\rvert,
+$$
+
+with nothing held before the start. The sum of all $\lvert H_t - H_{t-1}\rvert$ is the <Term id="turnover">turnover</Term>. Turning from one unit bought to one unit sold trades two units.
+
+For $c$ you need the real price of trading. For a small order that is at least half the <Term id="spread">spread</Term> plus the fees, and for a large one more (lesson 9.1). A closing price taken from a file is a price at which somebody traded, not a price at which you can.
+
+### Noise can only lose
+
+<Statement kind="Theorem" name="The empty market">
+
+Let $\mathcal F_t$ be what is known at the end of day $t$. Suppose that the returns have a finite spread and that
+
+$$
+\mathbb E[r_{t+1} \mid \mathcal F_t] = 0 \quad\text{for every } t.
+$$
+
+If each $H_t$ is computed from $\mathcal F_t$ and is bounded, then over a fixed number of days
+
+$$
+\mathbb E\Bigl[\sum_{t} g_{t+1}\Bigr] = -c\;\mathbb E[\text{turnover}].
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One day, with the past fixed.** $\mathbb E[H_t\,r_{t+1} \mid \mathcal F_t] = H_t\;\mathbb E[r_{t+1} \mid \mathcal F_t] = 0.$
+
+<Why>
+
+$H_t$ is known at time $t$, so it can be taken out of the average (lesson 4.5). This is the only place where the honesty of the rule is used, and it is the place where a leak breaks the proof.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All days.** Each term has the average 0, so the sum has the average 0. The costs are left.
+
+<Why>
+
+The average of a conditional average is the plain average (the tower property). The bound on $H_t$ makes sure that all averages exist.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+No clever stop, no timing and no change of size escapes it. So the theorem is a test for your program: **feed it noise. If the average result differs from minus the costs by more than chance allows, the program looks ahead or books its costs wrongly.**
+
+Noise tests the program, not your data. A wrong date in a real file stays hidden until you use the second test of this lesson, one more day of delay.
+
+### What one wrong date earns
+
+Share A and share B move by $\sigma = 1\%$ a day. On the same day their moves are jointly normal with correlation $\rho = 0.6$. Different days are independent, so B's past says nothing about A. The rule holds one unit of A in the direction in which B moved "yesterday".
+
+Now the <Term id="date-stamp">date stamps</Term> of B are one day too early. Then the row called yesterday holds today's move, and the rule earns $\operatorname{sign}(B_t)\,A_t$.
+
+<Derivation>
+
+<Step>
+
+**Split A.** $A_t = \rho B_t + \sqrt{1-\rho^2}\;\sigma\varepsilon_t$, with $\varepsilon_t$ standard normal and independent of $B_t$.
+
+<Why>
+
+This is how a jointly normal pair with equal spreads is built (lesson 2.9).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average.** The second part contributes nothing, and the first gives
+
+$$
+\mathbb E[\operatorname{sign}(B)\,A] = \rho\;\mathbb E\lvert B\rvert = \rho\,\sigma\sqrt{2/\pi}.
+$$
+
+<Why>
+
+$\operatorname{sign}(B) \cdot B = \lvert B\rvert$, and the average size of a normal number with mean 0 is $\sigma\sqrt{2/\pi}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+That is $0.6 \times 1\% \times 0.798 = 0.479\%$ a day, or 121% a year. The gains have a spread of 0.88% a day, so the yearly ratio is 8.7. From nothing.
+
+### Overlapping returns
+
+A rule is held for a month, and you start one on every day. After 2,000 days you have nearly 2,000 monthly returns. But neighbours share 19 of their 20 days, so these are <Term id="overlapping">overlapping returns</Term>.
+
+<Statement kind="Proposition" name="The price of overlap">
+
+Let daily returns be independent with mean 0 and spread $\sigma$. For a long record of $n$ overlapping $h$-day returns, the standard error of their average is about $h\sigma/\sqrt n$. The usual formula gives $\sqrt h\,\sigma/\sqrt n$. It is too small by the factor $\sqrt h$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The truth.** Apart from the two ends of the record, each daily return appears in $h$ sums. So the average of the sums is $h$ times the average daily return, and its spread is $h\,\sigma/\sqrt n$.
+
+<Why>
+
+An average of $n$ independent daily returns has the spread $\sigma/\sqrt n$. The ends matter little if $n$ is much larger than $h$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The usual formula.** One $h$-day return has the spread $\sqrt h\,\sigma$. Dividing by $\sqrt n$ treats all $n$ of them as independent, and they are not.
+
+<Why>
+
+This is the result of lesson 3.9: the overlapping returns are worth $n/h$ independent ones.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $h = 20$ a test that promises 5% <Term id="false-alarm">false alarms</Term> gives $2\,(1 - \Phi(1.96/\sqrt{20})) = 66\%$. The cure is to use months that do not overlap, or errors that know about the overlap, such as the <Term id="block-bootstrap">block bootstrap</Term> with blocks much longer than $h$.
+
+</Maths>
+
+<Animation title="A file that is one day wrong">
+
+Here is the rule with the two shares. The coloured cells show which day it reads and which day it earns.
+
+<SceneBySlug slug="wrong-date-stamp" />
+
+How can a file be dated a day early? B may trade in another time zone. The data may be stamped with the start of the bar and not with its end. Or somebody joined two tables and shifted the wrong one. No line of the strategy is wrong, so reading the strategy does not find it.
+
+Shifting the dates does. **Run each backtest once more with one extra day of delay.** A slow signal loses a little. A leak like this one loses everything. A fast true signal loses a lot too, so the test tells you where to look: compare the dates with a second source.
+
+</Animation>
+
+<QuantUse title="Before the money goes in">
+
+**An investment committee** is asked to give 10 million to a rule that buys shares after they have fallen a lot. The test uses all companies of today's index over the last five years.
+
+<SceneBySlug slug="who-is-still-here" />
+
+A rule that buys losers falls deep into this trap. Each big loser in the file is one that stayed on the list. Those that never came back are missing. <Term id="survivorship">Survivorship</Term> is a look into the future too: today's list was not known five years ago.
+
+So the committee asks five questions, and wants to see the file for each answer.
+
+1. **When was each number known?** Not the day it is about, but the day it was published.
+2. **Who was on the list on that day?** With the last price of those who left.
+3. **What does a trade cost,** and how many units does the rule trade in a year?
+4. **How many independent periods are there?** Ten years of monthly returns are 120, however many starting days you use.
+5. **What was chosen by looking at the result?** Which years played no part in any choice?
+
+The last question needs data that nobody has touched. A <Term id="hold-out">hold-out</Term> is a stretch that is locked away at the start and used for one look at the end. A <Term id="walk-forward">walk-forward test</Term> does it again and again: choose with the years so far, trade the next one, and count only the traded years.
+
+<InYourPapers>
+
+Your files hold end-of-day prices. At what time was each of them fixed, and is the forward that you compare it with from the same moment? Which contracts are missing from the files, and could the reason have to do with their price? If you follow days around an event, do the stretches of two events share days? And which part of your data have you not looked at yet?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two results that did not survive">
+
+<Compare title="The 120% rule">
+
+<Without>
+
+"121% a year with a yearly ratio of 8.7 over three years. Costs take 13%. That is still 108%. Start on Monday."
+
+</Without>
+
+<With>
+
+"With one more day of delay the profit before costs is 0. An effect that large and gone after one day is hard to believe. We compared the time stamps: B's file is one day early. There is no rule here, only an error in a file."
+
+</With>
+
+</Compare>
+
+<Compare title="A month after bad news">
+
+<Without>
+
+"We bought after bad news and held for 20 days, starting on every day for 8 years. The average gain is 4 standard errors above zero."
+
+</Without>
+
+<With>
+
+"The errors were computed as if 2,000 overlapping months were 2,000 separate ones. They are too small by $\sqrt{20} = 4.5$. The result is 0.9 standard errors from zero."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a backtest and its lie detector">
+
+<ModelStep step="modelling">
+
+<Look at="wrong-date-stamp" step={3} />
+
+We are modelling the money that a rule would have made, day by day, after costs. The decision is whether to trade it.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Each unit traded costs the same. This holds for small orders in one share and in quiet times.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+We can trade at the price that the signal was computed with. The next price would be safer.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Our own orders do not move the price. For 10 million in small companies they will.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The next five years are like the last five. A backtest cannot tell.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+g_{t+1} = H_t\,r_{t+1} - c\,\lvert H_t - H_{t-1}\rvert
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $H_t$ | Units held through day $t+1$, decided at the end of day $t$ | units | from the signal |
+| $r_{t+1}$ | Return of day $t+1$ | % | data |
+| $c$ | Cost of trading one unit | % | 0.05 |
+| $g_{t+1}$ | Net gain of day $t+1$ | % | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+Each piece of the formula has a line of code that computes it. Point at one to find the other.
+
+<EquationCode
+  tex={[
+    String.raw`g_{t+1} = \htmlData{term=hold}{H_t}\, r_{t+1} - \htmlData{term=cost}{c}\,\htmlData{term=trade}{\lvert H_t - H_{t-1}\rvert}`,
+  ]}
+  terms={[
+    { id: 'hold', label: 'Decided the day before' },
+    { id: 'trade', label: 'Units traded' },
+    { id: 'cost', label: 'Price of a trade' },
+  ]}
+  lines={[
+    { code: 'def backtest(signal, r, cost):' },
+    { code: '    held = signal.shift(1).fillna(0)', term: 'hold' },
+    { code: '    change = held.diff().fillna(held)', term: 'trade' },
+    { code: '    traded = change.abs()', term: 'trade' },
+    { code: '    bill = cost * traded', term: 'cost' },
+    { code: '    return held * r - bill' },
+  ]}
+/>
+
+<PythonCell cell={cells.backtest} />
+
+Follow row 3. The signal of the row before is −1, so one unit is sold short and earns 0.50% when the price falls. To get there from +1 the rule traded two units and paid 0.10%.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+The theorem says what noise must give. Here are three honest rules and one that reads a file with a wrong date.
+
+<PythonCell cell={cells.check} before={[cells.backtest]} />
+
+- The three honest rules lose their costs and nothing else. They lie within about one standard error of the theory.
+- **The wrong date shows at once:** +108.3% a year where the theory allows −12.6%.
+- On overlapping months the test cries wolf in 68% of the worlds, and theory says 66%. With one month after the other it is 6%, close to the promised 5%.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+A whole file with a wrong date is easy to spot, because nobody believes 121%. What if only a few days are wrong?
+
+<PythonCell cell={cells.sensitivity} before={[cells.backtest, cells.check]} />
+
+**This is the dangerous case.** If 10% of the dates are wrong, pure noise shows a yearly ratio of 0.75. That looks like a decent, believable strategy. A leak does not have to look like a leak.
+
+The right picture shows a rule with a true edge. At a cost of 0.04% per unit nearly all of its ratio is gone, and at 0.06% it loses. A rule that trades each day lives or dies by a number that is not in the price file.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the full road on <strong>synthetic</strong> data: 40 made-up markets with a true but weak effect, eight averaging windows to choose from, costs, and eight years.
+
+<PythonCell cell={cells.fit} before={[cells.backtest, cells.check, cells.sensitivity]} />
+
+- On the past that chose it, the chosen window shows an average ratio of 1.03. **In the years after the choice it earns 0.63.** Nothing changed in these markets. The rest was luck that looked like skill, because the best of eight was picked.
+- The best window in hindsight shows 0.93. Nobody could have known which one that would be.
+- One market alone gives $0.49 \pm 0.84$. Five honest years are not enough to tell this rule from nothing.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust a backtest that has failed in public:** one that was run on noise, with an extra day of delay and with doubled costs, and whose results on all three are in the report.
+
+**Do not trust the level of the profit.** Even an honest test shows what the best choice has earned, and the next years earn less.
+
+**What I would do differently because of this:** I run the program on noise before I run it on data, each time I change it.
+
+<SaveModel id="19.2" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.2 Backtesting without fooling yourself" file="19-2-backtest" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Honest dates, wrong answer">
+
+**The trade that never happened.** A test buys when the price touches a limit. In a real queue your order may stand behind others and is filled mostly when the price falls through it (lesson 9.1). The test books the good fills and invents the rest.
+
+**You are the price.** Buying 10 million of a small company moves it. The backtest uses prices from a world in which you were not there.
+
+<Look at="who-is-still-here" step={2}>
+
+**The leavers left somewhere.** In the animation a share that leaves still pays 80. In a real file the last price may be the last one before a bankruptcy, and nobody could sell there. Dropping the row is wrong, and so is believing it.
+
+</Look>
+
+**The hold-out was used twice.** You look, you are disappointed, you change the window and look again. From the second look on, it is a part of the data you choose with. There is no lock in the file, only in your notes. Lesson 19.3 corrects a result for the number of looks, if you have counted them.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.2" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three teams">
+
+Three equally good teams play each other once, without draws. The rule backs the team that is higher in the final table, and does not bet if two teams are level. How often does it win?
+
+<Hint>
+
+Take a match that A won against B. Can B end above A?
+
+</Hint>
+
+<Solution>
+
+A has at least 1 win, and B has at most 1, since B plays two matches and has lost one. So B can never end above A. The two can only be level, when A lost to C and B beat C.
+
+The rule wins **every single bet** it makes. There are 8 equally likely seasons. In 6 of them the table is 2, 1, 0 and it wins 3 of 3. In the other 2 each team has one win, and it makes no bet. A perfect record, from coin flips.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The bill">
+
+A rule holds +1 or −1 unit and turns round on 60 of 252 days. The cost is 0.04% per unit. Its average gain before costs is 0.03% a day. What is left in a year? How often could it turn round before nothing is left?
+
+<Hint>
+
+Each turn trades two units.
+
+</Hint>
+
+<Solution>
+
+Before costs: $252 \times 0.03\% = 7.56\%$. The 60 turns trade 120 units and cost 4.8%. (The first purchase adds 0.04%.) About 2.7% are left, a third of the gain.
+
+Each turn costs 0.08%, so $7.56/0.08 = 94.5$ turns eat everything. At 94 turns a year, more than one on every third day, the rule works for the brokers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `net_gains(signal, r, cost)` with NumPy alone. The hidden check looks for a signal that is used too early, for a forgotten first trade, and for costs on the wrong thing.
+
+<PythonCell cell={cells.net} />
+
+<Hint>
+
+Build `held` first: an array of zeros, with `held[1:] = signal[:-1]`. Then `np.diff(held, prepend=0.0)` gives the changes, the first one included.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.net.solution} />
+
+`prepend=0.0` puts a zero in front before the differences are taken. So the result has as many entries as the days, and buying the first unit is paid for.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The missing five percent">
+
+A file holds only companies that still exist. In it, the average share earned 9% a year. You learn that each year 5% of the companies disappeared, with an average return of −50% in their last year. What did the average share earn? And why would a rule that buys fallen shares be hit harder?
+
+<Hint>
+
+Each year mixes 95% survivors and 5% leavers.
+
+</Hint>
+
+<Solution>
+
+$$
+0.95 \times 9\% + 0.05 \times (-50\%) = 6.05\%.
+$$
+
+The file overstates the average by almost 3 points **each year**, which is a third of the return.
+
+A rule that buys fallen shares picks its companies among those in trouble. There the share of leavers may be 20% and not 5%. The file shows it only the fallen companies that survived. A strong answer names the opposite case too: companies that left because somebody bought them, at a high price. If those are missing, the file is too pessimistic for them. The size and even the sign depend on why companies leave.
+
+(Here we assume that the 9% are the returns that the survivors earned in the same years.)
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How many wrong dates make a career?">
+
+Take the two shares of the lesson, with $\rho = 0.6$. On a random share $q$ of the days the file shows today's move of B in place of yesterday's. Find the yearly ratio of the rule without costs. For which $q$ does pure noise reach a ratio of 1?
+
+<Hint>
+
+On a wrong day the average gain is $m = \rho\sigma\sqrt{2/\pi}$, on a correct day 0. The squared gain is $A_t^2$ on both.
+
+</Hint>
+
+<Solution>
+
+The average gain of a day is $q\,m$. The rule holds one unit up or down, so the gain is $\pm A_t$ and its square has the average $\sigma^2$. The variance is $\sigma^2 - q^2m^2$, so with $\sigma = 1\%$ and $m = 0.479\%$
+
+$$
+S = \sqrt{252}\;\frac{0.479\,q}{\sqrt{1 - (0.479\,q)^2}}.
+$$
+
+For $S = 1$ the fraction must be $1/\sqrt{252} = 0.0630$. The root is close to 1, so $0.479\,q \approx 0.0629$ and $q = 13\%$.
+
+About one wrong date in eight days turns noise into a rule with a ratio of 1. Python shows 0.75 at 10%, which agrees with the formula. To find it, do not look at the profit. Compare the dates of a few large moves of B with a second source.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.2" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **One rule:** on each day of the replay, use what was known on that day. Dates, lists of companies and choices can all break it.
+- **The empty market:** if returns have mean zero given the past, an honest rule loses its costs on average, and nothing else. Run your program on noise.
+- **One more day of delay** is the cheapest test for a leak.
+- **Costs** are $c$ times the units traded. A small daily edge with a lot of trading can be worth less than nothing.
+- **Overlapping $h$-day returns** make the usual error too small by about $\sqrt h$.
+- **Count only what came after the choice.** The best of several versions looks better on its own past than it will be.
+
+This lesson builds on 19.1 (signals and their delay). Next, lesson 19.3 measures the result with its error and corrects it for the number of tries, lesson 19.9 looks at trading costs, and lesson 20.4 shows how to test a learning model when labels overlap.
+
+<FinishLesson id="19.2" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

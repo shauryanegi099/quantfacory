@@ -1,0 +1,603 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+You sold a claim that pays 1,000,000 if a share ends the year above 100, and nothing otherwise. The hedge worked for months. Now one day is left and the share stands at 100. How many shares do you hold, and what do you do if you cannot trade that many?
+
+</Question>
+
+<Intuition title="A cliff has no slope">
+
+A hedge in shares copies a slope. If one more unit in the share price makes the claim 5 dearer, hold 5 shares.
+
+Look at the claim from the question. Far below 100 it is worth nothing, far above 100 it is worth its full amount. Early in the year the way from nothing to everything is long and gentle, because much can still happen. On the last day it is a cliff. All of the change sits in a few units of price around 100, and exactly on the edge the claim still does not know what it will be.
+
+<SceneBySlug slug="last-day-at-the-strike" />
+
+So the hedge does not get easier as the end comes closer. For a share near the edge it gets harder every hour. A desk that knows this in advance does something else. It hedges a claim that has a **ramp** in the place of the cliff, and pays a little for it.
+
+</Intuition>
+
+<RealWorld title="A bonus for sweet grapes">
+
+A winery pays a grower a bonus of 10,000 if the sugar in the grapes reaches a limit. One tenth of a degree below the limit, the bonus is gone. The instrument that measures the sugar is itself uncertain by about a tenth. So for grapes near the limit, 10,000 depends on noise, and both sides argue about every drop.
+
+The winery can offer a ramp. The bonus starts one degree below the limit and climbs evenly to 10,000 at the limit. Then a tenth of a degree is worth 1,000 and not 10,000.
+
+The ramp costs more, since some grapes below the limit now get something. Suppose the sugar at harvest is normal, with its middle on the limit and a standard deviation of one degree.
+
+| Ramp | Costs more, on average | A tenth of a degree decides about |
+|---|---:|---:|
+| 1 degree wide | 1,844 | 1,000 |
+| half a degree | 977 | 2,000 |
+| a fifth of a degree | 398 | 5,000 |
+| none | 0 | 10,000 |
+
+That is the whole trade. **A wider ramp is easier to live with, and dearer.** The extra money is not burnt. It goes to growers whose grapes were almost good enough.
+
+</RealWorld>
+
+<Maths title="The cliff as the limit of ramps">
+
+A <Term id="digital-option">digital call</Term> pays 1 at time $T$ if $S_T > K$, and 0 otherwise. Write $D$ for its price and $C(K)$ for the price of a call with strike $K$. The interest rate $r$ is constant.
+
+### Two ramps hold the cliff between them
+
+Buy $1/h$ calls with strike $K - h$ and sell $1/h$ calls with strike $K$. This package of <Term id="call-spread">call spreads</Term> pays 0 below $K - h$, 1 above $K$, and climbs in between. It never pays less than the digital. Move it up by $h$, and it never pays more.
+
+<Statement kind="Theorem" name="A digital is minus the slope of the call price in the strike">
+
+If there is no arbitrage, then for every $h > 0$ with $h < K$
+
+$$
+\begin{aligned}
+D &\ge \frac{C(K) - C(K+h)}{h} , \\
+D &\le \frac{C(K-h) - C(K)}{h} .
+\end{aligned}
+$$
+
+If prices are discounted averages under $\mathbb Q$, with a finite average of $S_T$, and $\mathbb Q(S_T = K) = 0$, then both limits on the right tend to $D$ as $h \to 0$:
+
+$$
+D = -\frac{\partial C}{\partial K} .
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The inequalities.** The lower ramp pays at most what the digital pays, for every final price. The upper one pays at least as much.
+
+<Why>
+
+Check the three regions. Between $K-h$ and $K$ the dear ramp pays something and the digital nothing. Between $K$ and $K+h$ the cheap ramp pays less than 1 and the digital 1. Everywhere else all three agree. If a price broke the order, buying the cheap side and selling the dear one would be free money.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The gap closes.** The two sides differ by at most
+
+$$
+e^{-rT}\,\mathbb Q(K - h < S_T < K + h) .
+$$
+
+<Why>
+
+The two ramps pay different amounts only if the share ends between $K-h$ and $K+h$, and then the difference is at most 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $h$ go to zero.** The probability shrinks to $\mathbb Q(S_T = K)$, which is 0. So both sides have the limit $D$. One is the slope to the right, the other the slope to the left, and both carry a minus.
+
+<Why>
+
+The intervals shrink to the single point $K$, and the probabilities of shrinking sets tend to the probability of what is left. This is the limit rule of lesson 5.2.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The first line needs no model at all, only prices of calls. That makes it useful. Lesson 5.4 already put numbers to the right side.
+
+### Value, delta and gamma in the Black-Scholes model
+
+Let $\tau$ be the time left, $N$ the normal distribution function and $\varphi$ the height of the bell curve. Lesson 11.5 gave the value. The two derivatives follow with the chain rule.
+
+<Statement kind="Theorem" name="The digital with one volatility">
+
+With constant $r$, constant $\sigma > 0$, no dividends and $\tau > 0$,
+
+$$
+\begin{aligned}
+D &= e^{-r\tau}N(d_2) \\
+\Delta_D &= \frac{e^{-r\tau}\varphi(d_2)}{S\sigma\sqrt\tau} \\
+\Gamma_D &= -\frac{d_1}{S\sigma\sqrt\tau}\,\Delta_D
+\end{aligned}
+$$
+
+</Statement>
+
+For the slope, only $\log S$ inside $d_2$ depends on $S$. For the bend, the slope of the bell brings a factor $-d_2$, the $1/S$ in front brings $-\sigma\sqrt\tau$, and together that is $-d_1$.
+
+Compare with lesson 12.1. Since $S\varphi(d_1) = Ke^{-r\tau}\varphi(d_2)$, the delta of the digital is $S/K$ times the **gamma of the call**. Everything has moved up by one level: what is a bend for the call is already a slope for the digital. At $S = K$ and close to expiry
+
+$$
+\Delta_D \approx \frac{0.4}{K\sigma\sqrt\tau} ,
+$$
+
+which grows without limit. The gamma grows faster still. About one standard deviation away from the strike it is close to $\pm 0.24/(K\sigma\sqrt\tau)^2$, so a quarter of the time means four times the gamma. It is positive below $Ke^{-(r+\sigma^2/2)\tau}$ and negative above. For a call the gamma has one sign. Here it changes its sign almost on the strike.
+
+For the 1,000,000 of the question, with the share at 100 and $\sigma = 20\%$:
+
+| Time left | Shares in the hedge | Their value, in millions |
+|---|---:|---:|
+| 1 year | 18,762 | 1.9 |
+| 1 month | 68,747 | 6.9 |
+| 1 week (5 trading days) | 141,438 | 14.1 |
+| 1 day | 316,574 | 31.7 |
+| a tenth of a day | 1,001,313 | 100.1 |
+
+### What the ramp costs
+
+<Statement kind="Theorem" name="The price of the extra">
+
+Let the final price have a density $f$ under $\mathbb Q$ that is continuous near $K$. Then, as $h \to 0$,
+
+$$
+\begin{aligned}
+&\frac{C(K-h) - C(K)}{h} - D \\
+&\qquad = \frac h2\,e^{-rT}f(K) + o(h) .
+\end{aligned}
+$$
+
+</Statement>
+
+Here $o(h)$ is an error that is small even against $h$. The proof is Taylor's formula for the call price in the strike:
+
+$$
+\begin{aligned}
+C(K-h) ={}& C(K) - h\,C'(K) \\
+&+ \tfrac12h^2C''(K) + o(h^2) .
+\end{aligned}
+$$
+
+Subtract $C(K)$ and divide by $h$. We know $-C'(K) = D$, and one more derivative of $D(K) = e^{-rT}\,\mathbb Q(S_T > K)$ gives $C''(K) = e^{-rT}f(K)$.
+
+In words: the chance to end on the ramp is about $h\,f(K)$, and there it pays one half on average. In our example $e^{-rT}f(K) = 0.01876$. A ramp of width 5 should cost $2.5 \times 0.01876 = 0.0469$ more. The exact number is 0.0469 too.
+
+And what the ramp buys is a **limit**. Its payoff never climbs faster than $1/h$. In the Black-Scholes model its delta is therefore at most $1/h$ at every moment. For width 5 and 1,000,000 that is 200,000 shares, on the last day as on the first.
+
+### Each strike has its own volatility
+
+Real call prices come with a <Term id="smile">smile</Term>: a volatility $\sigma(K)$ for each strike. The first theorem still holds, since it uses only call prices. But now the strike enters twice, directly and through the volatility:
+
+$$
+D = e^{-rT}N(d_2) - \mathcal V\,\sigma'(K) .
+$$
+
+$\mathcal V$ is the <Term id="vega">vega</Term> of the call with strike $K$, and $d_2$ uses the volatility $\sigma(K)$. If the volatility falls from strike to strike, $\sigma'(K) < 0$, and the digital call is worth **more** than the formula with one volatility says. With a fall of 0.1 points for each unit of the strike this adds $37.52 \times 0.001 = 0.0375$. The price goes from 0.5323 to 0.5698.
+
+</Maths>
+
+<Animation title="Watch the slope become a spike">
+
+<SceneBySlug slug="cliff-out-of-a-slope" />
+
+The area under the slope is the whole climb of the value, so it is $e^{-r\tau}$ whatever the time: 0.95 a year before the end, and 1.00 on the last day. Only the width of the hill can change. One standard deviation of the share price is 20 with a year left and 1.26 with a day left, 16 times less. That is why the hill has to become 16 times higher.
+
+A ramp has the same area too. But it has to be climbed over 5 units of price, and that keeps the hill low.
+
+</Animation>
+
+<QuantUse title="Sell the cliff, hedge the ramp">
+
+Suppose a desk sells the claim of 1,000,000 and can trade up to 200,000 shares on a normal day without moving the price against itself. (That number is our assumption. Each desk has to estimate its own.)
+
+The ramp of width 5 fits: $1{,}000{,}000 / 5 = 200{,}000$. So the desk writes the ramp into its books and not the cliff. It quotes the price of the ramp, 579,176, and then either buys 200,000 call spreads or hedges the ramp with shares. This is an <Term id="overhedge">overhedge</Term>: it pays at least what is owed, whatever the final price.
+
+| Width of the ramp | Price to quote | More than the claim | Most shares |
+|---|---:|---:|---:|
+| 10 | 624,886 | 92,562 | 100,000 |
+| 5 | 579,176 | 46,851 | 200,000 |
+| 2 | 551,103 | 18,778 | 500,000 |
+| 1 | 541,712 | 9,387 | 1,000,000 |
+
+Is the 46,851 the price of being timid? Watch where it goes.
+
+<SceneBySlug slug="who-gets-the-extra" />
+
+The ramp stands on the side that hurts the desk least. **It depends on what you sold:**
+
+- Sold a digital call: ramp **below** the strike. The cover pays too early, never too late.
+- Bought a digital call: ramp **above** the strike. You count on less than you will get.
+- Sold a digital put, which pays below the strike: ramp **above** the strike.
+
+If a desk has bought and sold digitals with the same strike and the same date, only the difference needs a ramp.
+
+<InYourPapers>
+
+The shape of a smile is a set of slopes, and a digital price is one way to read a slope at a single strike. If quotes exist only at some strikes and each carries noise, how well is such a slope known? Which strikes decide it? For the paper about the days before expiry: which options are still worth something when a continuous price has no time left to reach their strike, and what else could reach it?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="One slope forgotten, one night too many">
+
+<Compare title="A quote for the claim">
+
+<Without>
+
+"Calls at 100 trade at a volatility of 20%. So the claim is worth 532,325. The client offers 545,000. **We sell, and earn 12,675.**"
+
+</Without>
+
+<With>
+
+"Calls at 95 trade at a higher volatility than calls at 105, about 0.1 points for each unit. That slope is part of the price. The claim is worth 569,849, and **we do not sell at 545,000.** We would give away 24,849."
+
+</With>
+
+</Compare>
+
+<Compare title="The last night">
+
+<Without>
+
+"One day left, the share is at 98. Our delta says 90,673 shares. The delta has worked all year, so **we hold 90,673 shares tonight.**" In the night the share jumps to 102. The claim gains 887,452, the shares 362,694. The desk is short by 524,758.
+
+</Without>
+
+<With>
+
+"The delta copies small moves. Tonight one move can cross the whole cliff. **We bought the ramp from 95 to 100 when we sold the claim, and paid 46,851 for it.** Whatever the price is tomorrow, the ramp pays what we owe or more."
+
+</With>
+
+</Compare>
+
+If the share had jumped the other way, from 102 to 98, the desk with shares would have gained about as much as it lost here. So the shares are not a bad hedge on average. On the last night they are hardly a hedge at all.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: which ramp, and at what price?">
+
+<ModelStep step="modelling">
+
+<Look at="who-gets-the-extra" step={0}>
+
+We are modelling the cost of a cover that pays at least as much as a sold digital. The decision: how wide is the ramp, and what is the lowest price at which the desk sells?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+One volatility for all strikes. The table above uses it. The sensitivity and the fit drop it, because for a digital it is the assumption that costs most.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The calls with the strikes $K - h$ and $K$ can be bought and sold at the model price. In truth there is a bid and an ask, and not every strike exists. The exercise puts this in.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The calls and the claim look at the same share price at the same moment. If the contract says so, the cover holds on every path, with jumps or without.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\text{ramp}_h(S_T) &= \min\!\Bigl(\max\!\Bigl(\tfrac{S_T - K + h}{h},\,0\Bigr),\,1\Bigr) \\
+P_h &= e^{-rT}\,\mathbb E^{\mathbb Q}[\text{ramp}_h(S_T)]
+\end{aligned}
+$$
+
+The extra is $P_h - D$, and the largest hedge is $A/h$ shares for a claim that pays $A$.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $K$ | Strike of the claim | currency | 100 |
+| $h$ | Width of the ramp | currency | 1 to 10 |
+| $A$ | What the claim pays | currency | 1,000,000 |
+| $r$, $\sigma$ | Rate, volatility | per year, per root of a year | 0.05, 0.20 |
+| $T$ | Time to expiry | years | 1 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`P_h = \htmlData{term=mean}{e^{-rT}\,\mathbb E^{\mathbb Q}}\bigl[\htmlData{term=ramp}{\text{ramp}_h(S_T)}\bigr]`,
+    String.raw`\text{extra} = \htmlData{term=extra}{P_h - D}`,
+    String.raw`\text{most shares} = \htmlData{term=most}{A/h}`,
+  ]}
+  terms={[
+    { id: 'ramp', label: 'What the cover pays' },
+    { id: 'mean', label: 'Discounted average' },
+    { id: 'extra', label: 'Cost above the claim' },
+    { id: 'most', label: 'Limit of the hedge' },
+  ]}
+  lines={[
+    { code: 'pays = lambda s: ramp(s, K - h, K)', term: 'ramp' },
+    { code: 'price = average(pays)', term: 'mean' },
+    { code: 'extra = price - claim_value()', term: 'extra' },
+    { code: 'most = PAYS / h', term: 'most' },
+  ]}
+/>
+
+<PythonCell cell={cells.cover} />
+
+The function `average` adds up the payoff over 40,001 possible final prices. A cliff is awkward for such a sum, because it falls between two of its points. So `claim_value` uses a ramp that is centred on the strike and one hundredth of a standard deviation wide. Its two halves cancel, and the error is far below one unit of money.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.cover]} />
+
+Four checks. The value agrees with the reference, and with minus the slope of the call prices. The two ramps hold it between them, more tightly for smaller $h$. A hedge in shares fails when the price jumps over the strike. The last check lets the share jump on 100,000 last days, and the cover never falls short. That is no accident of the draws, since the ramp lies above the cliff at every final price.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.cover]} />
+
+- **The slope of the smile matters most.** A fall of 0.2 points for each unit of the strike raises the price from 0.532 to 0.607.
+- **The level of the volatility matters less,** and in an unusual direction: more volatility makes this claim *cheaper*. One point more takes off about 0.007. Here the upside is capped at 1, and the middle of the final prices sinks with $\frac12\sigma^2$.
+- The time left hardly moves the price of a claim at the strike. In the right picture it moves the hedge a great deal, except for the ramp, which stops at 1/5.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Now the volatilities are not given. Nine <strong>synthetic</strong> quotes, one for each strike from 75 to 115, carry noise of 0.1 points. The true smile is curved, and its slope at 100 is −0.1 points per unit. What is the claim worth?
+
+<PythonCell cell={cells.fit} before={[cells.cover, cells.sensitivity]} />
+
+- **One volatility misses the price by 37,524.** The noise in the quotes does not matter next to that.
+- **The straight line finds a slope that is too steep.** It averages over the whole range, and most of the quotes lie below 100, where the smile falls faster. What is left over, 0.44 points, is four times the noise. That is the sign that a line is the wrong shape.
+- **The curve gives 570,620, uncertain by 4,571.** The truth, 569,849, lies inside. Even then the claim is known only to about 1%, although each quote is known to a tenth of a point. A slope is harder to measure than a level.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the cover.** Its promise needs no volatility and no model: it pays at least what is owed.
+
+**Do not trust a digital price from one volatility.** It leaves out the slope of the smile. And do not trust a delta near the strike in the last days.
+
+**What I would do differently because of this:** quote the ramp, not the cliff, and choose its width from the number of shares that can be traded on a bad day.
+
+<SaveModel id="13.1" />
+
+</ModelStep>
+
+<DownloadNotebook title="13.1 Digital options and hedging near expiry" file="13-1-digital-options" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When even the ramp is not enough">
+
+**The share ends right at the strike.** The seller of the claim has <Term id="pin-risk">pin risk</Term>: a few cents in the last minute decide about the whole amount. The ramp lies on the safe side of this, but only if the calls and the claim are settled on the *same* price. If one uses the last trade and the other an average of the last half hour, the cover can pay 0 when the claim pays 1.
+
+<Look at="last-day-at-the-strike" step={1}>
+
+**The hedge is in shares and the price jumps.** A share hedge of the ramp is better than a share hedge of the cliff, but it is still a hedge for small moves. Only the call spreads themselves hold on every path.
+
+</Look>
+
+**The final price can sit exactly on the strike.** If $\mathbb Q(S_T = K) > 0$, the call price has a corner in the strike, and the two slopes differ. Then the contract has to say whether "above" includes the strike. The two words "at least" can be worth money.
+
+**There is no liquid strike nearby.** The narrowest ramp is as wide as the distance to the next strike that is traded. A narrower one exists only in the model.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="13.1" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Three calls and no model">
+
+One-year calls on a share cost 10.99, 10.45 and 9.93 for the strikes 99, 100 and 101. A claim pays 50,000 if the share ends above 100. Between which two prices must it lie, if there is no arbitrage?
+
+<Hint>
+
+Build a ramp from 99 to 100 and one from 100 to 101. How many spreads of each do you need for 50,000?
+
+</Hint>
+
+<Solution>
+
+Each spread is 1 wide and pays 1, so 50,000 of them are needed.
+
+The ramp from 99 to 100 costs $50{,}000 \times (10.99 - 10.45) = 27{,}000$ and pays at least as much as the claim. The ramp from 100 to 101 costs $50{,}000 \times (10.45 - 9.93) = 26{,}000$ and pays at most as much.
+
+So the price lies between 26,000 and 27,000. No volatility was needed.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Four days before the end">
+
+A claim pays 500,000 if a share ends above 250. The share stands at 250, its volatility is 30%, and four trading days are left (252 make a year). (a) About how many shares hedge it, and what are they worth? (b) Three days later the share is again at 250. How many now? (c) You want to hold at most 25,000 shares at any time. Which ramp do you need?
+
+<Hint>
+
+Use $\Delta_D \approx 0.4/(K\sigma\sqrt\tau)$, and remember that it is for a claim that pays 1.
+
+</Hint>
+
+<Solution>
+
+(a) $K\sigma\sqrt\tau = 250 \times 0.3 \times \sqrt{4/252} = 9.45$. So $\Delta_D \approx 0.4/9.45 = 0.0423$ for 1 paid, and about 21,200 shares for 500,000. They are worth 5.3 million, more than ten times the claim.
+
+(b) A quarter of the time is left, so the delta doubles: about 42,300 shares.
+
+(c) $500{,}000/h \le 25{,}000$ gives $h \ge 20$. The ramp climbs from 230 to 250.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `cheapest_cover(strikes, bid, ask, K, pays)`. You sold a claim that pays `pays` if the share ends above `K`. Buy calls with a lower strike at the ask, and sell as many calls with strike `K` at the bid. Give back the lower strike and the total cost of the cheapest cover.
+
+<PythonCell cell={cells.cheapest} />
+
+<Hint>
+
+A spread from strike $k$ to $K$ pays at most $K - k$. How many do you need, so that they pay the full amount above $K$? Every one of them costs you the distance between bid and ask as well.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.cheapest.solution} />
+
+The strike 98 wins with 590,000. At the middle prices the ramp from 99 would be the cheapest. But it needs 1,000,000 spreads, and each pays 0.08 for the way from bid to ask. The ramp from 90 needs only 100,000, and overpays more often.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Medium" title="4. The best width">
+
+Buying and selling cost $e$ for each call, half of the distance between bid and ask. So the cover of width $h$ costs about $\frac h2 g + \frac{2e}h$ more than the claim at its middle price, for 1 paid, with $g = e^{-rT}f(K)$. (a) Explain the second term. (b) Which width is the cheapest? (c) Put in $g = 0.01876$ and $e = 0.04$, and compare with problem 3.
+
+<Hint>
+
+One term grows with $h$ and the other falls. Where the sum is smallest, its derivative is zero. You met the same balance in lesson 1.3, for the best step of a numerical derivative.
+
+</Hint>
+
+<Solution>
+
+(a) For 1 paid you need $1/h$ spreads. Each has two calls, and each call costs $e$ more than its middle price. That is $2e/h$.
+
+(b) The derivative $\frac g2 - \frac{2e}{h^2}$ is zero at $h^* = 2\sqrt{e/g}$. There both terms are equal, and together they are $2\sqrt{eg}$.
+
+(c) $h^* = 2\sqrt{0.04/0.01876} = 2.92$, and the extra is $2\sqrt{0.04 \times 0.01876} = 0.0548$. For 1,000,000 that makes about 587,000. In problem 3 there is no strike at 97. The strike 98 comes closest and costs 590,000.
+
+Four times the trading cost means twice the width.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. The client wants a digital">
+
+"A client wants to buy a one-year digital call from us. How do you price and hedge it, and what worries you?"
+
+<Hint>
+
+Start with a hedge that needs no model. Then say what the smile does, and what the last day does.
+
+</Hint>
+
+<Solution>
+
+I start with the hedge, because the price follows from it. A digital call is the limit of call spreads. I buy spreads from $K - h$ to $K$, so I always receive at least what I owe. That gives the price straight from quoted calls, with the smile already in it.
+
+If I use a formula, I must not put in only the volatility of the strike. The price is $e^{-rT}N(d_2)$ minus vega times the slope of the smile. When the volatility falls with the strike, the digital call is dearer than the formula with one volatility. In the example of this lesson that is 7% of the price.
+
+What worries me is the last day near the strike. The delta grows like one over the root of the time left, and the gamma changes its sign at the strike. So I choose $h$ wide enough that $1/h$ times the amount is a number of shares that I can trade. The extra cost is about half the chance to end on the ramp.
+
+A strong answer adds what the client sees: the quote contains this extra, and it grows with the size of the trade.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. Trading more often hardly helps">
+
+A seller hedges a digital with the right number of shares, on $n$ evenly spaced dates over one month. A simulation gives the typical error (one standard deviation) for 1 paid:
+
+| Dates $n$ | Digital | Ramp of width 5 |
+|---|---:|---:|
+| 21 | 0.180 | 0.075 |
+| 84 | 0.130 | 0.039 |
+| 336 | 0.094 | 0.020 |
+| 1,344 | 0.066 | 0.010 |
+
+(a) By which factor does four times as much trading reduce each error? (b) By lesson 12.2, a hedged step of length $\Delta t$ leaves an error of about $\frac12\Gamma S^2\bigl[\bigl(\frac{\Delta S}{S}\bigr)^2 - \sigma^2\Delta t\bigr]$. The bracket has the average zero and the size $\Delta t$. So the variance of the total error is about a sum of terms proportional to $\mathbb E[\Gamma^2]\,(\Delta t)^2$. How large is $\mathbb E[\Gamma^2]$ with time $\tau$ left, for the digital and for the ramp? (c) Explain the two factors.
+
+<Hint>
+
+For the digital, $\Gamma$ is of size $1/\tau$, but only if the share stands within a few multiples of $S\sigma\sqrt\tau$ of the strike. How likely is that? For the ramp, each corner looks like the corner of a call.
+
+</Hint>
+
+<Solution>
+
+(a) About 1.4 for the digital, which is $\sqrt2$. About 2 for the ramp.
+
+(b) The share must be in a zone of width proportional to $\sqrt\tau$, and the chance of that is proportional to $\sqrt\tau$ as well. For the digital, $\mathbb E[\Gamma^2]$ behaves like $\tau^{-2} \times \tau^{1/2} = \tau^{-3/2}$. For the ramp $\Gamma$ is of size $\tau^{-1/2}$, so $\mathbb E[\Gamma^2]$ behaves like $\tau^{-1} \times \tau^{1/2} = \tau^{-1/2}$.
+
+(c) The variance is about $\Delta t$ times the sum of $\mathbb E[\Gamma^2]\,\Delta t$, which is close to $\Delta t$ times an integral over $\tau$, down to the last step $\tau \approx \Delta t$.
+
+For the ramp, $\int \tau^{-1/2}\,d\tau$ is finite. The variance is proportional to $\Delta t$ and the error to $n^{-1/2}$. Four times the dates halve it.
+
+For the digital, $\int_{\Delta t} \tau^{-3/2}\,d\tau$ grows like $\Delta t^{-1/2}$. The variance is proportional to $\Delta t^{1/2}$ and the error to $n^{-1/4}$. Four times the dates divide it only by $\sqrt2$. To halve it you would need 16 times as many dates.
+
+This is an argument about sizes, and not a proof. The table is a measurement: from 21 to 1,344 dates the error of the digital falls like $n^{-0.24}$ and that of the ramp like $n^{-0.48}$. Both are close to what the argument says. For the digital the rate $n^{-1/4}$ has been proven as well. An [overview by Geiss and Gobet](https://arxiv.org/abs/1004.3577) quotes the theorem, for evenly spaced dates and a share without drift.
+
+Most of the error is made on the last steps, where more dates arrive too late to help. With 1,344 dates the very last step brings about 70% of the variance.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="13.1" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A digital call is minus the slope of the call price in the strike.** Call spreads on the two sides hold it between them, without a model.
+- **Near the strike its delta grows like $0.4/(K\sigma\sqrt\tau)$** and its gamma like $1/\tau$, with a change of sign.
+- **The delta of a digital is the gamma of a call,** up to the factor $S/K$.
+- **A ramp of width $h$ needs at most $1/h$ shares** for 1 paid. It costs about half the chance to end on the ramp.
+- **The ramp goes on the side that is safe for you:** below the strike if you sold a digital call.
+- **The smile enters through its slope.** A falling smile makes a digital call dearer.
+- **A jump over the strike breaks a hedge in shares.** It does not break the call spreads.
+
+This lesson builds on 12.1 (delta and gamma) and 11.5 (what $N(d_2)$ means). Lesson 13.2 looks at options that die or begin when a level is touched, where the same trouble waits at the barrier. Lesson 14.5 takes one more derivative in the strike.
+
+<FinishLesson id="13.1" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

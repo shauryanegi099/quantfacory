@@ -1,0 +1,620 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+Everyone in an office puts their name in a hat, and everyone draws one. How many people draw their own name, on average? Is the answer larger in an office of 10 or in a company of 10,000?
+
+</Question>
+
+<Intuition title="Ask each person, then add up">
+
+<SceneBySlug slug="own-name" />
+
+The whole hat is complicated. If you draw my name, I cannot draw it, so everybody's result depends on everybody else's. Lesson 2.1 needed a page of counting to find the chance that nobody draws their own name.
+
+The *average* number is much easier. Ask one person at a time. With 10 people, each has a chance of 1 in 10. Ten people times one tenth is 1. With 10,000 people, each has a chance of 1 in 10,000, and there are 10,000 of them. That is 1 again.
+
+We added up ten small averages and never asked how the ten draws are linked. That is allowed. It is the most useful property of averages, and it answers questions that look hopeless.
+
+An average is one number, though, and it hides a lot. "One match per round" could mean exactly one every time, or a hundred matches in every hundredth round. So we need a second number for how far the results spread around the average.
+
+</Intuition>
+
+<RealWorld title="A bakery that bakes for the average day">
+
+A cake costs 1 to make and sells for 3. Whatever is left in the evening is thrown away. The number of customers changes from day to day:
+
+| Customers | 40 | 50 | 60 | 70 |
+|---|---:|---:|---:|---:|
+| Share of days | 20% | 30% | 30% | 20% |
+
+The average is $0.2\times40 + 0.3\times50 + 0.3\times60 + 0.2\times70 = 55$. So the owner bakes 55 cakes and expects a profit of $55 \times 2 = 110$ a day.
+
+The books say otherwise. Go through the cases for 55 cakes:
+
+| Customers | Cakes sold | Profit | Share of days |
+|---:|---:|---:|---:|
+| 40 | 40 | $120 - 55 = 65$ | 20% |
+| 50 | 50 | $150 - 55 = 95$ | 30% |
+| 60 | 55 | $165 - 55 = 110$ | 30% |
+| 70 | 55 | $165 - 55 = 110$ | 20% |
+
+The average profit is $0.2\times65 + 0.3\times95 + 0.5\times110 = 96.5$, not 110. Slow days cost money, and busy days cannot make up for it, because the shelf is empty.
+
+**Average first and then calculate** gives 110. **Calculate first and then average** gives 96.5. Only the second is the money in the till.
+
+Baking 55 is not even the best choice. The same table for 60 cakes gives 99 a day, and for 70 it gives 95. An unsold cake loses 1, a missed customer loses 2, so it pays to bake a little more than the average.
+
+</RealWorld>
+
+<Maths title="Averages add, always. Variances add, sometimes">
+
+<Statement kind="Definition" name="Expected value">
+
+The <Term id="expected-value">expected value</Term> of $X$ is
+
+$$
+\mathbb E[X] = \sum_x x\,p(x) \;\;\text{or}\;\; \int x\,f(x)\,dx,
+$$
+
+for a mass function $p$ or a density $f$ (lesson 2.3). The integral runs over the whole axis. It exists if the same sum or integral with $\lvert x\rvert$ in place of $x$ is finite.
+
+</Statement>
+
+Every value is weighted with its probability. We write $\mu$ for it. For a function of $X$, such as the profit, work out the function first and use the same weights:
+
+$$
+\mathbb E[g(X)] = \sum_x g(x)\,p(x).
+$$
+
+In general this is not $g(\mathbb E[X])$, as the bakery found out. Lesson 2.12 shows which of the two is larger.
+
+### Averages add
+
+<Statement kind="Theorem" name="Linearity">
+
+If $\mathbb E[X]$ and $\mathbb E[Y]$ exist, then for all numbers $a$ and $b$
+
+$$
+\mathbb E[aX + bY] = a\,\mathbb E[X] + b\,\mathbb E[Y].
+$$
+
+$X$ and $Y$ do **not** have to be independent.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Average over outcomes instead of values.** With a list of outcomes $\omega$ (omega),
+
+$$
+\mathbb E[X] = \sum_\omega X(\omega)\,\mathbb P(\omega).
+$$
+
+<Why>
+
+To get $x\,p(x)$, collect all outcomes for which $X$ equals $x$. Their probabilities add up to $p(x)$. So the sum over values and the sum over outcomes are the same sum in a different order. (We show it for a list. The result holds for densities too, with an integral in place of the sum.)
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Split the sum.**
+
+$$
+\begin{aligned}
+&\sum_\omega \bigl(aX(\omega) + bY(\omega)\bigr)\,\mathbb P(\omega) \\
+&= a\sum_\omega X(\omega)\,\mathbb P(\omega) + b\sum_\omega Y(\omega)\,\mathbb P(\omega)
+\end{aligned}
+$$
+
+<Why>
+
+In each outcome we add two numbers and multiply by one probability. The order of adding does not matter. Nowhere did we ask how $X$ and $Y$ are linked.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### The indicator trick
+
+The <Term id="indicator">indicator</Term> of an event $A$, written $\mathbf 1_A$, is 1 if $A$ happens and 0 if not. Its average is
+
+$$
+\mathbb E[\mathbf 1_A] = 1 \times \mathbb P(A) + 0 \times \mathbb P(A^c) = \mathbb P(A).
+$$
+
+So every count is a sum of indicators, and its average is a sum of probabilities:
+
+$$
+\begin{aligned}
+N &= \mathbf 1_{A_1} + \dots + \mathbf 1_{A_n} \\
+\mathbb E[N] &= \mathbb P(A_1) + \dots + \mathbb P(A_n).
+\end{aligned}
+$$
+
+For the hat, $A_i$ is "person $i$ draws their own name". Every name is equally likely to end up with person $i$, so $\mathbb P(A_i) = 1/n$ and $\mathbb E[N] = n \times \frac1n = 1$.
+
+### Spread
+
+<Statement kind="Definition" name="Variance and standard deviation">
+
+If the average $\mu = \mathbb E[X]$ exists,
+
+$$
+\begin{aligned}
+\operatorname{Var}(X) &= \mathbb E\bigl[(X - \mu)^2\bigr] \\
+\operatorname{sd}(X) &= \sqrt{\operatorname{Var}(X)}
+\end{aligned}
+$$
+
+</Statement>
+
+The <Term id="variance">variance</Term> is the average squared distance from the average. Its unit is squared, such as cakes². The <Term id="standard-deviation">standard deviation</Term> is back in the unit of $X$. For the bakery, the variance of demand is 105 and the standard deviation 10.2 customers.
+
+Multiply out the square and use linearity to get a shorter way to calculate it:
+
+$$
+\begin{aligned}
+\mathbb E\bigl[(X-\mu)^2\bigr] &= \mathbb E[X^2] - 2\mu\,\mathbb E[X] + \mu^2 \\
+&= \mathbb E[X^2] - \mu^2.
+\end{aligned}
+$$
+
+An indicator has $\mathbf 1_A^2 = \mathbf 1_A$, so its variance is $p - p^2 = p(1-p)$.
+
+**Scaling.** $\operatorname{Var}(aX + b) = a^2\operatorname{Var}(X)$. The shift $b$ moves the average along with the values, so the distances stay. The factor $a$ stretches every distance, and the square makes it $a^2$.
+
+<Statement kind="Theorem" name="Variance of a sum">
+
+If $X$ and $Y$ are **independent** and have finite variances, then
+
+$$
+\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y).
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Square the distance of the sum.** Write $U = X - \mathbb E[X]$ and $V = Y - \mathbb E[Y]$. Then
+
+$$
+\begin{aligned}
+&\operatorname{Var}(X+Y) \\
+&= \mathbb E[U^2] + 2\,\mathbb E[UV] + \mathbb E[V^2].
+\end{aligned}
+$$
+
+<Why>
+
+By linearity the average of $X + Y$ is the sum of the averages, so the distance from it is $U + V$. Then $(U+V)^2 = U^2 + 2UV + V^2$, and linearity again.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The middle term is zero.**
+
+$$
+\mathbb E[UV] = \mathbb E[U]\,\mathbb E[V] = 0 \times 0
+$$
+
+<Why>
+
+For independent variables, the probability of a pair of values is the product of their probabilities, so the double sum of $u\,v\,p(u)\,p(v)$ splits into two factors. Each factor is the average distance from an average, which is zero. **This is the only place where independence is used.**
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the parts are linked, the middle term is usually not zero. It is twice the *covariance*, and lesson 2.8 is about it.
+
+</Maths>
+
+<Animation title="Find the point where it balances">
+
+The average has a mechanical meaning. Put blocks on a beam, one for each value, as heavy as its probability. The beam is level when the support stands at the average.
+
+<SceneBySlug slug="balance-point" />
+
+The curve in the second chart is the average squared distance from the support at $c$. It splits into two parts:
+
+$$
+\mathbb E\bigl[(X-c)^2\bigr] = \operatorname{Var}(X) + (\mu - c)^2.
+$$
+
+The first part does not depend on $c$. The second is zero at $c = \mu$. So **if you must predict with one number and pay for squared errors, the average is the best number**, and the variance is what you still pay. Regression in module 3 is built on this.
+
+</Animation>
+
+<QuantUse title="Seven bad days: is the limit wrong?">
+
+A **risk manager** sets a limit that the daily loss should pass on only 1% of days. Such a day is called a <Term id="risk-limit-breach">breach</Term>. This year there were seven. Is the limit too low?
+
+Count with indicators. A year has 252 trading days, each with a chance of 1%.
+
+$$
+\mathbb E[N] = 252 \times 0.01 = 2.52
+$$
+
+No assumption about the links between days was needed for that. Now suppose the days are independent. Then the variances add as well:
+
+$$
+\begin{aligned}
+\operatorname{Var}(N) &= 252 \times 0.01 \times 0.99 = 2.495 \\
+\operatorname{sd}(N) &= 1.58
+\end{aligned}
+$$
+
+Seven is 2.8 standard deviations above the average. If days are independent, 7 or more breaches come up in 1.4% of years, or once in 70 years. The limit looks wrong.
+
+But large losses tend to come together. <Term id="clustering">Clustering</Term> changes the picture:
+
+<SceneBySlug slug="good-limit" />
+
+With one month in 20 wild, the average is still 2.52, and the standard deviation is 2.77. Seven breaches are now 1.6 standard deviations above the average, and 7 or more happen in about one year in ten. The right conclusion is different: the limit may be correct on average, and it is **too slow to react when the market turns wild**. Lesson 18.10 turns this into formal tests.
+
+**A portfolio manager** uses the same two rules every day. Five strategies that each expect to earn 2 expect to earn 10 together, however they are linked. The risk of the five depends entirely on the links.
+
+<InYourPapers>
+
+List every average you plan to report, and next to it the number of observations behind it. Which of those averages would stay the same if neighbouring days were strongly linked? For which of their standard errors does the calculation need days, strikes or expiries to be independent, and are they?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Which numbers need independence?">
+
+<Compare title="Five strategies">
+
+<Without>
+
+"Each strategy earns 2 a year with a standard deviation of 10. Five of them earn 10, with a standard deviation of $\sqrt5\times10 = 22.4$."
+
+</Without>
+
+<With>
+
+"They earn 10 on average, that much is certain. The 22.4 needs them to be independent. If all five hold the same trade under different names, it is $5\times10 = 50$. So first I ask what they have in common."
+
+</With>
+
+</Compare>
+
+<Compare title="Seven breaches in a year">
+
+<Without>
+
+"We expect 2.5 and saw 7. That happens once in 70 years, so the model is broken. Raise the limit."
+
+</Without>
+
+<With>
+
+"The expected 2.5 holds in any case. The 'once in 70 years' does not, because it assumes independent days. When did the seven come? Six of them fell in one month. A higher limit all year would be the wrong repair. The limit has to follow the volatility."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: seven breaches in a year">
+
+<ModelStep step="modelling">
+
+<Look at="good-limit" step={0} />
+
+We are modelling the number of breaches in a year. The decision is whether seven of them are a reason to throw out the limit.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+A breach is a clear yes or no. The limit for each day was written down before the day began.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every day has the same chance of a breach. A limit that is updated slowly is too low in wild months and too high in calm ones.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Days are independent. Wild days follow wild days. The average count does not need this, and the standard deviation does.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+N &= \sum_{i=1}^{n} \mathbf 1_{A_i} \\
+\mathbb E[N] &= np \\
+\operatorname{sd}(N) &= \sqrt{n\,p\,(1-p)}
+\end{aligned}
+$$
+
+The last line holds for independent days.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $A_i$ | The loss on day $i$ passes the limit | yes or no | seen |
+| $n$ | Trading days in a year | days | 252 |
+| $p$ | Chance of a breach on one day | none | 0.01 |
+| $N$ | Number of breaches in the year | days | 7 seen |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`N = \htmlData{term=add}{\sum_{i=1}^{n}}\; \htmlData{term=yes}{\mathbf 1_{A_i}}`,
+    String.raw`\mathbb E[N] = \htmlData{term=mean}{n\,p}`,
+    String.raw`\operatorname{sd}(N) = \htmlData{term=sd}{\sqrt{n\,p\,(1-p)}}`,
+  ]}
+  terms={[
+    { id: 'yes', label: 'Indicators' },
+    { id: 'add', label: 'Count' },
+    { id: 'mean', label: 'Average' },
+    { id: 'sd', label: 'Standard deviation' },
+  ]}
+  lines={[
+    { code: 'bad = rng.random((years, n)) < p', term: 'yes' },
+    { code: 'N = bad.sum(axis=1)', term: 'add' },
+    { code: 'mean = n * p', term: 'mean' },
+    { code: 'sd = np.sqrt(n * p * (1 - p))', term: 'sd' },
+  ]}
+/>
+
+`rng.random((years, n))` makes a table of random numbers between 0 and 1 with one row per year. Comparing it with `p` gives a table of True and False, which are indicators. `sum(axis=1)` adds along each row, and True counts as 1.
+
+<PythonCell cell={cells.count} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+Two checks against exact results, and then a harder one: break the assumption of independence on purpose and see which of the formulas survives.
+
+<PythonCell cell={cells.check} before={[cells.count]} />
+
+The average survived. The standard deviation did not: 1.58 became about 2.8, and a year with seven breaches went from rare to ordinary. The exact formula in `sd_clustered` splits the variance into a part within months and a part between months. Lesson 2.10 explains why that is allowed.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.count, cells.check]} />
+
+Only one of the three inputs moves the average: the chance of a breach. All three move the spread. How wild a wild month is matters most, and takes the standard deviation from 1.6 to 3.5. **That is the number to estimate before you judge a count.**
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Ten years of <strong>synthetic</strong> days, made with clusters. We treat them as if we did not know.
+
+<PythonCell cell={cells.fit} before={[cells.count, cells.check, cells.sensitivity]} />
+
+- The estimated chance is 0.87%. The true value of 1% lies inside both ranges. The honest range, with months as the unit, is 1.7 times as wide as the one that assumes independent days.
+- For independent days, the variance of a monthly count is about the same as its average. Here it is 2.9 times as large, far outside the range from 0.8 to 1.3 that chance allows.
+- The chart shows where the model fails. The record has more months with no breach at all, and several months with three or four, which independent days almost never give.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the average.** 2.52 breaches a year is right for a correct limit, however the days are linked.
+
+**Do not trust a probability that was computed as if days were independent.** Here it turned a one-in-ten year into a one-in-seventy year.
+
+**What I would do differently because of this:** look at the dates before the count. Seven breaches spread over the year say that the limit is too low. Seven in one month say that it is too slow.
+
+<SaveModel id="2.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="2.4 Expectation, variance and the indicator trick" file="2-4-expectation-and-variance" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="What an average cannot tell you">
+
+<Look at="balance-point" step={1}>
+
+**The average need not be typical.** Parcels are 1.8 days late on average, and no parcel ever is. Seven in ten are less late than that. When a few values lie far out, report the median beside the average.
+
+**One far value rules the variance.** Moving a tenth of the parcels from 12 to 20 days nearly tripled it. A variance estimated from data depends in the same way on the few most extreme observations.
+
+</Look>
+
+**The average may not exist.** For some distributions with very fat ends, the sum in the definition is not finite. Sample averages then never settle. Lesson 2.7 shows one.
+
+**An average put into a formula gives the wrong average.** The bakery's forecast was 13.5 a day too high because of it. Options are full of it: the payoff at the average price is not the average payoff.
+
+<Look at="good-limit" step={1}>
+
+**Variances of linked parts need not add.** The formula $\sqrt{np(1-p)}$ still gives a number when days are linked, and nothing warns you that it is wrong.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="2.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Goals and a sponsor">
+
+A football team scores 0, 1, 2 or 3 goals with probabilities 0.30, 0.35, 0.20 and 0.15. Find the average and the standard deviation. A sponsor pays 500 per match plus 200 per goal. What are the average and the standard deviation of the payment?
+
+<Hint>
+
+Work out $\mathbb E[X]$ and $\mathbb E[X^2]$ first. The payment is $200X + 500$, so nothing has to be computed twice.
+
+</Hint>
+
+<Solution>
+
+$\mathbb E[X] = 0.35 + 0.40 + 0.45 = 1.2$ and $\mathbb E[X^2] = 0.35 + 0.80 + 1.35 = 2.5$. The variance is $2.5 - 1.44 = 1.06$, and the standard deviation 1.03 goals.
+
+The payment is $200\times1.2 + 500 = 740$ on average, with a standard deviation of $200 \times 1.03 = 206$. The fixed 500 adds nothing to the spread.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How many different ones?">
+
+You roll a die six times. How many *different* faces do you see on average? Then a question from statistics. The bootstrap draws 250 days at random from a record of 250 days, and the same day may be drawn again. How many different days are in such a sample, on average?
+
+<Hint>
+
+Give each face an indicator: "this face came up at least once". The complement is easier (lesson 2.1).
+
+</Hint>
+
+<Solution>
+
+One face is missing from all six rolls with probability $(5/6)^6$. So
+
+$$
+\mathbb E[\text{faces}] = 6\,\Bigl(1 - \bigl(\tfrac56\bigr)^6\Bigr) = 3.99.
+$$
+
+The same with 250 days gives $250\,\bigl(1 - (249/250)^{250}\bigr) = 158.2$ days, or 63.3% of the record. The indicators are linked, since a face that comes up takes a roll away from the others. The average does not mind.
+
+On average, more than a third of the days are missing from a bootstrap sample. Lesson 3.7 uses this.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `expected_profit(baked, demand, chance, cost, price)` for the bakery. It returns the average profit of a day on which `baked` cakes are made.
+
+<PythonCell cell={cells.profit} />
+
+<Hint>
+
+`np.minimum(demand, baked)` compares every demand with the number of cakes and keeps the smaller one. Work out the profit for each case. Take the average last.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.profit.solution} />
+
+The order matters: `np.minimum` acts on each case before the probabilities come in. If you average the demand first, you get 110 instead of 96.5.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Roll again?">
+
+You roll a die and are paid the number it shows. After the first roll you may reject it and roll once more, but then you must take the second result. What is the game worth on average? And if you may roll again twice?
+
+<Hint>
+
+Start at the end. What is the last roll worth? You reject a result when it is lower than what you expect from going on.
+
+</Hint>
+
+<Solution>
+
+A single roll is worth 3.5. So with one more roll in hand, keep 4, 5 or 6 (average 5) and reject 1, 2 or 3:
+
+$$
+\tfrac12 \times 5 + \tfrac12 \times 3.5 = 4.25.
+$$
+
+With two more rolls, going on is worth 4.25, so now even a 4 is rejected. Keep 5 or 6:
+
+$$
+\tfrac13\times5.5 + \tfrac23\times4.25 = 4.67.
+$$
+
+A strong answer says the principle out loud: work backwards and compare the value of stopping with the value of going on. The same principle prices options that can be exercised early (module 13). A good follow-up is the risk. The *average* is 4.67, and somebody who dislikes risk would pay less to play.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The spread of the hat">
+
+$n \ge 2$ people draw names from a hat, and $N$ of them draw their own. Show that the variance of $N$ is 1 for every $n$. The indicators are not independent, so you cannot add their variances. What would you get if you did?
+
+<Hint>
+
+Write $N^2$ as the sum of all products $\mathbf 1_{A_i}\mathbf 1_{A_j}$. A product of two indicators is the indicator of "both happen".
+
+</Hint>
+
+<Solution>
+
+$$
+\mathbb E[N^2] = \sum_i \mathbb P(A_i) + \sum_{i \ne j} \mathbb P(A_i \cap A_j).
+$$
+
+The first sum is 1. For the second, persons $i$ and $j$ both draw their own name with probability $\frac1n \times \frac1{n-1}$, by the multiplication rule of lesson 2.2. There are $n(n-1)$ ordered pairs, so the second sum is also 1. Therefore
+
+$$
+\operatorname{Var}(N) = \mathbb E[N^2] - \mu^2 = 2 - 1 = 1.
+$$
+
+Adding the variances as if they were independent gives $n \times \frac1n\bigl(1 - \frac1n\bigr) = 1 - \frac1n$. That is too small, because the indicators help each other: if you drew your own name, my chance rises from $\frac1n$ to $\frac1{n-1}$. For large $n$ the link is weak and the difference disappears. With 2 people the wrong formula gives half the true variance.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="2.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Expected value:** every value times its probability, added up. It is the balance point, and the best single forecast for squared errors.
+- **Averages add, always.** Linked or not.
+- **Indicator trick:** write a count as a sum of yes or no questions. The average count is the sum of the probabilities.
+- **Calculate first, then average.** The average of a function is not the function of the average.
+- **Variance:** the average squared distance from the average. It adds for independent parts, and clusters make it larger.
+
+Next, 2.5 gives counts like $N$ a full distribution. Lesson 2.8 deals with the links between variables, 2.12 with averages of curved functions, and 18.10 with breaches of a risk limit.
+
+<FinishLesson id="2.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

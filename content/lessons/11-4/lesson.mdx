@@ -1,0 +1,627 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+The equation for option prices has a drift, an interest term and coefficients that change with the share price. How can it be the same equation as the one for heat in a metal bar?
+
+</Question>
+
+<Intuition title="Choose where to look from">
+
+The Black-Scholes equation of lesson 11.2 looks harder than it is. It describes four things at once, and only one of them is interesting: **the value spreads.** Today's price at 100 depends on the payoff at 90, 100 and 110, because the share may go there. That is what heat does.
+
+The other three are matters of the point of view.
+
+- The clock runs towards expiry, but the spreading starts *at* expiry.
+- The share moves in percentages, but we wrote the equation in currency.
+- Interest and drift shift the whole picture, but they do not mix anything.
+
+You do not have to solve these three. You can remove them, by changing what you measure. What is left is the <Term id="heat-equation">heat equation</Term>, and lesson 0.8 has solved it.
+
+</Intuition>
+
+<RealWorld title="Ink in a river">
+
+100 grams of ink fall from a bridge into a river. The water flows at 2 metres a minute. The ink spreads, with $D = 0.5$ square metres a minute, and in the sunlight it fades continuously, at a rate of 5% a minute. A post stands 20 metres downstream. How many grams of ink are there per metre of river at the post after 8 minutes?
+
+<SceneBySlug slug="ink-in-a-river" />
+
+From the bridge this is a problem with three parts. It becomes easy from a boat that drifts with the water.
+
+1. **From the boat, with all ink counted,** the cloud only spreads. After 8 minutes it has the width $\sqrt{2 \times 0.5 \times 8} = 2.83$ metres.
+2. **The boat has come 16 metres.** So the post is 4 metres ahead of it. The bell has 5.19 grams per metre there.
+3. **$e^{-0.05 \times 8} = 67\%$ of the ink has not faded.** That leaves $5.19 \times 0.67 = 3.48$ grams per metre.
+
+Nothing about the river was approximated. We solved the easy problem and then undid the changes. An option price works the same way: interest is the fading, the drift of the share is the flow, and volatility is the spreading.
+
+</RealWorld>
+
+<Maths title="From the option to the heat bar, one change at a time">
+
+The equation from lesson 11.2, for $S > 0$ and $t < T$, with payoff $g$ at expiry:
+
+$$
+\begin{aligned}
+&V_t + \tfrac12\sigma^2S^2\,V_{SS} + rS\,V_S - rV = 0, \\
+&V(S,T) = g(S) .
+\end{aligned}
+$$
+
+Small letters below mean derivatives: $V_S$ is the slope in $S$, and $V_{SS}$ is the bend. The rate $r$ and the volatility $\sigma > 0$ are constant.
+
+<Derivation>
+
+<Step>
+
+**1. Count the time that is left.** Let $\tau = T - t$, read "tau", and $a(S,\tau) = V(S, T-\tau)$. Then
+
+$$
+a_\tau = \tfrac12\sigma^2S^2\,a_{SS} + rS\,a_S - ra .
+$$
+
+<Why>
+
+When $t$ grows, $\tau$ shrinks, so $V_t = -a_\tau$. Move it to the other side. The condition at expiry has become a condition at the start: $a(S,0) = g(S)$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**2. Measure the price by its logarithm.** Let $x = \log S$ and $b(x,\tau) = a(e^x,\tau)$. Then
+
+$$
+b_\tau = \tfrac12\sigma^2\,b_{xx} + \bigl(r - \tfrac12\sigma^2\bigr)\,b_x - rb .
+$$
+
+<Why>
+
+The chain rule gives $b_x = S\,a_S$. Once more: $b_{xx} = S\,a_S + S^2a_{SS}$, so $S^2a_{SS} = b_{xx} - b_x$. Put both in and collect $b_x$. The $S$ in front of the derivatives has gone.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**3. Take the interest out.** Let $c = e^{r\tau}\,b$. This is the value in money at expiry. Then
+
+$$
+c_\tau = \tfrac12\sigma^2\,c_{xx} + \bigl(r - \tfrac12\sigma^2\bigr)\,c_x .
+$$
+
+<Why>
+
+Write $b = e^{-r\tau}c$. The product rule gives $b_\tau = e^{-r\tau}(c_\tau - rc)$. The term $-rc$ appears on both sides and cancels, and so does the factor $e^{-r\tau}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**4. Move with the drift.** Let $m = r - \frac12\sigma^2$ and $y = x + m\tau$, and let $u(y,\tau) = c(x,\tau)$. Then
+
+$$
+u_\tau = \tfrac12\sigma^2\,u_{yy} .
+$$
+
+<Why>
+
+Hold $x$ fixed and let $\tau$ grow. Then $y$ moves too, so $c_\tau = u_\tau + m\,u_y$. In space nothing changes: $c_x = u_y$ and $c_{xx} = u_{yy}$. The term $m\,u_y$ appears on both sides and cancels. This is the boat.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Every step can be undone, so nothing is lost on the way.
+
+<Statement kind="Theorem" name="The Black-Scholes equation is a heat equation">
+
+Let $r$ and $\sigma > 0$ be constant. $V$ solves the Black-Scholes equation with payoff $g$ exactly when
+
+$$
+u(y,\tau) = e^{r\tau}\,V(S,\,T-\tau),
+$$
+
+$$
+y = \log S + \bigl(r - \tfrac12\sigma^2\bigr)\tau
+$$
+
+solves the heat equation with $D = \frac12\sigma^2$ and the start $u(y,0) = g(e^y)$.
+
+</Statement>
+
+<SceneBySlug slug="four-changes" />
+
+### Solving it, and going back
+
+Lesson 0.8 solved the heat equation by averaging: the temperature is the average of the starting temperatures around it, weighed by a bell of width $\sqrt{2D\tau}$. Here $2D = \sigma^2$, so the width is $\sigma\sqrt\tau$.
+
+One point needs care. In lesson 0.8 the start was allowed to grow like a straight line. The payoff of a call grows like $e^y$, which is much faster.
+
+<Statement kind="Theorem" name="Averaging works for such payoffs too">
+
+Let $u_0$ be continuous with $|u_0(y)| \le A\,e^{k|y|}$ for some fixed $A$ and $k$. With a standard normal $Z$,
+
+$$
+u(y,\tau) = \mathbb E\bigl[u_0(y + \sigma\sqrt\tau\,Z)\bigr]
+$$
+
+is finite, solves $u_\tau = \frac12\sigma^2u_{yy}$ for $\tau > 0$, and tends to $u_0(y)$ when $\tau$ goes to 0.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Write the average as an integral.** With $p(z,\tau)$ for the bell of variance $\sigma^2\tau$,
+
+$$
+u(y,\tau) = \int_{-\infty}^{\infty} u_0(z)\,p(z - y, \tau)\,dz .
+$$
+
+<Why>
+
+The bell falls like $e^{-z^2/(2\sigma^2\tau)}$. This beats every $e^{k|z|}$, so the integral is finite.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take the derivatives inside.** Then $u_\tau - \frac12\sigma^2u_{yy}$ is the integral of $u_0$ times $p_\tau - \frac12\sigma^2p_{yy}$, and that is zero.
+
+<Why>
+
+Lesson 0.8 checked that the bell itself solves the heat equation. The derivatives of the bell are the bell times powers of $z - y$ (and of $1/\tau$). They still fall fast enough to beat $e^{k|z|}$, and that is what allows the exchange (dominated convergence, lesson 5.4).
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let $\tau$ go to 0.** Then $y + \sigma\sqrt\tau Z$ goes to $y$, and the average goes to $u_0(y)$.
+
+<Why>
+
+$u_0$ is continuous. For $\tau \le 1$ all values are below $A\,e^{k|y| + k\sigma|Z|}$, which has a finite average. So the limit may be taken inside again.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+**Is it the only solution?** Yes, among all functions that grow no faster than this in $y$, up to the time $\tau$. Without a limit on growth there are others. We take both facts on trust, as in lesson 0.8.
+
+**What if the payoff has a cliff?** A claim that pays 10 above 100 and nothing below has no continuous start. The average is still finite and solves the equation for $\tau > 0$. It fails to reach the payoff only at the cliff itself, and the share ends exactly there with probability 0.
+
+Now undo the changes. Put $y = \log S + (r - \frac12\sigma^2)\tau$ and $u_0(y) = g(e^y)$, and multiply by $e^{-r\tau}$:
+
+$$
+V = e^{-r\tau}\,\mathbb E\Bigl[g\bigl(S\,e^{(r - \sigma^2/2)\tau + \sigma\sqrt\tau Z}\bigr)\Bigr] .
+$$
+
+**This is the price of lesson 11.3, letter by letter.** There the bell came from the futures of the share under $\mathbb Q$. Here it came from heat. If $|g(s)| \le a + bs$, then $|V| \le a + bS$ as well, and lesson 11.2 makes $V$ the only price without arbitrage. For a call, the integral is the one that lesson 11.3 worked out.
+
+### Going back with numbers
+
+Take the put with strike 100, $S = 100$, one year left, $r = 5\%$ and $\sigma = 20\%$.
+
+| Quantity | How | Value |
+|---|---|---:|
+| Point $y$ | $\log 100 + 0.03 \times 1$ | 4.6352 |
+| As a share price | $e^y$ | 103.05 |
+| Temperature there | average of the payoff | 5.8593 |
+| Price | times $e^{-0.05}$ | 5.5735 |
+
+And with parity, the call costs $5.5735 + 100 - 95.1229 = 10.4506$.
+
+**What $\sigma^2\tau$ means.** In the heat equation, $\sigma^2$ and $\tau$ appear only as a product. So a volatile share with little time left and a calm share with much time left are the same bar. The product $\sigma^2\tau$ is the <Term id="variance-clock">variance clock</Term> of the option. Only the interest still uses the ordinary clock, in the discount factor and in the drift.
+
+</Maths>
+
+<Animation title="Watch a payoff melt">
+
+<SceneBySlug slug="payoff-melts-back" />
+
+The surface answers a question that sounds strange at first: why does the equation run backwards? It does not. Heat spreads from the moment in which it is known, and the value of an option is known at expiry. From there it spreads into the past, over all the share prices that could still lead to it.
+
+</Animation>
+
+<QuantUse title="One run, every payoff, every share price">
+
+**Someone on a structured products desk** gets requests for many payoffs: a butterfly today, a call with a capped gain tomorrow, and the day after one that has no formula. The heat equation takes them all in the same way. Only the start changes.
+
+A client asks for the butterfly 90, 100, 110. The desk puts its payoff on a grid of log prices, lets it spread for one year, and reads off 1.84.
+
+**The same run holds the prices for every other share price as well.** They are the other points of the grid. For the put of this lesson, one run gives
+
+| Share price | Put with strike 100 |
+|---:|---:|
+| 90 | 10.22 |
+| 100 | 5.58 |
+| 110 | 2.79 |
+
+The slope of this curve is the hedge, and the bend is the gamma. A simulation would need a new average for each of them. That is the strength of a grid for claims on one share. For claims on many shares the grid becomes too large, and simulation takes over (module 15).
+
+<InYourPapers>
+
+This lesson says how fast an option price spreads when the share moves continuously: with $\sqrt\tau$. Near expiry, what happens to the price of an option at the money when you halve the time left, and what happens to one that is far away? Which of the four changes, and which part of the heat equation, would you lose if the index could jump? Where would you look for the difference?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that hang on the coordinates">
+
+In the first comparison the bank pays nothing, so that only the spreading counts.
+
+<Compare title="Butterflies on two shares">
+
+<Without>
+
+"The one-year butterfly on share A, with 20% volatility, costs 1.95. The client wants three months on share B, with 40%. With three months left, ours on A would cost 3.69. A shorter time means less melting, so we **ask about 3.70.**"
+
+</Without>
+
+<With>
+
+"$\sigma^2\tau$ is $0.04 \times 1$ for A, and $0.16 \times 0.25$ for B. The same heat has spread, so the price is the same: **1.95.** At 3.70 the client goes elsewhere, or somebody sells us the same thing at our price."
+
+</With>
+
+</Compare>
+
+<Compare title="A finer grid">
+
+<Without>
+
+"The grid gives 10.4552 for the call, and the exact price is 10.4506. We want it better, so we put twice as many points on the price axis. **The 200 time steps stay as they are.**"
+
+</Without>
+
+<With>
+
+"Then $\lambda = D\,\Delta\tau/\Delta y^2$ goes from 0.25 to 1. Above one half the scheme blows up: the result has more than ninety digits. **Half the distance needs four times as many steps,** 800 and not 200."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: from a payoff to a price with neighbours only">
+
+<ModelStep step="modelling">
+
+<Look at="payoff-melts-back" step={0}>
+
+We are modelling the value of any European claim at every share price, from its payoff alone. The decision: which price do we quote, and can we trust the grid that made it?
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="false">
+
+The volatility is constant. If it depends on the share price, change 2 leaves coefficients that still depend on the price, and there is no heat equation. (A volatility that depends on time only would be harmless.)
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The bank rate is constant. A rate that depends on time only would be harmless: the factor and the shift change, and the method stays.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The payoff grows at most like a power of the share price. Calls, puts, butterflies and digital claims all do.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The grid ends 7 spreads away from today's price, and the values at its edge are held fixed.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+On a grid with distance $\Delta y$ and time step $\Delta\tau$, the bend at point $i$ is about $(u_{i-1} - 2u_i + u_{i+1})/\Delta y^2$. So each step is
+
+$$
+u_i \leftarrow u_i + \lambda\,(u_{i-1} - 2u_i + u_{i+1}),
+$$
+
+$$
+\lambda = \frac{\sigma^2}{2}\,\frac{\Delta\tau}{\Delta y^2} .
+$$
+
+New values come from old values alone, so this is an <Term id="explicit-scheme">explicit scheme</Term>. For $\lambda \le \frac12$ each new value is an average of three old ones, with weights $\lambda$, $1 - 2\lambda$ and $\lambda$. Beyond that, the middle weight is negative, and errors grow.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $y$ | Log price, moved with the drift | none | grid |
+| $\tau$ | Time left | years | 0 to 1 |
+| $u$ | Temperature: value in money at expiry | currency | the unknown |
+| $\sigma$ | Volatility | per square root of a year | 0.20 |
+| $\Delta y$ | Distance on the grid | none | 0.01 |
+| $\lambda$ | Weight of each neighbour | none | 0.25 |
+| $V$ | Price today | currency | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=start}{u_i = g(e^{y_i})}`,
+    String.raw`u_i \leftarrow u_i + \lambda\,(\htmlData{term=bend}{u_{i-1} - 2u_i + u_{i+1}})`,
+    String.raw`V = \htmlData{term=undo}{e^{-rT}}\,u\bigl(\htmlData{term=point}{\log S + (r - \tfrac12\sigma^2)T}\bigr)`,
+  ]}
+  terms={[
+    { id: 'point', label: 'Where to read off' },
+    { id: 'start', label: 'The payoff is the start' },
+    { id: 'bend', label: 'The bend' },
+    { id: 'undo', label: 'Undo the interest' },
+  ]}
+  lines={[
+    { code: 'y0 = np.log(S0) + (r - D) * T', term: 'point' },
+    { code: 'u = payoff(np.exp(y))', term: 'start' },
+    { code: 'for _ in range(steps):' },
+    { code: '    u[1:-1] += lam * (u[:-2]', term: 'bend' },
+    { code: '        - 2*u[1:-1] + u[2:])', term: 'bend' },
+    { code: 'V = np.exp(-r * T) * u[half]', term: 'undo' },
+  ]}
+/>
+
+<PythonCell cell={cells.solve} />
+
+The grid is laid so that the point we need is its middle, `half`. The result is 5.5723, and the reference price is 5.5735. The code contains no random numbers and no bell curve. It only compares neighbours.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.solve]} />
+
+The last test says the most. For a smooth claim, half the grid distance leaves a quarter of the error, each time. If your own solver does not do this, it contains a mistake, even if its prices look right.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.solve]} />
+
+- **The time step matters suddenly.** At $\lambda = 0.51$ the call still looks right. At 0.52 it is off by 0.075, and at 0.55 it is −3,874.
+- **The edge matters less than you may think.** With 3 spreads on each side, 0.002 is missing. With one spread it is 0.72.
+- **On the right of the plot** you see how it starts: a zigzag from point to point. If you ever see one in a grid, look at $\lambda$ first.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> share with calm and wild days in turn, over 20 years. We ask whether its log price spreads like heat. You can load a CSV file of your own and run the cell again.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.solve]} />
+
+- **The spread follows the square root of time.** From 1 day to 63 days, the measured values stay within their error bars of the curve. One number, $D$, describes all four.
+- **The shape does not fit on short horizons.** The heat equation expects 0.27% of the moves beyond 3 spreads. On single days it is 1.19%, more than four times as many.
+- Over 63 days no move is that large. But with 80 blocks, 0.27% would be 0.2 moves, so this row cannot tell the difference.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the heat equation** for the spread, and for prices of claims with a few months to go. Trust the grid if it passes the test with the factor of four.
+
+**Do not trust it** for claims that pay only after a large move within days. There the shape of the bell decides, and the shape is what does not fit.
+
+**What I would do differently because of this:** I would compare options by $\sigma^2\tau$ and not by the calendar.
+
+<SaveModel id="11.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="11.4 Solving the PDE through the heat equation" file="11-4-heat-equation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When there is no boat">
+
+**The volatility depends on the share price.** If $\sigma$ changes with $S$, change 2 leaves $\frac12\sigma(S)^2$ in front of the bend, and change 4 needs a different speed at every place. No single boat fits. The equation is still correct, and a grid solves it directly (lesson 15.6).
+
+**The option can end early.** For an American put, somebody has to decide at every moment and price whether to exercise. The bar then has an edge that nobody knows beforehand. The four changes still work, but the average with a bell does not.
+
+**There is a wall.** A barrier option dies when the share touches a fixed price. After change 4 that wall *moves*, because the coordinate moves. Problem 5 shows another way to remove the drift that leaves walls where they are.
+
+**The share can jump.** Then today's price depends directly on far places, and not only through the neighbours. The equation gets an integral, and no change of coordinates removes it (lesson 14.9).
+
+<Look at="payoff-melts-back" step={1}>
+
+**You want to run it the other way.** In practice you cannot get the payoff back from today's price curve. All corners are gone, and tiny errors in today's prices would grow without limit. Heat does not run backwards, and neither does this.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="11.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read off a price">
+
+Somebody has solved the heat equation for a payoff, with $\sigma = 30\%$. At half a year the solution is 4.20 at the point $y = 3.9045$. The rate is 3%. For which share price does this point give the option price half a year before expiry? What is the price?
+
+<Hint>
+
+Solve $y = \log S + (r - \frac12\sigma^2)\tau$ for $S$. Then undo the interest.
+
+</Hint>
+
+<Solution>
+
+$(r - \frac12\sigma^2)\tau = (0.03 - 0.045) \times 0.5 = -0.0075$. So $\log S = 3.9045 + 0.0075 = 3.9120$ and $S = 50$.
+
+The price is $4.20 \times e^{-0.015} = 4.14$.
+
+Here the drift is negative, because half the variance is larger than the rate. The boat drifts to the left.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A claim on the square root">
+
+A claim pays $\sqrt{S_T}$. (a) What is the starting temperature? (b) Try $u = e^{y/2 + k\tau}$ and find $k$. (c) Undo the changes. What does the claim cost for $S = 100$, one year, $r = 5\%$ and $\sigma = 20\%$?
+
+<Hint>
+
+$\sqrt{e^y} = e^{y/2}$. Put the guess into $u_\tau = \frac12\sigma^2u_{yy}$ and divide by $u$.
+
+</Hint>
+
+<Solution>
+
+(a) $u(y,0) = e^{y/2}$.
+
+(b) $u_\tau = ku$ and $u_{yy} = \frac14u$. So $k = \frac18\sigma^2$.
+
+(c) With $y = \log S + (r - \frac12\sigma^2)\tau$,
+
+$$
+\begin{aligned}
+V &= e^{-r\tau}\,\sqrt S\,e^{\frac12(r - \frac12\sigma^2)\tau + \frac18\sigma^2\tau} \\
+&= \sqrt S\,e^{-\left(\frac12r + \frac18\sigma^2\right)\tau} .
+\end{aligned}
+$$
+
+For the numbers: $10 \times e^{-0.03} = 9.70$.
+
+No integral was needed. Exponentials keep their shape under the heat equation, they only grow. The volatility makes this claim *cheaper*, because the square root bends downwards.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `price_from_heat(u, y, S, tau, r, sigma)`. It gets a solution of the heat equation and gives back the option price at the share price $S$. The hidden check uses temperatures that you have not seen.
+
+<PythonCell cell={cells.undo} />
+
+<Hint>
+
+Two of the four changes need work. One tells you *where* to read, and one what to do with the number afterwards.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.undo.solution} />
+
+At 100 the example prints 5.577. The reference price is 5.5735, and the difference comes from the grid and from the straight lines of `np.interp`.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Heat that runs backwards">
+
+"The heat equation describes how things get smoother as time goes by. But an option price gets *less* smooth as time goes by: at expiry it has a corner. So how can option prices follow the heat equation?"
+
+<Hint>
+
+Which end of the time axis is known? And what is the sign of $V_t$ in the equation?
+
+</Hint>
+
+<Solution>
+
+The equation has $V_t$ and $V_{SS}$ on the same side with the same sign. For heat they stand on opposite sides. So in calendar time the option equation is a heat equation run backwards.
+
+That would be hopeless if we knew the price curve today and wanted it at expiry: small errors would explode. But it is the other way round. We know the payoff at expiry and want the price today. Count the time that is left, and it is an ordinary heat equation with the payoff as its start. The corner is there at the beginning, and it is smoothed at once.
+
+A strong answer adds why this has to be so: the price is an average over what may still happen. The more time is left, the wider the average, and the smoother the curve.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Remove the drift without moving">
+
+After change 3 the equation is $c_\tau = D\,c_{xx} + m\,c_x$, with $D = \frac12\sigma^2$ and $m = r - \frac12\sigma^2$. This time do not move the coordinate. Write $c = e^{\alpha x + \beta\tau}\,w$. (a) Find $\alpha$ and $\beta$ so that $w_\tau = D\,w_{xx}$. (b) Work them out for $r = 5\%$ and $\sigma = 20\%$. (c) Why is this better for a barrier at a fixed share price? (d) Compare the factor with the weights of lesson 11.3.
+
+<Hint>
+
+(a) Use the product rule, divide by the exponential, and collect the terms with $w_x$ and with $w$. Both must vanish. (d) Write the drift of the log price as $\sigma$ times a number $\theta$.
+
+</Hint>
+
+<Solution>
+
+(a) The equation becomes
+
+$$
+\begin{aligned}
+w_\tau ={}& D\,w_{xx} + (2D\alpha + m)\,w_x \\
+&+ (D\alpha^2 + m\alpha - \beta)\,w .
+\end{aligned}
+$$
+
+The first bracket vanishes for $\alpha = -\frac{m}{2D}$, and then the second one for $\beta = -\frac{m^2}{4D}$.
+
+(b) $m = 0.03$ and $D = 0.02$, so $\alpha = -0.75$ and $\beta = -0.01125$.
+
+(c) The coordinate is still $x = \log S$. A wall at a fixed share price is a wall at a fixed $x$. With change 4, it would move.
+
+(d) Let $\theta = m/\sigma = 0.15$. Then $\alpha x = -\theta\,\frac x\sigma$ and $\beta\tau = -\frac12\theta^2\tau$. This is the shape of the weight $e^{-\theta B - \frac12\theta^2\tau}$ from lesson 11.3, with $x/\sigma$ in the place of the Brownian motion.
+
+So there are two ways to remove a drift here as well: move, or multiply by a weight. The cycling club had the same choice.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="11.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Four changes** turn the Black-Scholes equation into the heat equation: time left, log price, interest out, move with the drift.
+- **The way back:** $V = e^{-r\tau}\,u\bigl(\log S + (r - \frac12\sigma^2)\tau,\,\tau\bigr)$.
+- **The payoff is the starting temperature,** and $D = \frac12\sigma^2$.
+- **The solution is the average of lesson 11.3.** Two derivations, one price.
+- **$\sigma^2\tau$ is the clock.** Twice the volatility needs a quarter of the time.
+- **On a grid, keep $\lambda \le \frac12$,** and check that half the distance leaves a quarter of the error.
+
+This lesson builds on 11.2 (the equation) and 0.8 (heat). Lesson 11.5 reads the formula that both ways lead to. Lesson 15.6 solves such equations on grids when no change of coordinates helps.
+
+<FinishLesson id="11.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

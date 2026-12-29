@@ -1,0 +1,643 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A house has a new boiler, and it uses 9 kWh less gas a day than before. But the days have also become warmer. How much of the 9 is the boiler?
+
+</Question>
+
+<Intuition title="One line for five dots">
+
+Cold days need more gas. If you knew *how much* more, you could take the weather out of the comparison. So you plot gas against temperature for some days before the boiler was changed, and draw a line through the dots.
+
+Which line? Dots never lie on one exactly. The usual answer: measure how far each dot is above or below the line, square these distances, and add them up. The best line has the smallest total. In a picture the squared distances are real squares, and the total is their area.
+
+<SceneBySlug slug="smallest-total-of-squares" />
+
+This rule is called <Term id="least-squares">least squares</Term>. Lesson 1.7 used it to fit a line in Python. Here you learn what the line can tell you, and how sure it is. Two things in the animation are worth keeping. The total area is a bowl with a single lowest point, so there is no arguing about which line is best. And dots at the far left or right turn the line much more than dots in the middle.
+
+</Intuition>
+
+<RealWorld title="Five days of gas">
+
+| Outside, °C | Gas, kWh | Degrees from the average | Gas from the average | Product |
+|---:|---:|---:|---:|---:|
+| −2 | 97 | −6 | 25 | −150 |
+| 1 | 81 | −3 | 9 | −27 |
+| 4 | 76 | 0 | 4 | 0 |
+| 7 | 57 | 3 | −15 | −45 |
+| 10 | 49 | 6 | −23 | −138 |
+| **average 4** | **72** | squares add to **90** | | sum **−360** |
+
+The slope is $-360/90 = -4$. Each degree warmer saves 4 kWh a day. The line passes through the point of the averages, (4, 72), so at 0 °C it stands at $72 + 4 \times 4 = 88$.
+
+The line gives 96, 84, 72, 60 and 48 kWh. What is left over, the <Term id="residual">residuals</Term>, is 1, −3, 4, −3 and 1. They add up to zero, and their squares to 36. A flat line at 72 leaves 1,476. So temperature removes 97.6% of the total. This share is called <Term id="r-squared">$R^2$</Term>.
+
+Now the boiler. After it was changed, five days had an average of 6 °C and 63 kWh. For 6 °C the old line expects $88 - 24 = 64$. The weather explains 8 of the 9 kWh, and 1 is left. Whether 1 is anything at all depends on the error of the line.
+
+</RealWorld>
+
+<Maths title="The best line, and how wrong it may be">
+
+The model is
+
+$$
+y_i = a + b\,x_i + e_i, \qquad i = 1, \dots, n.
+$$
+
+$x_i$ is the input (temperature), $y_i$ the result (gas), $a$ and $b$ are the unknown start and slope, and $e_i$ is the error: everything else that moved $y$ that day. We never see $e_i$. We see only the residual $r_i$, the distance to our own fitted line.
+
+<Statement kind="Theorem" name="Least-squares line">
+
+Let the $x_i$ not all be equal. Then exactly one line has the smallest $\sum (y_i - a - b x_i)^2$:
+
+$$
+\begin{aligned}
+\hat b &= \frac{\sum (x_i-\bar x)(y_i-\bar y)}{\sum (x_i-\bar x)^2}, \\
+\hat a &= \bar y - \hat b\,\bar x.
+\end{aligned}
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Fix a slope $b$ and choose the height.** The best $a$ is $\bar y - b \bar x$.
+
+<Why>
+
+For a fixed $b$ we need one number $a$ that is closest, in squares, to the numbers $y_i - b x_i$. That number is their average.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put it in, and only $b$ is left.** Write $S_{xx} = \sum (x_i-\bar x)^2$, and in the same way $S_{xy}$ and $S_{yy}$.
+
+$$
+\begin{aligned}
+&\sum \bigl(y_i - \bar y - b\,(x_i - \bar x)\bigr)^2 \\
+&\quad = S_{yy} - 2b\,S_{xy} + b^2 S_{xx}
+\end{aligned}
+$$
+
+<Why>
+
+Open the square and add up. This is the bowl from the animation.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Complete the square.**
+
+$$
+= \underbrace{S_{yy} - \frac{S_{xy}^2}{S_{xx}}}_{\text{cannot be avoided}} + S_{xx}\Bigl(b - \frac{S_{xy}}{S_{xx}}\Bigr)^2
+$$
+
+<Why>
+
+$S_{xx} > 0$, because the $x_i$ are not all equal. The last term is never negative, and it is zero for exactly one $b$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+### Several columns
+
+Gas also depends on wind and sun. Put each input into a column of a matrix $X$, with a column of ones for the start. The model becomes $y = X\beta + e$, and the line becomes
+
+$$
+\hat\beta = (X^{\mathsf T}X)^{-1}X^{\mathsf T}y.
+$$
+
+This comes from one picture. The fitted values $X\hat\beta$ are the point closest to $y$ among all combinations of the columns. At the closest point, what is left over stands at a right angle to every column: $X^{\mathsf T}(y - X\hat\beta) = 0$. Solve for $\hat\beta$. The inverse exists if no column is a combination of the others.
+
+It is still called *linear* regression when a column holds $x^2$. The model has to be linear in the coefficients, not in $x$.
+
+### The error of a slope
+
+<Statement kind="Theorem" name="Gauss-Markov, for a slope">
+
+Take the inputs as given and not all equal, and let the errors have mean zero, the same variance $\sigma^2$, and no correlation with each other. Then $\hat b$ is right on average, and
+
+$$
+\operatorname{Var}(\hat b) = \frac{\sigma^2}{\sum (x_i-\bar x)^2}.
+$$
+
+No other rule that is a weighted sum of the $y_i$ and right on average for every $a$ and $b$ has a smaller variance.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**The slope is a weighted sum of the results.** $\hat b = \sum w_i y_i$ with $w_i = (x_i - \bar x)/S_{xx}$. These weights satisfy $\sum w_i = 0$ and $\sum w_i x_i = 1$.
+
+<Why>
+
+$\sum (x_i-\bar x)\,\bar y = 0$, so $\bar y$ drops out of the formula. The two sums follow from the definitions of $\bar x$ and $S_{xx}$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**It is right on average.** $\hat b = a \sum w_i + b \sum w_i x_i + \sum w_i e_i = b + \sum w_i e_i$.
+
+<Why>
+
+Put in the model for $y_i$. The last sum has mean zero, because each $e_i$ has.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Its variance.** $\sigma^2 \sum w_i^2 = \sigma^2 / S_{xx}$.
+
+<Why>
+
+The variance of a sum is the sum of the variances when the errors are uncorrelated (lesson 2.4). **This is the step that fails when days are linked.**
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A rival cannot do better.** Give it the weights $w_i + v_i$. To be right on average it needs $\sum v_i = 0$ and $\sum v_i x_i = 0$. Then $\sum w_i v_i = 0$, and
+
+$$
+\begin{aligned}
+\sum (w_i + v_i)^2 &= \sum w_i^2 + \sum v_i^2 \\
+&\ge \sum w_i^2.
+\end{aligned}
+$$
+
+<Why>
+
+$\sum w_i v_i$ is $\bigl(\sum v_i x_i - \bar x \sum v_i\bigr)/S_{xx}$, and both sums are zero.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+$\sigma$ is unknown, so we estimate it from the residuals, with $s^2 = \sum r_i^2/(n-2)$. We divide by $n - 2$, the <Term id="residual-degrees">degrees of freedom</Term>, because two fitted numbers have already bent the line towards the dots. For the house, $s^2 = 36/3 = 12$, $s = 3.46$, and
+
+$$
+\mathrm{SE}(\hat b) = \frac{s}{\sqrt{S_{xx}}} = \frac{3.46}{\sqrt{90}} = 0.37.
+$$
+
+If the errors are also normal, $(\hat b - b)/\mathrm{SE}$ follows Student's t distribution with $n - 2$ degrees of freedom. With 3 of them, the 95% range needs 3.18 in place of 1.96. It runs from −5.16 to −2.84.
+
+### What each assumption buys
+
+| If this holds | you get |
+|---|---|
+| The errors average zero, whatever the inputs of *all* the days are | a slope that is right on average |
+| Also equal variance, and no links between errors | the formula for the standard error, and the smallest variance |
+| Also normal errors | exact t ranges in small samples |
+
+Nothing is assumed about the shape of $x$ or of $y$. The first line is the one that matters most, and no formula can test it for you. For days in a row it asks for a lot, because the inputs of *later* days count too. Lesson 3.9 regresses today on yesterday. There this fails, and the slope is a little off in short records.
+
+<Statement kind="Proposition" name="Something left out">
+
+Let the truth be $y = a + b\,x + c\,w + e$, and leave out $w$. If $w$ rises by $\delta$ (delta) per unit of $x$ in your data, then
+
+$$
+\mathbb E[\hat b] = b + c\,\delta.
+$$
+
+</Statement>
+
+An <Term id="omitted-variable">omitted variable</Term> does not shift the slope if it has no effect ($c = 0$) or does not move with $x$ ($\delta = 0$). Otherwise the slope is wrong on average, and it stays wrong with a million days. Problem 6 proves it.
+
+</Maths>
+
+<Animation title="Watch the lines swing">
+
+The five days gave one line. Another week would have given another. Here is the same house in many months.
+
+<SceneBySlug slug="seesaw-of-lines" />
+
+The formula says the same: $S_{xx}$ is the number of days times the variance of the input. If you can choose, choose days that differ.
+
+Now the boiler can be judged. The five new days average 6 °C. The error of the line at that point and the noise in the five new days together have a standard error of
+
+$$
+s\sqrt{\tfrac15 + \tfrac{(6-4)^2}{90} + \tfrac15} = 2.31 \text{ kWh.}
+$$
+
+The first two terms belong to the old line: its height, and its slope times the distance from the middle. The last belongs to the average of the new days. So the boiler saves $1 \pm 7.3$ kWh a day. That is no answer yet.
+
+</Animation>
+
+<QuantUse title="Three numbers from seven noisy quotes">
+
+A **volatility trader** looks at options with one expiry date and seven strikes. Each has an <Term id="implied-volatility">implied volatility</Term>, the volatility that its price stands for. Drawn against the strike they form a bent curve, the <Term id="smile">smile</Term>. Let $k$ be the distance of the strike from the forward price, counted in standard deviations (a measure of <Term id="moneyness">moneyness</Term>). These quotes are made up.
+
+| $k$ | −1.5 | −1 | −0.5 | 0 | 0.5 | 1 | 1.5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Volatility, % | 18.1 | 15.8 | 14.7 | 13.4 | 12.7 | 12.9 | 13.1 |
+
+Every quote is a little off. The regression
+
+$$
+v_i = \beta_0 + \beta_1 k_i + \beta_2 k_i^2 + e_i
+$$
+
+turns seven noisy numbers into three useful ones, each with a standard error.
+
+| | Estimate | Standard error |
+|---|---:|---:|
+| Level $\beta_0$, at the forward | 13.42 | 0.11 |
+| Slope $\beta_1$, per standard deviation | −1.63 | 0.07 |
+| Bend $\beta_2$ | 0.96 | 0.08 |
+
+**It is more exact than reading off two quotes.** How much dearer is $k=-1$ than $k=+1$? The quotes say $15.8 - 12.9 = 2.9$, with a standard error of $\sqrt2 \times 0.19 = 0.27$. The fit says $-2\beta_1 = 3.26$, with a standard error of 0.14. It uses all seven quotes, and the error is about half as large.
+
+**It fills gaps, and it invents.** At $k = 0.75$ nobody quoted, and the fit says 12.7%. At $k = 3$ it says 17.2%. There it is guessing, because a parabola has to turn up again whether the market does or not.
+
+These standard errors assume that the true smile is a parabola, and that the seven errors are equally large and not linked. If the forward price is a little wrong, all quotes shift together, and nothing in this table shows it.
+
+### How to explain anything
+
+The same trader is offered a model that "explains" half of the daily returns with 15 indicators. Before you are impressed, see what 15 columns of nothing can do.
+
+<SceneBySlug slug="junk-columns" />
+
+If the returns are normal and unrelated to the columns, $R^2$ is $p/(n-1)$ on average with $p$ columns and $n$ days. Always read $R^2$ together with these two numbers.
+
+<InYourPapers>
+
+How many quotes go into each smile that you measure, and how far from the forward do they lie? Which single quote would turn your slope the most if it were wrong? Does an error in the forward move all of them together?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two savings that were not there">
+
+<Compare title="The new boiler">
+
+<Without>
+
+"Gas use fell from 72 to 63 kWh a day. The boiler saves 9 kWh, or 12.5%. Install it in the other forty houses."
+
+</Without>
+
+<With>
+
+"The new days were 2 degrees warmer, and the old line expects 64 for them. The boiler saves $1 \pm 7.3$ kWh. Order nothing. Record two more months, cold days included, and look again."
+
+</With>
+
+</Compare>
+
+<Compare title="Fifteen indicators">
+
+<Without>
+
+"The model explains 52% of the daily returns of the last 30 days. Nobody else comes close. Trade it."
+
+</Without>
+
+<With>
+
+"Fifteen columns of random numbers also explain 52% of 30 days, and on new days their squared error is 2.15 times that of a plain average. Drop the model, unless it forecasts days that it has never seen."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: did the boiler save anything?">
+
+<ModelStep step="modelling">
+
+<Look at="smallest-total-of-squares" step={0} />
+
+We are modelling daily gas use as a line in the outside temperature. The decision is whether to buy the same boiler for other houses. For that we need the change that is *not* due to the weather, and its error.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+On days when the house is heated, gas use falls in a straight line with the temperature.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+The errors are unlinked and equally large. A windy week raises five days in a row.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Nothing that matters is left out. Wind, sun and visitors all matter, and wind comes with cold.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat b &= \frac{\sum (x_i-\bar x)(y_i-\bar y)}{\sum (x_i-\bar x)^2} \\
+\hat a &= \bar y - \hat b\,\bar x \\
+\mathrm{SE}(\hat b) &= \frac{s}{\sqrt{\sum (x_i-\bar x)^2}}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $x$ | Outside temperature | °C | −2 to 10 |
+| $y$ | Gas use | kWh a day | 49 to 97 |
+| $\hat b$ | Slope | kWh per °C | −4 |
+| $\hat a$ | Gas use at 0 °C | kWh a day | 88 |
+| $s$ | Noise of single days | kWh a day | 3.46 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\hat b = \frac{\htmlData{term=product}{\sum (x_i-\bar x)(y_i-\bar y)}}{\htmlData{term=spread}{\sum (x_i-\bar x)^2}}`,
+    String.raw`s = \htmlData{term=noise}{\sqrt{\tfrac{1}{n-2}\sum r_i^2}}`,
+    String.raw`\mathrm{SE} = \htmlData{term=error}{s \big/ \sqrt{S_{xx}}}`,
+  ]}
+  terms={[
+    { id: 'product', label: 'Products' },
+    { id: 'spread', label: 'Spread of the input' },
+    { id: 'noise', label: 'Noise' },
+    { id: 'error', label: 'Error of the slope' },
+  ]}
+  lines={[
+    { code: 'dx = x - x.mean()' },
+    { code: 'Sxx = np.sum(dx**2)', term: 'spread' },
+    { code: 'b = np.sum(dx * y) / Sxx', term: 'product' },
+    { code: 'a = y.mean() - b * x.mean()' },
+    { code: 'rest = y - (a + b * x)' },
+    { code: 's2 = np.sum(rest**2) / (n - 2)', term: 'noise' },
+    { code: 'se = np.sqrt(s2 / Sxx)', term: 'error' },
+  ]}
+/>
+
+New to Python? `np.column_stack` puts arrays next to each other as columns, `@` multiplies matrices, and `X.T` swaps rows and columns. `np.linalg.solve(A, c)` finds the $\beta$ with $A\beta = c$, which is more exact than computing the inverse.
+
+<PythonCell cell={cells.line} />
+
+At 25 °C the line promises a negative gas bill. No warm day was among the five, so the line knows nothing about them.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.line]} />
+
+- What is left over adds up to zero, and so does its product with the temperature. If yours does not, there is a mistake in the code.
+- The slope is right on average, and its spread is the one in the formula. A line through the first and the last day is also right on average, but its spread is 12% larger. That is Gauss-Markov at work.
+- With five days the ranges need 3.18. With 1.96 they hold the truth in only 85% of weeks.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which assumption can you afford to lose? The next cell breaks one at a time and repeats a study of 60 days 5,000 times. The true slope is −4.
+
+<PythonCell cell={cells.sensitivity} before={[cells.line]} />
+
+Lopsided errors do no harm here. Errors that grow towards the ends, or are linked from day to day, leave the slope right on average, but its claimed error is too small. With links, "95%" ranges hold the truth in 58% of cases. The bent curve does little here because the days are spread evenly on both sides of the average.
+
+**Leaving out the wind is the worst.** The slope is −4.38 on average, and the claimed error looks healthy. More days would make the wrong answer look more certain.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A **synthetic** house, 150 days from winter to summer. The new boiler comes on day 60 and truly saves 6 kWh a day. The house is heated only below 15 °C.
+
+<PythonCell cell={cells.fit} before={[cells.line]} />
+
+- Alone, the boiler seems to save 40 kWh. It came in spring, and the regression gives it the credit for the sun.
+- With the temperature, the estimate is $-9.6 \pm 3.9$. The truth, −6, is just inside the range, and $R^2$ is 0.90. Is it a good model? **Look at the left plot.** The dots fall and then shoot up on warm days. A line cannot know that heating stops at 15 °C.
+- With "degrees below 15" as the input, the shape is gone and the estimate is $-5.7 \pm 3.1$.
+
+A pattern in what is left over tells you more than $R^2$ does. What the last model still cannot explain is the scatter of about 6 kWh from day to day.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust it** for comparisons inside the range of the data, after you have plotted what is left over.
+
+**Do not trust it** when something that moves with the input is missing, or when many columns were tried on few days.
+
+**What I would do differently because of this:** for every comparison of "before" and "after", first ask what else changed, and put it into the regression.
+
+<SaveModel id="3.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="3.5 Linear regression and its assumptions" file="3-5-regression" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where a good-looking line misleads">
+
+**A cause is missing.** Suppose that houses with a dog use more gas. The dog need not be the reason. Houses with dogs may be larger. A slope compares cases that differ in $x$ and in everything that comes along with $x$. It answers "what happens if I *change* $x$?" only if nothing else comes along.
+
+<Look at="smallest-total-of-squares" step={3}>
+
+**One far-off dot decides.** Points with an unusual input have <Term id="leverage">leverage</Term>. A wrong one bends the line towards itself and can then look innocent, because its own residual becomes small. Fit once more without the farthest points and see what changes.
+
+</Look>
+
+**Two columns say the same.** If two inputs have a correlation of 0.95, each slope has a standard error 3.2 times as large as with unrelated inputs, and at 0.99 it is 7.1 times. Such inputs are called <Term id="collinear">collinear</Term>. The forecast may still be fine. The separate slopes are not.
+
+**Beyond the data.** The formula also gives an answer at 25 °C, or for a strike far outside the quotes. It is an answer about the formula.
+
+**Linked or uneven errors.** The slope survives, its standard error does not. Daily financial data can have both faults at once. Lesson 3.6 repairs this.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="3.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Bicycles for hire">
+
+On four days with 10, 15, 20 and 25 °C, a shop hired out 30, 42, 48 and 60 bicycles. Find the line, the 95% range of the slope, and the forecast for 40 °C. Would you use that forecast? (With 2 degrees of freedom the limit is 4.30.)
+
+<Hint>
+
+The averages are 17.5 and 45. Fill in a table like the one for the house.
+
+</Hint>
+
+<Solution>
+
+$S_{xx} = 125$ and $S_{xy} = 112.5 + 7.5 + 7.5 + 112.5 = 240$, so the slope is $240/125 = 1.92$ bicycles per degree. The start is $45 - 1.92 \times 17.5 = 11.4$.
+
+The residuals are −0.6, 1.8, −1.8 and 0.6. Their squares add to 7.2, so $s = \sqrt{7.2/2} = 1.90$ and $\mathrm{SE} = 1.90/\sqrt{125} = 0.17$. The range is $1.92 \pm 4.30 \times 0.17$, from 1.19 to 2.65.
+
+For 40 °C the line gives 88 bicycles. Do not use it. The warmest day in the data had 25 °C, and in great heat people may stay at home. The line cannot know.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Where to put eight plants">
+
+You want to know how fast a plant's growth rises with temperature between 0 and 10 °C above normal. You have eight plants, and each gets one temperature. Plan A spreads them evenly from 0 to 10. Plan B puts four at 0 and four at 10. Which gives the smaller standard error, and by how much? What does the better plan not tell you?
+
+<Hint>
+
+The noise is the same in both plans. Compare $S_{xx}$. In plan A the steps are $10/7$ degrees.
+
+</Hint>
+
+<Solution>
+
+Plan B: every plant is 5 degrees from the average, so $S_{xx} = 8 \times 25 = 200$. Plan A: $S_{xx} = 85.7$. The standard error of plan A is $\sqrt{200/85.7} = 1.53$ times as large.
+
+But plan B assumes that the relation is a straight line, and it can never find out that it is not. With two temperatures, any curve looks like a line. If you are not sure of the shape, spend a few plants on the middle.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `score_on_new_days(X, y, X_new, y_new)`: fit on the old days, forecast the new ones, and return the share explained *there*. The hidden check knows the usual mistakes.
+
+<PythonCell cell={cells.score} />
+
+<Hint>
+
+Put a column of ones in front of both `X` and `X_new`. Fit with the old days only. For comparison, forecast every new day by the average of the old `y`.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.score.solution} />
+
+The random columns explain −1.00 of the variance on new days. A negative share means that the plain average would have been better, here twice as good in squares.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The slope the other way round">
+
+Yesterday's return and today's return have the same standard deviation. A regression of today on yesterday has a slope of 0.5. What is the slope of a regression of yesterday on today?
+
+<Hint>
+
+Write both slopes with the covariance. Which number stands under it each time?
+
+</Hint>
+
+<Solution>
+
+It is also 0.5, and not 2. The first slope is the covariance divided by the variance of $x$, the second is the same covariance divided by the variance of $y$. The variances are equal here, so the slopes are too. Both are the correlation.
+
+In general the two slopes multiply to $\rho^2$, which is $R^2$, and not to 1. The two lines answer different questions. One makes the vertical distances small, the other the horizontal ones. A strong answer adds what it means: after a day that is 2 standard deviations out, expect 1, whichever way you look. That is called regression to the mean.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Every row twice">
+
+By mistake each row of the house data was loaded twice. What happens to the slope, to its standard error and to $R^2$?
+
+<Hint>
+
+$S_{xx}$, $S_{xy}$ and the area that is left all double. And $n - 2$?
+
+</Hint>
+
+<Solution>
+
+The slope stays at −4 and $R^2$ at 97.6%, because the doubled sums cancel. The noise is now $s^2 = 72/8 = 9$ and $S_{xx} = 180$, so the standard error falls from 0.37 to $\sqrt{9/180} = 0.22$.
+
+Nothing was learned, and the software reports much more certainty. In finance the copies are not exact, but the effect is similar: overlapping returns, or days that repeat most of the day before, count one piece of news several times.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. What the missing column does">
+
+Let $y_i = a + b x_i + c w_i + e_i$, with $x_i$ and $w_i$ given and $\mathbb E[e_i] = 0$. You fit a line in $x$ alone. Show that $\mathbb E[\hat b] = b + c\,\delta$, where $\delta$ is the slope of the least-squares line of $w$ on $x$. Then use it to check the "wind left out" row of the Python table.
+
+<Hint>
+
+Use the weights $w_i$ from the Gauss-Markov proof, under another name: $h_i = (x_i - \bar x)/S_{xx}$. What is $\sum h_i w_i$?
+
+</Hint>
+
+<Solution>
+
+With $\hat b = \sum h_i y_i$, $\sum h_i = 0$ and $\sum h_i x_i = 1$,
+
+$$
+\hat b = b + c \sum h_i w_i + \sum h_i e_i.
+$$
+
+The middle sum is $\sum (x_i - \bar x)\,w_i / S_{xx}$, and that is the formula for the slope of $w$ on $x$, so it equals $\delta$. The last sum has mean zero.
+
+In the cell, the wind falls by half a unit for each standard deviation of the temperature, which is 5.28 degrees, and it has the effect $c = 4$. So on average $\delta = -0.5/5.28$, and the slope is $-4 - 4 \times 0.5/5.28 = -4.38$. The table says the same. The number of days appears nowhere, so more data cannot help.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="3.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The rule:** the best line has the smallest total of squared vertical distances. Its slope is $S_{xy}/S_{xx}$.
+- **The error of the slope:** noise divided by $\sqrt n$ times the spread of the input. Variety beats volume.
+- **The condition that matters:** nothing is missing that moves with the input. If something is, the slope is wrong for ever, by $c\,\delta$.
+- **$R^2$:** it never falls when you add a column. Fifteen columns of nothing explain 52% of 30 days.
+- **The habit:** plot what is left over, and test on days that the regression has not seen.
+
+This lesson builds on 1.7 (fitting a line), 3.1 (standard errors) and 0.6 (matrices). Next, 3.6 puts the market into the regression and repairs the standard errors. Lesson 3.9 regresses today on yesterday, and module 20 forecasts with many inputs.
+
+<FinishLesson id="3.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

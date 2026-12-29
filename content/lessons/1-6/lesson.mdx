@@ -1,0 +1,595 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bet pays more than it costs, on average. You simulate fifty rounds and lose nearly half of your money. A friend runs the same program and gets rich. What may the two of you believe?
+
+</Question>
+
+<Intuition title="The average player does not exist">
+
+Toss a fair coin. On heads you get your stake back and 1.2 times the stake on top. On tails the stake is gone. This is a good bet: for every 100 at stake you gain 120 or lose 100, so on average you gain 10. You decide to stake a quarter of your money in each round, for fifty rounds.
+
+<SceneBySlug slug="most-players-lose" />
+
+Both things are true at once. The average grows by 2.5% in every round, and two out of three players lose money. The average is pulled up by a few players with a lot of luck, and you are probably not one of them. Now line all players up from poor to rich. The one in the middle is called the <Term id="median">median</Term> player. At most half of all players have less, and at most half have more.
+
+One simulated player shows you none of this. You need many players, and you need to know how many are enough. And if your friend is to check your work, the luck itself must be repeatable. That is what a <Term id="seed">seed</Term> is for.
+
+</Intuition>
+
+<RealWorld title="Four food stalls, two weekends">
+
+A cook sells noodles at open-air festivals. On Friday they spend a quarter of their savings on food. If the weekend is dry, everything is sold for 2.2 times what it cost. If it rains, the food is thrown away. Suppose that dry and wet weekends are equally likely and have nothing to do with each other.
+
+A dry weekend turns 100 into $75 + 2.2 \times 25 = 130$. A wet one leaves 75. After two weekends there are four equally likely stories. Imagine four stalls, one for each.
+
+| First weekend | Second weekend | Savings after both |
+|---|---|---:|
+| dry | dry | 169.00 |
+| dry | wet | 97.50 |
+| wet | dry | 97.50 |
+| wet | wet | 56.25 |
+
+The average of the four is 105.06. The business is a good one, and three of the four cooks have less than they started with.
+
+There is no trick in the numbers. A rise of 30% and a fall of 25% look as if they left you 5% better off. They leave you with $1.30 \times 0.75 = 0.975$, which is 2.5% less. Lesson 0.1 met the same effect. Now add more weekends: after fifty of them the average is 344, the cook in the middle has 53, and the list of possible stories has more than a million billion lines. Nobody writes that list down. We let a computer draw some of its lines at random.
+
+</RealWorld>
+
+<Maths title="Where the luck comes from, and how much of it you need">
+
+### A list that belongs to a number
+
+A computer does not toss coins. It calculates.
+
+<Statement kind="Definition" name="Random number generator">
+
+A <Term id="random-number-generator">random number generator</Term> keeps one whole number, its *state*, out of a limited set. It has two fixed rules. One turns the state into the next state. The other turns the state into an output $u$ between 0 and 1. The **seed** decides the first state.
+
+</Statement>
+
+Here is one that you can run by hand. The states are the numbers from 0 to 15. The next state is five times the state plus three, and from the result you keep the remainder after dividing by 16. The output is $u = \text{state}/16$. The seed 7 gives $5 \times 7 + 3 = 38 = 2 \times 16 + 6$, so the next state is 6. The list begins
+
+$$
+7 \to 6 \to 1 \to 8 \to 11 \to \dots
+$$
+
+Two facts follow from the definition alone.
+
+- **The same seed gives the same list, always.** Nothing in the rules is left to chance.
+- **Every list repeats in the end.** The number of possible states is limited. As soon as one comes back, everything after it comes back too. Our toy repeats after 16 numbers. The generator that NumPy uses here repeats after $2^{128}$ numbers, more than any program will ever use.
+
+So the numbers are not random. A good generator is one whose lists pass every practical test that real coin tosses would pass. We use them *as if* they were independent draws, evenly spread between 0 and 1. That is an assumption, and a well tested one. The toy fails at the first look, as Problem 2 shows.
+
+A fair coin is then one comparison: call it heads if $u < 0.5$. For an event of probability $p$, use $u < p$.
+
+<SceneBySlug slug="one-seed-one-list" />
+
+(The animations on this site have a generator of their own. Its seed 7 and NumPy's seed 7 lead to different lists. A seed means something only together with its generator.)
+
+### Average against middle
+
+Write $f$ for the share you stake. A round multiplies your money by $a = 1 + 1.2f$ or by $c = 1 - f$. For $f = 0.25$ these are 1.30 and 0.75.
+
+<Statement kind="Theorem" name="Average and middle of a repeated bet">
+
+Start with $W_0 > 0$. In each round your money is multiplied by $a$ or by $c$, with chance ½ each, where $a > c > 0$. The rounds are independent of each other. After $n$ rounds
+
+$$
+\begin{aligned}
+\text{average} &= W_0\Bigl(\frac{a+c}{2}\Bigr)^{n}, \\
+\text{middle} &= W_0\,(a\,c)^{n/2} \quad (n \text{ even}).
+\end{aligned}
+$$
+
+For $n \ge 2$ the middle is the smaller of the two.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One round moves the average by the factor $\frac{a+c}{2}$.**
+
+<Why>
+
+Take all players who hold the same amount $W$. The coin does not know how much they have. So half of them go to $aW$ and half to $cW$, and on average they have $\frac{a+c}{2}W$. This holds for every amount $W$, so it holds for the average over all players. This is where independence is used.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Repeat it $n$ times.** The average is $W_0\bigl(\frac{a+c}{2}\bigr)^n$.
+
+<Why>
+
+Each round multiplies the average by the same number.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Your final money depends only on the number of heads $k$.** It is $W_0\,a^k c^{\,n-k}$, and more heads mean more money.
+
+<Why>
+
+Multiplication does not care about the order. Swapping one tail for a head multiplies the result by $a/c$, which is larger than 1.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The middle player has $n/2$ heads.**
+
+<Why>
+
+Turn every coin over, and a story with more than $n/2$ heads becomes one with fewer. All stories are equally likely, so there are as many players above $n/2$ heads as below. Hence less than half of all players have more money than $W_0\,(ac)^{n/2}$, and less than half have less.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The middle is smaller.** $\bigl(\frac{a+c}{2}\bigr)^2 - ac = \bigl(\frac{a-c}{2}\bigr)^2 > 0$.
+
+<Why>
+
+Multiply out both sides to check. So two rounds multiply the average by more than $ac$, and the middle by exactly $ac$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $f = 0.25$ each round multiplies the average by $\frac{1.30 + 0.75}{2} = 1.025$ and the middle by $\sqrt{0.975} = 0.987$. After 50 rounds they stand at 343.71 and 53.10.
+
+### How many runs are enough?
+
+A **run** is one complete game of one player. The average over $N$ runs is itself a matter of luck, so it needs an error.
+
+<Statement kind="Theorem" name="The error of a simulation">
+
+Let the results of the runs be independent, all from one distribution with the finite <Term id="standard-deviation">standard deviation</Term> $s$. Then the average of $N$ runs has the standard deviation $s/\sqrt N$. If $N$ is large, about 95% of all such simulations end within
+
+$$
+\pm\, 1.96\,\frac{s}{\sqrt N}
+$$
+
+of the true value. For a range of $\pm h$ you need
+
+$$
+N = \Bigl(\frac{1.96\,s}{h}\Bigr)^2 .
+$$
+
+If the question is "in what share of the runs does it happen?", and the true share is $p$, then $s = \sqrt{p(1-p)}$.
+
+</Statement>
+
+<Aside>
+
+Take the square root and the number 1.96 on trust for now. Lesson 2.13 proves the first and lesson 2.14 explains the second. How large "large" must be depends on the results. You will see in a moment that it can be very large.
+
+</Aside>
+
+The last formula is the one to remember: half the error costs *four* times the runs.
+
+</Maths>
+
+<Animation title="One simulation, two questions">
+
+Ask the same players two questions. What share of them loses? And how much money do they have on average?
+
+<SceneBySlug slug="two-questions-one-run" />
+
+The formula says the same. A single result of the first question is 0 or 1, with $s = 0.47$. A single result of the second is an amount of money, with $s = 1{,}923$ around an average of 344.
+
+| Question | True value | 95% error with 10,000 runs | Runs for ±1% of the value |
+|---|---:|---:|---:|
+| Share of losers | 66.4% | ±0.9 points | 19,400 |
+| Average money | 344 | ±38 | 1.2 million |
+
+There is no number of runs that is "enough" in general. There is only a number that is enough for a question.
+
+</Animation>
+
+<QuantUse title="Every simulation in research starts with a seed">
+
+**A researcher** has to be able to repeat a result, and so does whoever checks it. If a number in a report came from random draws and no seed was written down, nobody can tell a changed program from changed luck. The seed, the number of runs and the version of the software belong to the result. (A new version of NumPy may turn the same seed into another list.)
+
+**A desk that compares two rules** uses the seed for something better. Should the cook stake 25% or 20%? Measure each rule by the average log return over the game. The exact answer is that 20% is better by 0.432, which leaves the player in the middle with 1.54 times as much money.
+
+Now find that out with only 100 simulated players for each rule:
+
+- *Each rule gets its own players.* The difference comes with an error of ±0.49. You will often not see it.
+- *Both rules get the same coins.* A lucky player is lucky under both rules, and the luck cancels in the difference. The error is ±0.08.
+
+It would take almost 4,000 players per rule with their own luck to get as close. This trick is called <Term id="common-random-numbers">common random numbers</Term>, and lesson 15.2 has more of its kind.
+
+**A program with several parts** needs several lists. Suppose that one part makes prices and another part draws dates, and both take their numbers from one list. If you ask for one more date, all later prices change as well. The cure is a <Term id="random-stream">stream</Term> of its own for each part. In NumPy, `rng.spawn(2)` makes two new generators whose lists have nothing visible in common. Do not give both parts the same seed instead. They would then work with the same numbers, and what one part draws would decide what the other one draws.
+
+<InYourPapers>
+
+Where do random numbers enter your two projects: in made-up data for testing your code, in the choice of fake dates, in the search for how large an effect you could detect? Does each of these have its own seed, and is it written down before you see the result? If a colleague changes the number of made-up days, which other numbers in your tables would move, and should they?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that turn around">
+
+<Compare title="Should the cook go on staking a quarter?">
+
+<Without>
+
+"I simulated the average. After 50 weekends 100 have become more than 300. The plan is excellent. Go on, and next year stake 40%, because then the average is 711."
+
+</Without>
+
+<With>
+
+"The average belongs to a few very lucky cooks: the best 1.6% own 41% of all the money. Two out of three lose, and the one in the middle keeps 53. With a stake of 10% the average is only 164, but the cook in the middle has 122. Stake less."
+
+</With>
+
+</Compare>
+
+<Compare title="Is a stake of 20% better than one of 25%?">
+
+<Without>
+
+"I ran 100 players with each rule. The smaller stake did worse, by $0.28 \pm 0.54$. There is no sign that it helps. Keep the quarter."
+
+</Without>
+
+<With>
+
+"I ran the same 100 players through both rules, on the same coins. The smaller stake is better by $0.38 \pm 0.09$. That is far outside the reach of luck. Change the rule."
+
+</With>
+
+</Compare>
+
+In the second case nobody made a mistake in the code. The two simulations cost the same time. One of them let luck into the comparison, and the other kept it out.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how much should the cook stake?">
+
+<ModelStep step="modelling">
+
+<Look at="most-players-lose" step={1} />
+
+We are modelling the savings of somebody who makes the same kind of bet many times. The decision is what share to stake each time.
+
+First the luck itself. Four things are new.
+
+- `rng = np.random.default_rng(seed=7)` makes a generator and gives it a name.
+- `rng.random(5)` takes the next five numbers from its list, each between 0 and 1. The generator remembers its place.
+- `u < 0.5` compares every number in the array and gives an array of `True` and `False`.
+- `np.where(heads, 1.30, 0.75)` puts 1.30 where `heads` is true and 0.75 where it is false. `cumprod()` multiplies as it goes along, so it gives the money after each round.
+
+<PythonCell cell={cells.luck} />
+
+Look at the first three lines of the output. The second five numbers differ from the first five, because the generator moved on. The seed takes it back to the start.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The numbers of the generator behave like independent draws. For this purpose they do.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The cook stakes the same share each time, whatever happened before. It is a rule, so it can be followed.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+A dry weekend is exactly as likely as a wet one, and the food always sells for 2.2 times its cost.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+One weekend says nothing about the next. Weather comes in spells. Step 7 looks at what that changes.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+W_k &= W_{k-1}\,G_k, \\
+G_k &= \begin{cases} 1 + bf & \text{if } u_k < \tfrac12 \\ 1 - f & \text{if not} \end{cases}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $W_k$ | Money after round $k$ | currency | 100 at the start |
+| $G_k$ | Factor of round $k$ | none | 1.30 or 0.75 |
+| $u_k$ | Number from the generator | none | between 0 and 1 |
+| $f$ | Share of the money at stake | none | 0.25 |
+| $b$ | Gain per unit of stake on heads | none | 1.2 |
+| $n$ | Rounds | none | 50 |
+| $N$ | Runs, or players | none | 10,000 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=coin}{u_k < \tfrac12}`,
+    String.raw`G_k = \htmlData{term=factor}{1 + bf \text{ or } 1 - f}`,
+    String.raw`W_n = \htmlData{term=product}{100\;G_1 G_2 \cdots G_n}`,
+  ]}
+  terms={[
+    { id: 'coin', label: 'Toss the coins' },
+    { id: 'factor', label: 'Factor of each round' },
+    { id: 'product', label: 'Multiply along the game' },
+  ]}
+  lines={[
+    { code: 'u = rng.random((players, rounds))', term: 'coin' },
+    { code: 'heads = u < 0.5', term: 'coin' },
+    { code: 'factor = np.where(heads, a, c)', term: 'factor' },
+    { code: 'money = 100 * factor.prod(axis=1)', term: 'product' },
+  ]}
+/>
+
+There is no loop. `rng.random((players, rounds))` fills a whole table, with one row for each player and one column for each round. `prod(axis=1)` multiplies along each row, just as `sum(axis=1)` adds along it.
+
+The second function gives an average with its error. It works for both questions, because Python counts `True` as 1 and `False` as 0. The average of `money < 100` is the share of losers.
+
+<PythonCell cell={cells.game} before={[cells.luck]} />
+
+Two thirds lose, and the player in the middle has 53.1. The average is 309 ± 25, so it should lie between 284 and 334. Remember these two numbers.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+For this game we can count all sequences instead of drawing some. `comb(50, k)` is the number of ways to place $k$ heads in 50 rounds, and each sequence has the chance $1/2^{50}$. The line `chance @ end` multiplies every final amount by its chance and adds up. The sign `//` divides and drops the remainder, so `end[rounds // 2]` is the money after 25 heads.
+
+<PythonCell cell={cells.check} before={[cells.luck, cells.game]} />
+
+The share of losers is right. **The average money is not between 284 and 334.** It is 343.71, and our simulation missed it by 2.7 standard errors.
+
+Is the code wrong? The next lines answer that. They repeat a smaller simulation, with 1,000 players, 400 times with 400 streams. `rng.spawn(400)` makes them, and `enumerate` counts along while the loop runs. For the share of losers, 96% of the ranges hold the truth, as they should. For the average money it is only 87%. With 10,000 players it would be about 93%, which is still too few.
+
+The reason is the word "large" in the theorem. Many samples contain too few of the very rich players. Then the average is too low, and the ± is too small as well, because it is measured from the same players. **A simulation that has missed the rare cases does not know that it has missed them.**
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+First the two rules of the example above, on their own luck and on the same luck.
+
+<PythonCell cell={cells.compare} before={[cells.luck, cells.game]} />
+
+With their own luck, the better rule even looked worse. On the same coins, 100 players are enough.
+
+Now move each input. `exact(**{name: v})` calls the function with one input changed, and the input is named by the text in `name`.
+
+<PythonCell cell={cells.sensitivity} before={[cells.luck, cells.game, cells.check]} />
+
+**The share at stake matters most, and the cook is free to choose it.** Along the blue line the average climbs with every increase. Along the teal line the middle rises a little, turns, and falls below the starting 100 at a share of one sixth. Problem 5 finds the top of that line.
+
+Look at the squares on the right. For large stakes the average of 10,000 players no longer follows the blue line. The players who would lift it are too rare to be in the sample.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+The model tosses a separate coin for each day. Does the weather? The record in this cell is <strong>synthetic</strong>. We made it with spells: each day is like the day before with a chance of 70%. The cook does not know this and has only the 200 days.
+
+The test needs no new theory. Count how often the weather *changes* in the record. Then let the generator make 10,000 fake records from separate coin tosses, and count the changes there. In the code, `dtype=bool` makes a table of `True` and `False`, and `~` turns each of them around.
+
+<PythonCell cell={cells.fit} before={[cells.luck, cells.game]} />
+
+- The share of dry days is 52% ± 6.9%. That fits the ½ of the model.
+- But the weather changed only 60 times, and 95% of the fakes changed 85 to 113 times. **The coin has the right chance and the wrong memory.** The model fails here.
+- It matters for the money. With spells, the player in the middle still has 53. But one cook in 20 now ends below 0.38 instead of 1.96, because bad weekends come in a row.
+- The ±6.9% is too small too. It was computed for independent days, and these days are not.
+
+This way of testing, by comparing the data with many fakes, works for almost anything you can count. Lesson 3.3 makes it precise.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the model on the direction:** too large a stake ruins the typical player even in a good game.
+
+**Do not trust the average as a forecast for one person,** and do not trust its error when a few huge results carry it.
+
+**What I would do differently because of this:** write the seed and the number of runs next to every simulated number. Compare rules on the same luck. And report the middle beside the average whenever money multiplies.
+
+<SaveModel id="1.6" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.6 Random numbers and seeds: simulating a betting game" file="1-6-betting-game" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four ways to be fooled by your own generator">
+
+**The seed inside the loop.** Write `default_rng(seed=7)` inside the loop over players, and every player gets the same coins. A million runs are then one run, copied. The average looks perfectly steady, and the standard deviation is zero. Make the generator once, before the loop.
+
+**Trying seeds until one pleases.** Whoever runs a simulation with twenty seeds and shows the best one has not simulated anything. Fix the seed before you look. If the answer changes much with the seed, the message is "too few runs" and not "wrong seed".
+
+<Look at="two-questions-one-run" step={0}>
+
+**Rare results that carry the answer.** If one run in a thousand decides the average, then a few hundred runs usually miss it and report too small an error. Look at how much of the sum comes from the largest 1%. In step 4 it was 29%.
+
+</Look>
+
+**The wrong coin, tossed very carefully.** More runs make the answer of the *model* precise. They bring it no closer to the world. A million runs with independent weather are still wrong about spells of rain.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.6" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Half at stake">
+
+Somebody stakes half of their money in each round of the same game. Write down the four equally likely results after two rounds, starting from 100. What is the average, and how many of the four players have lost?
+
+<Hint>
+
+Heads: half of the money stays, and the other half comes back 2.2 times. Tails: only the half that stayed is left.
+
+</Hint>
+
+<Solution>
+
+The factors are $0.5 + 2.2 \times 0.5 = 1.6$ and $0.5$. The four results are 256, 80, 80 and 25.
+
+The average is $441/4 = 110.25$, which is $100 \times 1.05^2$. Three of four have lost. The average is higher than with a stake of a quarter, and the middle is lower: 80 against 97.50.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A generator to run by hand">
+
+Continue the toy generator of this lesson from the seed 7: multiply by 5, add 3, and keep the remainder after dividing by 16. Write down states until one comes back. A programmer uses it for coin tosses and calls it heads if the state is an even number. What is wrong with these tosses?
+
+<Hint>
+
+The list begins 7, 6, 1, 8, 11. Then look at whether each state is odd or even.
+
+</Hint>
+
+<Solution>
+
+The states are 7, 6, 1, 8, 11, 10, 5, 12, 15, 14, 9, 0, 3, 2, 13, 4, and then 7 again. All 16 states appear once.
+
+Odd and even take turns, so the coin gives tails, heads, tails, heads for ever. The reason: five times an odd number plus 3 is even, five times an even number plus 3 is odd, and taking away multiples of 16 changes nothing about that.
+
+Half of the tosses are heads, so a test that only counts heads would be passed. A test must look at the order too.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `runs_needed(pilot, half_width)`. It takes the results of a few first runs and says how many runs are needed for a 95% range of ± `half_width`. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+The formula is $N = (1.96\,s/h)^2$, where $s$ is the standard deviation of single runs. `np.ceil` rounds up.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The pilot only serves to estimate $s$. If it misses the rare large results, $s$ is too small and so is the answer. In the betting game a pilot of 200 players would usually ask for far too few runs.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two colleagues, one program">
+
+Two colleagues run the program of this lesson with 10,000 players each. One uses the seed 16 and finds an average of 309 ± 25. The other uses the seed 1 and finds 393 ± 59. Both ranges are 95% ranges. Is there a mistake in the program? What do you report?
+
+<Hint>
+
+How large is the error of the difference? Then ask why the two errors differ so much, although the number of players is the same.
+
+</Hint>
+
+<Solution>
+
+The difference is 84. For two independent simulations the squares of the errors add up, and $\sqrt{25^2 + 59^2} = 64$. So they differ by more than luck should allow, if the errors can be trusted.
+
+They cannot. One error is more than twice the other, with the same program and the same number of runs. That happens when a few huge results decide both the average and its error. The run with seed 1 holds a player with more than 200,000, and the run with seed 16 holds none.
+
+So a mistake is possible but not proven. A strong answer has three parts. Do not choose between the seeds. Take all 20,000 players together, which gives about 351, and say that the error is not reliable. Then make the question easier: many more runs, or an exact calculation, or a question that does not hang on the richest player, such as the middle or the share of losers.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. The best stake for the player in the middle">
+
+A bet pays $b$ times the stake with chance ½, with $b > 1$, and otherwise the stake is lost. You stake the share $f$ in each round. Which $f$ is best for the player in the middle after an even number of rounds? From which $f$ on does this player lose money? Work out both for $b = 1.2$.
+
+<Hint>
+
+The middle is $W_0\bigl[(1 + bf)(1 - f)\bigr]^{n/2}$. Multiply out the bracket. It is a parabola in $f$.
+
+</Hint>
+
+<Solution>
+
+$$
+(1+bf)(1-f) = 1 + (b-1)f - bf^2
+$$
+
+This parabola opens downwards. Its slope $(b-1) - 2bf$ is zero at
+
+$$
+f = \frac{b-1}{2b},
+$$
+
+and that is the best share. The bracket equals 1 at $f = 0$ and at $f = \frac{b-1}{b}$, which is twice the best share. Beyond that point the middle loses money.
+
+For $b = 1.2$ the best share is $\frac{0.2}{2.4} = \frac1{12}$, about 8.3%, and from $\frac16$, about 16.7%, the middle loses. At the best share the player in the middle has 123 after 50 rounds.
+
+The average prefers $f = 1$: all the money, each time. That "best" plan leaves everybody with nothing except the one player in $2^{50}$ who never sees tails. Lesson 18.7 treats this question in general, under the name of the Kelly criterion.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.6" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A seed** opens one fixed list of numbers. The same seed gives the same luck, another seed another run.
+- **Average and middle** part company when money multiplies. The average moves by $\frac{a+c}{2}$ per round and the middle by $\sqrt{ac}$.
+- **The error of a simulation** is $1.96\,s/\sqrt N$. Half the error costs four times the runs.
+- **Enough runs** depends on the question. If rare huge results carry the answer, even the error is too small.
+- **Compare two rules on the same luck,** and give each part of a program its own stream.
+
+This lesson builds on 1.2 (arrays) and 1.5 (looking at a distribution). Next, 1.7 fits a model to data. Lesson 1.9 uses simulated histories to judge an estimate, 2.13 proves the square root, and 15.1 prices options by simulation.
+
+<FinishLesson id="1.6" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

@@ -1,0 +1,551 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A bank buys only bonds that are certain to be repaid. No borrower fails, no payment is late. How can it still lose most of its own money in a year?
+
+</Question>
+
+<Intuition title="Where the money sits in time">
+
+A bond is a row of payments. Some come soon, some come late. When interest rates rise, all of them are worth less today, and the late ones lose most (lesson 9.2).
+
+So one question decides how much a bond suffers: **how far away is its money, on average?** Picture the time line as a plank. Each payment is a block on it, as heavy as its value today. Then push a support under the plank until it is level.
+
+<SceneBySlug slug="payments-on-a-plank" />
+
+The place of the support is called the duration. It is a time, measured in years. And it is also a speed: a bond with its balance point at 8.4 years loses about 8.4% when all rates rise by one point.
+
+One number for a whole bond is very convenient. This lesson also shows what it leaves out: the bend, and the fact that rates for different years do not move together.
+
+</Intuition>
+
+<RealWorld title="A new mirror in eight years and five months">
+
+An observatory has 1 million today. In 8 years and 5 months, that is 8.41 years, it must pay for a new telescope mirror. All interest rates are 4%, for every term. If the money grows at 4% until then, it becomes 1.400 million, exactly what the mirror costs. The numbers are made up.
+
+There are three offers: an account whose rate changes every day, a bond over ten years and a bond over thirty years, both with one coupon a year and priced at their face value. The day after the purchase all rates jump, once, and stay at the new level. This is what the observatory has after 8.41 years, in millions, if it puts every coupon back to work at the new rate:
+
+| New rate | Account | Ten-year bond | Thirty-year bond |
+|---:|---:|---:|---:|
+| 2% | 1.183 | 1.402 | 1.728 |
+| 4% | 1.400 | 1.400 | 1.400 |
+| 6% | 1.656 | 1.402 | 1.186 |
+
+The account fails when rates fall. The long bond fails when rates rise. The ten-year bond does its job in both cases, **although its price falls by 15% on the first day** when rates go to 6%.
+
+<SceneBySlug slug="roads-cross-at-duration" />
+
+Two forces pull in opposite directions. A higher rate takes away value today, and it adds income every year after that. The two cancel after about 8.4 years. That is the balance point of the plank, and not the ten years printed on the bond.
+
+</RealWorld>
+
+<Maths title="Slope and bend of a price">
+
+Payments $A_k \ge 0$ come at times $t_k \ge 0$, and at least one of them is positive. The <Term id="zero-rate">zero rates</Term> $z_k$ are continuous. Let all of them move by the same amount $h$. This is a <Term id="parallel-shift">parallel shift</Term>. The value becomes
+
+$$
+V(h) = \sum_k A_k\,e^{-(z_k + h)\,t_k} .
+$$
+
+Give each payment its share of today's value as a weight:
+
+$$
+w_k = \frac{A_k\,e^{-z_k t_k}}{V(0)}, \qquad \sum_k w_k = 1 .
+$$
+
+<Statement kind="Definition" name="Duration and convexity">
+
+$$
+D = \sum_k w_k\,t_k, \qquad C = \sum_k w_k\,t_k^2 .
+$$
+
+$D$ is the <Term id="macaulay-duration">Macaulay duration</Term>, in years. $C$ is the <Term id="convexity">convexity</Term>, in years squared.
+
+</Statement>
+
+(In this lesson $D$ is a duration. Discount factors are written as $e^{-z t}$.)
+
+<Statement kind="Theorem" name="What a parallel shift does">
+
+Suppose that the payments do not depend on the rates. Then
+
+$$
+\frac{V(h)}{V(0)} = 1 - D\,h + \tfrac12\,C\,h^2 - \tfrac16\,h^3\,R,
+$$
+
+where $R \ge 0$ is the weighted average of $t_k^3\,e^{-\xi t_k}$ for some $\xi$ between 0 and $h$. Also $C \ge D^2$, with equality only if all value sits at one date.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Take one derivative.** $V'(0) = -\sum_k t_k A_k e^{-z_k t_k} = -V(0)\,D$.
+
+<Why>
+
+The derivative of $e^{-(z_k+h)t_k}$ in $h$ is $-t_k$ times itself. The sum is finite, so we may differentiate each term.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Take another one, and a third.** $V''(0) = V(0)\,C$, and $V'''(\xi) = -\sum_k t_k^3 A_k e^{-(z_k+\xi)t_k}$.
+
+<Why>
+
+Each derivative brings down one more factor $-t_k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Put them into Taylor's formula** of lesson 0.3, with the third derivative as the rest.
+
+<Why>
+
+The rest term of Taylor's formula uses the next derivative at some point $\xi$ in between. Dividing it by $V(0)$ gives $-R$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Compare $C$ with $D^2$.**
+
+$$
+C - D^2 = \sum_k w_k\,(t_k - D)^2 \ge 0
+$$
+
+<Why>
+
+This is the variance of a random time that takes the value $t_k$ with probability $w_k$. A variance is zero only if there is a single value.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+So for equal duration, **payments that lie further apart give more convexity**. A bond without coupons has $C = D^2$, the least that is possible.
+
+For the ten-year bond with a coupon of 4.081 at 4%, $D = 8.41$ and $C = 78.5$. If all rates rise by one point, the line gives $-8.41\%$, the parabola $-8.02\%$, and the truth is $-8.03\%$.
+
+### In money
+
+<Statement kind="Definition" name="DV01">
+
+The <Term id="dv01">DV01</Term> of a position with value $V$ is
+
+$$
+\begin{aligned}
+\text{DV01} &= -V'(0) \times 0.0001 \\
+&= V \times D \times 0.0001 .
+\end{aligned}
+$$
+
+It is the money lost when all rates rise by one <Term id="basis-point">basis point</Term>, to first order.
+
+</Statement>
+
+**The sign:** in this course the DV01 is positive for the owner of a bond and negative for someone who has sold it. **The unit:** money per basis point. For 100 million of our ten-year bond it is $100{,}000{,}000 \times 8.408 \times 0.0001 = 84{,}079$. Before you add up numbers from two systems, ask whether they use the same sign and the same unit.
+
+DV01s of several positions add up. Durations do not: they must be weighted by value, and a position worth zero has no duration at all. It still has a DV01.
+
+### Two durations
+
+So far interest was continuous. Suppose that a bond has one yield $y_m$ for all payments, paid $m$ times a year. Then $1 + y_m/m = e^{y/m}$, where $y$ is the continuous yield, and the chain rule gives
+
+$$
+-\frac1V\frac{dV}{dy_m} = \frac{D}{1 + y_m/m} .
+$$
+
+This is the <Term id="modified-duration">modified duration</Term>. The Macaulay duration is a time. The modified duration is a sensitivity, and it belongs to one way of quoting the yield. For our bond with yearly interest it is $8.408/1.0408 = 8.078$. With continuous interest the two are the same number.
+
+### Why the roads meet
+
+<Statement kind="Theorem" name="Immunisation against one shift">
+
+Let all zero rates be $y_0$. A bond is bought, right after that all rates become $y$ and stay there, and every payment is put back to work at the rate $y$. After $T$ years the rest of the bond is sold, also at the rate $y$. Let $W(y)$ be the wealth then. If $T$ equals the duration at $y_0$, then $W(y) \ge W(y_0)$ for every $y$.
+
+</Statement>
+
+The proof is short. A payment at $t_k$ is worth $e^{y(T-t_k)}$ times its amount at time $T$, whether it comes before or after $T$. So $W(y) = V(y)\,e^{yT}$. The derivative of $\ln W$ is $T - D(y)$, which is zero at $y_0$. The second derivative is $C(y) - D(y)^2 \ge 0$. So $\ln W$ is a valley, and $y_0$ is its lowest point.
+
+This is called <Term id="immunisation">immunisation</Term>. It holds for one shift, of all rates together. After the shift, and after each year that passes, the duration is a different one, and the plan must be adjusted.
+
+</Maths>
+
+<Animation title="Equal durations, unequal results">
+
+A <Term id="barbell">bullet</Term> is a bond that pays once, after ten years. A <Term id="barbell">barbell</Term> puts 71.4% of the money into a bond over two years and 28.6% into one over thirty: $0.714 \times 2 + 0.286 \times 30 = 10$. Same value, same duration, same DV01. The convexities are 100 and 260.
+
+<SceneBySlug slug="barbell-against-bullet" />
+
+The first two pictures seem to promise free money. The third one shows a risk that the duration did not mention. The fourth one shows the bill.
+
+</Animation>
+
+<QuantUse title="A hedge, a bank and the price of a bend">
+
+**A desk** owns 100 million of ten-year bonds. It wants to sell two-year bonds against them. How many? As many as give the same DV01:
+
+$$
+100 \times \frac{84{,}079}{19{,}608} = 428.8 \text{ million.}
+$$
+
+More than four times the amount, because each two-year bond moves so little.
+
+**A bank** has 100, all in millions and made up: 55 in bonds with a duration of 6 years and 45 in loans with a duration of 1. It owes 90 to its savers, with a duration of half a year, and 10 belong to the owners. Its assets lose $55 \times 6 + 45 \times 1 = 375$ for a move of 1.00, its debts shrink by $90 \times 0.5 = 45$. So the owners lose $330 \times 0.0001 = 0.033$ million for each basis point. If rates rise by two points, that is **6.6 of their 10 million**, and nobody has failed to pay.
+
+This has happened. The Federal Reserve's [review of Silicon Valley Bank](https://www.federalreserve.gov/publications/files/svb-review-20230428.pdf) describes a bank with 55% of its assets in securities, against 25% at large banks. The larger part of these securities had an average duration of 6.2 years at the end of 2022. During 2022, while rates were rising, the bank removed hedges, and it changed its model so that deposits seemed to have a longer duration. On 8 March 2023 it reported that it had sold 21 billion dollars of securities at a loss of 1.8 billion after tax. Many depositors asked for their money, and on 10 March the bank was closed.
+
+The mirror fund could wait until its bonds were repaid. A bank whose savers may leave tomorrow cannot.
+
+**What does convexity cost?** Suppose that zero rates are 3.5% for two years, 4.2% for ten and 4.1% for thirty. The bullet earns 4.2%. The barbell earns $0.714 \times 3.5 + 0.286 \times 4.1 = 3.67\%$. If each bond keeps its rate for a year, the barbell falls behind by 0.53%. If all rates move by $s$, it wins back about $\frac12(260 - 100)\,s^2$. The two are equal for
+
+$$
+s = \sqrt{\frac{2 \times 0.0053}{160}} = 0.81 \text{ points.}
+$$
+
+In such a market convexity is not free. Whoever buys the barbell bets that rates will move by more than that in a year. The owner of an option has the same bargain, a small loss on quiet days and a gain on wild ones.
+
+<InYourPapers>
+
+An option price contains a discount factor over some days or weeks. If the forward price stays where it is, how much does the option price move when your interest rate is wrong by one basis point? Compute it for your shortest and your longest expiry. Is it more or less than the smallest step in which the price is quoted?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="A DV01 of zero is not a risk of zero">
+
+<Compare title="Long ten years, short two years">
+
+<Without>
+
+"We own 100 million of the ten-year bond and have sold 429 million of the two-year bond. The DV01 is zero. The book has no interest rate risk, and we leave it like this."
+
+</Without>
+
+<With>
+
+"By date, we have $+84{,}079$ at ten years and $-84{,}079$ at two. On a day when the two-year rate rises by 2 basis points, the ten-year by 10 and the thirty-year by 14, we lose 614,000. We replace half of the two-year bonds by 24 million of the thirty-year bond. The same day then costs 178,000."
+
+</With>
+
+</Compare>
+
+<Compare title="Safe bonds in a bank">
+
+<Without>
+
+"Every bond in this book will be repaid in full. We will hold them to the end. Rates have risen by two points, but that is a loss on paper only. We do nothing."
+
+</Without>
+
+<With>
+
+"The bonds are worth 12% less than we paid. We can wait only as long as the savers do, and their money can leave in a day. The loss is most of what the owners have. We hedge the DV01 now, or raise capital while we can."
+
+</With>
+
+</Compare>
+
+The split of the DV01 over the dates of the curve is called the <Term id="key-rate-dv01">DV01 by date</Term>. For a payment $A_k$ at $t_k$ it is $t_k A_k e^{-z_k t_k} \times 0.0001$. Its sum is the total DV01, and its signs show what the total hides.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: size the hedge, then test it">
+
+<ModelStep step="modelling">
+
+<Look at="payments-on-a-plank" step={0} />
+
+We are modelling the change in value of a bond when rates move. The decision is which bonds to sell against 100 million of a ten-year bond, and how many.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The payments are fixed. This holds for plain bonds. A loan that the borrower may repay early changes its payments when rates move, and then these formulas do not apply.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The move is small. For one day it nearly always is. For a year the second-order term counts.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+All rates move by the same amount. They tend to move together, but not equally.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+D &= \frac1V\sum_k t_k\,A_k e^{-z_k t_k} \\
+C &= \frac1V\sum_k t_k^2\,A_k e^{-z_k t_k} \\
+\text{DV01} &= V D \times 0.0001 \\
+\frac{\Delta V}{V} &\approx -D h + \tfrac12 C h^2
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $A_k$ | Payment at time $t_k$ | money | 4.08 a year, 104.08 at the end |
+| $z_k$ | Zero rate, continuous | per year | 4% |
+| $V$ | Value today | money | 100 million |
+| $D$ | Duration | years | 8.41 |
+| $C$ | Convexity | years squared | 78.5 |
+| $h$ | Parallel shift | per year | 0.0001 to 0.02 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`V = \sum_k \htmlData{term=worth}{A_k\,e^{-z_k t_k}}`,
+    String.raw`D = \htmlData{term=first}{\frac1V\sum_k t_k\,A_k e^{-z_k t_k}}`,
+    String.raw`C = \htmlData{term=second}{\frac1V\sum_k t_k^2\,A_k e^{-z_k t_k}}`,
+    String.raw`\text{DV01} = \htmlData{term=money}{V D \times 0.0001}`,
+  ]}
+  terms={[
+    { id: 'worth', label: 'Value today of each payment' },
+    { id: 'first', label: 'Duration' },
+    { id: 'second', label: 'Convexity' },
+    { id: 'money', label: 'Money per basis point' },
+  ]}
+  lines={[
+    { code: 'worth = pay * np.exp(-z * t)', term: 'worth' },
+    { code: 'V = worth.sum()' },
+    { code: 'D = (t * worth).sum() / V', term: 'first' },
+    { code: 'C = (t**2 * worth).sum() / V', term: 'second' },
+    { code: 'DV01 = face * V * D * 0.0001', term: 'money' },
+  ]}
+/>
+
+<PythonCell cell={cells.measures} />
+
+The thirty-year bond has three times the term of the ten-year bond, but only twice its DV01. Its far payments are worth little today.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+We price the bond again after each shift and compare. A straight line should miss by an amount that grows with $h^2$, a parabola with $h^3$.
+
+<PythonCell cell={cells.check} before={[cells.measures]} />
+
+From one point to two, the error of the line grows from 0.38 to 1.47, nearly four times. The error of the parabola grows from 0.012 to 0.096, nearly eight times. That is what the theorem says. The last lines confirm the other two claims: dividing by $1 + y$ gives the slope for a yearly yield, and convexity is duration squared plus a spread.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now the hedges. Each of the three has a DV01 of zero together with the bond.
+
+<PythonCell cell={cells.sensitivity} before={[cells.measures]} />
+
+In the first row all three work almost perfectly. In the other rows none of them does. **The choice of the hedge bond matters far more than the second digit of the duration.** The half and half hedge is never the worst of the three here, because its two halves err in opposite directions when the curve twists. When the middle moves most, even the best of them leaves 342 of 796 thousand.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+How large is the rest on ordinary days? We make <strong>synthetic</strong> days with a large common move, a smaller twist and a small bend. One hedge learns its amounts from the first year, by regression (lesson 3.5), and all are judged on the second year.
+
+<PythonCell cell={cells.fit} before={[cells.measures, cells.sensitivity]} />
+
+- Without a hedge the daily result has a standard deviation of 442 thousand. The two-year bond alone, with the right DV01, leaves 270 of it.
+- Two bonds with half of the DV01 each leave 116. The amounts from the first year leave 97, with an uncertainty of about 4.
+- The rest cannot be removed with these two bonds. It comes from days on which the middle of the curve moves alone. For that one needs a bond near ten years.
+
+The regression sold fewer two-year bonds and more thirty-year bonds, since in this market the ten-year rate moves more like the thirty-year one. In a real market that relation can change, and the amounts of last year may not fit the next.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust:** the DV01 as the size of the loss when the whole curve moves a little.
+
+**Do not trust:** a total of zero that is made of large numbers with opposite signs.
+
+**What I would do differently:** I would report the DV01 by date, and beside it the loss on a handful of days like the four above.
+
+<SaveModel id="16.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="16.3 Duration, convexity and DV01" file="16-3-duration-convexity-dv01" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Five ways to misuse a good number">
+
+- **The curve twists.** This is the failure shown above. One number can stand for one kind of move.
+- **The payments change.** If borrowers can repay early, they do it when rates are low. The money then comes back early just when long payments would be worth most, and the convexity can become negative.
+- **The move is large.** For two points the line is off by 1.5% of the value. Use the second order, or price the bond again, which is not much work.
+- **Time passes.** The duration of a bond shrinks as it ages, and it changes when rates change. A hedge that was right last month needs another look.
+- **A flat curve with parallel shifts cannot be a model of a market.** The barbell would be a machine for making money without risk (problem 5). A model in which rates move at random must therefore bend the curve. Lesson 16.5 shows how the convexity of a bond enters its price.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="16.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One payment">
+
+A bond pays 50 million after seven years and nothing before. The seven-year zero rate is 3%, continuous. Find its value, its duration and its DV01. About how much do you lose if the rate rises by 15 basis points? What are the signs if you have sold this bond?
+
+<Hint>
+
+With a single payment there is nothing to average.
+
+</Hint>
+
+<Solution>
+
+The value is $50 \times e^{-0.21} = 40.53$ million and the duration is 7 years. The DV01 is $40{,}529{,}000 \times 7 \times 0.0001 = 28{,}370$ per basis point. For 15 basis points you lose about 425,600.
+
+If you have sold it, the DV01 is $-28{,}370$, and you gain 425,600.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Build a barbell">
+
+You have bonds without coupons over 3 and over 20 years. Mix them so that the duration is 8 years. How much more convexity does the mix have than a single bond over 8 years? What does that bring on 100 million if all rates move by half a point?
+
+<Hint>
+
+If $w$ is the share of the short bond, then $3w + 20(1-w) = 8$.
+
+</Hint>
+
+<Solution>
+
+$w = \frac{12}{17}$, so 70.6% short and 29.4% long. The convexity is $\frac{12 \times 9 + 5 \times 400}{17} = 124$, against $8^2 = 64$. The extra 60 bring about
+
+$$
+\tfrac12 \times 60 \times 0.005^2 \times 10^8 = 75{,}000,
+$$
+
+for a rise and for a fall.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Where does the DV01 sit?">
+
+Write `dv01_by_date`, which gives one number for each payment date. Zero rates may differ from date to date.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+If only $z_k$ changes, only the payment at $t_k$ changes. Its derivative is $-t_k A_k e^{-z_k t_k}$.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`out.sum()` is the usual DV01. For a hedged book, add the arrays of all positions first and look at the signs.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="4. The duration of nothing">
+
+<Look at="notebook" />
+
+You enter a swap over ten years on 100 million. You pay a fixed rate once a year and receive the overnight rate. The swap is worth zero, and all rates are 4%, continuous. What is its duration? What is its DV01? How would you use it in the bank of this lesson?
+
+<Hint>
+
+Lesson 9.8: a swap is a bond with a floating rate minus a bond with a fixed rate. What is the first one worth right after a change of rates?
+
+</Hint>
+
+<Solution>
+
+The duration would be a change divided by a value of zero. It does not exist. That is one reason to work with the DV01.
+
+The floating side together with its face value is worth 100 million today, before and after the shift, because it pays the overnight rate of each day (and discounting uses the same rate). The fixed side is our ten-year bond with a DV01 of 84,079. You have in effect sold that bond, so the DV01 of the swap is $-84{,}079$: you **gain** when rates rise.
+
+The bank loses 33,000 for each basis point. A swap of $100 \times 33{,}000/84{,}079 = 39$ million takes that away, for parallel shifts, without selling a single bond.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. No market looks like this">
+
+Suppose that the curve is flat today and that it can only shift in parallel, by an unknown amount $h$ at one unknown moment before the first coupon is paid. Buy 100 million of the ten-year bond with $D = 8.41$ and sell a bond without coupons that pays once at $t = D$, also for 100 million. Show that you cannot lose, and that you gain whenever $h \ne 0$. What does this say about such a model?
+
+<Hint>
+
+Compare $\sum_k w_k\,e^{-h t_k}$ with $e^{-h D}$. The function $e^{-ht}$ is convex in $t$, and $D$ is the average of the $t_k$. Which inequality of lesson 2.12 is this?
+
+</Hint>
+
+<Solution>
+
+The position costs nothing. Right after the shift it is worth
+
+$$
+100 \Bigl(\sum_k w_k\,e^{-h t_k} - e^{-h D}\Bigr) \text{ million} \ge 0
+$$
+
+by Jensen's inequality. It is strictly positive for $h \ne 0$, because the bond pays on more than one date. For $h = +1$ point the gain is 36,600, for $-1$ point 42,100. Until the first coupon both sides earn the same rate, and both durations shrink by the time that passes. So waiting costs nothing, and the argument holds at each of these moments. After a coupon the two durations differ, and the position must be set again.
+
+That is an arbitrage: no cost, no loss, and a gain with positive probability. So **a flat curve that only moves in parallel cannot be a model of a market without arbitrage**. In a consistent model the more convex position must earn less while rates are quiet. The curve cannot stay flat.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="16.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- Duration is the balance point of a bond's payments in time, and also the share of value lost per point of a parallel rise.
+- DV01 is that loss in money for one basis point. Say the sign and the unit. DV01s add up, durations do not.
+- Convexity is the second-order term. It is larger when payments are spread out, it helps the owner in both directions, and a market can charge for it.
+- A fund that needs its money after $T$ years is safe against one parallel shift if the duration is $T$.
+- A DV01 of zero protects against parallel moves only. Look at it date by date.
+
+<FinishLesson id="16.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

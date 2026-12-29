@@ -1,0 +1,620 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A file holds a year of daily prices. In one row, somebody has swapped two digits. A day is missing, and another day is there twice. Which of these three does harm, and how do you find it before it finds you?
+
+</Question>
+
+<Intuition title="Mistakes in a level turn into mistakes in a change">
+
+Nobody trades a list of prices. What you use are the changes from one row to the next. So look at what a mistake in the list does to the changes.
+
+If one price is much too high, the price seems to leap up, and on the next day it seems to crash. Two changes are wrong. They are equally large and go in opposite directions. Whether you notice them depends on what you compute next. Add the changes up, and the two cancel. Square them first, as a <Term id="volatility">volatility</Term> does, and they pile on top of each other.
+
+<SceneBySlug slug="one-wrong-price" />
+
+The other two mistakes are quieter. A day that is there twice adds a change of zero. A missing day packs two days into one change. For a single share this hardly shows. It becomes dangerous when a second file joins the first.
+
+</Intuition>
+
+<RealWorld title="The meter in the cellar">
+
+A caretaker writes down the water meter of a house every evening. The numbers are made up.
+
+| Evening | Written down | Used since yesterday |
+|---|---:|---:|
+| Monday | 4,210 | |
+| Tuesday | 4,222 | 12 |
+| Wednesday | 4,235 | 13 |
+| Thursday | 4,346 | 111 |
+| Friday | 4,259 | −87 |
+
+On Thursday the house seems to have a burst pipe. On Friday it seems to give water back. In truth the meter said 4,246 on Thursday, and the two days used 11 and 13.
+
+Now look at what is still right. The house used $4{,}259 - 4{,}210 = 49$ in four days, and the column adds up to 49. The bill at the end of the week is correct. Somebody who only checks the total will never find the mistake. Somebody who asks for the *largest* day of the week gets nonsense.
+
+Other mistakes leave other traces.
+
+- The same evening is written down twice: the second line shows a use of 0.
+- Wednesday and Thursday were forgotten: Friday shows 37 for one evening, which looks like a leak.
+
+A price file is such a meter. The logarithm of the price is the reading, and the log return is the use.
+
+</RealWorld>
+
+<Maths title="What one bad row does, and what it leaves alone">
+
+Row $i$ of the file holds the price $P_i$. Let $d_i$ be the number of trading days since the row above. It is 1 for most rows, also from a Friday to the Monday after it. It is 3 if two trading days are missing in between.
+
+<Statement kind="Definition" name="Log-return model for dated rows">
+
+$$
+r_i = \log\frac{P_i}{P_{i-1}} = \log P_i - \log P_{i-1}.
+$$
+
+The model says that daily log returns are independent and normal, with the same mean $m$ and the same variance $s^2$. Then $r_i$ is normal with mean $d_i\,m$ and variance $d_i\,s^2$, and
+
+$$
+\sigma = \sqrt{252}\;s
+$$
+
+is the yearly volatility, for 252 trading days in a year.
+
+</Statement>
+
+The variance is $d_i\,s^2$ because log returns add up over time (lesson 0.1) and the variances of independent parts add up too. So a return over $d$ days is typically $\sqrt d$ times as large as that of one day. Divide it by $\sqrt{d}$, and all rows have the same spread. (The mean of a single day is so small beside $s$ that we do not correct for it.)
+
+<Statement kind="Theorem" name="One wrong price">
+
+A file has $n$ log returns. One price, not the first and not the last, is recorded as $P_s\,e^{\delta}$ and not as $P_s$. All other prices are right. Then
+
+1. only $r_s$ and $r_{s+1}$ change, by $+\delta$ and $-\delta$,
+2. the sum and the average of the returns do not change,
+3. the sum of squares $\sum (r_i - \bar r)^2$ rises by exactly
+
+$$
+2\delta^2 + 2\delta\,(r_s - r_{s+1}).
+$$
+
+</Statement>
+
+Here $\bar r$ is the average return, and $\delta$, read "delta", is the size of the mistake in logs. A price of 140 in place of 104 has $\delta = \log(140/104) = 0.297$.
+
+<Derivation>
+
+<Step>
+
+**Follow the wrong price.**
+
+$$
+\begin{aligned}
+r_s &\to \log P_s + \delta - \log P_{s-1} = r_s + \delta \\
+r_{s+1} &\to \log P_{s+1} - \log P_s - \delta = r_{s+1} - \delta
+\end{aligned}
+$$
+
+<Why>
+
+$\log(P_s e^\delta) = \log P_s + \delta$. The price $P_s$ stands in exactly two returns: as the new price in row $s$ and as the old price in row $s+1$. It enters the second one with a minus sign.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up.** The sum changes by $\delta - \delta = 0$.
+
+<Why>
+
+This is where "not the first and not the last" is needed. A wrong first or last price stands in only one return, and then the sum is off by $\delta$ too.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Square.** Write $a = r_s - \bar r$ and $b = r_{s+1} - \bar r$. Then
+
+$$
+\begin{aligned}
+(a+\delta)^2 + (b-\delta)^2 = {}&a^2 + b^2 \\
+&+ 2\delta(a - b) + 2\delta^2.
+\end{aligned}
+$$
+
+<Why>
+
+The average has not changed, so all other squares stay the same. And $a - b = r_s - r_{s+1}$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+If the mistake has nothing to do with the two returns, the term $2\delta(r_s - r_{s+1})$ is positive as often as negative and averages zero. What remains is $2\delta^2$. For a year of data, one wrong price therefore adds about $2\delta^2$ to the yearly variance:
+
+| One price in the year is | $2\delta^2$ | Volatility, true 20% |
+|---|---:|---:|
+| too high by 1% | 0.0002 | 20.05% |
+| too high by 10% | 0.018 | 24.1% |
+| 140 in place of 104 | 0.177 | 46.6% |
+| ten times too high | 10.6 | 327% |
+
+With simple returns, not even the sum survives. The mistake shows $+34.6\%$ and then $-25.7\%$. Added up, that is a gain of 8.9% which never existed.
+
+### Two files
+
+<Statement kind="Proposition" name="Files out of step">
+
+Let the pairs of daily returns of two shares be independent from day to day, with <Term id="correlation">correlation</Term> $\rho$ and variances that stay the same. If only a share $w$ of the rows pairs the same day, and the other rows pair different days, then for a long file the measured correlation is about $w\,\rho$.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A pair of different days has covariance zero.** The return of A today and the return of B tomorrow are independent.
+
+<Why>
+
+That is the assumption. One day's news does not enter the return of another day.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average over all rows.** A share $w$ of the rows contributes the covariance $\rho\,\sigma_A\sigma_B$ and the rest contributes 0. Divide by $\sigma_A\sigma_B$ to get $w\rho$.
+
+<Why>
+
+The variances of A and of B do not care about the pairing, because each of them looks at one file only. (The one row that covers two days makes a small difference, which we leave out.)
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+</Maths>
+
+<Animation title="One missing day, two hundred wrong pairs">
+
+A second share has a file of its own. It lacks one single day. You put the two files side by side and compute how closely the shares move together.
+
+<SceneBySlug slug="rows-out-of-step" />
+
+Nothing in this picture is an error for the computer. Both columns are full of good numbers. That is why pandas gives each row a name, here its date, and matches rows by name. This is called <Term id="alignment">alignment</Term>.
+
+</Animation>
+
+<QuantUse title="Before anybody looks at a result">
+
+**A fund with a <Term id="volatility-target">volatility target</Term>** wants each position to swing by 10% a year. So it puts the share $10\%/\sigma$ of its money into each one. With a volatility of 20% that is 50%. With the 47% from the file with the swapped digits it is 21%. One wrong row has cut the position by more than half. And a year later, when the row is no longer among the last 252, the program buys all of it back. The fund pays for both trades.
+
+**The person who looks after the data** asks the same five questions about every new file. Each is one line:
+
+| Question | In pandas |
+|---|---|
+| In order? | `close.index.is_monotonic_increasing` |
+| Any twice? | `close.index.duplicated().sum()` |
+| Any empty? | `close.isna().sum()` |
+| Any gaps? | `np.busday_count(...)` |
+| Any leaps? | `find_typos(close)` |
+
+The last one looks for prices that leap away and come straight back. We write it below. The answers go into a log, with the number of rows that each rule removed. The raw file itself is never changed.
+
+<InYourPapers>
+
+Your raw files have one row per contract and day. What makes a row unique there: the date, or the date together with other columns? A contract that did not trade can still show a price. Which column would tell you, and what would such a price do to a series of changes? For each cleaning rule, can you write down before you see any result what it removes, how many rows that is, and what a sceptical reader might suspect?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions made on dirty files">
+
+<Compare title="How much to hold">
+
+<Without>
+
+"The program says 47% volatility. The share has become dangerous. We cut the position from 50% to 21% of the money."
+
+</Without>
+
+<With>
+
+"The two largest returns of the year are $+0.30$ and $-0.30$, one row apart. That is a price that came straight back. The source says 104 and not 140. Without that row the volatility is 20%. We hold on to 50% and correct the rule that let the row in."
+
+</With>
+
+</Compare>
+
+<Compare title="Does B hedge A?">
+
+<Without>
+
+"The correlation of A and B is 0.16. Selling B short against A would leave $\sqrt{1 - 0.16^2} = 99\%$ of the risk. Not worth the cost. We look for another <Term id="hedge">hedge</Term>."
+
+</Without>
+
+<With>
+
+"Joined by date, the correlation is 0.80. The best short sale leaves $\sqrt{1 - 0.80^2} = 60\%$ of the risk. B is a good hedge, and we sell it. The 0.16 came from one missing day."
+
+</With>
+
+</Compare>
+
+The formula $\sqrt{1-\rho^2}$ is from problem 5 of lesson 1.2.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: from a raw file to a volatility you can use">
+
+`import pandas as pd` loads pandas, a package for tables. It knows two kinds of things. A <Term id="pandas-series">Series</Term> is one column of values, each with a label. A <Term id="data-frame">DataFrame</Term> is a table of such columns, all with the same row labels. The labels are called the <Term id="index-labels">index</Term>.
+
+<ModelStep step="modelling">
+
+We are modelling the volatility of a share from a file of its prices. The decision is how large a position may be. Start with seven rows, in which you can find the three problems by eye: one row is there twice, two rows are in the wrong order, and one weekday is missing.
+
+- `pd.read_csv(...)` reads a file into a DataFrame. Here the "file" is a text in the code, and `io.StringIO` makes a text look like a file. `parse_dates` turns the first column into real dates.
+- `drop_duplicates()` keeps one of several equal rows.
+- `set_index("date")` makes the dates the labels, and `sort_index()` puts the rows in their order.
+- `table["close"]` picks one column.
+- `.diff()` subtracts from each row the row above it.
+- `\n` inside a text starts a new line.
+
+<PythonCell cell={cells.raw} />
+
+The first return is `NaN`, short for "not a number". There is no row above the first one. <Term id="nan">NaN</Term> is pandas' mark for something that is missing, and `.dropna()` removes it. The last return covers two weekdays, because Monday 10 March is not in the file. Nothing in the number tells you.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+Daily returns do not depend on each other. For their direction this is nearly true. For their size it is not.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every weekday is a trading day. Real exchanges have holidays. A holiday is not a missing day: nobody traded, so the return after it covers one trading day, as after a weekend. Our code counts two and makes this return too small. With a list of the holidays, `np.busday_count` leaves them out.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+A price that leaps away and comes straight back is a mistake. Usually it is. Now and then a market really does this.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is the same all year. Step 7 shows how far off that is, even in a made-up file.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+r_i &= \log P_i - \log P_{i-1} \\
+x_i &= r_i \,/\, \sqrt{d_i} \\
+\hat\sigma &= \sqrt{252}\;\operatorname{sd}(x)
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $P_i$ | Price in row $i$ | currency | the file |
+| $r_i$ | Log return of row $i$ | none | computed |
+| $d_i$ | Trading days since the row above | days | mostly 1 |
+| $x_i$ | Return, made comparable with one day | none | computed |
+| $\hat\sigma$ | Estimated volatility | per year | the answer |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`r_i = \htmlData{term=diff}{\log P_i - \log P_{i-1}}`,
+    String.raw`\htmlData{term=days}{d_i} = \text{days since the row above}`,
+    String.raw`x_i = \htmlData{term=scale}{r_i / \sqrt{d_i}}`,
+    String.raw`\hat\sigma = \htmlData{term=year}{\sqrt{252}}\;\htmlData{term=sd}{\operatorname{sd}(x)}`,
+  ]}
+  terms={[
+    { id: 'diff', label: 'Row minus the row above' },
+    { id: 'days', label: 'Trading days in between' },
+    { id: 'scale', label: 'As if it were one day' },
+    { id: 'sd', label: 'Typical day' },
+    { id: 'year', label: 'From a day to a year' },
+  ]}
+  lines={[
+    { code: 'r = np.log(close).diff().dropna()', term: 'diff' },
+    { code: 'd = np.busday_count(day[:-1], day[1:])', term: 'days' },
+    { code: 'x = r / np.sqrt(d)', term: 'scale' },
+    { code: 'spread = x.std()', term: 'sd' },
+    { code: 'vol = spread * np.sqrt(252)', term: 'year' },
+  ]}
+/>
+
+Now a whole year with all three problems. How does a program find a typing mistake? By what the theorem says: two large returns, one row apart, that nearly cancel. "Large" means more than six typical days. The typical day comes from the <Term id="median">median</Term> of the sizes, because the standard deviation is itself blown up by the mistake we are looking for. For normal returns, the median size is about two thirds of the standard deviation, and that is where the factor 1.5 comes from.
+
+The rule needs the row before and the row after. So it cannot see a mistake in the first or in the last row. Compare the newest price with a second source.
+
+Some new pieces of grammar:
+
+- `pd.bdate_range(start, periods=253)` lists 253 weekdays in a row. `pd.Series(values, index=dates)` puts these dates beside the values as labels.
+- `moves.cumsum()` gives the running total up to each day, and `np.append(0, ...)` puts the start in front of it.
+- `close.iloc[81]` is a row by its *position*. `close.loc[...]` would take a row by its *label*.
+- `close.index` holds only the labels. `.duplicated()` marks each one that has been there before, and `close.drop(labels)` leaves rows out.
+- `.copy()` makes a second file, so that the first one stays as it is.
+- `r.shift(-1)` moves the column up by one row, so that each row sees the return of the next one.
+- `close[condition]` keeps the rows for which the condition is true. `&` means "and", and `~` means "not".
+- `.abs()` drops the signs, and `.median()` is the middle value.
+- `day[:-1]` is all but the last day, and `day[1:]` all but the first. So `np.busday_count(day[:-1], day[1:])` counts the weekdays from each row to the next. It wants plain dates, and `.astype("datetime64[D]")` makes them.
+- `pd.concat([a, b])` puts two pieces under each other.
+
+<PythonCell cell={cells.clean} before={[cells.raw]} />
+
+The file as it came says 47.0%. The cleaned one says 20.0%, the same as the true file. One line of 140.0 is all that stands between them.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+`.iloc[-1]` is the last row. `.var()` is the variance, the square of `.std()`.
+
+<PythonCell cell={cells.check} before={[cells.raw, cells.clean]} />
+
+The sum of the returns is the same with and without the mistake. The extra variance agrees with the theorem in every digit shown. And the third check is one that is often forgotten: a cleaning rule must leave a clean file alone.
+
+Now two files. `pd.DataFrame({"A": a, "B": b})` builds a table from two Series. pandas puts equal dates into the same row and writes `NaN` where a file has nothing. `np.diff` subtracts neighbours, as `.diff()` does for a Series. `np.corrcoef(a, b)` gives a small table of correlations, and `[0, 1]` picks the one between the two.
+
+<PythonCell cell={cells.align} before={[cells.raw]} />
+
+`to_numpy()` throws the labels away and leaves bare numbers. After that, only the position counts, and the true correlation of 0.80 shows up as 0.18.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Which mistake deserves your time? Damage a hundred clean years in different ways, and measure the volatility as if nothing had happened. `x *= 2` is short for `x = x * 2`, and `rows[:twice]` takes as many rows from the front as the number `twice` says.
+
+<PythonCell cell={cells.sensitivity} before={[cells.raw, cells.clean]} />
+
+**The size of a single wrong price matters most, by far.** Ten repeated rows or ten missing days move the answer by half a point or less. One wrong price can move it by any amount. The chart also shows a comfort. A mistake of 7% is too small for our rule, which looks for six typical days. But it moves the volatility only from 20% to 22%.
+
+That holds for the volatility of one share. For the link between two shares a missing day is no longer harmless. There, a single one was enough to ruin the answer.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Four years of <strong>synthetic</strong> prices, in random order, with repeated rows, gaps and two typing mistakes. There is also one real crash. If you have a CSV file with dates in the first column and prices in the last, load it and run the cell again.
+
+- `if ...:` runs its block when the condition is true, and `else:` runs the other block when it is not. `os.path.exists` asks whether there is a file with this name.
+- `np.where(condition, 0.12, 0.30)` picks one of two values for each day. `year % 2` is the remainder after dividing by 2, so it is 1 in odd years.
+- `[100:1000:90]` takes every 90th place from 100 on. `.sample(frac=1)` shuffles all rows.
+- `table.select_dtypes("number").iloc[:, -1]` is the last column that holds numbers. `.nlargest(3)` gives the three largest values.
+
+<UploadPrices />
+
+<PythonCell cell={cells.fit} before={[cells.raw, cells.clean]} />
+
+`r.groupby(r.index.year)` sorts the returns into one group per calendar year, and `.std()` then works on each group.
+
+- In order and without the repeated rows, the file says 164.7%. After two typing mistakes are gone, it says 23.4% ± 1.0%.
+- The crash is still there, and it should be. It did not come back, so the rule left it alone.
+- **The ± 1.0% is not to be believed.** It is only right if one volatility holds for all four years. The years say 12.7%, 28.7%, 20.3% and 28.5%, and none of them is inside the range. The model has one number for a file that needs several.
+- The crash is 10.8 typical days in size. A normal model has no room for that. How to see such a failure in a picture is the subject of lesson 1.5.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust log returns from a file that you have cleaned by rules** which are written down, and which show you what they removed.
+
+**Do not trust one volatility for four years.** It is an average of calm and wild times, and describes neither.
+
+**What I would do differently because of this:** look at the largest returns before I look at any result. Join files by date, always. And never change the raw file.
+
+<SaveModel id="1.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="1.4 pandas: turning prices into a log-return model" file="1-4-log-returns" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Four files that fool the cleaner">
+
+**The split.** A company swaps each share for three. The price falls from 300 to 100, and nobody has lost anything. The log return is $-1.10$ and does not come back, so our rule takes it for news. On its own it lifts a volatility of 20% to about 112%. Such a <Term id="stock-split">split</Term> must be corrected by dividing all earlier prices by three.
+
+A dividend does the same on a small scale. From the day on which a buyer no longer gets it, the share is worth less by about the dividend, and its holder has lost nothing. A file may be adjusted for splits, for splits and dividends, or for neither. Find out which, and do not mix them. In an adjusted file the old prices are not the ones that people paid, and they may all change with the next split or dividend.
+
+**The price that stands still.** Many programs fill a gap with the last known price. The file looks complete. The filled day then shows a return of zero, and the next one carries the moves of two days. A volatility hardly notices. A correlation does, as problem 5 shows.
+
+<Look at="one-wrong-price" step={1}>
+
+**The crash that came back.** Now and then a price really falls and recovers within a day. The rule calls it a typing mistake. So let the program make a list, and look at each case yourself. A rule that deletes silently will one day delete the most important row of your data.
+
+</Look>
+
+**Two prices for one day.** `drop_duplicates()` removes a row only if it is equal in every column. If 6 May is there with 104 and again with 105, both stay. `careful_volatility` looks only at the date and keeps the first one. That is a decision, not a correction. Count such cases and look at the source.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="1.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four rows by hand">
+
+A file says 50, 51, 15, 52 for four days in a row. Work out the three log returns and their sum. Which price is wrong, and what was it probably? What are the returns then? Which number was right all along?
+
+<Hint>
+
+Two digits have been swapped. $\log(51/50) = 0.0198$ and $\log(15/51) = -1.2238$.
+
+</Hint>
+
+<Solution>
+
+The returns are $0.0198$, $-1.2238$ and $\log(52/15) = 1.2432$. Their sum is $0.0392$.
+
+The third price should be 51. Then the returns are $0.0198$, $0$ and $\log(52/51) = 0.0194$, and the sum is again $0.0392 = \log(52/50)$. The sum was right all along, because the wrong price is neither the first nor the last.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Is this move large?">
+
+A share has a volatility of 20%. Your file has a row for Monday and the next one for Thursday, with a log return of 3% between them. How unusual is that? What would you have said if you had not looked at the dates? And what do you get if a file holds only Fridays, and you treat each row as one day?
+
+<Hint>
+
+A typical day is $20\%/\sqrt{252} = 1.26\%$. From Monday to Thursday are three trading days.
+
+</Hint>
+
+<Solution>
+
+Over three days a typical return is $1.26\% \times \sqrt3 = 2.18\%$. So 3% is 1.4 typical moves, which is ordinary. Without the dates you would have divided by 1.26% and found 2.4 typical days, which looks like news.
+
+With Fridays only, each row holds five trading days. Its typical size is $\sqrt5$ times that of a day. Multiplied by $\sqrt{252}$, the volatility comes out as $20\% \times \sqrt5 = 44.7\%$. The right factor for weekly rows is $\sqrt{252/5}$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `log_returns(table)`. The table has the columns `date` and `close`. The rows may stand in any order, and some may be there twice. Give back the log returns as a Series with the dates as labels, without a NaN. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Four steps, in this order: remove the repeated rows, make the dates the labels, sort, and then take differences of the logarithm.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+The order matters. If you take differences before sorting, each return compares two rows that only happen to be neighbours.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The volatility has doubled">
+
+Your system measures volatility from the last 21 daily returns. For one share it went from 20% to 45% in two days, and there is no news. What do you check, and in what order? How large must a single wrong price be to do this?
+
+<Hint>
+
+For the last question, suppose that both false returns are in the window. By the theorem, the yearly variance rises by $252 \times 2\delta^2/20$. The 20 is the number of returns minus one.
+
+</Hint>
+
+<Solution>
+
+Solve $0.45^2 - 0.20^2 = 252 \times 2\delta^2/20$. This gives $\delta = 0.080$. A price that is wrong by only 8% is enough, because the window is short. If the wrong price came in only today, one false return is there and not two. Then it takes about 12%.
+
+The order of the checks goes from cheap to expensive.
+
+1. Look at the two or three largest returns. Two large ones side by side with opposite signs mean a wrong price. If the wrong price is today's, there is only one so far.
+2. Compare that price with a second source.
+3. Look at the dates: a gap, a repeated day, or rows out of order.
+4. Ask for a split or a dividend on that day.
+5. Only then believe that the share has changed.
+
+A strong answer adds two things. Until the check is finished, do not let the system trade on the number. And do not repair the raw file by hand. Write a rule or a listed exception, so that the repair can be seen and repeated.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. What filling a gap costs">
+
+Shares A and B have daily log returns that are independent from day to day, with mean 0, variance $s^2$ and correlation $\rho$ within a day. In file B, one day $g$ in the middle is missing, and it is filled with the price of the day before. Compare the expected sum of squares of B's returns, and the expected sum of the products of A's and B's returns, with those of complete files. What happens to the measured correlation if $m$ of $n$ days are filled, none of them neighbours?
+
+<Hint>
+
+After filling, B's return is 0 on day $g$ and $B_g + B_{g+1}$ on the next day.
+
+</Hint>
+
+<Solution>
+
+**Squares.** The two days contributed $2s^2$ on average. After filling they contribute
+
+$$
+0 + \mathbb E\bigl[(B_g + B_{g+1})^2\bigr] = 2s^2,
+$$
+
+because the two days are independent with mean 0. The volatility of B stays right on average.
+
+**Products.** Before, the two days contributed $2\rho s^2$. After filling,
+
+$$
+\begin{aligned}
+&\mathbb E[A_g \cdot 0] + \mathbb E\bigl[A_{g+1}(B_g + B_{g+1})\bigr] \\
+&= 0 + 0 + \rho s^2 .
+\end{aligned}
+$$
+
+A's move on day $g$ meets a zero. Each filled day loses one day of common movement. With $m$ of them the correlation is about
+
+$$
+\rho\,\Bigl(1 - \frac mn\Bigr).
+$$
+
+For $\rho = 0.8$ and 25 filled days in 250, this is 0.72. Filling makes a file look complete, leaves its volatility alone on average, and pulls its correlation with other shares towards zero. If you leave day $g$ out of *both* files, both have one return over two days, their product has the average $2\rho s^2$, and nothing is lost.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="1.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **One line:** `np.log(close).diff().dropna()` turns prices, labelled by date and sorted, into log returns.
+- **One wrong price** in the middle makes two wrong returns, $+\delta$ and $-\delta$. The sum stays right. The variance of a year rises by about $2\delta^2$.
+- **A mistake comes back the next day. News does not.** Never delete a return only because it is large.
+- **Gaps:** divide a return over $d$ days by $\sqrt d$.
+- **Two files:** join by date. Out of step, the correlation falls to about $w\rho$.
+
+This lesson builds on 0.1 (log returns) and 1.2 (arrays). Next, 1.5 asks whether the returns look like the bell curve that the model claims. Lesson 1.9 builds a full model of a stock on them, 3.1 asks how precise a measured volatility is, and 3.11 lets the volatility change over time.
+
+<FinishLesson id="1.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

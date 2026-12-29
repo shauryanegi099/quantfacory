@@ -1,0 +1,624 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A random path goes nowhere in particular, and no two are alike. Is there anything about one single path that you can know in advance, exactly?
+
+</Question>
+
+<Intuition title="Twenty hikers without a watch">
+
+Twenty people walk over hilly ground for an hour. Each has a meter that notes the altitude again and again, but not the time. At the end they compare. One is 15 m above the start, another 10 m below, and the lines on their meters have nothing in common.
+
+Now each of them does a strange thing. They take the changes in altitude from one reading to the next, **square** them, and add up.
+
+<SceneBySlug slug="twenty-hikes-one-clock" />
+
+All twenty get nearly the same number. And it is the time they walked.
+
+Something that is made of nothing but chance has a part without any chance in it. This is the most important fact of module 6. Module 7 is built on it, and it is why one single path is enough to measure volatility.
+
+</Intuition>
+
+<RealWorld title="How many metres did you climb?">
+
+Say that the altitude follows a Brownian path: in a typical minute it changes by 1 m, up or down. Four hikers take the *same* walk of 64 minutes, but their meters take readings at different intervals.
+
+| Readings | Metres up and down | Sum of squares | Typical error of the sum |
+|---:|---:|---:|---:|
+| 4 | 13 m | about 64 m² | 45 m² |
+| 16 | 26 m | about 64 m² | 23 m² |
+| 64 | 51 m | about 64 m² | 11 m² |
+| 256 | 102 m | about 64 m² | 5.7 m² |
+
+The second column has no right answer. Four times as many readings find twice as many metres, for ever. Two people with different meters will argue about who climbed more on the same path.
+
+The third column has a right answer. Every meter aims at 64, and the fine ones come close.
+
+It is the same with a coastline. A shorter ruler finds more bays, and the length grows. "How long is it?" needs the ruler in the answer. For a Brownian path the sum of squares is the question that needs no ruler.
+
+(On a real hill the ground is smooth from step to step. Then the metres settle, and the squares go to 0. Real altitude meters have a different trouble: they flicker. The last part of the market example shows what that does.)
+
+</RealWorld>
+
+<Maths title="Why the squares settle and the metres do not">
+
+Cut the time from 0 to $t$ at points $0 = t_0 < t_1 < \dots < t_n = t$, chosen before you look at the path. Such a cut is called a <Term id="partition">partition</Term>. Its longest piece is the <Term id="mesh">mesh</Term>. Write $\Delta t_i = t_i - t_{i-1}$ and $\Delta B_i = B_{t_i} - B_{t_{i-1}}$, and
+
+$$
+Q = \sum_{i=1}^{n} (\Delta B_i)^2 .
+$$
+
+<Statement kind="Theorem" name="Quadratic variation of Brownian motion">
+
+Take partitions of $[0,t]$, chosen in advance, whose mesh goes to 0. Then $Q \to t$ in <Term id="mean-square">mean square</Term>: $\mathbb E\bigl[(Q - t)^2\bigr] \to 0$.
+
+If the meshes shrink so fast that their sum is finite, as they do when you halve all pieces again and again, then $Q \to t$ also with probability 1.
+
+</Statement>
+
+The limit is called the <Term id="quadratic-variation">quadratic variation</Term> of the path and is written $[B]_t = t$.
+
+<Derivation>
+
+<Step>
+
+**The average is right, for every cut.**
+
+$$
+\mathbb E[Q] = \sum_i \mathbb E\bigl[(\Delta B_i)^2\bigr] = \sum_i \Delta t_i = t
+$$
+
+<Why>
+
+$\Delta B_i$ has mean 0, so the average of its square is its variance, and that is the length of the piece. The lengths add up to $t$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**One square is very uncertain.**
+
+$$
+\operatorname{Var}\bigl((\Delta B_i)^2\bigr) = 2\,(\Delta t_i)^2
+$$
+
+<Why>
+
+$\Delta B_i = \sqrt{\Delta t_i}\,Z$ with a standard normal $Z$, so its square is $\Delta t_i\,Z^2$. And $\operatorname{Var}(Z^2) = \mathbb E[Z^4] - 1 = 3 - 1 = 2$. The standard deviation is 1.41 times the mean.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The sum is not.**
+
+$$
+\begin{aligned}
+\operatorname{Var}(Q) &= 2\sum_i (\Delta t_i)^2 \\
+&\le 2 \cdot \text{mesh} \cdot \sum_i \Delta t_i \\
+&= 2\,t \cdot \text{mesh}
+\end{aligned}
+$$
+
+<Why>
+
+Moves over separate pieces are independent, so the variances add. In each square we replace one of the two factors $\Delta t_i$ by the longest piece.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So $Q$ is squeezed onto $t$.** The right side goes to 0 with the mesh.
+
+<Why>
+
+The mean of $Q$ is $t$, so $\mathbb E[(Q-t)^2]$ is its variance. For the second claim, <Term id="chebyshev-inequality">Chebyshev's inequality</Term> bounds the chance of an error above $\varepsilon$ by $2t\cdot\text{mesh}/\varepsilon^2$. If these bounds have a finite sum, then with probability 1 only finitely many of the errors are above $\varepsilon$.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+With $n$ equal pieces the variance is $2t^2/n$, and the typical error is
+
+$$
+t\sqrt{\frac2n}.
+$$
+
+| Pieces | 10 | 100 | 1,000 | 10,000 |
+|---|---:|---:|---:|---:|
+| Typical error | 45% | 14% | 4.5% | 1.4% |
+
+This is the law of large numbers in a new place. We do not average over many paths. We average over many short pieces of **one** path.
+
+### A smooth curve does the opposite
+
+Let $f$ be a curve with a slope that is never steeper than $M$. Then each move is at most $M\,\Delta t_i$, and
+
+$$
+\begin{aligned}
+\sum_i (\Delta f_i)^2 &\le M^2 \sum_i (\Delta t_i)^2 \\
+&\le M^2\, t \cdot \text{mesh} \longrightarrow 0 .
+\end{aligned}
+$$
+
+That is why nobody mentioned squares of small moves at school. For smooth curves they vanish. And the plain moves of $f$ add up to at most $M\,t$, a finite length.
+
+For the Brownian path it must be the other way round.
+
+<Statement kind="Theorem" name="Infinite total variation">
+
+With probability 1, the sums $\sum_i \lvert\Delta B_i\rvert$ over $[0,t]$, $t > 0$, grow without limit as all pieces are halved again and again.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Compare the two sums.**
+
+$$
+\sum_i (\Delta B_i)^2 \;\le\; \max_i \lvert\Delta B_i\rvert \cdot \sum_i \lvert\Delta B_i\rvert
+$$
+
+<Why>
+
+In each square, replace one of the two factors by the largest of them all.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Let the pieces shrink.** The left side goes to $t > 0$. The largest move goes to 0. So the last sum has no choice: it must grow without limit.
+
+<Why>
+
+The path is continuous on a closed interval, so its largest move over short pieces goes to 0. If the sum stayed bounded, the right side would go to 0 and could not stay above the left one.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+On average the sum is $\sqrt{2nt/\pi}$ for $n$ equal pieces. This is the second column of the hikers' table. The <Term id="total-variation">total variation</Term> of the path is infinite.
+
+### Three rules to calculate with
+
+A price is not only noise. Take $X_t = \mu t + \sigma B_t$, and square one small move:
+
+$$
+\begin{aligned}
+(\Delta X)^2 = {}& \mu^2 (\Delta t)^2 + 2\mu\sigma\,\Delta t\,\Delta B \\
+&+ \sigma^2 (\Delta B)^2 .
+\end{aligned}
+$$
+
+Now add over all pieces and refine. The first sum vanishes, as for any smooth curve. The second is at most $2\lvert\mu\sigma\rvert\,t$ times the largest $\lvert\Delta B_i\rvert$, and vanishes too. Only the third stays:
+
+$$
+[X]_t = \sigma^2 t .
+$$
+
+**The drift leaves no trace in the squares.** People write this in three short rules:
+
+$$
+(dB)^2 = dt, \quad dB\,dt = 0, \quad (dt)^2 = 0 .
+$$
+
+They are not statements about one step. One square is $\Delta t\,Z^2$ and as random as ever. They say what survives when you add up over a fine cut. It also works with weights: if $g$ is continuous, then $\sum_i g(t_{i-1})\,(\Delta B_i)^2 \to \int_0^t g(s)\,ds$.
+
+The weight may even depend on the path, such as $f(B_{t_{i-1}})$ with a continuous $f$. It must change continuously in time and be known at $t_{i-1}$, before the move. Then the sum tends to the integral in probability. We state this without proof. Lesson 7.4 turns it into Itô's lemma.
+
+<Aside>
+
+"Chosen in advance" is needed. If you may look at the path first, you can place many cuts at well-chosen highs and lows and make the sum of squares as large as you like. (We state this without proof.) The theorem is about cuts that do not know the path.
+
+</Aside>
+
+</Maths>
+
+<Animation title="Two curves, opposite fates">
+
+A random path and a smooth curve over the same second. All pieces are halved again and again, from 2 to 16,384. The bar beside each curve is the stack of its squared moves.
+
+<SceneBySlug slug="quadratic-variation" />
+
+The upper pair of charts shows single squares stacking up. For the smooth curve the stack melts. For the random path it finds the dashed line. The lower pair shows the two sums against the number of pieces: on the left the squares, on the right the plain distance. Draw new paths in **Explore**, or change the total time. The curve is another one each time. The bar ends where the time says.
+
+</Animation>
+
+<QuantUse title="Volatility from a single month">
+
+Nobody can see volatility. But a log price that moves like $\mu t + \sigma B_t$ has the quadratic variation $\sigma^2 T$ over a time $T$. So add up the squares of its <Term id="log-return">log returns</Term> and divide by the time:
+
+$$
+\hat\sigma = \sqrt{\frac1T \sum_{i=1}^{n} r_i^2} .
+$$
+
+The sum is called <Term id="realised-variance">realised variance</Term>. It measures the period it covers, and not the next one. No forecast enters, no average return is subtracted, and one month of one stock is enough. The relative error of the sum is $\sqrt{2/n}$. Taking the root halves it: for $\hat\sigma$ it is about $1/\sqrt{2n}$.
+
+Take a true volatility of 20%, a month of 21 days, and 360 minutes of trading a day (an assumption of this example).
+
+| Prices used | Squares in a month | Typical error of $\hat\sigma$ |
+|---|---:|---:|
+| daily close | 21 | 3.1 points |
+| hourly | 126 | 1.3 points |
+| every 5 minutes | 1,512 | 0.36 points |
+| every minute | 7,560 | 0.16 points |
+
+So look as often as you can? Here the market has a surprise. A trade takes place a little above or a little below the fair price, depending on who was in a hurry.
+
+<SceneBySlug slug="too-close-to-see" />
+
+Say that each price is off by $+\eta$ or $-\eta$ with equal chances, independent of the other prices and of the fair price. Then each return contains two such errors, and each square gains $2\eta^2$ on average. With $n$ squares the average total becomes
+
+$$
+\sigma^2 T + 2n\eta^2 .
+$$
+
+The first part is fixed. The second grows with every look. (If neighbouring prices tend to be off on the same side, it is smaller.) For $\eta = 0.02\%$, five-minute prices give 20.4%, one-minute prices 21.7%, and one price per second gives 69%. This is the <Term id="bid-ask-bounce">bid-ask bounce</Term>. In this example, prices a few minutes apart are a good compromise.
+
+<InYourPapers>
+
+A jump also has a square. If a day of ordinary movement has a spread of 1% and one jump of 6% happens, how many ordinary days is that jump worth in a sum of squares? Paper 2 asks whether option prices below the forward behave as if jumps were possible. What could a sum of squared daily returns tell you about that question, and what could it not?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="What the squares decide">
+
+<Compare title="The small term that is not small">
+
+<Without>
+
+"I sold 10,000 options and hedge them every day, so that first-order moves cancel. What is left each day is a cost of $\frac12 \times 0.02 \times (\text{move})^2$. On a stock at 100 a typical move is 1.26. The leftover is 0.016 per option, second order. I leave it out. Any price above zero is a profit."
+
+</Without>
+
+<With>
+
+"These squares all have the same sign, and they add up to $\sigma^2 S^2$ times the time. In a month of 21 days that is about 0.333 per option, or 3,333 for the book, as long as the stock stays near 100 and the 0.02 does not change. It comes whichever way the stock goes. I ask for at least 3,333, or I do not sell."
+
+</With>
+
+</Compare>
+
+<Compare title="Has the market become wilder?">
+
+<Without>
+
+"From daily closes: 17% last month, 23% this month. Volatility is up by a third. We buy options."
+
+</Without>
+
+<With>
+
+"Each of these numbers comes from 21 squares and is uncertain by about 3 points. The difference is 1.4 standard errors. From five-minute prices I get 20.3% and 20.1%, each good to 0.7 points. I see no change. We do not buy."
+
+</With>
+
+</Compare>
+
+The first example is where the price of an option comes from in the model of Black and Scholes. Lessons 11.2 and 12.6 come back to it.
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: how often should you look?">
+
+<ModelStep step="modelling">
+
+We are modelling the log price of a stock during one month. The decision is how often to look at it when measuring volatility. Too rarely, and the number is a guess. Too often, and it measures the bounce.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="doubtful">
+
+The price moves continuously. News makes it jump. We hide a jump in the fit.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Volatility is constant during the month. If it varies, the same formula estimates the average of $\sigma^2$ over the month.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Trades take place at the fair price. They bounce around it.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+The average return can be ignored. Over a month its square is far smaller than the variance.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+X_t &= \mu t + \sigma B_t \\
+\hat\sigma^2 &= \frac1T \sum_{i=1}^{n} (X_{t_i} - X_{t_{i-1}})^2 \\
+\mathbb E[\hat\sigma^2] &\approx \sigma^2 + \frac{2n\eta^2}{T}
+\end{aligned}
+$$
+
+The last line is for prices that bounce by $\pm\eta$.
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $X_t$ | Log price | none | 0 at the start |
+| $\sigma$ | Volatility | per root of a year | 0.20 |
+| $T$ | Length of the period | years | 21/252 |
+| $n$ | Number of squares | none | 21 to 7,560 |
+| $\eta$ | Size of the bounce | none | 0.02% |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=move}{\Delta X_i = X_{t_i} - X_{t_{i-1}}}`,
+    String.raw`Q = \htmlData{term=square}{\sum_{i=1}^{n} (\Delta X_i)^2}`,
+    String.raw`\hat\sigma = \htmlData{term=root}{\sqrt{Q\,/\,T}}`,
+  ]}
+  terms={[
+    { id: 'move', label: 'Moves between two looks' },
+    { id: 'square', label: 'Square and add' },
+    { id: 'root', label: 'Per year, then the root' },
+  ]}
+  lines={[
+    { code: 'seen = path[::every]' },
+    { code: 'dX = np.diff(seen)', term: 'move' },
+    { code: 'Q = np.sum(dX**2)', term: 'square' },
+    { code: 'vol = np.sqrt(Q / T)', term: 'root' },
+  ]}
+/>
+
+`path[::5]` takes every fifth value. `np.diff` gives the differences between neighbours. So one path of 7,560 minutes can be looked at in several ways.
+
+<PythonCell cell={cells.measure} />
+
+It is one month and one path. The estimates close in on 20%. The last column, the distance without squares, goes from 18% to 400% of the price and has no end.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+One month may have been lucky. So we take 4,000 months and compare the total and its spread with the theorem.
+
+<PythonCell cell={cells.check} before={[cells.measure]} />
+
+The average total is the time, within one standard error in each row. The spread follows $\sqrt{2/n}$ from 21 squares to 1,512. One of the four spreads, for 126 squares, is 2.6 standard errors off. That should make you suspicious, so test it: change the seed and run the cell again. With 31, 41 and 51 this row is 0.3, 1.5 and 0.1 standard errors off. It was luck. The sums without squares follow $\sqrt{2nT/\pi}$.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Now trades bounce around the fair price. Which time between two prices gives the smallest error?
+
+<PythonCell cell={cells.sensitivity} before={[cells.measure]} />
+
+- Without a bounce, more is always better.
+- With a bounce, each curve has a lowest point. To its left there are too few squares. To its right the bounce takes over, and fast.
+- **The size of the bounce decides.** Twice the bounce moves the best interval from 2 to 5 to 15 minutes.
+- For a whole month the best interval is longer than for a single day. More days make chance smaller, and they do nothing against the bounce.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> month, one price every five seconds. We pretend not to know the volatility, nor the bounce, nor that a jump is hidden in it. The formula $\sigma^2T + 2n\eta^2$ is a straight line in $n$. So we measure with many values of $n$ and read off both unknowns.
+
+<PythonCell cell={cells.fit} before={[cells.measure, cells.sensitivity]} />
+
+- Taking all prices gives 51.2%, more than twice the truth.
+- The straight line finds the bounce, 0.030%, and a volatility of 25.7% with an error of 1.6 points. The truth is 24%.
+- One day has 3.6 times the usual total. It holds the jump. Without it the line gives 24.1%, with an error of only 0.2 points.
+- **What the model cannot say:** whether that day was a jump or a day of wild but continuous movement. The sum of squares adds both. Lesson 6.3 had the tool to tell them apart: shorter windows.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust realised volatility** over days and weeks, from prices a few minutes apart.
+
+**Do not trust it** from single trades, and do not read a day with a jump as a day of high volatility.
+
+**What I would do differently because of this:** draw the measured volatility against the time between two prices before I use any single number. If the curve climbs on the short side, I know what I am measuring there.
+
+<SaveModel id="6.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="6.4 Quadratic variation" file="6-4-quadratic-variation" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the squares measure something else">
+
+**Noise in the prices.** The bounce adds $2n\eta^2$. You see it as a measured volatility that climbs when you look more often. So do other small errors, such as prices rounded to a <Term id="tick">tick</Term>.
+
+**Jumps.** A jump of size $J$ stays in one return, however fine the cut. So the total settles on $\sigma^2 T + J^2$, and several jumps add the sum of their squares. It is still a limit, but it no longer measures $\sigma$ alone. With few returns there is a mixed term too: twice the jump times the ordinary move in the same return. It vanishes as the pieces shrink. You see a jump as one day that dwarfs the others.
+
+**Prices that are missing.** Markets close at night, and the first price of the morning can be far from the last of the evening. A sum over trading hours leaves that move out. You see it when the volatility from five-minute prices is lower than the one from daily closes, month after month.
+
+<Look at="quadratic-variation" step={2}>
+
+**Cuts that know the path.** Somebody measures from each high to the next low and adds the squares. That is a cut chosen after looking, and the total is too large. The theorem needs a clock that does not watch the price.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="6.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Read the time from the altitude">
+
+A hiker's altitude changes by 1 m in a typical minute, at random. One reading every four minutes gives the changes +2, −1, +3, −2, 0, +2 metres. Estimate the time from the squares. What is it really, and is the error surprising?
+
+<Hint>
+
+Add the squares. Then use $t\sqrt{2/n}$ with $n = 6$.
+
+</Hint>
+
+<Solution>
+
+The squares add up to $4 + 1 + 9 + 4 + 0 + 4 = 22$, so the estimate is 22 minutes. Six pieces of four minutes make 24.
+
+The typical error is $24\sqrt{2/6} = 14$ minutes. An error of 2 is small, by luck. Six squares are far too few to read a clock.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. A path with a direction">
+
+$X_t = 3t + 2B_t$. What is its quadratic variation over $[0,5]$? You cut into 1,000 equal pieces. How large is the typical error, and how much does the drift add to the sum?
+
+<Hint>
+
+For the last question, the drift part of each move is $3 \times 0.005$.
+
+</Hint>
+
+<Solution>
+
+$[X]_5 = 2^2 \times 5 = 20$.
+
+The typical error is $20\sqrt{2/1000} = 0.9$.
+
+The drift adds $1000 \times (3 \times 0.005)^2 = 0.225$ on average. The mixed terms have mean 0 and are small. With ten times as many pieces, the drift adds only 0.0225. It shrinks like $1/n$, faster than the error, which shrinks like $1/\sqrt n$.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `realised_vol(prices, per_year)`: the yearly volatility from a list of prices. The hidden check explains the usual mistakes, among them one that many statistics programs make for you.
+
+<PythonCell cell={cells.exercise} />
+
+<Hint>
+
+Log returns, squares, average, times the number of returns in a year, root. Think about whether to subtract the average return.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.exercise.solution} />
+
+`np.std` subtracts the average return first. For short returns the average is tiny beside the spread, and its estimate from the same data is mostly noise. With few returns it makes a visible difference, and always in one direction: down.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. What can one path tell you?">
+
+You watch $X_t = \mu t + \sigma B_t$ for one year, as closely as you like. How well can you find out $\sigma$? And $\mu$? Take $\sigma = 20\%$.
+
+<Hint>
+
+For $\mu$, write down the only sensible estimate. Does watching more closely change it?
+
+</Hint>
+
+<Solution>
+
+$\sigma$ exactly. The sum of squares tends to $\sigma^2$, and its error $\sqrt{2/n}$ goes to 0 as you look more often. Any piece of the path would do, even a short one.
+
+$\mu$ hardly at all. The estimate is $X_1 - X_0$, the total move of the year. What happened in between cancels out of the sum of the moves. Its standard error is $\sigma/\sqrt1 = 20$ points, so the 95% interval reaches 39 points to each side. Looking more often changes nothing. Only more years help: after 100 years the interval still reaches 3.9 points to each side.
+
+A strong answer says why this matters: the price of an option depends on $\sigma$ and not on $\mu$, because hedging removes the drift (lesson 11.2). So what it needs is what can be measured. And it names the catch: with real prices the bounce stops you from looking infinitely often.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. A first stochastic integral">
+
+Cut $[0,T]$ and hold $B_{t_{i-1}}$ units of something during the piece that follows. Your total gain is $G = \sum_i B_{t_{i-1}}\,\Delta B_i$. Find its limit. What would you get if you could use the value at the *end* of each piece? Compare both with the school answer $\int_0^T x\,dx = T^2/2$ in its form $\frac12 B_T^2$.
+
+<Hint>
+
+$B_{t_i}^2 - B_{t_{i-1}}^2 = 2B_{t_{i-1}}\,\Delta B_i + (\Delta B_i)^2$. Add over all pieces.
+
+</Hint>
+
+<Solution>
+
+To check the hint, write $B_{t_i} = B_{t_{i-1}} + \Delta B_i$ and square. Now add over all pieces. The left side collapses to $B_T^2 - B_0^2 = B_T^2$:
+
+$$
+B_T^2 = 2G + \sum_i (\Delta B_i)^2 .
+$$
+
+The last sum tends to $T$, so
+
+$$
+G \;\longrightarrow\; \tfrac12\bigl(B_T^2 - T\bigr) .
+$$
+
+With the value at the end of each piece you gain $\sum_i B_{t_i}\Delta B_i = G + \sum_i (\Delta B_i)^2$, which tends to $\frac12(B_T^2 + T)$.
+
+For a smooth curve both would tend to $\frac12 B_T^2$, because its squares vanish. Here the two answers differ by $T$, however fine the cut. The first is the honest one: you decide before you see the move. Its average is 0, as it should be for a bet on a fair path. The second looks into the future and gains $T$ on average.
+
+This is the heart of module 7, where the first limit is called the Itô integral.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="6.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **The theorem:** for cuts chosen in advance, $\sum(\Delta B_i)^2 \to t$ in mean square as the pieces shrink, and with probability 1 if they are halved again and again. The limit is the time.
+- **The error:** $t\sqrt{2/n}$, from $\operatorname{Var}((\Delta B)^2) = 2(\Delta t)^2$.
+- **The contrast:** a smooth curve has squares that vanish and a finite length. A Brownian path has squares that stay and an infinite length.
+- **The rules:** $(dB)^2 = dt$, $dB\,dt = 0$, $(dt)^2 = 0$. They hold for sums, not for single steps.
+- **The use:** volatility can be read from one path, the drift cannot. Add squared log returns, a few minutes apart.
+- **The traps:** the bounce, jumps, nights, and cuts that know the path.
+
+This lesson builds on 6.2 (independent moves with variance equal to the time) and 2.13 (the law of large numbers). Lesson 7.1 shows how the surviving squares break the chain rule, 7.2 builds the integral of problem 5, and 7.4 gives the repaired rule: Itô's lemma. Lesson 14.1 uses realised volatility against the implied one.
+
+<FinishLesson id="6.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

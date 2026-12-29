@@ -1,0 +1,502 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+One morning a share opens 4% lower than it closed. There was no bad news, and nobody who owned it has lost anything. How is that possible?
+
+</Question>
+
+<Intuition title="A payment comes out of the price">
+
+A <Term id="share">share</Term> is one of many equal parts of a company. Once or several times a year, many companies pay money to their owners, the same amount for each share. That is a <Term id="dividend">dividend</Term>.
+
+The money comes from somewhere. The evening before, it is still inside the company, and whoever buys the share buys it along. The next morning it is outside.
+
+<SceneBySlug slug="harvest-day" />
+
+Two different questions can be asked about a share. "What does it cost?" follows the orange line. "What have I got from owning it?" follows the blue one. Newspapers print the first. Your wealth is the second.
+
+</Intuition>
+
+<RealWorld title="An orchard, one day before the harvest">
+
+An orchard is for sale. The apples are ripe, and everybody knows that the crop will bring 4,000. On Monday evening the price is 100,000, with the apples on the trees. On Tuesday the owner picks and sells them. What is a fair price on Tuesday evening?
+
+$$
+100{,}000 - 4{,}000 = 96{,}000
+$$
+
+The owner has an orchard worth 96,000 and 4,000 in cash. A neighbour who reads only the prices reports that orchards crashed by 4% in one day.
+
+**Now let the owner buy land with the 4,000.** At the new price that is $4{,}000/96{,}000 = 4.17\%$ of another orchard like this one. If the owner does it every year, the orchard grows year by year. How fast it grows depends on the size of the harvest compared with the price of land. It does not depend on whether orchards become dear or cheap.
+
+**Now take six orchards** and follow the value of all of them together. That is an index. A large orchard counts for more than a small one.
+
+**Now put the orchard abroad.** You still own trees, and in addition you own something priced in a currency that is not yours.
+
+</RealWorld>
+
+<Maths title="Dividends, indices and currencies">
+
+<Statement kind="Theorem" name="The drop">
+
+Let everybody know today that a share pays $D$ to those who own it tonight. Suppose there are no taxes and no costs, shares can be borrowed, nothing else happens overnight, and the interest of one night is too small to count. Then the price falls by the dividend:
+
+$$
+S_{\text{after}} = S_{\text{before}} - D
+$$
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**Suppose it falls by less:** $S_{\text{after}} + D > S_{\text{before}}$. Buy in the evening, collect $D$, sell in the morning.
+
+<Why>
+
+You pay $S_{\text{before}}$ and receive $S_{\text{after}} + D$, which is more. No risk was taken, because we assumed that nothing else happens.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Suppose it falls by more:** $S_{\text{after}} + D < S_{\text{before}}$. Borrow a share and sell it in the evening. In the morning buy one back and return it.
+
+<Why>
+
+This is <Term id="short-selling">short selling</Term>. The lender wants to be as well off as if the share had never left, so you must pay them the dividend $D$. You received $S_{\text{before}}$ and pay $S_{\text{after}} + D$, which is less.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**So only one drop is left.**
+
+<Why>
+
+It is the argument from no arbitrage of lesson 9.2, now used for one night.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+The morning from which a buyer no longer gets the payment is the <Term id="ex-dividend">ex-dividend</Term> day.
+
+**Reinvesting.** Write the dividend as a part $\delta$ of the price just before it, with $0 \le \delta < 1$. One share pays $\delta S$, and a new share costs $(1-\delta)S$ in the morning. So, if you can also buy parts of a share, one share becomes
+
+$$
+1 + \frac{\delta S}{(1-\delta) S} = \frac{1}{1-\delta}
+$$
+
+shares. $S$ cancels. After $n$ dividends in $T$ years there are $(1-\delta)^{-n}$ shares. It is convenient to write this as a rate, as we did with interest:
+
+$$
+\frac{1}{(1-\delta)^n} = e^{qT}, \qquad q = -\frac{n}{T}\log(1-\delta)
+$$
+
+$q$ is the <Term id="dividend-yield">dividend yield</Term>. For 4% once a year it is 4.08%. **One share turns into $e^{qT}$ shares.** Keep this sentence: it is half of lesson 9.4.
+
+### An index is a basket
+
+A <Term id="stock-index">stock index</Term> follows a list of companies. Company $i$ has $N_i$ shares at the price $S_i$. The product $N_iS_i$ is its <Term id="market-capitalisation">market capitalisation</Term>. In an index weighted by size, the level is
+
+$$
+I = \frac1d \sum_i N_i S_i,
+$$
+
+where the <Term id="divisor">divisor</Term> $d$ only sets the scale. While the list and the numbers of shares stay the same, a move $R_i$ of each price gives
+
+$$
+\begin{aligned}
+R_I &= \frac{\sum_i N_i S_i R_i}{\sum_j N_j S_j} = \sum_i w_i R_i, \\
+w_i &= \frac{N_iS_i}{\sum_j N_jS_j}.
+\end{aligned}
+$$
+
+The weights $w_i$ are taken at the **start** of the period, and $d$ cancels.
+
+**Which shares count?** Many indices put into $N_i$ only the shares that trade freely, called the *free float*. A large block that a founder or a government keeps is then left out, and the weight of that company falls. The formula stays the same. The rules of the index say how $N_i$ is counted.
+
+**When the list changes**, no owner has gained or lost anything, so the level must stay. If the list is worth $M$ before the change and $M'$ after it, then $M/d = M'/d'$ gives the new divisor $d' = d\,M'/M$.
+
+**When a company pays a dividend**, $S_i$ drops and the index drops with it. Such an index is a *price index*. A *total-return index* puts the dividends back in. Read the rules of an index before you use its history: both kinds exist, and they drift apart by $q$ every year.
+
+### Money in two currencies
+
+Let $X$ be the <Term id="exchange-rate">exchange rate</Term>: the price of one unit of foreign money in yours. A foreign share is worth $S X$ to you, so the growth factors multiply:
+
+$$
+1 + R_{\text{home}} = (1+R_{\text{abroad}})(1+R_{\text{currency}})
+$$
+
+Logarithms turn this into a sum (lesson 0.1). For small moves the product $R_{\text{abroad}}R_{\text{currency}}$ is tiny, and you may add the returns.
+
+Foreign money can sit in a foreign savings account and earn the foreign rate $r_f$. One unit becomes $e^{r_fT}$ units. Compare this with the share that became $e^{qT}$ shares. **A currency behaves like a share whose dividend yield is the foreign interest rate.** Shares, indices and currencies all fit one formula with one letter $q$.
+
+</Maths>
+
+<Animation title="Five up, one down">
+
+Six invented companies on one invented day. Five rise and the largest falls.
+
+<SceneBySlug slug="index-weights" />
+
+The index is an average over money. "Most shares rose today" and "the market fell today" can both be true.
+
+</Animation>
+
+<QuantUse title="36 points that everybody knows about">
+
+The index of the animation stands at 2,000 points. Tonight company A pays 8 on each of its 900 million shares, and the divisor is 200 million. Tomorrow the index will be lower by
+
+$$
+\frac{900 \times 8}{200} = 36 \text{ points},
+$$
+
+which is 1.8%, if nothing else happens. Somebody holds an option that pays the amount by which the index is above 1,980 next week. Today the index is 20 points above. Tomorrow, on no news at all, it stands at 1,964, and at that level the option would pay nothing.
+
+So the price of an option on a price index depends on the dividends expected between today and its last day. A desk that forgets them sells calls too dear and puts too cheap, and other traders will buy those puts from it.
+
+One more thing about an index: nobody can hand it over. You would have to deliver tiny parts of every company. So futures and options on an index usually end in <Term id="cash-settlement">cash settlement</Term>. At the end an official level is worked out by a published rule, and one side pays the other the difference in money.
+
+<InYourPapers>
+
+Is the index under your options a price index, or one with dividends reinvested? Where do its rules say so? Which dividends fall between the day of a quote and the expiry, and who would know them on that day? If a company was replaced on one of your days, would the raw level show it? Which price decides what an option pays at the end: the last trade, or an average?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Free money that is not there">
+
+<Compare title="Selling before the drop">
+
+<Without>
+
+"I tested a rule on ten years of prices: sell a share short on the evening before its dividend and buy it back in the morning. It gains on almost every trade."
+
+</Without>
+
+<With>
+
+"The price falls by the dividend, and whoever is short must pay the dividend to the lender. The gain is gone, trade by trade. The test used raw prices and forgot one line in the account. I repeat it with dividends included."
+
+</With>
+
+</Compare>
+
+<Compare title="A gain abroad">
+
+<Without>
+
+"Shares there rose by 25% last year, and ours by 5%. I should have invested there."
+
+</Without>
+
+<With>
+
+"25% is the gain in their money. Their currency lost 20% against ours, so for me it was nothing. Next time I decide about the currency separately: do I want that bet as well?"
+
+</With>
+
+</Compare>
+
+<SceneBySlug slug="two-currencies" />
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: build an index">
+
+<ModelStep step="modelling">
+
+We are modelling an index as a basket with fixed numbers of shares. The decision is what a move or a dividend of one company does to somebody who holds the index.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The list and the numbers of shares stay fixed between two dates on which the rules are applied.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+All prices are from the same moment. A share that rarely trades enters with an old price.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+Dividends flow evenly over the year. Many companies pay in the same few weeks.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+I &= \frac1d\sum_i N_i S_i \\
+w_i &= \frac{N_iS_i}{\sum_j N_jS_j} \\
+R_I &= \sum_i w_i R_i
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $N_i$ | Number of shares | millions | 40 to 2,000 |
+| $S_i$ | Price of one share | currency | 20 to 500 |
+| $d$ | Divisor | millions | 200 |
+| $w_i$ | Weight at the start of the day | none | computed |
+| $R_i$ | Move of the price | none | −4% to +3% |
+| $I$ | Level of the index | points | 2,000 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`w_i = \htmlData{term=weight}{\frac{N_iS_i}{\sum_j N_jS_j}}`,
+    String.raw`R_I = \htmlData{term=sum}{\sum_i} \htmlData{term=effect}{w_i R_i}`,
+  ]}
+  terms={[
+    { id: 'weight', label: 'Share of the whole' },
+    { id: 'effect', label: 'Effect of each' },
+    { id: 'sum', label: 'Add them up' },
+  ]}
+  lines={[
+    { code: 'value = shares * before' },
+    { code: 'weight = value / np.sum(value)', term: 'weight' },
+    { code: 'effect = weight * moves', term: 'effect' },
+    { code: 'index_move = np.sum(effect)', term: 'sum' },
+  ]}
+/>
+
+`shares * before` multiplies company by company. `list("ABCDEF")` cuts the text into single letters.
+
+<PythonCell cell={cells.index} />
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.index]} />
+
+Check 2 shows what the divisor is for. Without a new one, the index would report a gain of 10% on a day on which nobody earned anything. In check 3, the points that leave the index are the points that the owners receive.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+Here the question is how many shares grow out of 100 when dividends are reinvested.
+
+<PythonCell cell={cells.sensitivity} before={[cells.index]} />
+
+**The size of the dividend and the number of years matter most.** They multiply each other in $e^{qT}$. Whether 4% is paid once or in twelve parts hardly matters: 340 shares against 333. And the price is not among the inputs, because it cancels.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+A <strong>synthetic</strong> index of forty companies over five years. We see it twice, with and without dividends, and estimate one steady yield from the gap.
+
+<PythonCell cell={cells.fit} before={[cells.index]} />
+
+- The estimate is 2.58% a year, and the truth is 2.53%. **For long periods one yield is a good description.**
+- Within the year it is a poor one. The gap between the two indices climbs like a staircase, and the steady line misses it by up to 0.86% of the index.
+- Month 5 pays 1.03% and the steady model says 0.22%. On an index of 2,000 that is 21 points against 4. For a contract that lasts one month, use the list of announced dividends and not the average yield.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the arithmetic of the basket.** It is exact when the list, the prices and the divisor are right.
+
+**Do not trust an average yield over a few weeks**, and do not compare a price index with something that includes dividends.
+
+**What I would do differently because of this:** before I use the history of a share or an index, I ask whether dividends are in it, and in which currency it is.
+
+<SaveModel id="9.3" />
+
+</ModelStep>
+
+<DownloadNotebook title="9.3 Stocks, dividends, indices and currencies" file="9-3-stocks-dividends-indices-currencies" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="Where the simple picture is not enough">
+
+**The drop is not exactly the dividend.** News arrives overnight as well, so on a single day you cannot see it cleanly. And if dividends are taxed differently from price gains, the price may fall by less than $D$. The theorem assumed that both are treated the same.
+
+**An index is not something you can buy.** You can buy all its members, a fund, or a future. Each comes with costs, and each follows the index closely but not exactly.
+
+**Today's list hides the past.** An index often throws out companies that have shrunk and takes in those that have grown. If you test an idea on today's members over the last twenty years, you have picked the winners in advance. Lesson 19.2 comes back to this.
+
+**Two closing times.** The stock exchange abroad closes at one hour, and the exchange rate you use is from another. For a single day the difference can be larger than the move you want to study.
+
+<Look at="index-weights" step={0}>
+
+**A few giants.** When one company has 45% of the weight, most of the movement of the index can come from that one share. Counting the names says little about how well the risk is spread.
+
+</Look>
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="9.3" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. One night with a dividend">
+
+A share closes at 250 and pays 6 to everybody who owns it that evening. In the morning it opens at 246. What does the price chart say? What did the owner earn? What would the opening price have been without any news?
+
+<Hint>
+
+The owner has two things in the morning.
+
+</Hint>
+
+<Solution>
+
+The chart shows $246/250 - 1 = -1.6\%$. The owner has $246 + 6 = 252$, a gain of $+0.8\%$. Without news it would have opened at $250 - 6 = 244$. So the news of the night was good, although the chart points down.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. Holding up the index">
+
+One company makes up 30% of an index and falls by 5% today. By how much must all the others rise together for the index to stand still? What is the weight of the fallen company in the evening?
+
+<Hint>
+
+$\sum_i w_iR_i = 0$, with weights from the morning.
+
+</Hint>
+
+<Solution>
+
+$0.30 \times (-5\%) + 0.70\,R = 0$ gives $R = 1.5\%/0.70 = 2.14\%$.
+
+The whole index is worth what it was in the morning, say 100. The company is worth $30 \times 0.95 = 28.5$, so its weight is 28.5%. Weights change every day by themselves, without anybody trading.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `new_divisor(shares, prices, divisor, leaves, joins_shares, joins_price)`. One company leaves the index and another takes its place, and the level must not move. The hidden check tells you what is wrong.
+
+<PythonCell cell={cells.swap} />
+
+<Hint>
+
+The level is value divided by divisor. If the value grows by 10%, what must the divisor do?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.swap.solution} />
+
+The value goes from 400,000 to 440,000, so the divisor goes from 200 to 220.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. The fund that beat the index">
+
+A leaflet says: "Over 20 years our fund earned 6% a year after costs. The index in the newspaper earned 5%. Our experts beat the market." The companies in the index pay 3% of their price as a dividend once a year. Judge the claim.
+
+<Hint>
+
+What kind of index is printed in the newspaper? What happened to the dividends that the fund received?
+
+</Hint>
+
+<Solution>
+
+If the newspaper shows a price index, its 5% leaves out the dividends. The fund's 6% includes them, because the fund holds the shares and receives the money. That is a comparison of two different things.
+
+With dividends reinvested, the index earned $1.05/0.97 - 1 = 8.2\%$ a year. After 20 years, 100 became
+
+- 265 in the price index,
+- 321 in the fund,
+- 488 in the index with dividends.
+
+So the experts were 2.2 points a year **behind** a basket that needs no experts. A strong answer first asks which kind of index it is, and then adds that a real basket has costs as well, though usually small ones.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. Both sides expect to win">
+
+One unit of B's money costs exactly 1 of A's money today. In a year it costs either 1.25 or 0.80, each with probability ½. Show that A expects a gain from holding B's money, and that B expects a gain from holding A's money. Then show for any two outcomes $a$ and $b$ that the average of $1/X$ is never below one over the average of $X$. Does the world get richer if they swap?
+
+<Hint>
+
+For B, one unit of A's money costs $1/X$. Work out the average of $1/X$ and compare it with one over the average of $X$. For the last question, follow both people through one outcome, and count everything in A's money.
+
+</Hint>
+
+<Solution>
+
+For A the average is $(1.25 + 0.80)/2 = 1.025$. For B the outcomes are $1/1.25 = 0.80$ and $1/0.80 = 1.25$, with the same average of 1.025. Each expects 2.5%.
+
+For any $a, b > 0$, the average of $1/X$ minus one over the average of $X$ is
+
+$$
+\frac{a+b}{2ab} - \frac{2}{a+b} = \frac{(a-b)^2}{2ab(a+b)} \ge 0,
+$$
+
+and it is zero only if $a = b$. Here one over the average is $1/1.025 = 0.976$, and the average of $1/X$ is 1.025. The more uncertain $X$ is, the wider this gap. Lesson 2.12 has the general rule behind it.
+
+They swap one unit each. If $X = 1.25$, A gains 0.25. B holds one unit of A's money, now worth 0.80 of B's, and has lost 0.20 of B's money. Counted in A's money that is $0.20 \times 1.25 = 0.25$. If $X = 0.80$, A loses 0.20 and B gains 0.25 of B's money, which is $0.25\times0.80 = 0.20$ in A's. **In each outcome one gains exactly what the other loses.** The world is no richer.
+
+The averages disagree because the unit in which each side counts changes its own value from one outcome to the other. "Expected gain" has no meaning until you say in which money.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="9.3" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Dividend:** the price falls by the amount that is paid, and the owner is as well off as before.
+- **Reinvested**, one share turns into $e^{qT}$ shares, whatever the price does.
+- **Index:** a basket. Its return is weight times return, added up, with weights from the start.
+- **Divisor:** keeps the level still when the list changes.
+- **Abroad:** growth factors multiply, and a currency is like a share that pays the foreign interest rate.
+
+This lesson builds on 0.1 and 9.1 and borrows its argument from 9.2. Next, 9.4 puts the interest rate and $q$ together into the price of a future. In 9.5 the index gets options.
+
+<FinishLesson id="9.3" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

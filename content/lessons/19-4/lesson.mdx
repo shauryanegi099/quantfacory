@@ -1,0 +1,568 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+A share has risen for a month. One trader buys it because it has risen. Another sells it because it has risen. They look at the same prices. When is the first one right, when the second, and when neither?
+
+</Question>
+
+<Intuition title="A song and a bathroom scale">
+
+Mia and Jan play a game with numbers that change each week. Mia **follows**: she bets that a number goes on in the direction in which it has moved. Jan **fades**: he bets that it comes back. Whatever Mia wins, Jan loses.
+
+The votes for a new song grow because people hear it and tell others. A step up is often followed by a step up. The number on a bathroom scale jumps around a level. A step up is often followed by a step down.
+
+Neither friend has a better method. The song belongs to Mia, and the scale to Jan. And there is a third kind of number, in which the last move says nothing about the next. There both have nothing, and whoever pays for each bet loses.
+
+<SceneBySlug slug="follow-or-fade" />
+
+So the question is never "is there a trend in this chart?". A coin draws beautiful trends. The question is whether **the next move depends on the last ones**.
+
+</Intuition>
+
+<RealWorld title="Four weeks, move by move">
+
+The two numbers make moves of the same sizes, 3, 2, 1 and 2. Only the signs differ. Each week Mia's stake is the whole move so far, up or down, and she wins stake times move.
+
+| Week | 1 | 2 | 3 | 4 | Sum |
+|---|---:|---:|---:|---:|---:|
+| Song, move | +3 | +2 | −1 | +2 | +6 |
+| Mia's stake | 0 | 3 | 5 | 4 | |
+| Mia's points | 0 | 6 | −5 | 8 | **+9** |
+| Scale, move | +3 | −2 | +1 | −2 | 0 |
+| Mia's stake | 0 | 3 | 1 | 2 | |
+| Mia's points | 0 | −6 | 1 | −4 | **−9** |
+
+There is a shortcut. The squares of the moves add up to $9 + 4 + 1 + 4 = 18$ in both cases. The song went 6 in total, and $(6^2 - 18)/2 = 9$. The scale went nowhere, and $(0^2 - 18)/2 = -9$.
+
+Mia is paid for the distance between start and end, and pays for the shaking on the way.
+
+</RealWorld>
+
+<Maths title="Memory over time, and rank across shares">
+
+### Following one price
+
+Let $r_1, \dots, r_T$ be the returns of $T$ days and $X_t = r_1 + \dots + r_t$ the move since the start. The follower holds $X_t$ units through day $t+1$, and nothing on the first day.
+
+<Statement kind="Theorem" name="The follower's account">
+
+For every path, without any assumption about chance,
+
+$$
+\sum_{t=1}^{T-1} X_t\,r_{t+1} = \tfrac12\Bigl(X_T^2 - \sum_{t=1}^{T} r_t^2\Bigr).
+$$
+
+If each return has mean 0 and the same finite variance $\sigma^2$, the average gain is $\tfrac12 T\sigma^2\,(V_T - 1)$, where $V_T = \operatorname{Var}(X_T)/(T\sigma^2)$ is the <Term id="variance-ratio">variance ratio</Term> over $T$ days.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**One day.** $X_{t+1}^2 - X_t^2 = 2X_t\,r_{t+1} + r_{t+1}^2.$
+
+<Why>
+
+$X_{t+1} = X_t + r_{t+1}$, squared. This is the line with which lesson 7.1 began, before anything became small.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**All days.** Add up from $t = 0$ with $X_0 = 0$. On the left only $X_T^2$ is left. Solve for the sum of $X_t r_{t+1}$.
+
+<Why>
+
+Everything between the start and the end cancels.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**The average.** $\mathbb E[X_T^2] = \operatorname{Var}(X_T) = V_T\,T\sigma^2$, and the squares add up to $T\sigma^2$ on average.
+
+<Why>
+
+The mean of $X_T$ is 0, so its average square is its variance.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+For a <Term id="random-walk">random walk</Term> $V_T = 1$ and the average is 0. Above 1 the follower earns, below 1 the fader does. **<Term id="momentum">Momentum</Term> and <Term id="mean-reversion">mean reversion</Term> are the two sides of one number,** and that number may lie on different sides of 1 for a week and for a year.
+
+A rule in practice looks back over a window of $w$ days. If the returns are stationary and it holds the sum of the last $w$ of them, its average daily gain is $\gamma_1 + \dots + \gamma_w$, the autocovariances of the returns (lesson 3.9), again for mean 0. A mean $\mu \ne 0$ adds $w\mu^2$. So a share that rises on average looks like a trend to this rule.
+
+### The bill of a trend rule
+
+Many rules hold only the sign, one unit up or down. On a random walk they earn nothing and pay for each turn (lesson 19.2). How often do they turn?
+
+<Statement kind="Proposition" name="Turns on a random walk">
+
+Let the returns be independent normal numbers with mean 0 and the same variance. The sign of the sum of the last $w$ returns changes from one day to the next with probability
+
+$$
+\frac{1}{\pi}\arccos\Bigl(1 - \frac1w\Bigr).
+$$
+
+</Statement>
+
+Two neighbouring sums share $w-1$ of their $w$ returns, so their correlation is $1 - 1/w$. And two normal numbers with mean 0 and correlation $\rho$ have opposite signs with probability $\arccos(\rho)/\pi$: draw them as two directions with that angle between them, and ask how often a random line separates them.
+
+With $w = 20$ that is 10.1% of the days, or 25 turns a year. Each turn trades two units. At a cost of 0.05% per unit the rule loses 2.5% a year on average.
+
+### Ranking many shares
+
+Now take $N$ shares. $r_{i,t}$ is the return of share $i$ in month $t$, and $\bar r_t$ the average over all shares. Two rules can be built from the same table.
+
+- **<Term id="momentum-over-time">Over time</Term>:** hold $\frac1N r_{i,t}$ of each share. What rose is bought, what fell is sold.
+- **<Term id="momentum-across">Across shares</Term>:** hold $\frac1N (r_{i,t} - \bar r_t)$. What did better than the average is bought, what did worse is sold. All holdings add up to 0.
+
+<Statement kind="Theorem" name="Three sources of a ranking profit">
+
+In every single month
+
+$$
+\begin{aligned}
+&\tfrac1N\sum_i (r_{i,t} - \bar r_t)\,r_{i,t+1} \\
+&\quad = \tfrac1N\sum_i r_{i,t}\,r_{i,t+1} \;-\; \bar r_t\,\bar r_{t+1}.
+\end{aligned}
+$$
+
+In words: across is over time minus the average share over time.
+
+If means, variances and the covariances between neighbouring months are finite and do not change with $t$, the average gain across is
+
+$$
+\bar\gamma - \gamma_m + \operatorname{Var}_i(\mu_i).
+$$
+
+</Statement>
+
+- $\bar\gamma$ is the average **own memory**: the covariance of a share's return with its own return one month later, averaged over the shares.
+- $\gamma_m$ is the same covariance for the **average share**. It contains all links from one share to another, and a small piece of the own memory.
+- $\operatorname{Var}_i(\mu_i)$ is the spread of the **average returns** $\mu_i$ between the shares.
+
+<Derivation>
+
+<Step>
+
+**Split the product.** Multiply out. The second part is $\bar r_t \cdot \frac1N\sum_i r_{i,t+1} = \bar r_t\,\bar r_{t+1}$.
+
+<Why>
+
+$\bar r_t$ is the same for all shares, so it leaves the sum.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Average each product.** The first part gives $\bar\gamma + \frac1N\sum_i\mu_i^2$, the second $\gamma_m + \bar\mu^2$.
+
+<Why>
+
+The average of a product is the covariance plus the product of the averages. The mean square minus the squared mean of the $\mu_i$ is their variance across the shares.
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+A ranking can earn although no share has a memory: if some shares have a higher average, or if $\gamma_m$ is negative. And it can lose although no share has a memory, when some shares **<Term id="lead-lag">lead</Term>** and others follow. Lo and MacKinlay made this point about rules that buy losers (*Review of Financial Studies*, 1990).
+
+### Fading a gap
+
+Some things have a level: the gap between two related prices, say. Let the gap $u_t$ follow a stationary AR(1) with mean 0, $u_{t+1} = \varphi u_t + e_{t+1}$ with $\lvert\varphi\rvert < 1$ and shocks with mean 0 and finite variance that are independent of the past (lesson 3.9). Hold $-u_t$ units. The average gain of a day is
+
+$$
+\mathbb E[-u_t\,(u_{t+1} - u_t)] = (1 - \varphi)\operatorname{Var}(u).
+$$
+
+For the same variance, the faster the gap comes back, the more it pays. At $\varphi = 1$ it is a random walk, and nothing is left. With a half-life of 10 days ($\varphi = 0.933$) the gain is 6.7% of the variance per day. Lesson 19.5 trades such a gap.
+
+</Maths>
+
+<Animation title="Four markets whose recipe we know">
+
+In a real market nobody knows which source is at work. Here we do, because each market is made up.
+
+<SceneBySlug slug="rank-or-follow" />
+
+| World | Over time, 240 months | Across | Why |
+|---|---:|---:|---|
+| Common memory | 12 | 0 | the mood is in all shares and drops out |
+| Own memory | 12 | 11.4 | almost nothing drops out |
+| Different averages | 12 | 12 | no trend at all, only good and bad shares |
+| Leaders and followers | 0 | −12 | the shares that rise next have been sold |
+
+The effects are far stronger here than anything to hope for. They were chosen so that 20 years are enough to see them.
+
+**Two rules that sound alike are bets on different things.** A profit of one says little about the other.
+
+</Animation>
+
+<QuantUse title="What was found, where and when">
+
+**A research desk** wants to know what is known about momentum before it spends a year on its own test. Four results, each for its own market and its own years:
+
+- **Across shares.** Jegadeesh and Titman (*Journal of Finance*, 1993) sorted US shares, 1965 to 1989, on their past 3 to 12 months. The winners beat the losers over the next 3 to 12 months. A part of the gain of the first year was lost in the two years after.
+- **Over time.** Moskowitz, Ooi and Pedersen (*Journal of Financial Economics*, 2012) followed 58 futures and forwards on share indexes, currencies, commodities and bonds, 1985 to 2009. Returns went on in the same direction for 1 to 12 months and partly turned round later.
+- **The split.** The same paper splits both rules as we did. In those futures most of both gains came from own memory, and little from leaders or from different averages.
+- **The crashes.** Daniel and Moskowitz (*Journal of Financial Economics*, 2016) looked at US shares from 1927 to 2013. The two worst months of the ranking were July and August 1932, with −61% and −74%. These figures are from their working paper of August 2014.
+
+These are averages of past samples. They say nothing about what a rule earns after today's costs, and a published pattern is one that many have looked at since.
+
+What speaks for a ranking? What moves all shares by the same amount drops out, and there are many bets at once. If 100 unlinked shares each have a correlation of 0.05 with their own last month, one month of a ranking has a ratio of about $0.05\sqrt{100} = 0.5$. With one share it is 0.05. Lesson 19.6 counts such bets honestly.
+
+<InYourPapers>
+
+You follow daily measurements of one thing over many days. If today's value is far from its average, what do you expect for tomorrow, and how would you estimate it? How long is the memory of your series, and how many separate observations do you then have? Could a slow return to a level look like a change of the level in your number of days, or the other way round?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Two decisions that turn round">
+
+<Compare title="Our shares trend, so let us follow the market">
+
+<Without>
+
+"Ranking our 20 shares by last month earned 12 usual moves in 20 years. So prices trend. We follow the trend of the whole market too, with ten times the money."
+
+</Without>
+
+<With>
+
+"We split the 12: own memory 0, the average share 0, different averages 12. Ten shares are good and ten are bad, and last month only helps to tell which. There is no trend to follow in the market. For the shares we rank by the average of many years and trade once in a while, not each month."
+
+</With>
+
+</Compare>
+
+<Compare title="24% a year with a 20-day trend">
+
+<Without>
+
+"The rule made 24% a year after costs, over four years. We trade it."
+
+</Without>
+
+<With>
+
+"On a random walk with 1% a day, four years of this rule have an average of −2.5% a year and a spread of 8%. The result lies 3.3 spreads above it. That is striking for one test. It is about what the best of 2,000 tests shows. So we ask how many series and windows were tried before this one (lesson 19.3), and trade nothing until we know."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: trends where there are none, and where there are">
+
+<ModelStep step="modelling">
+
+<Look at="rank-or-follow" step={0} />
+
+We are modelling the average gain of two rules that use past returns, in markets whose recipe is known. The decision is which rule fits which kind of memory.
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The covariance between neighbouring months is the same over the whole sample. For a made-up market it is, by construction.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Holdings grow with the size of the past return. Many rules hold the best and the worst group in equal parts. Then the split is a guide and no longer an exact equation.
+
+</Assumption>
+
+<Assumption verdict="doubtful">
+
+Every share can be sold short, at the same cost as it is bought.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The memory of the last twenty years will last for the next twenty.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\text{across}_{t+1} = \tfrac1N\sum_i (r_{i,t} - \bar r_t)\,r_{i,t+1}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $r_{i,t}$ | Return of share $i$ in month $t$ | usual moves | made up |
+| $\bar r_t$ | Average return of all shares in month $t$ | usual moves | computed |
+| $N$ | Number of shares | shares | 20 |
+| $\bar\gamma$ | Average own memory | squared moves | 0 or 0.05 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=mean}{\tfrac1N\sum_i} \bigl(\htmlData{term=past}{r_{i,t}} - \htmlData{term=average}{\bar r_t}\bigr)\,\htmlData{term=next}{r_{i,t+1}}`,
+  ]}
+  terms={[
+    { id: 'past', label: 'Return of the past month' },
+    { id: 'average', label: 'The average share' },
+    { id: 'next', label: 'Return of the next month' },
+    { id: 'mean', label: 'Average over the shares' },
+  ]}
+  lines={[
+    { code: 'def across(r):' },
+    { code: '    past = r[:-1]', term: 'past' },
+    { code: '    average = past.mean(', term: 'average' },
+    { code: '        axis=1, keepdims=True)', term: 'average' },
+    { code: '    gain = (past - average) * r[1:]', term: 'next' },
+    { code: '    return gain.mean(axis=1)', term: 'mean' },
+  ]}
+/>
+
+<PythonCell cell={cells.rules} />
+
+The last three lines are the theorem for a single month: $3.33 - 1.33 = 2.00$. No average over time was needed.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+A trend rule on random walks must lose its costs and nothing else. One run cannot show that, so here are 2,000 runs of four years.
+
+<PythonCell cell={cells.noise} before={[cells.rules]} />
+
+- **Before costs all four windows earn about nothing.** The largest distance from zero is 2.1 standard errors. We looked at four windows, and if they were independent, the largest of four would be that far out about once in seven times.
+- **After costs all four lose,** and the short window loses most. The bill agrees with the formula of the proposition.
+- **38% of the runs made money** with a rule that has nothing. The best one shows 24% a year.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+What matters most for the gain is the kind of memory. The next cell runs both rules in the four worlds, 400 times 20 years each.
+
+<PythonCell cell={cells.worlds} before={[cells.rules]} />
+
+The simulated averages lie on the exact ones, within their errors. Read the chart by pairs. The same rule earns 50 in one world and nothing in another, and in the last one the ranking loses 50. **No chart of a price shows you which world you are in.** The next step tries to find out.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+One <strong>synthetic</strong> market of 100 shares and 240 months, with a weak own memory, a common part without memory, and slightly unequal averages. Can we find the sources of its ranking profit?
+
+<PythonCell cell={cells.fit} before={[cells.rules]} />
+
+- **The ranking itself is clear:** $22.9 \pm 9.1$ thousandths, and the truth is 20.7.
+- **Its sources are not.** Own memory is $18.1 \pm 25.5$. The common part of all shares makes this number shake, and the average share shakes in the same way. In the ranking the two cancel, and that is why the ranking is easier to measure than its parts.
+- **One part is wrong on average.** The last column shows the usual finding in 300 such markets. The part from different averages comes out as 8.2, not 4.9, and own memory as 11.5, not 16. An average of 240 months contains luck, and that luck looks like a difference between shares. The error bar does not know this.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the split as arithmetic.** It holds in each month and shows which question a rule answers.
+
+**Do not trust the size of a part** in a sample of 20 years, and do not trust a trend that you have seen in a chart.
+
+**What I would do differently because of this:** before I follow or fade anything, I write down which covariance I am betting on, and I run the rule on random walks to see its bill.
+
+<SaveModel id="19.4" />
+
+</ModelStep>
+
+<DownloadNotebook title="19.4 Momentum and mean reversion" file="19-4-momentum" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="The day the losers come back">
+
+A ranking has as much bought as sold, so it seems to be free of the market. It is not.
+
+<SceneBySlug slug="winners-after-a-fall" />
+
+After a fall, the winners are mostly shares with a low <Term id="beta">beta</Term> and the losers those with a high one. In this made-up market the difference is −0.48. If the market then jumps by 25%, the ranking loses about $0.48 \times 25\% = 12\%$, in a few weeks. Daniel and Moskowitz describe their crashes in the same way: they came after market declines, when volatility was high, and together with a rebound.
+
+**The cure has a price.** You can measure the net beta on the day of the ranking and trade it away in the index. The hedge must be renewed, because the next ranking has another beta.
+
+**The level moves.** Fading a gap assumes that there is a level. If a company is sold or a rule changes, the gap finds a new one, and the fader buys more on the way down. Lesson 19.5 needs a stop for this case.
+
+**A short record promises too much.** The estimated $\varphi$ is too low on average in a short sample (lesson 3.9), so a gap seems to come back faster than it does. The plan for the trade then has the wrong length.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="19.4" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Mia's third game">
+
+A number moves by +2, +2, −3 and +1. Mia's stake is the whole move so far. Find her points week by week, and check them with the shortcut.
+
+<Hint>
+
+The stakes are 0, 2, 4 and 1.
+
+</Hint>
+
+<Solution>
+
+Her points are $0 + 4 - 12 + 1 = -7$.
+
+The number went $+2$ in total, and the squares add up to $4 + 4 + 9 + 1 = 18$. So $(2^2 - 18)/2 = -7$. It rose in three of four weeks, and the follower lost: the large turn came when her stake was largest.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. The bill of ten days">
+
+A rule holds +1 or −1 unit in the direction of the last 10 days. A unit costs 0.03% to trade. How many turns a year does it make on a random walk, and what does it pay? How large must the average daily gain be to break even?
+
+<Hint>
+
+$\arccos(0.9) = 0.4510$.
+
+</Hint>
+
+<Solution>
+
+The chance of a turn is $0.4510/\pi = 14.4\%$ a day, so about 36 turns a year. Each trades two units: $36.2 \times 2 \times 0.03\% = 2.17\%$ a year.
+
+To break even the rule needs $2.17\%/252 = 0.0086\%$ a day. That is less than a hundredth of a daily move of 1%. No chart shows an edge of this size, and nobody can see that it is missing.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+Write `winners_minus_losers(r, w, k)`: rank by the last $w$ days, buy the $k$ best, sell the $k$ worst. The hidden check looks for a ranking that knows the day it trades.
+
+<PythonCell cell={cells.yours} />
+
+<Hint>
+
+On day `t` the past is `r[t-w:t].sum(axis=0)`. The slice stops before `t`. `np.argsort` puts the worst share first.
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.yours.solution} />
+
+In the small table, day 2 ranks by the sums 3, 0 and 0. The first share is bought and one of the two others sold: `argsort` decides which one when two are level. A real rule should say what it does with ties.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. No share has a memory">
+
+"In my data no share has any autocorrelation. Still, buying last month's losers and selling the winners makes money before costs. So my data must be wrong." Do you agree?
+
+<Hint>
+
+Which of the three sources can be negative?
+
+</Hint>
+
+<Solution>
+
+No. The loser rule earns $\gamma_m - \bar\gamma - \operatorname{Var}_i(\mu_i)$. With $\bar\gamma = 0$ it earns if $\gamma_m$ is larger than the spread of the average returns. And $\gamma_m$ is positive when some shares follow others with a delay: after a good month of the leaders, the followers rise.
+
+A strong answer goes on to the test. Compute the covariance of each half's return with the other half's return one month later. And it names a dull explanation: if the last prices of some shares are old, they seem to follow, and nobody can trade at those prices (lesson 19.2 on dates, lesson 9.1 on prices you can trade at).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="5. How good is a fader?">
+
+A gap follows a stationary AR(1) with mean 0, share $\varphi$ and independent normal shocks. You hold $-u_t$ units. Find the ratio of the average daily gain to its spread for a half-life of 10 days. May you multiply it by $\sqrt{252}$ to get the ratio of a year? And why will you not earn it?
+
+<Hint>
+
+Write the change as $-(1-\varphi)u_t + e_{t+1}$. With $V = \operatorname{Var}(u)$ the shocks have the variance $(1-\varphi^2)V$. For a normal number with mean 0, $\mathbb E[u^4] = 3V^2$.
+
+</Hint>
+
+<Solution>
+
+The gain is $(1-\varphi)u^2 - u\,e$, with the average $(1-\varphi)V$. The two parts are uncorrelated, so the variance is
+
+$$
+\begin{aligned}
+&(1-\varphi)^2 \cdot 2V^2 + V\cdot(1-\varphi^2)V \\
+&\quad = V^2(1-\varphi)(3 - \varphi).
+\end{aligned}
+$$
+
+The ratio of a day is
+
+$$
+\frac{(1-\varphi)V}{V\sqrt{(1-\varphi)(3-\varphi)}} = \sqrt{\frac{1-\varphi}{3-\varphi}}.
+$$
+
+With $\varphi = 2^{-1/10} = 0.933$ it is 0.18.
+
+**The root of 252 is wrong here.** It would give 2.9 for a year, and it needs days that are not linked. These days are: when the gap widens you lose, and the larger holding wins it back when the gap closes. Two daily gains that lie $h$ days apart have the covariance $-2(1-\varphi)^2\varphi^{2h-1}V^2$, which is negative. The follower's account with the opposite sign says the same: over a year you earn half the sum of the squared moves of the gap, plus $\frac12(u_{\text{start}}^2 - u_{\text{end}}^2)$. Most of the luck of single days cancels, and the exact ratio of a year is 9.3.
+
+A number like this should make you suspicious. It assumes that you know the level and $\varphi$, that the gap has a level at all, that trading is free and that you can hold any size when the gap is wide. Each day the holding changes with the gap. The faster the gap comes back, the better the ratio looks, and the more you trade.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="19.4" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **Follow and fade are one bet with two signs.** The follower of the whole move earns half of (total move squared minus the sum of the squared moves), on every path.
+- **On a random walk** both earn nothing on average and pay for their trades. A window of $w$ days turns with probability $\arccos(1 - 1/w)/\pi$ a day.
+- **Over time and across are different rules.** Across is over time minus the average share over time.
+- **A ranking has three sources:** own memory, links between shares, and different averages. Only the first is a trend of a share.
+- **After a fall the ranking is short the market.** The rebound hits it.
+- **Measured averages contain luck,** and that luck looks like good and bad shares.
+
+This lesson builds on 19.2 (costs and noise), 3.9 (memory) and 4.1 (the variance ratio). Next, lesson 19.5 looks for a gap that really comes back, and lesson 19.6 measures how good a ranking is.
+
+<FinishLesson id="19.4" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

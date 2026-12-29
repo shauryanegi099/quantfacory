@@ -1,0 +1,557 @@
+import { data } from './data'
+import { cells } from './python'
+
+<Question>
+
+An American put can be used on fifty dates. A computer makes a hundred thousand paths of the share. On each path one can look up the best date and average what it pays. The result is 11.2, and a tree says 6.08. Who made the mistake, and how do you get the 6.08 from the same paths?
+
+</Question>
+
+<Intuition title="At five o'clock nobody knows the evening">
+
+A flower shop has flowers left at five o'clock. A hotel takes all of them for 60. Or the shop stays open and sells what it can. The owner has a notebook with eight past days: how many customers came until five, and what the evening brought.
+
+<SceneBySlug slug="evenings-from-a-notebook" />
+
+The notebook tells the evening of each past day. But the question for today is another one: what does an evening bring *on average*, after an afternoon like this one? A line through the points answers it. Each past evening counts only through this average.
+
+A simulated path is a page of the notebook. It says how the share went on, and what waiting brought. No page tells what waiting is *worth*. For that you need a curve through many pages.
+
+</Intuition>
+
+<RealWorld title="Three ways to add up eight days">
+
+The line through the eight points is
+
+$$
+\text{evening} \approx 1.61 + 2.17 \times \text{customers} .
+$$
+
+It passes 60 at 26.9 customers. So the shop stays open from 27 customers on.
+
+| Customers | Evening | Line | Shop takes | Best afterwards |
+|---:|---:|---:|---:|---:|
+| 10 | 35 | 23.3 | 60 | 60 |
+| 14 | 20 | 32.0 | 60 | 60 |
+| 18 | 50 | 40.7 | 60 | 60 |
+| 22 | 30 | 49.4 | 60 | 60 |
+| **26** | **75** | 58.1 | **60** | **75** |
+| **30** | **45** | 66.8 | **45** | **60** |
+| 34 | 90 | 75.5 | 90 | 90 |
+| 38 | 85 | 84.2 | 85 | 85 |
+| **Average** | 53.75 | | **65.00** | **68.75** |
+
+The hotel every day brings 60, and the evening every day 53.75. The rule brings 65. The last column brings 68.75, and nobody can earn it, because it reads the evening at five o'clock.
+
+Look at the day with 34 customers. The rule decided with 75.5, but the shop earned **90**, and 90 goes into the average. The line decides. The money comes from the day.
+
+</RealWorld>
+
+<Maths title="Decide with a curve, count the money">
+
+### What waiting is worth
+
+The put can be used at the dates $k = 1, \dots, m$, a time $\Delta = T/m$ apart. Such an option is a <Term id="bermudan-option">Bermudan option</Term>. Write $S_k$ for the share price at date $k$ and $g_k = \max(K - S_k, 0)$. All averages are under $\mathbb Q$, in the model of lesson 11.1. Lesson 10.5 folded the value back: $V_m = g_m$, and before that
+
+$$
+\begin{aligned}
+V_k &= \max(g_k,\ W_k), \\
+W_k(s) &= e^{-r\Delta}\,\mathbb E^{\mathbb Q}\bigl[V_{k+1} \mid S_k = s\bigr] .
+\end{aligned}
+$$
+
+$W_k$ is the value of waiting, also called the <Term id="continuation-value">continuation value</Term>. On a tree it is an average over two nodes. On a path there is only one next price.
+
+Let $Y_k$ be the money that the best later rule brings *on this path*, discounted to date $k$. It is 0 on many paths and 20 on others. But its average, given $S_k = s$, is $W_k(s)$. Lesson 5.5 showed what this means for a regression: among all functions $f$ with a finite variance of $f(S_k)$, the function $W_k$ has the smallest $\mathbb E^{\mathbb Q}\bigl[(Y_k - f(S_k))^2\bigr]$. So fit $Y_k$ by <Term id="least-squares">least squares</Term> on a few <Term id="basis-functions">basis functions</Term> of the price, for example $1, x, x^2$.
+
+This is <Term id="least-squares-monte-carlo">least-squares Monte Carlo</Term>:
+
+1. At the last date every path gets its payoff.
+2. Go one date back and discount the money of each path.
+3. On the paths that are in the money, fit this money by functions of the price now. The curve is $\hat W_k$.
+4. Where $g_k \ge \hat W_k$, the path gets $g_k$ in place of its later money. Elsewhere it **keeps its later money**, and not the value of the curve.
+5. Repeat until date 1. Discount to today and average.
+
+### Why the curve may be wrong
+
+<Statement kind="Theorem" name="What a wrong curve costs">
+
+Take any curves $\hat W_1, \dots, \hat W_{m-1}$, and the rule "use the put at the first date with $g_k > 0$ and $g_k \ge \hat W_k$, else at the end". Let $J$ be the discounted money that it brings on average. Then
+
+$$
+\begin{aligned}
+V_0 - J &= \sum_{k=1}^{m-1} \mathbb E^{\mathbb Q}\bigl[e^{-rk\Delta} \\
+&\qquad \cdot \lvert g_k - W_k\rvert\,\mathbf 1_{A_k}\bigr] \ \ge\ 0 .
+\end{aligned}
+$$
+
+$A_k$ means: at date $k$ the rule still holds the put, and it takes the wrong side there.
+
+</Statement>
+
+<Derivation>
+
+<Step>
+
+**A date where the rule waits.** Then the discounted value $e^{-rk\Delta}V_k$ changes on average by $-e^{-rk\Delta}(V_k - W_k)$ until the next date.
+
+<Why>
+
+The average of $e^{-r(k+1)\Delta}V_{k+1}$, given $S_k$, is $e^{-rk\Delta}W_k$ by the definition of $W_k$. If waiting is right, $V_k = W_k$ and nothing is lost. If it is wrong, $V_k = g_k$ and the loss is $g_k - W_k$.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**A date where the rule acts.** It gets $g_k$ and gives up $V_k$. The loss is 0 if acting is right, and $W_k - g_k$ if it is wrong.
+
+<Why>
+
+$V_k$ is the larger of the two numbers.
+
+</Why>
+
+</Step>
+
+<Step>
+
+**Add up from date 1 to the date at which the rule stops.** The value starts with the average $V_0$. What arrives is $J$. The difference is the sum of the losses.
+
+<Why>
+
+There is no loss at the last date, since $V_m = g_m$. The payoff of a put is bounded, so all averages exist. They may be taken date by date with the <Term id="tower-property">tower property</Term> (lesson 2.10).
+
+</Why>
+
+</Step>
+
+</Derivation>
+
+Now suppose that the curve is off by at most $\delta$. The rule can then take the wrong side only where the put is in the money and $\lvert g_k - W_k\rvert \le \delta$. So the loss at date $k$ is at most
+
+$$
+\delta \cdot \mathbb Q\bigl(g_k > 0,\ \lvert g_k - W_k\rvert \le \delta\bigr).
+$$
+
+This is a small amount times a chance. **An error in the decision costs little, and only where using and waiting are worth nearly the same.** With many dates this is not only at the line. Far below it, waiting for one more date costs just the interest on the strike, 0.10 with fifty dates. If you carry $\max(g_k, \hat W_k)$ back instead, the error $\delta$ enters the value everywhere, and again at every date.
+
+### Two prices, one on each side
+
+<Statement kind="Theorem" name="New paths and noisy curves">
+
+(a) Let the curves be made from some paths, and let the average be taken over **other** paths, independent of the first. Then the average of this price is at most $V_0$.
+
+(b) At a given price, let $\hat W$ be a random estimate with $\mathbb E[\hat W] = W$. Then $\mathbb E\bigl[\max(g, \hat W)\bigr] \ge \max(g, W)$.
+
+</Statement>
+
+(a) For given curves the new paths follow a fixed rule, and by the theorem above it brings $J \le V_0$. This holds for every set of curves, so also on average over them. (b) The function $\max(g, \cdot)$ is <Term id="convex">convex</Term>, and this is <Term id="jensen-inequality">Jensen's inequality</Term> (lesson 2.12). Exactly on the line, with a normal error of standard deviation $s$, the excess is $0.4\,s$.
+
+And if the **same** paths teach the rule and pay for it? Then two effects work against each other. The rule is not the best one, which lowers the price. But it was chosen after a look at these paths, which raises it. Which one wins is not a matter of proof here. We measure it for this put. With few paths the price comes out too high on average. With 40,000 paths and a straight line it comes out too low. You will see both.
+
+### Where the method comes from
+
+Francis Longstaff and Eduardo Schwartz described it in 2001 in the [Review of Financial Studies](https://escholarship.org/uc/item/43n1k4jb). Three points from their paper:
+
+- They too put the money of the path into the regression and not the fitted value, because the maximum of a noisy value is too high on average.
+- They use only paths in the money. With all paths, they report, more than two or three times as many functions may be needed.
+- They show that for any fixed number of functions the price from infinitely many paths is at most the true one. Their proof that it comes as close as you like covers one price and two dates, under conditions on the model and the functions.
+
+</Maths>
+
+<Animation title="From the last date to the first">
+
+<SceneBySlug slug="learned-from-the-last-date" />
+
+Go back to the second step. The straight line is a poor picture of the value of waiting: for shares at 130 it is negative. As a value it gives a price of about 6.9, and the true one is 5.84. As a judge it is excellent. It crosses the payoff near 90, where the true line is, and then the price is 5.84.
+
+In the last step the blue marks are where the curves say "act". They jump around the line of the tree, because each is learned from about a thousand paths. The price hardly notices.
+
+</Animation>
+
+<QuantUse title="The worse of two shares">
+
+For one share nobody needs this method. A tree does it in a moment. Now a fund holds two shares and wants the right to sell the **worse** of them for 100 at any of the next twelve month ends. Assume volatilities of 20% and 30%, a correlation of 0.5, no dividends and $r = 5\%$.
+
+A grid with 200 prices for each share has 40,000 points for two shares and 320 billion for five. A path for five shares needs five numbers per date in the place of one. So **the work on paths grows with the number of shares, and the work on a grid explodes.**
+
+The desk learns on 40,000 paths, with the functions $1, x, y, x^2, xy, y^2$ of the two prices, and prices on 40,000 new ones: 11.86 ± 0.12. (A tree for two shares gives 11.93, and 11.50 if the option can only be used at the end.) What can the desk do with 11.86?
+
+- **As a buyer, a lot.** The rule exists. Whoever follows it brings in 11.86 on average under $\mathbb Q$, up to the luck of ±0.12.
+- **As a seller, less.** The client may know a better rule. The price on new paths is the safe side for the buyer only. Problem 6 builds a number for the other side.
+
+How far apart the sides are depends on how much each rule has to learn from:
+
+<SceneBySlug slug="two-sides-of-the-truth" />
+
+<InYourPapers>
+
+A rule that is judged on the data that shaped it looks better than it is. Which choices in your plans are made by looking at data: a fitting method, a filter, a window? On which days will they be judged? What could play the part of the new paths, if there is only one history?
+
+</InYourPapers>
+
+</QuantUse>
+
+<ChangesTheAnalysis title="Hindsight in two disguises">
+
+<Compare title="The share is at 85. The put can be used today or in half a year, at no other time">
+
+<Without>
+
+"Simulate from here. On 45 of 100 paths waiting brings more than the 15 that we would get now. So on each path take the better of the two. That makes 18.59 on average, and 18.59 is more than 15. **Wait.**"
+
+</Without>
+
+<With>
+
+"To take the better of the two I would have to know the path. I can choose once, today. Waiting brings 13.66 on average, and that is less than 15. **Use it now.**"
+
+</With>
+
+</Compare>
+
+<Compare title="A put with ten dates is offered at 6.20">
+
+<Without>
+
+"Our program learns from 200 paths. We ran it thousands of times, and the average price is 6.33, give or take 0.01. The offer is 0.13 below it. **Buy.**"
+
+</Without>
+
+<With>
+
+"Repeating removes the luck and not the bias. These 200 paths paid under a rule that was made for them. The same rules on new paths bring 5.87. **We do not buy** at 6.20 before a run with more paths has narrowed this. It says 6.03."
+
+</With>
+
+</Compare>
+
+</ChangesTheAnalysis>
+
+<PythonAnalysis title="Python: a rule from paths, and its two errors">
+
+<ModelStep step="modelling">
+
+<Look at="learned-from-the-last-date" step={2}>
+
+We are modelling the right to sell at 100 on fifty dates of one year. Two decisions depend on it: what to pay for it, and at which share price to use it at each date.
+
+</Look>
+
+</ModelStep>
+
+<ModelStep step="assumptions">
+
+<Assumption verdict="reasonable">
+
+The price at a date holds all that matters for the future. This is the <Term id="markov-property">Markov property</Term>, and it is true in this model. So the regression needs no other column.
+
+</Assumption>
+
+<Assumption verdict="reasonable">
+
+A polynomial in the price can follow the value of waiting where the put is in the money. The sensitivity step tests it.
+
+</Assumption>
+
+<Assumption verdict="false">
+
+The volatility is known and constant.
+
+</Assumption>
+
+</ModelStep>
+
+<ModelStep step="equations">
+
+$$
+\begin{aligned}
+\hat W_k(s) &= \sum_{j=0}^{p} \beta_{jk}\,(s/K)^j \\
+\beta_k &= \arg\min_\beta \sum_{i\,:\,g_k^i > 0} \bigl(Y_k^i - \hat W_k(S_k^i)\bigr)^2 \\
+Y_{k-1}^i &= D \cdot
+\begin{cases} g_k^i & g_k^i > 0,\ g_k^i \ge \hat W_k(S_k^i) \\ Y_k^i & \text{else} \end{cases}
+\end{aligned}
+$$
+
+| Symbol | Meaning | Unit | Value |
+|---|---|---|---:|
+| $Y_k^i$ | Later money of path $i$, seen from date $k$ | currency | random |
+| $g_k^i$ | What using the put pays on path $i$ | currency | random |
+| $\beta_{jk}$ | Weights of the functions at date $k$ | currency | fitted |
+| $p$ | Highest power | none | 3 |
+| $D$ | Discount factor for one date, $e^{-rT/m}$ | none | 0.999 |
+| $m$ | Dates | none | 50 |
+
+</ModelStep>
+
+<ModelStep step="code">
+
+<EquationCode
+  tex={[
+    String.raw`\htmlData{term=fit}{\hat W_k = \text{least squares of } Y_k \text{ on } \psi(S_k)}`,
+    String.raw`\htmlData{term=act}{g_k > 0,\ g_k \ge \hat W_k}`,
+    String.raw`Y_{k-1} = \htmlData{term=disc}{D}\cdot\htmlData{term=carry}{(g_k \text{ or } Y_k)}`,
+  ]}
+  terms={[
+    { id: 'fit', label: 'The curve' },
+    { id: 'act', label: 'The decision' },
+    { id: 'carry', label: 'The money, not the curve' },
+    { id: 'disc', label: 'One date back' },
+  ]}
+  lines={[
+    { code: 'money = D * money', term: 'disc' },
+    { code: 'b = np.linalg.lstsq(A[ask], money[ask], rcond=None)[0]', term: 'fit' },
+    { code: 'act = (now > 0) & (now >= A @ b)', term: 'act' },
+    { code: 'money = np.where(act, now, money)', term: 'carry' },
+  ]}
+/>
+
+`learn` gives back the money of each path and one curve per date. `follow` takes the curves to other paths. `carry="curve"` is there only to show the mistake.
+
+<PythonCell cell={cells.learn} />
+
+With 50,000 paths and four functions the two prices are nearly equal. There is little luck left to learn.
+
+</ModelStep>
+
+<ModelStep step="check">
+
+<PythonCell cell={cells.check} before={[cells.learn]} />
+
+- **Against a tree.** The first case is one that Longstaff and Schwartz price as well: 4.472 with a standard error of 0.010, against 4.478 from their grid. Our tree gives 4.478 and our new paths 4.483. For the put of this course the error is −0.018, with a standard error of 0.023. Both misses are within luck.
+- **Fifty dates or any day?** 6.078 is the price for fifty dates. If the put can be used at any moment it costs 6.090 (lesson 10.5). The missing 0.012 is not an error of the regression. More dates would remove it.
+- **The two biases.** With 50 paths a run the price is 7.00 on the same paths and 5.71 on new ones. The truth is 6.03. With 3,200 paths the two are 0.04 apart. Both then lie below the tree by up to 0.10. Each of these two averages has a standard error of about 0.04, and they share most of their paths. With several hundred runs in the place of 8 they are 6.04 and 6.01.
+
+</ModelStep>
+
+<ModelStep step="sensitivity">
+
+<PythonCell cell={cells.sensitivity} before={[cells.learn]} />
+
+- **What is carried back matters most.** With the money of the path, every line of the table lies between 5.83 and 6.04. With the curve carried back it runs from 6.7 to 15.5, on the same paths and with the same functions.
+- **This error grows with the number of dates,** from 0.15 with two dates to 1.9 with fifty. The dashed line is the tree.
+- **The functions matter little** once there are two or three. A straight line on all paths loses 0.25 with fifty dates in this run.
+- **In the money or all paths:** a difference of 0.02 to 0.12 here, always in favour of the paths in the money.
+
+</ModelStep>
+
+<ModelStep step="fit">
+
+Two <strong>synthetic</strong> shares with two years of history. Volatilities and correlation are measured from the returns, and the put on the worse share is priced with them.
+
+<PythonCell cell={cells.fit} before={[cells.learn]} />
+
+- **The inputs decide.** The price is 12.50, with ±0.73 from the measured inputs and ±0.12 from the paths. Most of it comes from the volatility of the second share. More paths or better functions would be work in the wrong place.
+- **The true price, 11.93, lies inside this range.**
+- **The picture is the rule for month six.** It has two regions in which to act, one for each share. If both shares are low and close to each other, the owner waits longer: either of them may still fall behind.
+- What the model cannot show: volatilities and correlation that move together in a bad month.
+
+</ModelStep>
+
+<ModelStep step="verdict">
+
+**Trust the price on new paths** as something that a real rule brings, up to its printed range.
+
+**Do not trust the fitted curve as a value,** nor its slope as a delta. It was fitted to be right on average, and it is used only at one point.
+
+**What I would do differently because of this:** I would always print two prices, one on the paths that taught the rule and one on new ones. If they are far apart, the rule has learned luck.
+
+<SaveModel id="15.5" />
+
+</ModelStep>
+
+<DownloadNotebook title="15.5 American options by regression" file="15-5-longstaff-schwartz" cells={Object.values(cells)} />
+
+</PythonAnalysis>
+
+<WhenItBreaks title="When the rule learns the wrong thing">
+
+<Look at="two-sides-of-the-truth" step={0}>
+
+**Many functions, few paths.** With as many functions as paths the curve goes through every point. The rule then reads the future of each path, and the price moves towards the best date in hindsight. For ten dates that is 9.7.
+
+</Look>
+
+**A column is missing.** Suppose that the put is on the average price so far, as in lesson 15.1. Then the price alone does not say what waiting is worth, and the average so far must be a second column. If you leave it out, the price on new paths is still a price that a real rule reaches. It is only a worse rule.
+
+**A decision out of the money.** Some contracts let the owner give something up early, for example to stop paying for a losing project. Then there is something to decide everywhere, and all paths belong in the regression.
+
+**The volatility moves.** The rule was learned in a world with 20%. Lesson 13.5 showed that the line falls a long way when the volatility rises. A rule that is a month old may act at the wrong price.
+
+</WhenItBreaks>
+
+<Practice title="Practice">
+
+<Notebook lesson="15.5" />
+
+Try each problem in your notes before you open the hint.
+
+<Problem level="Easy" title="1. Four paths at one date">
+
+A put has the strike 50. At one date the fitted value of waiting is $\hat W(s) = 27.5 - 0.5\,s$. Four paths stand at 42, 46, 48 and 55. If they wait, they bring 12, 0, 7 and 3, seen from this date. (a) On which paths does the rule act? (b) Which four numbers go on to the date before (before discounting)? (c) Which numbers would someone write who takes the better of the two afterwards?
+
+<Hint>
+
+Compare $50 - s$ with $27.5 - 0.5\,s$. Using a put that is out of the money is never considered.
+
+</Hint>
+
+<Solution>
+
+(a) At 42 the put pays 8 and waiting is worth 6.5: act. At 46 it pays 4 against 4.5: wait. At 48 it pays 2 against 3.5: wait. At 55 it pays nothing: wait. The line is at 45.
+
+(b) 8, 0, 7, 3. At 46 the path really gets 0, and not 4.5.
+
+(c) 12, 4, 7, 3. The average is 6.5 in the place of 4.5. The difference is the price of knowing the future.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="2. How much does an error cost?">
+
+At one date a fitted curve is 0.50 too high everywhere. Three groups of paths are in the money. For 20% of all paths using the put pays 3 more than waiting is worth. For 4% it pays 0.20 more. For 26% it pays less than waiting is worth. (a) What does the rule lose at this date, in the money of this date? (b) What is the error if $\max(g, \hat W)$ is carried back for these three groups? (c) The error is halved to 0.25. What are the answers now?
+
+<Hint>
+
+For each group ask: does the higher curve change the side?
+
+</Hint>
+
+<Solution>
+
+(a) First group: $3 > 0.5$, it still acts. Third group: it still waits. Only the second group now waits although it should act, and loses 0.20 each: $0.04 \times 0.20 = 0.008$.
+
+(b) First group: the maximum is still the payoff, no error. Second group: the maximum is $\hat W = g - 0.20 + 0.50$, so 0.30 too much. Third group: 0.50 too much. In total $0.04 \times 0.30 + 0.26 \times 0.50 = 0.142$. That is 18 times as much, and it is added again at the next date.
+
+(c) The rule loses the same 0.008, because $0.25$ is still more than $0.20$. The value is wrong by $0.04 \times 0.05 + 0.26 \times 0.25 = 0.067$. For an error below 0.20 the rule loses nothing at all, and the value is still wrong.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Medium" title="3. Write it yourself">
+
+You have $n$ paths and no time for more. Half of them for the rule and half for the price would be fair, but wastes half of the paths. Write `cross_price(S, learn, follow)`, which uses each path once to learn and once to be paid, and never under a rule that it helped to make.
+
+<PythonCell cell={cells.first} />
+
+<Hint>
+
+Two halves, two rules. Whose rule does the first half follow?
+
+</Hint>
+
+<Solution>
+
+<CodeBlock code={cells.first.solution} />
+
+In the small example waiting never costs anything, so the exact price is that of the European put, 11.25. With 20 paths the same paths give 12.07 on average, and the crossed price is 10.94. It is too low, as part (a) of the theorem says. The average must be taken over the paths. With halves of different sizes, the average of the two averages is not the same.
+
+</Solution>
+
+</Problem>
+
+<Look at="notebook" />
+
+<Problem level="Interview" title="4. Two numbers from one program">
+
+"Your American option pricer uses regression. It says 8.40 on the paths that it learned from and 7.90 on new ones, both with a standard error of 0.03. What do you quote, and what do you change?"
+
+<Hint>
+
+What does each number tell you about the true price? What makes the gap?
+
+</Hint>
+
+<Solution>
+
+The gap is 0.50 with a standard error of about 0.04, so it is not luck.
+
+The 7.90 is a price that a real rule reaches. So the true price is at least 7.90, up to luck. The 8.40 is no upper limit with a proof, but it shows that the rule has learned a lot of luck: there are too few paths for the number of functions.
+
+As a buyer I would pay at most 7.90. As a seller I would not quote yet. I would learn from more paths or with fewer functions, until the two numbers are close, and always price on new paths. If they stay apart, I would check for a mistake: a fitted value that is carried back, or a column that knows the future.
+
+</Solution>
+
+</Problem>
+
+<Problem level="Interview" title="5. Why not take the best date of each path?">
+
+"I simulate a million paths, find the best date on each one and average. Why is that not the price of an American option?"
+
+<Hint>
+
+What would the owner need to know to act like this?
+
+</Hint>
+
+<Solution>
+
+Because no owner can do it. Whether today is the best date depends on later prices. The option is worth what the best *rule* brings, and a rule may use only what is known at the time. The average of the best dates is higher: for the put with ten dates it is 9.7, and the price is 6.03.
+
+To repair it I replace the look at the future by its average given the price now. I estimate this average at each date with a regression over the paths, from the last date to the first. The regression only says "act" or "wait", and the money comes from the path.
+
+A strong answer adds that the wrong number is still good for something: it is an upper limit, and it can be made much lower (problem 6).
+
+</Solution>
+
+</Problem>
+
+<Problem level="Hard" title="6. A limit from above">
+
+Let $X_k = e^{-rk\Delta}g_k$ be the discounted payoff, and $G_k$ any <Term id="martingale">martingale</Term> under $\mathbb Q$ on the same dates with $G_0 = 0$. (a) Show that $V_0 \le \mathbb E^{\mathbb Q}\bigl[\max_k (X_k - G_k)\bigr]$. (b) What does $G = 0$ give? (c) Let $G_k$ be the discounted value of the European put with the same strike and last date, less its price today. Why is it a martingale? (d) For the put with ten dates, simulation gives 6.11 with this $G$. The regression on new paths brings 6.01. What do you know now?
+
+<Hint>
+
+For a stopping time $\tau \le m$ the average of $G_\tau$ is 0 (lesson 4.7). Then compare $X_\tau - G_\tau$ with the largest of all these differences.
+
+</Hint>
+
+<Solution>
+
+(a) For every stopping time $\tau \le m$
+
+$$
+\begin{aligned}
+\mathbb E^{\mathbb Q}[X_\tau] &= \mathbb E^{\mathbb Q}[X_\tau - G_\tau] \\
+&\le \mathbb E^{\mathbb Q}\bigl[\max_k (X_k - G_k)\bigr].
+\end{aligned}
+$$
+
+The right side does not contain $\tau$. So it also limits the best rule, which brings $V_0$.
+
+(b) The average of the best date in hindsight, 9.7.
+
+(c) The discounted price of anything that can be traded and pays nothing on the way is a martingale under $\mathbb Q$. Subtracting its value today makes it start at 0.
+
+(d) Up to luck, the true price lies between 6.01 and 6.11. The tree says 6.03. You pay for hindsight only what the European put does not already explain. Neither side needs a tree, so this also works for five shares.
+
+</Solution>
+
+</Problem>
+
+</Practice>
+
+<QuickQuiz title="Quick quiz">
+
+<Quiz lesson="15.5" questions={data.quiz} />
+
+</QuickQuiz>
+
+<Recap title="What to keep">
+
+- **A path shows what waiting brought, not what it is worth.** The worth is an average, given the price now. A regression estimates it.
+- **The curve decides, and the money comes from the path.** An error in the curve costs something only where it changes the side.
+- **Never carry the curve back as the value.** Its errors add up over the dates.
+- **On new paths the price is too low on average.** That is a theorem. **On the same paths it is often too high.** That is only measured. Print both.
+- **Only paths in the money** need a decision, so only they need the curve.
+- **It pays off with several prices,** where a grid would be too large.
+
+This lesson builds on 10.5 (the choice on a tree), 13.5 (the exercise line), 3.5 and 5.5 (regression) and 15.1 (simulation). Lessons 15.6 and 15.7 solve the problem for one share on a grid.
+
+<FinishLesson id="15.5" cardIds={data.cards.map((c) => c.id)} />
+
+</Recap>

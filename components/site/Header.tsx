@@ -17,7 +17,7 @@ interface Section {
 const SECTIONS: Section[] = [
   { name: "Today", href: "/", under: [], icon: <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0Z" /> },
   { name: "Course", href: "/map/", under: ["/map", "/lesson"], icon: <path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0V5.5ZM12 5.5V19" /> },
-  { name: "Practice", href: "/review/", under: ["/review", "/exam", "/lab", "/projects"], pages: [["/review/", "Review cards"], ["/exam/", "Exam"], ["/lab/", "Lab"], ["/projects/", "Projects"]], icon: <path d="M7 4h13v13M4 7h13v13H4V7Zm3.5 6.5 2.3 2.3 4-4.6" /> },
+  { name: "Practice", href: "/review/", under: ["/review", "/questions", "/papers", "/exam", "/lab", "/projects"], pages: [["/review/", "Cards"], ["/questions/", "Questions"], ["/papers/", "Papers"], ["/exam/", "Exam"], ["/lab/", "Lab"], ["/projects/", "Projects"]], icon: <path d="M7 4h13v13M4 7h13v13H4V7Zm3.5 6.5 2.3 2.3 4-4.6" /> },
   { name: "Research", href: "/research/", under: ["/research"], icon: <path d="M9.5 3.5h5M10.5 3.5v6L5 18.5A1.4 1.4 0 0 0 6.2 20.5h11.6a1.4 1.4 0 0 0 1.2-2l-5.5-9v-6M7.6 15h8.8" /> },
   {
     name: "Library",

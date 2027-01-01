@@ -194,6 +194,13 @@ The first 25 lessons were checked by a second reader. Nearly every correction wa
 - Could the reader do the Medium problems from the text alone?
 - Did you look at the pictures?
 
+## Practice questions and exam papers
+
+- Each lesson has at least three questions in `content/drills/m<module>.ts`, and `<Drills lesson="N.M" />` stands right after `<Practice title="Practice">`. A question is a function of its numbers. Every choice of numbers must give a sensible question, so try the extreme ones.
+- Compute the answer in the question from its numbers, and use `lib/quant` for prices. Recompute some answers by another way.
+- Exam papers: open the original and its official solution. Tell each question in your own words, write the solution yourself, and link both files. Keep the points of the original. Say in the note what was changed or added, and name slips in the official solution.
+- Use only papers whose licence allows it, and name the licence on the page. Never copy the text of a paper.
+
 ## The two papers
 
 `InYourPapers` must fit the plans as they are now. Both are in the main folder, `PLAN_1.md` and `PLAN_2.md`, and hold open questions that the author decides alone.

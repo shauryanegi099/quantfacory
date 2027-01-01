@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/map/", "/research/", "/research/build-the-tools/", "/research/write-paper-1/", "/research/workshop/", "/research/labs/smile/", "/research/labs/decay/", "/research/labs/reform-test/", "/scenes/", "/review/", "/exam/", "/lab/", "/lab/option-pricer/", "/lab/paths/", "/lab/volatility-surface/", "/lab/hedging-game/", "/lab/portfolio/", "/lab/notebook/", "/projects/", "/projects/delta-hedging-study/", "/projects/pricing-library/", "/projects/volatility-surface/", "/projects/curve-swaption/", "/projects/pairs-trading/", "/projects/risk-system/", "/models/", "/formulas/", "/glossary/", "/books/", "/lesson/2-13/", "/lesson/6-4/", "/lesson/21-8/"];
+const PAGES = ["/", "/map/", "/research/", "/research/build-the-tools/", "/research/write-paper-1/", "/research/workshop/", "/research/labs/smile/", "/research/labs/decay/", "/research/labs/reform-test/", "/scenes/", "/review/", "/questions/", "/papers/", "/papers/mit-18-05-exam-1/", "/papers/mit-18-06-final/", "/exam/", "/lab/", "/lab/option-pricer/", "/lab/paths/", "/lab/volatility-surface/", "/lab/hedging-game/", "/lab/portfolio/", "/lab/notebook/", "/projects/", "/projects/delta-hedging-study/", "/projects/pricing-library/", "/projects/volatility-surface/", "/projects/curve-swaption/", "/projects/pairs-trading/", "/projects/risk-system/", "/models/", "/formulas/", "/glossary/", "/books/", "/lesson/2-13/", "/lesson/6-4/", "/lesson/21-8/"];
 
 function watch(page: Page) {
   const errors: string[] = [];

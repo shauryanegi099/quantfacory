@@ -18,6 +18,8 @@ Read `PROGRESS.md` and `DECISIONS.md` at the start of a session. `docs/BRIEF.md`
 
 - `content/curriculum.ts`: every lesson, its prerequisites and its status. `WRITTEN` holds the ones with content.
 - `content/lessons/<n-m>/`: everything about one lesson: `lesson.mdx`, `data.ts` (quiz, cards, model card), `python.ts` (cells), `scenes.ts` (animations as data), `facts.ts` (its numbers, computed again), `meta.ts` (status, and what it adds to the shared lists). `scripts/register.mjs` finds the folders and writes `content/generated/` and the status lines in `PROGRESS.md`.
+- `content/drills/m0.ts` to `m23.ts`: practice questions with changing numbers, at least three for each lesson. `lib/drill.ts` deals the numbers, `lib/answer.ts` reads and checks what is typed. Shown by `<Drills lesson="N.M" />` and on `/questions/`.
+- `content/papers/`: exam papers from MIT OpenCourseWare. `list.ts` names them, one file holds each. Shown on `/papers/`. `tests/practice.test.ts` holds both to their rules.
 - `docs/WRITING.md`: how to write a lesson. Read it before writing or changing one.
 - `content/research.ts` and `content/workshop.ts`: the research guide and the five functions.
 - `lib/quant/`: all maths in TypeScript. Nothing else computes a price.

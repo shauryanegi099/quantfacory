@@ -1,0 +1,75 @@
+import { d, show as f, type Drill } from "@/lib/drill";
+const r = String.raw;
+
+export const drills: Record<string, Drill[]> = {
+  "3.1": [
+    d("Error of a mean", { s: [12, 15, 20], n: [25, 36, 100] }, (v) => r`${v.n} independent returns have a sample standard deviation of ${v.s}%. What is the standard error of their mean, in percent?`, (v) => v.s / Math.sqrt(v.n), (v, a) => r`$${v.s}/\sqrt{${v.n}} = ${a}$.`, { unit: "%", digits: 3 }),
+    d("Bias and variance together", { b: [1, 2, 3], s: [2, 4] }, (v) => r`An estimator has the bias ${v.b} and the standard error ${v.s}. What is its mean squared error?`, (v) => v.b ** 2 + v.s ** 2, (v, a) => r`Bias squared plus variance: $${v.b ** 2} + ${v.s ** 2} = ${a}$.`, { digits: 0 }),
+    d("The missing divisor", { n: [5, 10, 20], s: [4, 9] }, (v) => r`The true variance is ${v.s}. You divide the squared deviations from the sample mean by $n = ${v.n}$ and not by $n - 1$. What do you get on average?`, (v) => (v.s * (v.n - 1)) / v.n, (v, a) => r`$\frac{n-1}{n}\sigma^2 = \frac{${v.n - 1}}{${v.n}} \times ${v.s} = ${a}$.`, { digits: 3 }),
+  ],
+  "3.2": [
+    d("Poisson rate", { a: [2, 3], b: [0, 1, 4], c: [5, 7] }, (v) => r`Three days had ${v.a}, ${v.b} and ${v.c} large trades. What is the maximum likelihood estimate of a Poisson rate per day?`, (v) => (v.a + v.b + v.c) / 3, (v, a) => r`$\ell(\lambda) = ${v.a + v.b + v.c}\ln\lambda - 3\lambda$ plus a constant peaks at the mean, ${a}.`, { digits: 3 }),
+    d("Standard error from the bend", { n: [25, 100, 400], l: [2, 5] }, (v) => r`${v.n} waiting times give the estimated exponential rate ${v.l}. What is its standard error?`, (v) => v.l / Math.sqrt(v.n), (v, a) => r`$\ell'' = -n/\lambda^2$. One over its root is $\hat\lambda/\sqrt n = ${v.l}/\sqrt{${v.n}} = ${a}$.`, { digits: 3 }),
+    d("Likelihood ratio", { k: [55, 60, 65] }, (v) => r`A coin shows ${v.k} heads in 100 tosses. What is twice the difference in log-likelihood between the best $p$ and $p = 0.5$?`, (v) => 2 * (v.k * Math.log(v.k / 50) + (100 - v.k) * Math.log((100 - v.k) / 50)), (v, a) => r`$2\left[${v.k}\ln\frac{${v.k / 100}}{0.5} + ${100 - v.k}\ln\frac{${(100 - v.k) / 100}}{0.5}\right] = ${a}$. Above 3.84 a fair coin is rejected at the 5% level.`, { digits: 3, tol: 0.015 }),
+  ],
+  "3.3": [
+    d("A t-statistic", { m: [0.4, 0.6, 1], s: [3, 4, 5], n: [60, 120] }, (v) => r`A strategy earns ${v.m}% a month on average, with a standard deviation of ${v.s}%, over ${v.n} months. What is the t-statistic of its mean?`, (v) => (v.m * Math.sqrt(v.n)) / v.s, (v, a) => r`$\frac{${v.m}}{${v.s}/\sqrt{${v.n}}} = ${a}$.`, { digits: 3 }),
+    d("Many tests", { k: [5, 20, 50] }, (v) => r`You test ${v.k} useless signals, independently, each at the 5% level. What is the chance that at least one looks good?`, (v) => 1 - 0.95 ** v.k, (v, a) => r`$1 - 0.95^{${v.k}} = ${a}$.`, { digits: 4 }),
+    d("Width of an interval", { s: [8, 15], n: [64, 225] }, (v) => r`${v.n} observations have the standard deviation ${v.s}. How wide is the 95% interval for the mean, from end to end? Use 1.96.`, (v) => (2 * 1.96 * v.s) / Math.sqrt(v.n), (v, a) => r`$2 \times 1.96 \times ${v.s}/${Math.sqrt(v.n)} = ${a}$.`, { digits: 3 }),
+  ],
+  "3.4": [
+    d("Updating a coin", { a: [1, 2, 5], h: [7, 12], t: [3, 8] }, (v) => r`Your prior for the chance of heads is Beta(${v.a}, ${v.a}). You see ${v.h} heads and ${v.t} tails. What is the posterior mean?`, (v) => (v.a + v.h) / (2 * v.a + v.h + v.t), (v, a) => r`The posterior is Beta(${v.a + v.h}, ${v.a + v.t}). Its mean is $${v.a + v.h}/${2 * v.a + v.h + v.t} = ${a}$.`, { digits: 4 }),
+    d("Shrinking an average", { p: [2, 3], s: [4, 6], m: [8, 10] }, (v) => r`Before the data you believe in a mean of 0, with a standard deviation of ${v.p}. The data say ${v.m}, with a standard error of ${v.s}. All is normal. What is your posterior mean?`, (v) => (v.m * v.p ** 2) / (v.p ** 2 + v.s ** 2), (v, a) => r`The data get the weight $\frac{${v.p ** 2}}{${v.p ** 2} + ${v.s ** 2}} = ${f(v.p ** 2 / (v.p ** 2 + v.s ** 2), 4)}$. Times ${v.m} this is ${a}.`, { digits: 3 }),
+    d("Two witnesses", { p: [10, 20], l: [3, 4, 5] }, (v) => r`You give a signal a ${v.p}% chance to be real. Two independent tests each come out ${v.l} times more likely if it is real. What is the chance now?`, (v) => ((v.p / (100 - v.p)) * v.l ** 2) / (1 + (v.p / (100 - v.p)) * v.l ** 2), (v, a) => r`Odds multiply: $\frac{${v.p}}{${100 - v.p}} \times ${v.l}^2 = ${f((v.p / (100 - v.p)) * v.l ** 2, 3)}$. As a chance this is ${a}.`, { digits: 4 }),
+  ],
+  "3.5": [
+    d("Slope from moments", { c: [6, 9, 12], x: [4, 10] }, (v) => r`The sample covariance of $x$ and $y$ is ${v.c} and the variance of $x$ is ${v.x}. What is the slope of the regression of $y$ on $x$?`, (v) => v.c / v.x, (v, a) => r`$\operatorname{Cov}/\operatorname{Var} = ${v.c}/${v.x} = ${a}$.`, { digits: 3 }),
+    d("Error of a slope", { s: [2, 3], x: [1.5, 2], n: [101, 401] }, (v) => r`The errors of a regression have the standard deviation ${v.s}. The variable $x$ has the standard deviation ${v.x}, and there are ${v.n - 1} observations. About how large is the standard error of the slope?`, (v) => v.s / (v.x * Math.sqrt(v.n - 1)), (v, a) => r`$\frac{\sigma}{\sigma_x\sqrt n} = \frac{${v.s}}{${v.x}\sqrt{${v.n - 1}}} = ${a}$. A variable that moves more is measured better.`, { digits: 4 }),
+    d("Correlation and fit", { r: [0.1, 0.3, 0.7] }, (v) => r`Two variables have the correlation ${v.r}. What is the $R^2$ of a regression of one on the other, in percent?`, (v) => 100 * v.r ** 2, (v, a) => r`With one variable $R^2 = \rho^2$, here ${a}%.`, { unit: "%", digits: 1 }),
+  ],
+  "3.6": [
+    d("Beta of a share", { r: [0.5, 0.6, 0.8], s: [25, 30, 40], m: [16, 20] }, (v) => r`A share has a volatility of ${v.s}%, the market ${v.m}%, and the correlation is ${v.r}. What is the share's beta?`, (v) => (v.r * v.s) / v.m, (v, a) => r`$\rho\,\sigma_i/\sigma_m = ${v.r} \times ${v.s}/${v.m} = ${a}$.`, { digits: 3 }),
+    d("Alpha", { b: [0.8, 1.2, 1.5], m: [5, 8], e: [6, 10] }, (v) => r`A fund earned ${v.e}% above the safe rate. The market earned ${v.m}% above it, and the fund's beta is ${v.b}. What was its alpha, in percent?`, (v) => v.e - v.b * v.m, (v, a) => r`$${v.e} - ${v.b} \times ${v.m} = ${a}$.`, { unit: "%", digits: 1 }),
+    d("Risk that is not the market", { b: [0.8, 1, 1.3], s: [30, 40], m: [15, 18] }, (v) => r`A share has the volatility ${v.s}% and the beta ${v.b}. The market has ${v.m}%. What is the volatility of the part that the market does not explain, in percent?`, (v) => Math.sqrt(v.s ** 2 - (v.b * v.m) ** 2), (v, a) => r`Variances add: $\sqrt{${v.s}^2 - (${v.b} \times ${v.m})^2} = ${a}$.`, { unit: "%" }),
+  ],
+  "3.7": [
+    d("Left out of a resample", { n: [5, 10, 50] }, (v) => r`You draw a bootstrap sample of size ${v.n} from ${v.n} observations. What is the chance that one given observation is missing?`, (v) => (1 - 1 / v.n) ** v.n, (v, a) => r`$(1 - 1/${v.n})^{${v.n}} = ${a}$, close to $1/e = 0.3679$.`, { digits: 4 }),
+    d("A percentile interval", { B: [1000, 2000, 5000] }, (v) => r`You have ${v.B} bootstrap estimates in increasing order. At which place does a 95% percentile interval begin?`, (v) => 0.025 * v.B, (v, a) => r`2.5% lie below: $0.025 \times ${v.B} = ${a}$.`, { digits: 0 }),
+    d("Number of blocks", { n: [500, 1000, 2000], l: [10, 20, 25] }, (v) => r`A block bootstrap rebuilds a series of ${v.n} days from blocks of ${v.l} days. How many blocks does it draw?`, (v) => v.n / v.l, (v, a) => r`$${v.n}/${v.l} = ${a}$. Within a block the dependence between days survives.`, { digits: 0, tol: 0 }),
+  ],
+  "3.8": [
+    d("Share of the first factor", { r: [0.2, 0.4, 0.6], n: [5, 10, 50] }, (v) => r`${v.n} standardised shares all have the correlation ${v.r} with each other. Which share of the total variance does the first component explain, in percent?`, (v) => (100 * (1 + (v.n - 1) * v.r)) / v.n, (v, a) => r`The largest eigenvalue is $1 + ${v.n - 1} \times ${v.r} = ${f(1 + (v.n - 1) * v.r, 1)}$ and all of them add to ${v.n}. The share is ${a}%.`, { unit: "%", digits: 1 }),
+    d("Two rates", { r: [0.5, 0.8, 0.95] }, (v) => r`Two standardised yields have the correlation ${v.r}. What is the variance of their second component, the difference?`, (v) => 1 - v.r, (v, a) => r`The eigenvalues are $1 + \rho$ and $1 - \rho$. The smaller one is ${a}.`),
+    d("How many components", { a: [6, 7], b: [2, 1.5] }, (v) => r`The eigenvalues of a covariance matrix are ${v.a}, ${v.b}, 0.5 and 0.5. Which share do the first two explain together, in percent?`, (v) => (100 * (v.a + v.b)) / (v.a + v.b + 1), (v, a) => r`$\frac{${v.a} + ${v.b}}{${v.a + v.b + 1}} = ${a}\%$.`, { unit: "%", digits: 1 }),
+  ],
+  "3.9": [
+    d("Variance of an AR(1)", { p: [0.5, 0.8, 0.9], s: [1, 2] }, (v) => r`$x_t = ${v.p}x_{t-1} + \varepsilon_t$, and the shocks have the standard deviation ${v.s}. What is the long-run standard deviation of $x$?`, (v) => v.s / Math.sqrt(1 - v.p ** 2), (v, a) => r`$\sigma^2/(1 - \phi^2) = ${v.s ** 2}/${f(1 - v.p ** 2, 2)}$. The root is ${a}.`, { digits: 3 }),
+    d("Correlation after some days", { p: [0.5, 0.8, 0.95], k: [2, 5] }, (v) => r`An AR(1) has the coefficient ${v.p}. What is the correlation between two values ${v.k} days apart?`, (v) => v.p ** v.k, (v, a) => r`$${v.p}^{${v.k}} = ${a}$.`, { digits: 4 }),
+    d("Forecast", { p: [0.5, 0.9], m: [2, 5], x: [8, 10], k: [3, 5] }, (v) => r`$x_t - ${v.m} = ${v.p}(x_{t-1} - ${v.m}) + \varepsilon_t$, and today $x = ${v.x}$. What do you forecast for ${v.k} days ahead?`, (v) => v.m + v.p ** v.k * (v.x - v.m), (v, a) => r`The distance from the mean shrinks by ${v.p} each day: $${v.m} + ${v.p}^{${v.k}} \times ${v.x - v.m} = ${a}$.`, { digits: 3 }),
+  ],
+  "3.10": [
+    d("Spread of a random walk", { s: [1, 2], n: [25, 100, 400] }, (v) => r`A random walk takes independent steps with the standard deviation ${v.s}. What is its standard deviation after ${v.n} steps?`, (v) => v.s * Math.sqrt(v.n), (v, a) => r`$${v.s}\sqrt{${v.n}} = ${a}$. It grows without end, and that is a unit root.`, { digits: 1 }),
+    d("Half-life of a spread", { p: [0.9, 0.95, 0.98] }, (v) => r`A spread follows an AR(1) with the coefficient ${v.p} a day. After how many days is half of a gap closed?`, (v) => Math.log(0.5) / Math.log(v.p), (v, a) => r`$${v.p}^n = \tfrac12$ gives $n = \ln 0.5/\ln ${v.p} = ${a}$.`, { unit: "days", digits: 1 }),
+    d("The cointegrating ratio", { a: [2, 3], b: [1, 4, 5] }, (v) => r`$X = ${v.a}W + u$ and $Y = ${v.b}W + v$. $W$ is a random walk, $u$ and $v$ are noise. For which $h$ is $X - hY$ stationary?`, (v) => v.a / v.b, (v, a) => r`The random walk must cancel: $${v.a} - ${v.b}h = 0$, so $h = ${a}$.`, { digits: 3 }),
+  ],
+  "3.11": [
+    d("One GARCH step", { s: [1, 1.5, 2], e: [-3, -1, 4] }, (v) => r`$\sigma^2_{t+1} = 0.05 + 0.1\,\varepsilon_t^2 + 0.85\,\sigma_t^2$, in percent squared. Today $\sigma = ${v.s}$ and $\varepsilon = ${v.e}$. What is tomorrow's volatility, in percent?`, (v) => Math.sqrt(0.05 + 0.1 * v.e ** 2 + 0.85 * v.s ** 2), (v, a) => r`$0.05 + 0.1 \times ${v.e ** 2} + 0.85 \times ${v.s ** 2} = ${f(0.05 + 0.1 * v.e ** 2 + 0.85 * v.s ** 2, 4)}$. The root is ${a}.`, { unit: "%", digits: 3 }),
+    d("Long-run volatility", { w: [0.02, 0.05, 0.1], a: [0.05, 0.1], b: [0.85, 0.88] }, (v) => r`A GARCH(1,1) has $\omega = ${v.w}$, $\alpha = ${v.a}$ and $\beta = ${v.b}$, in percent squared. What is its long-run daily volatility, in percent?`, (v) => Math.sqrt(v.w / (1 - v.a - v.b)), (v, a) => r`$\sqrt{\omega/(1 - \alpha - \beta)} = \sqrt{${v.w}/${f(1 - v.a - v.b, 2)}} = ${a}$.`, { unit: "%", digits: 3 }),
+    d("Memory of an EWMA", { l: [0.9, 0.94, 0.97], k: [10, 20] }, (v) => r`An EWMA uses $\lambda = ${v.l}$. Which share of its weight lies on the last ${v.k} squared returns, in percent?`, (v) => 100 * (1 - v.l ** v.k), (v, a) => r`The weights $(1 - \lambda)\lambda^j$ for $j < ${v.k}$ add to $1 - ${v.l}^{${v.k}}$, which is ${a}%.`, { unit: "%", digits: 1 }),
+  ],
+  "3.12": [
+    d("Numbers to estimate", { n: [10, 50, 500] }, (v) => r`How many different numbers does the covariance matrix of ${v.n} shares hold?`, (v) => (v.n * (v.n + 1)) / 2, (v, a) => r`${v.n} variances and $${v.n} \times ${v.n - 1}/2$ covariances: ${a}.`, { digits: 0, tol: 0 }),
+    d("A shrunk correlation", { r: [0.1, 0.9], m: [0.4, 0.5], w: [0.2, 0.3] }, (v) => r`A pair has the sample correlation ${v.r}, and the average over all pairs is ${v.m}. You shrink with the weight ${v.w} on the average. What correlation do you use?`, (v) => v.w * v.m + (1 - v.w) * v.r, (v, a) => r`$${v.w} \times ${v.m} + ${f(1 - v.w, 1)} \times ${v.r} = ${a}$.`, { digits: 3 }),
+    d("Directions without risk", { n: [100, 200, 500], t: [60, 90] }, (v) => r`You estimate the covariance matrix of ${v.n} shares from ${v.t} days and subtract the means. At least how many eigenvalues are exactly zero?`, (v) => v.n - v.t + 1, (v, a) => r`The rank is at most ${v.t} − 1. So at least ${v.n} − ${v.t - 1} = ${a} directions look free of risk, and they are not.`, { digits: 0, tol: 0 }),
+  ],
+  "3.13": [
+    d("Independent or joined", { p: [1, 2, 5] }, (v) => r`Two funds each lose more than their limit on ${v.p}% of days. If they were independent, on how many of 10,000 days would both do so?`, (v) => v.p ** 2, (v, a) => r`$10{,}000 \times (${v.p / 100})^2 = ${a}$. With full dependence it would be ${v.p * 100}.`, { digits: 0 }),
+    d("Kendall's tau to correlation", { t: [0.2, 0.3, 0.5] }, (v) => r`A Gaussian copula has a Kendall's tau of ${v.t}. What is its correlation?`, (v) => Math.sin((Math.PI * v.t) / 2), (v, a) => r`$\rho = \sin(\pi\tau/2) = ${a}$.`, { digits: 4 }),
+    d("Tail dependence of a Clayton copula", { t: [0.5, 1, 2] }, (v) => r`The Clayton copula with the parameter $\theta = ${v.t}$ has the lower tail dependence $2^{-1/\theta}$. What is it?`, (v) => 2 ** (-1 / v.t), (v, a) => r`$2^{-1/${v.t}} = ${a}$. Given an extreme loss of one, this is the chance of an extreme loss of the other.`, { digits: 4 }),
+  ],
+  "3.14": [
+    d("How far to move", { p: [1, 2, 4], r: [1, 3] }, (v) => r`Your estimate has the variance ${v.p}, and a new measurement has the variance ${v.r}. What is the Kalman gain?`, (v) => v.p / (v.p + v.r), (v, a) => r`$K = \frac{${v.p}}{${v.p} + ${v.r}} = ${a}$.`, { digits: 4 }),
+    d("After the measurement", { p: [2, 4], r: [1, 3], x: [10], y: [13, 16] }, (v) => r`You estimate ${v.x} with the variance ${v.p}. A measurement with the variance ${v.r} says ${v.y}. What is the new estimate?`, (v) => v.x + (v.p / (v.p + v.r)) * (v.y - v.x), (v, a) => r`$${v.x} + \frac{${v.p}}{${v.p + v.r}} \times ${v.y - v.x} = ${a}$.`, { digits: 3 }),
+    d("The variance that is left", { p: [2, 4, 6], r: [1, 3], q: [0.5] }, (v) => r`An estimate has the variance ${v.p}. It is updated by a measurement with the variance ${v.r}. Then the state moves, which adds ${v.q}. What is the variance now?`, (v) => (v.p * v.r) / (v.p + v.r) + v.q, (v, a) => r`After the update: $\frac{${v.p} \times ${v.r}}{${v.p + v.r}} = ${f((v.p * v.r) / (v.p + v.r), 4)}$. After the move: ${a}.`, { digits: 4 }),
+  ],
+};

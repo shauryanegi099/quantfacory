@@ -31,7 +31,7 @@ const PROTECTED: [RegExp, string][] = [
   [/arg_?min\([^\n]*(quote|price|premium|market)|(minimize|minimize_scalar|least_squares|curve_fit)\([^\n]*(vol|sigma|quote|premium)/i, "a search for the volatility that matches an option price"],
 ];
 
-const COMPONENTS = new Set([...LESSON_PARTS, "Statement", "Derivation", "Step", "Why", "Compare", "Without", "With", "ModelStep", "Assumption", "Problem", "Hint", "Solution", "Aside", "CodeBlock", "DownloadNotebook", "EquationCode", "FinishLesson", "HistoryDial", "InYourPapers", "Look", "MissDial", "Notebook", "PriceDial", "Program", "PythonCell", "Quiz", "SaveModel", "SceneBySlug", "Term", "UploadPrices"]);
+const COMPONENTS = new Set([...LESSON_PARTS, "Statement", "Derivation", "Step", "Why", "Compare", "Without", "With", "ModelStep", "Assumption", "Problem", "Hint", "Solution", "Aside", "CodeBlock", "DownloadNotebook", "Drills", "EquationCode", "FinishLesson", "HistoryDial", "InYourPapers", "Look", "MissDial", "Notebook", "PriceDial", "Program", "PythonCell", "Quiz", "SaveModel", "SceneBySlug", "Term", "UploadPrices"]);
 
 describe.each(LESSONS_TO_CHECK)("lesson %s", (id, data) => {
   const folder = path.join(root, "content/lessons", id.replace(".", "-"));
@@ -82,6 +82,7 @@ describe.each(LESSONS_TO_CHECK)("lesson %s", (id, data) => {
     expect(mdx).toContain(`<Quiz lesson="${id}"`);
     expect(mdx).toContain(`<SaveModel id="${id}"`);
     expect(mdx).toContain(`<Notebook lesson="${id}"`);
+    expect(mdx).toContain(`<Drills lesson="${id}"`);
     for (const c of Object.values(data.cells)) expect(c.id).toMatch(new RegExp(`^${id.replace(".", "\\.")}/`));
     for (const c of data.cards) expect(c.id).toMatch(new RegExp(`^${id.replace(".", "\\.")}/`));
   });

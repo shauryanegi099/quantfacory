@@ -12,6 +12,7 @@ import { Quiz } from "@/components/lesson/Quiz";
 import { Look, OnScreen } from "@/components/lesson/Split";
 import { TermNote } from "@/components/lesson/Term";
 import { UploadPrices } from "@/components/lesson/UploadPrices";
+import { Drills } from "@/components/practice/Drills";
 import { PythonCell } from "@/components/python/PythonCell";
 import { HistoryDial } from "@/components/scenes/HistoryDial";
 import { MissDial } from "@/components/scenes/MissDial";
@@ -69,6 +70,7 @@ const components: MDXComponents = {
   ),
   CodeBlock,
   DownloadNotebook,
+  Drills,
   EquationCode: Formula,
   FinishLesson,
   HistoryDial: onScreen("history", "What a longer history buys", HistoryDial),

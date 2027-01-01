@@ -1,6 +1,6 @@
 # Progress
 
-Updated 2026-12-29.
+Updated 2027-01-01.
 
 ## Where the work stands
 
@@ -13,9 +13,12 @@ Updated 2026-12-29.
 
 - **Lab, routes, books, module exams: done.** Six tools in the lab, five routes, a dated plan, 29 books, and an exam for each module.
 - **Capstone projects: all six done.** Pricing library, delta hedging, volatility surface, yield curve and swaptions, pairs trading, portfolio risk. Each has seven or eight milestones with hidden checks, a reference solution and a marking guide.
+- **Practice questions with checked answers: done.** 631 questions whose numbers change, at least three in each lesson, and a page that mixes ten of them. One version of each was read through, and 193 answers were recomputed in Python.
+- **Exam papers from MIT OpenCourseWare: first 13 done.** Linear algebra (2), probability and statistics (3), probability (4), finance (2), analytics of finance (1), advanced stochastic processes (1). About 55 more could follow: other years of 18.600 and 18.440, 18.05 practice sets, 6.041 quizzes, 18.06 exams 2 and 3, 18.03, 15.433.
 
 Known gaps:
 
+- Topics that no lesson covers yet, found by a search for their names: convex optimisation and KKT, entropy and Kullback-Leibler, game theory, singular values, Laplace transforms, vector autoregression, sufficient statistics, Neyman-Pearson, analysis of variance, large deviations, renewal processes, event studies, transformers.
 - Lessons 5.4 to 5.7 and modules 7 to 23 have not been read by a beginner yet.
 - The labs' noise levels are placeholders until the pilot files have been measured.
 - Tested in Chrome only, not yet in Safari or Firefox.

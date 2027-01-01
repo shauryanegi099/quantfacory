@@ -1,0 +1,46 @@
+import { d, show as f, type Drill } from "@/lib/drill";
+const r = String.raw;
+const g = (x: number) => 1 / (1 + Math.exp(-x));
+
+export const drills: Record<string, Drill[]> = {
+  "20.1": [
+    d("Three parts of an error", { b: [0.5, 1], v: [0.3, 0.8], n: [2, 4] }, (v) => r`A model has the bias ${v.b}, the variance ${v.v}, and the noise in the data has the variance ${v.n}. What is its expected squared error on new data?`, (v) => v.b ** 2 + v.v + v.n, (v, a) => r`$${v.b}^2 + ${v.v} + ${v.n} = ${a}$. No model can get below ${v.n}.`),
+    d("Variance from many variables", { p: [5, 20], n: [100, 1000] }, (v) => r`A regression uses ${v.p} variables and ${v.n} observations. The noise has the variance 1. What is the average variance of its fit at the data points?`, (v) => v.p / v.n, (v, a) => r`$\sigma^2p/n = ${v.p}/${v.n} = ${a}$.`, { digits: 4 }),
+    d("How small a good signal is", { r: [0.1, 0.5, 1] }, (v) => r`A daily forecast explains ${v.r}% of the variance of returns. What is its correlation with them?`, (v) => Math.sqrt(v.r / 100), (v, a) => r`$\sqrt{${v.r / 100}} = ${a}$. In this field that is a strong signal.`, { digits: 4 }),
+  ],
+  "20.2": [
+    d("Ridge with one variable", { b: [2, 3], x: [10, 50], l: [5, 10] }, (v) => r`Plain regression gives the slope ${v.b}, and $\sum x_i^2 = ${v.x}$. You minimise the squared errors plus $${v.l}\beta^2$. What is the slope now?`, (v) => (v.b * v.x) / (v.x + v.l), (v, a) => r`$\beta\,\frac{\sum x^2}{\sum x^2 + \lambda} = ${v.b} \times \frac{${v.x}}{${v.x + v.l}} = ${a}$.`, { digits: 4 }),
+    d("Lasso cuts", { b: [-0.8, 0.3, 1.5], l: [0.5, 1] }, (v) => r`You minimise $\tfrac12(\beta - ${v.b})^2 + ${v.l}|\beta|$. What is the best $\beta$?`, (v) => Math.sign(v.b) * Math.max(Math.abs(v.b) - v.l, 0), (v, a) => r`Move ${v.b} towards zero by ${v.l}, and stop at zero: ${a}.`),
+    d("Degrees of freedom", { a: [9, 4], l: [1, 4] }, (v) => r`$X^\top X$ has the eigenvalues ${v.a} and 1. How many effective degrees of freedom does ridge with $\lambda = ${v.l}$ have?`, (v) => v.a / (v.a + v.l) + 1 / (1 + v.l), (v, a) => r`$\sum \frac{d_i}{d_i + \lambda} = \frac{${v.a}}{${v.a + v.l}} + \frac{1}{${1 + v.l}} = ${a}$.`, { digits: 3 }),
+  ],
+  "20.3": [
+    d("Gain of a split", { a: [1, 2], b: [5, 7] }, (v) => r`A leaf holds the values ${v.a}, ${v.a + 2}, ${v.b} and ${v.b + 2}. You split it into the first two and the last two. By how much does the sum of squared errors fall?`, (v) => (v.b - v.a) ** 2, (v, a) => r`The means of the parts are ${v.a + 1} and ${v.b + 1}, and the common mean is ${(v.a + v.b) / 2 + 1}. The fall is $4 \times \left(\frac{${v.b} - ${v.a}}{2}\right)^2 = ${a}$.`, { digits: 0 }),
+    d("Averaging trees", { r: [0.1, 0.3, 0.6], B: [10, 100] }, (v) => r`${v.B} trees each have the variance 1 and the correlation ${v.r} with each other. What is the variance of their average?`, (v) => v.r + (1 - v.r) / v.B, (v, a) => r`$\rho + \frac{1 - \rho}{B} = ${v.r} + \frac{${f(1 - v.r, 1)}}{${v.B}} = ${a}$. More trees cannot bring it below ${v.r}. So forests make trees less alike.`, { digits: 4 }),
+    d("Small steps", { n: [0.1, 0.2, 0.5], k: [5, 10] }, (v) => r`In boosting each round removes the share ${v.n} of the error that is left. Which share is left after ${v.k} rounds, in percent?`, (v) => 100 * (1 - v.n) ** v.k, (v, a) => r`$${f(1 - v.n, 1)}^{${v.k}}$, which is ${a}%.`, { unit: "%", digits: 3 }),
+  ],
+  "20.4": [
+    d("Days to purge", { n: [1000, 2000], h: [10, 20], e: [5, 10] }, (v) => r`You cut ${v.n} days into 5 folds. A label looks ${v.h} days ahead. For a test fold in the *middle* you drop ${v.h} days before it, and after it ${v.h} days plus an embargo of ${v.e}. How many days are left for training?`, (v) => 0.8 * v.n - 2 * v.h - v.e, (v, a) => r`$${v.n} \times \tfrac45 - ${v.h} - (${v.h} + ${v.e}) = ${a}$.`, { digits: 0, tol: 0 }),
+    d("Paths from combinations", { n: [6, 8, 10] }, (v) => r`You cut the data into ${v.n} groups and test on every pair of them. How many splits is that?`, (v) => (v.n * (v.n - 1)) / 2, (v, a) => r`$\binom{${v.n}}{2} = ${a}$.`, { digits: 0, tol: 0 }),
+    d("Labels that overlap", { h: [5, 10, 20], n: [1000] }, (v) => r`You have ${v.n} daily labels, and each is a return over ${v.h} days. About how many independent labels is that?`, (v) => v.n / v.h, (v, a) => r`Only returns that do not overlap are independent: $${v.n}/${v.h} = ${a}$.`, { digits: 0 }),
+  ],
+  "20.5": [
+    d("Three barriers", { s: [1, 2], k: [1.5, 2], P: [100, 50] }, (v) => r`A share costs ${v.P}, and its daily volatility is ${v.s}%. You put the upper barrier ${v.k} daily volatilities above, scaled to 4 days. At which price is it?`, (v) => v.P * (1 + (v.k * v.s * 2) / 100), (v, a) => r`$${v.P}\left(1 + ${v.k} \times ${v.s / 100} \times \sqrt4\right) = ${a}$.`, { tol: 0.001 }),
+    d("Weight by uniqueness", { a: [1, 2], b: [2, 4] }, (v) => r`A label covers three days. On them ${v.a}, ${v.b} and ${v.b} labels are open at the same time. What is its average uniqueness?`, (v) => (1 / v.a + 2 / v.b) / 3, (v, a) => r`$\frac13\left(\frac{1}{${v.a}} + \frac{1}{${v.b}} + \frac{1}{${v.b}}\right) = ${a}$.`, { digits: 4 }),
+    d("Scaled with the future", { m: [2, 4], s: [1, 2], x: [6, 7] }, (v) => r`In training a feature had the mean ${v.m} and the standard deviation ${v.s}. In the test period the mean is 5. A test value is ${v.x}. What is its correct z-score?`, (v) => (v.x - v.m) / v.s, (v, a) => r`Only the training numbers may be used: $(${v.x} - ${v.m})/${v.s} = ${a}$. The mean of 5 lies in the future.`),
+  ],
+  "20.6": [
+    d("Updating a regime", { p: [0.2, 0.5], a: [0.5, 1], b: [2, 3] }, (v) => r`Before today's return, a crisis has the probability ${v.p}. The density of this return is ${v.a} in calm times and ${v.b} in a crisis. What is the probability of a crisis now?`, (v) => (v.p * v.b) / (v.p * v.b + (1 - v.p) * v.a), (v, a) => r`$\frac{${v.p} \times ${v.b}}{${v.p} \times ${v.b} + ${f(1 - v.p, 1)} \times ${v.a}} = ${a}$.`, { digits: 4 }),
+    d("The next day", { p: [0.3, 0.8], a: [0.02, 0.05], b: [0.1, 0.2] }, (v) => r`A crisis has the probability ${v.p} today. Calm turns into crisis with probability ${v.a}, and crisis into calm with ${v.b}. What is the probability of a crisis tomorrow?`, (v) => v.p * (1 - v.b) + (1 - v.p) * v.a, (v, a) => r`$${v.p} \times ${f(1 - v.b, 1)} + ${f(1 - v.p, 1)} \times ${v.a} = ${a}$.`, { digits: 4 }),
+    d("One step of k-means", { a: [1, 2], b: [3, 4], c: [9, 10], e: [12, 14] }, (v) => r`The points are ${v.a}, ${v.b}, ${v.c} and ${v.e}, and the centres are 0 and 13. Assign the points and move the centres. Where is the second centre now?`, (v) => (v.c + v.e) / 2, (v, a) => r`${v.a} and ${v.b} are nearer to 0, the others to 13. The new centre is $(${v.c} + ${v.e})/2 = ${a}$.`, { digits: 1, tol: 0.001 }),
+  ],
+  "20.7": [
+    d("Counting weights", { i: [5, 10], h: [32, 64] }, (v) => r`A network has ${v.i} inputs, two hidden layers of ${v.h} units and one output, with a bias everywhere. How many parameters does it have?`, (v) => (v.i + 1) * v.h + (v.h + 1) * v.h + v.h + 1, (v, a) => r`$(${v.i} + 1) \times ${v.h} + (${v.h} + 1) \times ${v.h} + (${v.h} + 1) = ${a}$.`, { digits: 0, tol: 0 }),
+    d("One unit", { w: [-1, 2], x: [0.5, 1], b: [0.5, -0.5] }, (v) => r`A unit computes $\frac{1}{1 + e^{-(wx + b)}}$ with $w = ${v.w}$ and $b = ${v.b}$. What is its slope in $x$ at $x = ${v.x}$?`, (v) => v.w * g(v.w * v.x + v.b) * (1 - g(v.w * v.x + v.b)), (v, a) => r`The output is $s = ${f(g(v.w * v.x + v.b), 4)}$. The slope is $w\,s(1 - s) = ${a}$.`, { digits: 4 }),
+    d("One step downhill", { w: [1, 2], x: [1, 3], y: [5, 8], l: [0.01, 0.05] }, (v) => r`The model is $\hat y = wx$ with $w = ${v.w}$, the loss $(\hat y - y)^2$. One example is $x = ${v.x}$, $y = ${v.y}$, and the learning rate is ${v.l}. What is the new $w$?`, (v) => v.w - v.l * 2 * (v.w * v.x - v.y) * v.x, (v, a) => r`The slope of the loss is $2(${v.w * v.x} - ${v.y}) \times ${v.x} = ${2 * (v.w * v.x - v.y) * v.x}$. So $w = ${v.w} - ${v.l} \times (${2 * (v.w * v.x - v.y) * v.x}) = ${a}$.`, { digits: 3, tol: 0.003 }),
+  ],
+  "20.8": [
+    d("A discounted reward", { g: [0.9, 0.95], c: [1, 2] }, (v) => r`You get a reward of ${v.c} in each step, for ever, starting now. The discount is ${v.g}. What is the value?`, (v) => v.c / (1 - v.g), (v, a) => r`$\frac{${v.c}}{1 - ${v.g}} = ${a}$.`, { digits: 1 }),
+    d("One Q-learning step", { q: [2, 5], r: [-1, 3], m: [4, 6], a: [0.1, 0.5] }, (v) => r`$Q(s, a) = ${v.q}$. You act, get the reward ${v.r}, and the best value in the next state is ${v.m}. The learning rate is ${v.a} and the discount 0.9. What is the new $Q(s, a)$?`, (v) => v.q + v.a * (v.r + 0.9 * v.m - v.q), (v, a) => r`$${v.q} + ${v.a}\left(${v.r} + 0.9 \times ${v.m} - ${v.q}\right) = ${a}$.`, { digits: 3 }),
+    d("Two slices", { X: [10, 20], e: [0.1, 0.5], c: [1, 2] }, (v) => r`You sell ${v.X} lots in two steps. Selling $n$ costs $${v.e}n^2$, and each lot that waits one step costs $${v.c}$. How many do you sell in the first step?`, (v) => v.X / 2 + v.c / (4 * v.e), (v, a) => r`Minimise $${v.e}n^2 + ${v.e}(${v.X} - n)^2 + ${v.c}(${v.X} - n)$. The slope is zero at $n = \frac{${v.X}}{2} + \frac{${v.c}}{4 \times ${v.e}} = ${a}$.`, { digits: 2 }),
+  ],
+};

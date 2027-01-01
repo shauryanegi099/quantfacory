@@ -4,6 +4,7 @@ import { TOOLS } from "@/content/labs";
 import { PROJECTS } from "@/content/projects";
 import { FORMULAS } from "@/content/formulas";
 import { GLOSSARY } from "@/content/glossary";
+import { PAPERS } from "@/content/papers/list";
 import { STAGES } from "@/content/research";
 import { SCENES } from "@/content/scenes";
 
@@ -20,7 +21,10 @@ const PAGES: [string, string, string][] = [
   ["Research guide", "From these lessons to two papers", "/research/"],
   ["Workshop", "Write your five functions and have them checked", "/research/workshop/"],
   ["Review", "Cards that are due", "/review/"],
+  ["Questions", "Practice with new numbers, checked at once", "/questions/"],
   ["Exam", "Timed questions", "/exam/"],
+  ["Exam papers", "Papers from MIT OpenCourseWare to solve here", "/papers/"],
+  ...PAPERS.map((p): [string, string, string] => [`${p.course}: ${p.title}`, p.about, `/papers/${p.slug}/`]),
   ["Lab", "Tools to play with", "/lab/"],
   ...TOOLS.map((t): [string, string, string] => [t.title, t.line, `/lab/${t.slug}/`]),
   ["Animations", "All of them", "/scenes/"],

@@ -33,12 +33,26 @@ export interface Saved {
   exams: Record<string, { kind: string; right: number; of: number }>;
   /** the reader's own marks for a project, by project and criterion: 0, 0.5 or 1 */
   marks: Record<string, number>;
+  /** practice questions with a checked answer, by lesson and number: how often right, and how often tried */
+  drills: Record<string, { right: number; tries: number }>;
+  /** answers to an exam paper, by paper and part, "18-600-midterm-1/3b" */
+  sheets: Record<string, SheetEntry>;
   /** minutes a day to aim for */
   goal: number;
   /** which lessons to offer first */
   route: "papers" | "course" | "derivatives" | "trading" | "interview";
   /** days a week the plan counts on */
   week: number;
+}
+
+export interface SheetEntry {
+  text: string;
+  /** the verdict on the text, once it was checked */
+  verdict?: "right" | "close" | "wrong" | "unreadable";
+  /** the solution was opened before the answer was right, so it earns nothing */
+  seen?: true;
+  /** the reader's own mark for a proof or an explanation: 0, 0.5 or 1 */
+  mark?: number;
 }
 
 export interface Place {
@@ -55,9 +69,9 @@ export interface Day {
 }
 
 const KEY = "quant-course";
-const EMPTY: Saved = { version: 1, done: {}, notes: {}, code: {}, quiz: {}, cards: {}, models: {}, research: {}, place: {}, days: {}, guesses: {}, exams: {}, marks: {}, goal: 20, route: "papers", week: 6 };
+const EMPTY: Saved = { version: 1, done: {}, notes: {}, code: {}, quiz: {}, cards: {}, models: {}, research: {}, place: {}, days: {}, guesses: {}, exams: {}, marks: {}, drills: {}, sheets: {}, goal: 20, route: "papers", week: 6 };
 const ROUTE_NAMES: Saved["route"][] = ["papers", "course", "derivatives", "trading", "interview"];
-const MAPS = ["done", "notes", "code", "quiz", "cards", "models", "research", "place", "days", "guesses", "exams", "marks"] as const;
+const MAPS = ["done", "notes", "code", "quiz", "cards", "models", "research", "place", "days", "guesses", "exams", "marks", "drills", "sheets"] as const;
 
 let cache: Saved | undefined;
 const listeners = new Set<() => void>();
